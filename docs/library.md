@@ -249,3 +249,11 @@ Standalone builds retain the previous defaults. CI compiles a separate
 consumer using both a relocated installation and the embedded target.
 No source tree, Python, LLVM or external SDK is required by the installed
 consumer. Installation is a local build facility, not a licence grant.
+
+## Versioned disassembly interchange
+
+`ee-disasm --json` emits interchange version 1. The C++ helpers are
+`disassembly_json` and `vu_pair_json`. See [interchange contract](interchange.md).
+Raw words and stable instruction identities are retained, including unknown
+selectors and literal VU lower words. All metadata is provisional
+source-inspected information; it does not imply execution or legality.

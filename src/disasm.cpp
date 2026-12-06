@@ -97,7 +97,7 @@ int main(int argc, char** argv)
         const auto line = ee::disassemble(ee::decode_ee(lower), options);
         if (json)
         {
-            std::cout << ee::disassembly_json(line) << '\n';
+            std::cout << ee::disassembly_json(line, options.pc) << '\n';
         }
         else
         {
@@ -120,10 +120,7 @@ int main(int argc, char** argv)
     const auto lower_line = ee::disassemble(pair.lower, options);
     if (json)
     {
-        std::cout << "{\"unit\":" << ee::quote_json(mode)
-                  << ",\"control_bits\":" << pair.control_bits
-                  << ",\"upper\":" << ee::disassembly_json(upper_line)
-                  << ",\"lower\":" << ee::disassembly_json(lower_line) << "}\n";
+        std::cout << ee::vu_pair_json(pair, options) << '\n';
     }
     else
     {

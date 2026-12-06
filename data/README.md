@@ -14,7 +14,7 @@ Extraction omissions: none from the selected tables. Do not generate production 
 ## Additional inventories
 
 - [COP2 macro selector masks](isa/cop2-macro.json): 120 leaves, pairwise non-overlap checked; source names and selector semantics only.
-- [Sony/MIPS ELF constants](formats/elf-values.json): 11 field-qualified values. Identical values in different ELF fields are not interchangeable.
+- [Sony/MIPS ELF constants](formats/elf-values.json): 13 field-qualified values. Identical values in different ELF fields are not interchangeable.
 
 ## Validation
 

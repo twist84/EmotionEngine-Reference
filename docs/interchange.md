@@ -1,0 +1,59 @@
+# Disassembly interchange version 1
+
+This is the read-only interchange contract emitted by ee-disasm --json.
+It is independent of the C++ interface and repository release versions.
+Consumers must reject unknown interchange versions and may ignore additional
+fields. A selector identity is not an execution or legality claim.
+
+## Common fields
+
+- interchange_version: integer, currently 1.
+- interface_version: integer, currently 1.
+- source_schema_version: integer, currently 1.
+- reference_version: package version string, currently 0.1.0.
+- kind: instruction or vu_pair.
+- pc: optional unsigned 32-bit byte address, null if absent. For VU
+  pairs both words share the pair address.
+
+## Instruction record
+
+raw is an unsigned 32-bit word. status is recognized,
+outside_observed_support, unknown or literal. identity, mnemonic,
+domain and source are null when no selector matched. domain values are
+r5900, cop2_macro, vu_upper and vu_lower. source is a source-inventory path
+or semicolon-separated paths relative to the repository. support_status
+is no_observed_rule, matches_observed_rules, outside_observed_rules,
+or null for an unmatched selector. review_required and effect_hints
+describe source observations; neither proves architectural legality.
+destination_mask is a raw four-bit field or null. target is a direct
+computed byte address or null, never an inferred indirect edge. text
+and implicit_operands are display strings; not an assembler grammar.
+
+operands is an ordered array of typed records. name, kind, access,
+unit, components, address_update and text are strings. first, second
+and component_bits each have integer lsb and width fields; zero width
+means absent. raw is the extracted unsigned field (null if implicit).
+immediate is a signed or unsigned encoded-unit value plus recorded
+bias, or null. component is a fixed/extracted lane string or null.
+width, effective_width and bias preserve reference metadata. Consumers
+must not derive complete read/write sets from these partial observations.
+
+Unknown and literal records retain raw, status, text and optional pc;
+identity/mnemonic/domain/source/support/review/effects/mask are null
+and operands is empty.
+
+## VU pair record
+
+unit is vu0 or vu1, control_bits is the raw upper word shifted right
+27, upper and lower are nested instruction records (including their
+version fields). The upper I bit selects literal data before lower
+instruction decoding. VU PCs are byte addresses in the selected
+micro-memory, not file offsets.
+
+## Scope
+
+This contract does not cover ELF and device inspector text output yet.
+No IDA-specific types, SDK dependencies, database changes or execution
+semantics are part of the interchange. The package is pre-1.0; pin the
+reference revision for reproducibility. All numeric fields fit within
+the exact integer range of ordinary JSON consumers.

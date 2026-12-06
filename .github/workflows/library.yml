@@ -69,6 +69,8 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Validate disassembly interchange
+        run: python -W error tests/test_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
       - name: Install to staging prefix
         run: cmake --install build --config Release --prefix stage
       - name: Relocate installation
