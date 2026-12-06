@@ -1,6 +1,7 @@
 #include <ee_reference/coprocessor_access.hpp>
 #include <ee_reference/cop0_transfer.hpp>
 #include <ee_reference/cop0_breakpoint.hpp>
+#include <ee_reference/cop0_register_effects.hpp>
 
 #include <array>
 
@@ -170,6 +171,90 @@ int main()
         {
             return 11;
         }
+    }
+    using write_status = ee::e_cop0_register_write_status;
+    const ee::s_cop0_selected_registers regs{0x12345678u,0u,33u,0xffffffffu,
+        0u,0x80008c00u,0x70000440u};
+    for (unsigned bit = 0u; bit < 32u; ++bit)
+    {
+        const auto word = 1u << bit;
+        const auto context_write = ee::project_cop0_selected_write(regs,4u,word);
+        if (context_write.status != write_status::projected ||
+            context_write.state.context != ((regs.context & 0x007ffff0u) | (word & 0xff800000u)))
+        {
+            return 12;
+        }
+        const auto config_write = ee::project_cop0_selected_write(regs,16u,word);
+        if (bit == 0u || bit == 2u)
+        {
+            if (config_write.status != write_status::unspecified || config_write.state != regs)
+            {
+                return 13;
+            }
+        }
+        else if (config_write.status != write_status::projected ||
+            config_write.state.config != (0x70000440u | (word & 0x00073007u)))
+        {
+            return 14;
+        }
+    }
+    for (unsigned k0 = 0u; k0 < 8u; ++k0)
+    {
+        const bool valid = k0 == 0u || k0 == 2u || k0 == 3u || k0 == 7u;
+        const auto config_write = ee::project_cop0_selected_write(regs,16u,0x00073000u | k0);
+        if (config_write.status != (valid ? write_status::projected : write_status::unspecified) ||
+            config_write.state.config != (valid ? 0x70073440u | k0 : regs.config))
+        {
+            return 15;
+        }
+    }
+    for (unsigned wired = 0u; wired < 64u; ++wired)
+    {
+        const auto projected = ee::project_cop0_selected_write(regs,6u,wired);
+        if (wired < 48u ? projected.status != write_status::projected ||
+            projected.state.random != 47u || projected.state.wired != wired :
+            projected.status != write_status::unspecified || projected.state != regs)
+        {
+            return 16;
+        }
+    }
+    const auto compare_write = ee::project_cop0_selected_write(regs,11u,5u);
+    if (compare_write.state.cause != 0x80000c00u || compare_write.state.compare != 5u ||
+        ee::project_cop0_selected_write(regs,13u,0u).state != regs ||
+        ee::project_cop0_selected_write(regs,9u,17u).state.count != 17u ||
+        ee::project_cop0_selected_write(regs,1u,0u).status != write_status::read_only ||
+        ee::project_cop0_selected_write(regs,31u,0u).status != write_status::unsupported)
+    {
+        return 17;
+    }
+    // Independent repeated single-step oracle around the 32-bit wrap.
+    for (unsigned initial = 0u; initial < 16u; ++initial)
+    {
+        for (unsigned target = 0u; target < 16u; ++target)
+        {
+            std::uint32_t counter_word = 0xfffffff8u + initial;
+            const std::uint32_t compare_word = 0xfffffff8u + target;
+            bool hit = false;
+            for (unsigned cycles = 0u; cycles < 32u; ++cycles)
+            {
+                const auto projected = ee::project_cop0_count_advance(
+                    0xfffffff8u + initial,compare_word,0x400u,cycles);
+                if (projected.count != counter_word || projected.reached_compare != hit ||
+                    projected.cause != (hit ? 0x8400u : 0x400u))
+                {
+                    return 18;
+                }
+                ++counter_word;
+                hit |= counter_word == compare_word;
+            }
+        }
+    }
+    if (ee::project_cop0_count_advance(5u,5u,0u,0xffffffffull).reached_compare ||
+        !ee::project_cop0_count_advance(5u,5u,0u,0x100000000ull).reached_compare ||
+        ee::project_cop0_count_advance(5u,5u,0x8000u,0u).cause != 0x8000u ||
+        ee::project_cop0_count_advance(5u,4u,0u,0xffffffffffffffffull).count != 4u)
+    {
+        return 19;
     }
     return 0;
 }

@@ -47,3 +47,7 @@ The independent `cop0_transfer.hpp` classifier distinguishes ordinary MFC0/MTC0 
 ## Breakpoint recognition
 
 `cop0_breakpoint.hpp` independently projects virtual instruction/data address comparisons, optional normalized data value, mode and read/write gates, status flags and trigger output. The manual disagrees about BED polarity; default returns an unresolved exception decision, with explicit prose-disable and diagram-enable candidates. ERL suppresses matching, EXL uses separate gates. No asynchronous access, physical signal timing or exception delivery. BPC reserved writes refuse; IAB/IABM low two bits fixed zero. See primary audit and discrepancy ledger.
+
+## Selected ordinary write and Count effects
+
+`cop0_register_effects.hpp` independently projects selected ordinary register writes, separate from the pinned runtime raw write policy. EE-CORE v6.0 pp.66,68,70,72,75,78: Context PTEBase replaces only the software field, Wired resets Random or is undefined above 47, Compare clears IP7, Cause and Random are read-only, Config preserves hardware configuration and validates K0. Fixed-zero fields normalize in this projection, without asserting arbitrary reserved write behavior. Count advance is caller-clock-driven and observes positive-increment equality, including wrap; existing pending IP7 remains latched. Initial equality without a clock, concurrent writes, clock conversion and actual interrupt delivery are outside scope.

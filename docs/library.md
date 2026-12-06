@@ -582,3 +582,5 @@ correlates explicit END candidates without invoking services or dereferencing gu
 `ee_reference/cop0_transfer.hpp` classifies canonical COP0 ordinary/debug/performance transfer fields and projects local data values without inferring register masks or timing.
 
 `ee_reference/cop0_breakpoint.hpp` projects bounded breakpoint recognition and disputed BED exception candidates separately from physical exception delivery.
+
+`ee_reference/cop0_register_effects.hpp` provides selected specified register write and Count/Compare latch projections without a clock scheduler.

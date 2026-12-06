@@ -268,3 +268,5 @@ F3 scoped acceptance: IPU codec CI 47696164794 and integrated package CI 4769633
 F1 COP0 transfer classification: rendered EE-ISA pp.317–336; 131072 synthetic raw direction/rd/low field combinations and 80 recognized forms at fixed rt, sign-extended reads, low32 write request, zero-GPR suppression, active-counter undefined, unsupported usability. CI pending; no hardware measurements.
 
 F1 COP0 transfers CI 47698334391 Linux passed, Windows pending. Breakpoint synthetic 768 mode/bit/access cases, virtual masks, missing-value and trigger/flag tests, both BED candidates, reserved write refusal. Primary manual conflict retained; new CI pending.
+
+F1 selected COP0 register effects: synthetic one-hot Context/Config field writes, all eight K0 and 64 Wired encodings, Compare IP7 clear, 8192 repeated-step Count/Compare wrap comparisons and large-cycle boundary fixtures. Source-specification model only; CI pending.
