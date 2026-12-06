@@ -760,4 +760,60 @@ constexpr s_spec_tlb_lookup specified_ordinary_tlb_lookup(
     const auto base = ((lo & 0x03ffffc0u) << 6u) & ~(page - 1u);
     return {r::translated, matched, base | (address & (page - 1u)), cache};
 }
+
+// EE-CORE v6.0 pp.65,125,140. A selected SPRAM entry only, not a
+// mixed associative search. No main-memory physical address is inferred.
+enum class e_spec_spram_result { translated, miss, invalid, modified, unspecified };
+
+struct s_spec_spram_lookup
+{
+    e_spec_spram_result kind;
+    std::optional<unsigned> offset;
+};
+
+constexpr s_spec_spram_lookup specified_spram_lookup(
+    const s_spec_tlb_entry& entry, std::uint32_t address, std::uint8_t asid, bool store)
+{
+    using r = e_spec_spram_result;
+    const auto base = entry.entry_hi & 0xffffe000u;
+    if (specified_spram_mapping(base, entry.mask, entry.entry_lo0, entry.entry_lo1) !=
+        e_spec_constraint::matches)
+    {
+        return {r::unspecified, {}};
+    }
+    if ((address & 0xffffc000u) != base ||
+        (!specified_tlb_global(entry.entry_lo0, entry.entry_lo1) &&
+         (entry.entry_hi & 255u) != asid))
+    {
+        return {r::miss, {}};
+    }
+    if ((entry.entry_lo0 & 2u) == 0)
+    {
+        return {r::invalid, {}};
+    }
+    if (store && (entry.entry_lo0 & 4u) == 0)
+    {
+        return {r::modified, {}};
+    }
+    return {r::translated, address & 0x3fffu};
+}
+
+// EE-CORE v6.0 pp.64,68. Advance by caller-supplied instruction
+// execution cycles, not retired instructions or arbitrary elapsed time.
+constexpr std::optional<unsigned> specified_tlb_random_advance(
+    unsigned wired, unsigned random, std::uint64_t execution_cycles)
+{
+    if (wired > 47u || random < wired || random > 47u)
+    {
+        return {};
+    }
+    const auto count = 48u - wired;
+    const auto steps = static_cast<unsigned>(execution_cycles % count);
+    return wired + (random - wired + count - steps) % count;
+}
+
+constexpr std::optional<unsigned> specified_tlb_random_after_wired_write(unsigned wired)
+{
+    return wired <= 47u ? std::optional<unsigned>{47u} : std::nullopt;
+}
 }

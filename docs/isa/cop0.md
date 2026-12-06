@@ -33,3 +33,5 @@ See [primary audit](primary-manual-audit.md#cop0-interrupt-and-exception-routing
 The [address-fault and NMI audit](primary-manual-audit.md#cop0-address-fault-and-nmi-state) adds bounded state projections for recognized address faults and NMI. Undefined fields are not inferred to be preserved; reset and other level-2 recognition remain open.
 
 The [virtual segment and ordinary lookup audit](primary-manual-audit.md#cop0-virtual-segment-and-ordinary-tlb-lookup) adds independent privilege/segment routing and an ordinary-entry-only associative lookup. Multiple matches and unsupported configuration are explicit; this is not a complete MMU or memory-access implementation.
+
+The [scratchpad/Random audit](primary-manual-audit.md#cop0-selected-scratchpad-projection-and-randomwired) now includes local offsets and valid/dirty outcomes for a selected mapping, plus bounded Random progression. Mixed scratchpad/ordinary matching and table-wide restrictions are still outside the API.

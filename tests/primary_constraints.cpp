@@ -690,5 +690,60 @@ int main()
     {
         return 49;
     }
+    using spr = ee::e_spec_spram_result;
+    for (unsigned flags = 0; flags < 8; ++flags)
+    {
+        for (unsigned aid = 0; aid < 2; ++aid)
+        {
+            for (unsigned store = 0; store < 2; ++store)
+            {
+                const ee::s_spec_tlb_entry entry_spr{0x70000012u,
+                    0x80000018u | flags, 0x00000018u | flags, 0};
+                for (unsigned offset = 0; offset < 16384u; ++offset)
+                {
+                    const auto result = ee::specified_spram_lookup(entry_spr,
+                        0x70000000u + offset, aid == 0 ? 0x12u : 0x13u, store != 0);
+                    const auto expected = aid != 0 && (flags & 1u) == 0 ? spr::miss :
+                        (flags & 2u) == 0 ? spr::invalid :
+                        store != 0 && (flags & 4u) == 0 ? spr::modified : spr::translated;
+                    if (result.kind != expected || result.offset.has_value() != (expected == spr::translated) ||
+                        (result.offset && *result.offset != offset))
+                    {
+                        return 50;
+                    }
+                }
+                if (ee::specified_spram_lookup(entry_spr, 0x70004000u, 0x12u, false).kind != spr::miss)
+                {
+                    return 51;
+                }
+            }
+        }
+    }
+    const ee::s_spec_tlb_entry bad_spr{0x70002012u, 0x8000001eu, 0x1eu, 0};
+    if (ee::specified_spram_lookup(bad_spr, 0x70002000u, 0x12u, false).kind != spr::unspecified)
+    {
+        return 52;
+    }
+    for (unsigned wired = 0; wired <= 48u; ++wired)
+    {
+        if (ee::specified_tlb_random_after_wired_write(wired).has_value() != (wired < 48u))
+        {
+            return 53;
+        }
+        for (unsigned random = 0; random <= 48u; ++random)
+        {
+            auto expected = random;
+            for (unsigned cycles = 0; cycles <= 96u; ++cycles)
+            {
+                const auto result = ee::specified_tlb_random_advance(wired, random, cycles);
+                const bool valid = wired <= random && random < 48u;
+                if (result.has_value() != valid || (result && *result != expected))
+                {
+                    return 54;
+                }
+                expected = expected == wired ? 47u : expected - 1u;
+            }
+        }
+    }
     return 0;
 }
