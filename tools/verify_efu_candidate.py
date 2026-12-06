@@ -18,7 +18,7 @@ LATENCIES = {
 }
 
 
-def pinned_text(root, name):
+def pinned_text(root, name, blobs=BLOBS):
     relative = "tests/vu/lower/" + name
     if (root / ".git").exists():
         # Use repository objects rather than checkout bytes, which can
@@ -32,7 +32,7 @@ def pinned_text(root, name):
     else:
         data = (root / relative).read_bytes()
     identity = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
-    if identity != BLOBS[name]:
+    if identity != blobs[name]:
         raise ValueError(f"{name}: unexpected Git blob {identity}")
     return data.decode("utf-8")
 
