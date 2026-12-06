@@ -70,6 +70,15 @@ def validate():
     assert {(x["family"], x["selector"], x["name"]) for x in operands} == {
         (x["family"], x["selector"], x["name"]) for x in cop2
     }
+    by_name = {entry["name"]: entry for entry in operands}
+    assert unique([entry["name"] for entry in operands])
+    assert by_name["vmax"]["operands"][2].get("component") is None
+    assert by_name["vmaxx"]["operands"][2]["component"] == "x"
+    assert by_name["vmini"]["operands"][2]["kind"] == "vf"
+    assert by_name["vminii"]["operands"][2]["name"] == "i"
+    assert by_name["viaddi"]["operands"][2]["kind"] == "signed_immediate"
+    assert by_name["viaddi"]["operands"][2]["width"] == 5
+    assert by_name["vcallms"]["operands"][0]["width"] == 15
     regs = read("isa/vu-registers.json")["records"]
     assert unique([reg["index"] for reg in regs])
     assert all(0 <= reg["index"] < 32 for reg in regs)

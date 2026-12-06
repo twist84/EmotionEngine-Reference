@@ -1286,8 +1286,7 @@
           "name": "ft",
           "kind": "vf",
           "access": "read",
-          "field": "ft",
-          "component": "x"
+          "field": "ft"
         }
       ],
       "effect_hints": []

@@ -28,3 +28,7 @@ No source copying, emulator rewrite, production dependency, licence selection, g
 ## Consolidation checkpoint (2026-12-06)
 
 R0 foundation and provenance established. R1/R2 source-observation selector inventories are present; primary-spec verification and semantics remain open. R3 Sony type constants and format audit recorded, exact module layouts/relocation corpus incomplete. R4 MMIO address and VIF command inventories recorded; fields, access semantics and hardware validation open. R5 historical evidence indexed, not rerun. R6 initial discovery requirements consolidated; no production integration. R7 versioned observation data only; no consumer dependency or normative code generation. See the [discrepancy ledger](discrepancies.md).
+
+## Operand and layout checkpoint
+
+R1 now includes 120 COP2 operand descriptions with effect hints; R2 includes 27 VI/control index labels; R3 includes eight serialized structure layouts; R4 includes 19 bitfield layouts (113 fields). All remain source observations; the next independent step is primary-spec validation, not code generation. Automated structural validation is defined separately from hardware tests.

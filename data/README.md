@@ -26,3 +26,5 @@ Run `python tools/validate_reference.py` from the repository root. It checks the
 - [VU register indices](isa/vu-registers.json): known integer/control names, unspecified widths left null.
 - [Hardware bitfields](hardware/bitfields.json): 19 non-overlapping field layouts.
 - [ELF layouts](formats/elf-layouts.json): 8 fixed prefixes with variable-name offsets where applicable.
+
+The validation workflow runs only the standard-library Python validator, with no LLVM, SDK, emulator or third-party Python dependencies. Pushes and pull requests that change data or validation code run the check; documentation-only commits do not trigger it. The gate checks structure and a small directed operand regression set, not architectural accuracy.
