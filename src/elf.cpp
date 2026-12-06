@@ -1091,7 +1091,8 @@ int main(int argc, char** argv)
         }
         const auto relocations = analysis::observe_table_relocations(*file, result->table);
         const auto sections = analysis::observe_table_sections(*file, result->table);
-        analysis::write_jump_table_json(std::cout, result->table, &*result, &relocations, &sections);
+        const auto data = analysis::observe_table_data(*file, result->table);
+        analysis::write_jump_table_json(std::cout, result->table, &*result, &relocations, &sections, &data);
         return std::cout ? 0 : 1;
     }
     if (jump_table)
@@ -1121,7 +1122,8 @@ int main(int argc, char** argv)
         }
         const auto relocations = analysis::observe_table_relocations(*file, *result);
         const auto sections = analysis::observe_table_sections(*file, *result);
-        analysis::write_jump_table_json(std::cout, *result, nullptr, &relocations, &sections);
+        const auto data = analysis::observe_table_data(*file, *result);
+        analysis::write_jump_table_json(std::cout, *result, nullptr, &relocations, &sections, &data);
         return std::cout ? 0 : 1;
     }
     if (mdebug_json)

@@ -460,3 +460,20 @@ and SHF_WRITE are raw metadata, not code or mutability proof. No section
 match is not a rejection. The default aggregate limits are one million
 section visits and 65536 observations; limit failure clears observations.
 Bulk scans omit these optional observations to bound aggregate work.
+
+
+### Target data observations
+
+Selected-table modes additionally emit data_status (complete or work_limit)
+and target_data_observations. Each representable target is independently
+checked for a unique aligned file-backed mapping without an executable
+requirement. Records contain slot_address, target, nullable mapping_error,
+program, file_offset, program_flags, first_word and path_like_bytes.
+The latter is the length excluding NUL of a restricted ASCII path-like
+prefix (directory separator, alphanumeric extension, NUL within 128
+bytes), or null. Its complete word-rounded byte range must map uniquely
+to the same file bytes. The lexical hint may occur inside executable
+storage; no target status is changed and no actual asset classification
+is attempted. Limit: 16 million mapping-work units (two mappings charged
+per representable target); exhaustion clears the optional observations.
+Bulk scanning omits these additional per-table observations.

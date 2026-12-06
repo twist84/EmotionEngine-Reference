@@ -301,3 +301,33 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_bytes(data)
     report = run(path, "0x2000", 3, "absolute")
     assert report["relocations"] == [] and report["other_relocations"] == []
+
+
+    # Lexical evidence in both executable and non-executable mappings.
+    data = fixture([0x1010, 0x2010, 0x1002, 0x1020])
+    path_bytes = b"asset/test.bin\x00"
+    data[176:176 + len(path_bytes)] = path_bytes
+    data[240:240 + len(path_bytes)] = path_bytes
+    path.write_bytes(data)
+    report = run(path, "0x2000", 4, "absolute")
+    assert report["data_status"] == "complete"
+    observations = report["target_data_observations"]
+    assert [x["path_like_bytes"] for x in observations] == [14, 14, None, None]
+    assert [x["program_flags"] for x in observations] == [5, 6, None, None]
+    assert [x["mapping_error"] for x in observations] == [None, None, "invalid_range", "not_file_backed"]
+    assert [x["file_offset"] for x in observations] == [176, 240, None, None]
+    assert [x["status"] for x in report["entries"]] == [
+        "executable_mapping", "not_executable", "invalid_range", "not_executable"]
+    # First word is unique, but a later byte overlaps a BSS mapping.
+    data = fixture([0x1010], 0x1014)
+    data[176:176 + len(path_bytes)] = path_bytes
+    path.write_bytes(data)
+    report = run(path, "0x2000", 1, "absolute")
+    assert report["target_data_observations"][0]["path_like_bytes"] is None
+    assert report["entries"][0]["status"] == "executable_mapping"
+    # A path without a terminator or with no directory separator is not a hint.
+    for value in (b"asset/test.binXX", b"just_a_file.bin\x00", b"asset/test.b!n\x00"):
+        data = fixture([0x1010])
+        data[176:192] = value.ljust(16, b"X")
+        path.write_bytes(data)
+        assert run(path, "0x2000", 1, "absolute")["target_data_observations"][0]["path_like_bytes"] is None

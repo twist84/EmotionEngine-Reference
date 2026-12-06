@@ -160,3 +160,25 @@ Scoped nonzero ordinary relocation types other than R_MIPS_32 are now
 retained in a separate raw correlation list, including REL32 and GPREL32.
 The linked raw slot is not recomputed from an addend. The type may not
 represent a full-word data reference; unsupported types remain raw only.
+
+
+### Phase C acceptance boundary
+
+The scoped discovery implementation now covers explicit absolute and
+signed-relative arrays; guarded GP, LUI and LUI/ADDIU indexed dispatch
+(including relative-target addition); a bounded executable-section scan;
+and independent selector, section, relocation and target-data evidence.
+A restricted, NUL-terminated path-like byte prefix is a negative
+code-intent hint only, including where its destination is executable.
+The whole rounded range must map uniquely. Non-executable file-backed
+target data is reported independently of the executable status.
+Synthetic CLI cases include ambiguous mappings, wrong registers,
+out-of-range targets, malformed relocations, conflicting sections,
+and path-like data in executable and non-executable storage.
+
+This is completion of the bounded Phase C implementation, subject to
+cross-platform CI. It is not general switch recognition, asset
+identification, dominance analysis, mutable-table safety or a complete
+function-discovery solution. Sectionless images require explicit
+inspection; dynamic observations and ownership belong to Phase D.
+No production changes or retail/hardware validation were performed.

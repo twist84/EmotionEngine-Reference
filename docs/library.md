@@ -464,3 +464,19 @@ Sony chain observations; the latter two preserve raw debug records and
 linked DVP descriptor/mapping observations. Native record serializers
 are in `ee_reference/sony_json.hpp` and `ee_reference/debug_json.hpp`.
 See [interchange](interchange.md) for completion summaries and limits.
+
+
+### Bounded jump-table discovery
+
+`ee-elf --jump-table-json FILE ADDRESS COUNT absolute|relative [BASE]`
+inspects explicit linked table bytes. `ee-elf --indexed-switch-json FILE
+ADDRESS [GP]` inspects a guarded indexed dispatch; `ee-elf
+--scan-switches-jsonl FILE [GP]` scans consistently mapped executable
+allocated PROGBITS sections for the same limited patterns.
+Native APIs: `jump_tables.hpp`, `indexed_switch.hpp`,
+`table_relocations.hpp`, `table_sections.hpp`, `table_data.hpp`
+and `jump_table_json.hpp` under ee_reference.
+Selected-table output retains independent mapping, selector, section,
+relocation and lexical data evidence. See [interchange](interchange.md)
+for exact schema and limits. No ownership, automatic GP selection,
+relocation application or runtime reachability is claimed.

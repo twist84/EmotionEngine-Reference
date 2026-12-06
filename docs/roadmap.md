@@ -102,11 +102,19 @@ Preserve arbitrary name bytes losslessly; distinguish ordinary ELF relocation se
 
 ### Phase C — Jump-table discovery
 
-- [ ] Investigate absolute pointer tables, GP-relative table addresses and relative-offset tables. Initial explicit absolute and signed-relative range inspection implemented; Explicit GP-derived, LUI and LUI/ADDIU-derived guarded indexed-load patterns implemented; bounded automatic executable-section scanning implemented; narrow same-base relative-offset dispatch recognition implemented; other idioms remain open.
-- [ ] Investigate bounds-check patterns, indexed loads followed by JR/JALR and relocation-backed pointer evidence. Narrow caller-selected SLTIU/BEQ/SLL/LUI-or-GP/ADDU/LW/JR-or-JALR patterns implemented, including same-register low-half materialization and symmetric BEQ; Scoped linked R_MIPS_32 slot correlations implemented; bounded automatic scan of the existing pattern implemented; additional relocation forms and broader idioms remain open.
-- [ ] Distinguish code pointers from assets and data. Table write flags, target words and decoder selector status now accompany mapping evidence; explicit section overlap, raw type/flags and file agreement observations implemented; no asset classification or execution proof.
+- [x] Explicit absolute and signed-relative pointer tables; GP/LUI/LUI-ADDIU guarded indexed-load patterns and same-base relative dispatch; bounded automatic executable-section scanning.
+- [x] Bounds-check, indexed load and JR/JALR evidence; scoped ordinary R_MIPS_32 correlations and separate raw observations of other nonzero relocation types, preserving RELA addends.
+- [x] Independent code/data evidence: segment flags, target words and selector status, consistent/conflicting sections, file-backed non-executable targets and restricted path-like byte hints.
 
-Validate unique file mappings, table bounds and executable candidate destinations independently. Retain exact source instructions and provenance. Do not automatically accept every aligned pointer, infer ownership, merge functions or integrate into production.
+Implementation complete within the scoped reference acceptance boundary;
+final cross-platform CI must be verified before starting Phase D.
+Validate unique mappings and individual targets; preserve exact source
+instructions and all independent evidence. Do not accept aligned pointers
+as proven code, classify assets definitively, infer ownership, select GP,
+apply relocations or integrate into production. Broader idioms and retail
+validation remain research work, not requirements for this bounded phase.
+See [discovery](analysis/discovery.md#phase-c-acceptance-boundary) and
+[interchange](interchange.md).
 
 ### Phase D — Static discovery interchange
 

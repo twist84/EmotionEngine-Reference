@@ -3,6 +3,7 @@
 #include <ee_reference/indexed_switch.hpp>
 #include <ee_reference/table_relocations.hpp>
 #include <ee_reference/table_sections.hpp>
+#include <ee_reference/table_data.hpp>
 #include <ee_reference/version.hpp>
 
 #include <ostream>
@@ -10,7 +11,7 @@
 namespace ee_reference::analysis
 {
 inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, const s_indexed_switch* site = nullptr, const s_table_relocations* relocations = nullptr,
-    const s_table_sections* sections = nullptr)
+    const s_table_sections* sections = nullptr, const s_table_data* data = nullptr)
 {
     out << std::dec << std::noshowpos
         << "{\"kind\":\"ee_jump_table_candidates\",\"interchange_version\":" << interchange_version
@@ -137,6 +138,42 @@ inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, 
                 << ",\"flags\":" << record.flags << ",\"address\":" << record.address
                 << ",\"size\":" << record.size << ",\"offset\":" << record.offset
                 << ",\"relation\":\"" << section_relation_name(record.relation) << "\"}";
+        }
+        out << ']';
+    }
+    if (data)
+    {
+        out << ",\"data_status\":\"" << (data->complete ? "complete" : "work_limit")
+            << "\",\"target_data_observations\":[";
+        bool separator = false;
+        for (const auto& record : data->records)
+        {
+            if (separator)
+            {
+                out << ',';
+            }
+            separator = true;
+            out << "{\"slot_address\":" << record.slot_address << ",\"target\":" << record.target
+                << ",\"mapping_error\":";
+            if (record.mapping_error)
+            {
+                out << '"' << table_mapping_error_name(*record.mapping_error) << '"';
+            }
+            else
+            {
+                out << "null";
+            }
+            out << ",\"program\":";
+            number(record.program);
+            out << ",\"file_offset\":";
+            number(record.file_offset);
+            out << ",\"program_flags\":";
+            number(record.program_flags);
+            out << ",\"first_word\":";
+            number(record.first_word);
+            out << ",\"path_like_bytes\":";
+            number(record.path_like_bytes);
+            out << '}';
         }
         out << ']';
     }
