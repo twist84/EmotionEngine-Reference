@@ -158,6 +158,34 @@ def main():
         prose = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
         assert next(x for x in prose["records"] if x["address"] == 0x1010)["text_bytes"] == 14
+        # Single WAX section contains both code and pointer data.
+        wax = bytearray(data)
+        struct.pack_into("<II", wax, 68, 32, 32)
+        struct.pack_into("<I", wax, 164+8, 7)
+        struct.pack_into("<I", wax, 164+20, 32)
+        struct.pack_into("<8I", wax, 336, 0x24820001, 0x03e00008, 0,
+                         0x1000, 0x1004, 0x1000, 0, 0)
+        image.write_bytes(wax)
+        normal = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
+        assert normal["hints"] == []
+        mixed = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--mixed-pointer-entries-json", str(image)], timeout=30))
+        assert mixed["kind"] == "ee_mixed_pointer_entry_hints"
+        assert [x["address"] for x in mixed["hints"]] == [0x1000, 0x1004, 0x1000]
+        assert all(x["source_flags"] == 7 for x in mixed["hints"])
+        wax_audit = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--mixed-entry-audit-json", str(image)], timeout=30))
+        assert wax_audit["kind"] == "ee_mixed_entry_audit"
+        records = {x["address"]: x for x in wax_audit["records"]}
+        assert records[0x1000]["mixed_pointers"] == 2 and not records[0x1000]["pointer_only"]
+        assert records[0x1004]["mixed_pointers"] == 1 and records[0x1004]["pointer_only"]
+        # AX without W remains excluded even in mixed mode.
+        struct.pack_into("<I", wax, 164+8, 6)
+        image.write_bytes(wax)
+        ax = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--mixed-pointer-entries-json", str(image)], timeout=30))
+        assert ax["hints"] == []
         image.write_bytes(data)
         gp = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--gp-json", str(image)], timeout=30))

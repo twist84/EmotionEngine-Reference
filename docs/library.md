@@ -594,3 +594,5 @@ For opt-in EE entry pattern observations, include `<ee_reference/entry_patterns.
 Opt-in raw pointer entry observations: `<ee_reference/pointer_entries.hpp>`, `discover_pointer_entries(file, limits)`, or `ee-elf --pointer-entries-json FILE`. Source and target mappings remain separate; contiguous runs are provisional array evidence, not registration semantics.
 
 For the opt-in combined evidence audit use `<ee_reference/entry_audit.hpp>`, `audit_entry_candidates(file, limits)` or `ee-elf --entry-audit-json FILE`. It combines source counts and data/section evidence while retaining all unique addresses, including withheld and conflicting candidates. Original scan APIs remain independent.
+
+Mixed-section pointer/audit scans use `e_pointer_scan_policy::include_mixed_wax` as the third argument to `discover_pointer_entries` / `audit_entry_candidates`, or `--mixed-pointer-entries-json` / `--mixed-entry-audit-json`. The default still excludes executable sections.

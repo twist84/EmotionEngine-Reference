@@ -4,6 +4,7 @@
 
 namespace ee_reference::analysis
 {
+enum class e_pointer_scan_policy { data_sections, include_mixed_wax };
 struct s_pointer_entry
 {
     std::size_t source_section, source_program;
@@ -15,6 +16,7 @@ struct s_pointer_entry
     std::uint32_t target_word;
     std::optional<std::uint32_t> run_address;
     std::size_t run_words = 0;
+    std::uint32_t source_flags = 0;
 };
 
 struct s_pointer_family
@@ -38,7 +40,8 @@ struct s_pointer_entries
 // PROGBITS. A recognized nonzero target word is necessary, not sufficient
 // for code intent. Adjacent runs are observations, not proven tables.
 inline std::expected<s_pointer_entries, e_discovery_error> discover_pointer_entries(
-    const elf::c_file& file, s_discovery_limits limits = {})
+    const elf::c_file& file, s_discovery_limits limits = {},
+    e_pointer_scan_policy policy = e_pointer_scan_policy::data_sections)
 {
     if (file.header().kind() != elf::e_file_kind::executable)
     {
@@ -50,7 +53,10 @@ inline std::expected<s_pointer_entries, e_discovery_error> discover_pointer_entr
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
         const auto section = *file.section(i);
-        if (section.type != 1u || (section.flags & 6u) != 2u || section.size == 0)
+        const bool data = (section.flags & 6u) == 2u;
+        const bool mixed = policy == e_pointer_scan_policy::include_mixed_wax &&
+            (section.flags & 7u) == 7u;
+        if (section.type != 1u || (!data && !mixed) || section.size == 0)
         {
             continue;
         }
@@ -130,7 +136,7 @@ inline std::expected<s_pointer_entries, e_discovery_error> discover_pointer_entr
             }
             result.entries.push_back({i, source->program_index,
                 section.addr + static_cast<std::uint32_t>(j * 4u), source->file_offset + j * 4u,
-                raw, target->program_index, target->file_offset, word, {}, 0});
+                raw, target->program_index, target->file_offset, word, {}, 0, section.flags});
         }
         finish_run();
     }

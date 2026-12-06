@@ -352,5 +352,35 @@ int main(int argc, char** argv)
     {
         return 35;
     }
+    // SDBZ-style WAX data and code share one allocated section.
+    // The old scan must not change; the new policy retains source flags.
+    bytes = fixture();
+    put(bytes, 204, 7);
+    put(bytes, 320, 0x24820001u);
+    put(bytes, 324, 0x03e00008u);
+    put(bytes, 328, 0);
+    put(bytes, 332, 0x1000);
+    put(bytes, 336, 0x1004);
+    put(bytes, 340, 0x1000);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 36;
+    }
+    const auto normal = a::discover_pointer_entries(*file);
+    const auto mixed = a::discover_pointer_entries(*file, {}, a::e_pointer_scan_policy::include_mixed_wax);
+    if (!normal || !normal->entries.empty() || !mixed || mixed->entries.size() != 3 ||
+        mixed->pointer_runs != 1 || mixed->entries[0].source_flags != 7u ||
+        mixed->entries[0].source_address != 0x100cu)
+    {
+        return 37;
+    }
+    const auto wax_audit = a::audit_entry_candidates(*file, {}, a::e_pointer_scan_policy::include_mixed_wax);
+    if (!wax_audit || wax_audit->records.size() != 3 ||
+        wax_audit->records[0].mixed_pointers != 2 ||
+        wax_audit->records[1].mixed_pointers != 1 || !wax_audit->records[1].pointer_only)
+    {
+        return 38;
+    }
     return 0;
 }

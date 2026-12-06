@@ -26,6 +26,8 @@ struct s_entry_audit_record
     std::uint32_t address = 0;
     std::size_t elf_entries = 0, symbols = 0, calls = 0, frames = 0, leaves = 0;
     std::size_t pointers = 0, array_slots = 0, family_memberships = 0;
+    std::size_t mixed_pointers = 0;
+    bool pointer_only = false;
     std::size_t executable_sections = 0, data_sections = 0, section_conflicts = 0;
     std::optional<std::size_t> program;
     std::optional<std::uint64_t> file_offset;
@@ -71,7 +73,8 @@ inline std::optional<std::size_t> observe_text_prefix(std::span<const std::uint8
 // has its own entry and mapping/section-work budget. No source evidence
 // is deleted and no inferred owner or reachability is introduced.
 inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
-    const elf::c_file& file, s_discovery_limits limits = {})
+    const elf::c_file& file, s_discovery_limits limits = {},
+    e_pointer_scan_policy policy = e_pointer_scan_policy::data_sections)
 {
     const auto entries = discover_entries(file, true, limits);
     if (!entries)
@@ -83,7 +86,7 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
     {
         return std::unexpected(patterns.error());
     }
-    const auto pointers = discover_pointer_entries(file, limits);
+    const auto pointers = discover_pointer_entries(file, limits, policy);
     if (!pointers)
     {
         return std::unexpected(pointers.error());
@@ -137,6 +140,10 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
             return std::unexpected(e_discovery_error::work_limit);
         }
         ++item->pointers;
+        if ((pointer.source_flags & 7u) == 7u)
+        {
+            ++item->mixed_pointers;
+        }
         if (pointer.run_address)
         {
             ++item->array_slots;
@@ -217,6 +224,7 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
         }
         const bool positive = item.elf_entries != 0 || item.symbols != 0 ||
             item.frames != 0 || item.leaves != 0;
+        item.pointer_only = item.pointers != 0 && !positive && item.calls == 0;
         const bool negative = item.path_bytes || item.text_bytes ||
             (item.data_sections != 0 && item.executable_sections == 0);
         const bool conflict = !mapping || item.section_conflicts != 0 ||

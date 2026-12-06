@@ -879,16 +879,18 @@ bool inspect_entries(const elf::c_file& file, bool calls, bool patterns)
     return static_cast<bool>(std::cout);
 }
 
-bool inspect_pointer_entries(const elf::c_file& file)
+bool inspect_pointer_entries(const elf::c_file& file, bool mixed)
 {
-    const auto result = ee_reference::analysis::discover_pointer_entries(file);
+    namespace analysis = ee_reference::analysis;
+    const auto result = analysis::discover_pointer_entries(file, {}, mixed ?
+        analysis::e_pointer_scan_policy::include_mixed_wax : analysis::e_pointer_scan_policy::data_sections);
     if (!result)
     {
         std::cerr << "error: pointer discovery unsupported or work limit exceeded\n";
         return false;
     }
-    std::cout << "{\"kind\":\"ee_pointer_entry_hints\",\"interchange_version\":"
-              << ee_reference::interchange_version << ",\"hints\":[";
+    std::cout << "{\"kind\":\"" << (mixed ? "ee_mixed_pointer_entry_hints" : "ee_pointer_entry_hints")
+              << "\",\"interchange_version\":" << ee_reference::interchange_version << ",\"hints\":[";
     bool comma = false;
     for (const auto& entry : result->entries)
     {
@@ -905,6 +907,10 @@ bool inspect_pointer_entries(const elf::c_file& file)
                   << ",\"source_program\":" << entry.source_program
                   << ",\"source_address\":" << entry.source_address
                   << ",\"source_file_offset\":" << entry.source_file_offset;
+        if (mixed)
+        {
+            std::cout << ",\"source_flags\":" << entry.source_flags;
+        }
         if (entry.run_address)
         {
             std::cout << ",\"run_address\":" << *entry.run_address
@@ -937,17 +943,18 @@ bool inspect_pointer_entries(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
-bool inspect_entry_audit(const elf::c_file& file)
+bool inspect_entry_audit(const elf::c_file& file, bool mixed)
 {
     namespace analysis = ee_reference::analysis;
-    const auto result = analysis::audit_entry_candidates(file);
+    const auto result = analysis::audit_entry_candidates(file, {}, mixed ?
+        analysis::e_pointer_scan_policy::include_mixed_wax : analysis::e_pointer_scan_policy::data_sections);
     if (!result)
     {
         std::cerr << "error: entry audit unsupported, malformed symbols or work limit exceeded\n";
         return false;
     }
-    std::cout << "{\"kind\":\"ee_entry_audit\",\"interchange_version\":"
-              << ee_reference::interchange_version << ",\"records\":[";
+    std::cout << "{\"kind\":\"" << (mixed ? "ee_mixed_entry_audit" : "ee_entry_audit")
+              << "\",\"interchange_version\":" << ee_reference::interchange_version << ",\"records\":[";
     bool comma = false;
     for (const auto& item : result->records)
     {
@@ -964,6 +971,11 @@ bool inspect_entry_audit(const elf::c_file& file)
                   << ",\"executable_sections\":" << item.executable_sections
                   << ",\"data_sections\":" << item.data_sections << ",\"section_conflicts\":" << item.section_conflicts
                   << ",\"disposition\":\"" << analysis::entry_disposition_name(item.disposition) << '"';
+        if (mixed)
+        {
+            std::cout << ",\"mixed_pointers\":" << item.mixed_pointers
+                      << ",\"pointer_only\":" << (item.pointer_only ? "true" : "false");
+        }
         if (item.program)
         {
             std::cout << ",\"program_header\":" << *item.program << ",\"file_offset\":" << *item.file_offset
@@ -1117,8 +1129,10 @@ int main(int argc, char** argv)
     const bool entries = argc == 3 && std::string_view(argv[1]) == "--entries-json";
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
-    const bool pointers = argc == 3 && std::string_view(argv[1]) == "--pointer-entries-json";
-    const bool audit = argc == 3 && std::string_view(argv[1]) == "--entry-audit-json";
+    const bool mixed_pointers = argc == 3 && std::string_view(argv[1]) == "--mixed-pointer-entries-json";
+    const bool mixed_audit = argc == 3 && std::string_view(argv[1]) == "--mixed-entry-audit-json";
+    const bool pointers = mixed_pointers || (argc == 3 && std::string_view(argv[1]) == "--pointer-entries-json");
+    const bool audit = mixed_audit || (argc == 3 && std::string_view(argv[1]) == "--entry-audit-json");
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool intra_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-intraprocedural-json";
@@ -1134,7 +1148,7 @@ int main(int argc, char** argv)
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
     if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--entry-audit-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1343,11 +1357,11 @@ int main(int argc, char** argv)
     }
     if (audit)
     {
-        return inspect_entry_audit(*file) ? 0 : 1;
+        return inspect_entry_audit(*file, mixed_audit) ? 0 : 1;
     }
     if (pointers)
     {
-        return inspect_pointer_entries(*file) ? 0 : 1;
+        return inspect_pointer_entries(*file, mixed_pointers) ? 0 : 1;
     }
     if (entries || calls || patterns)
     {
