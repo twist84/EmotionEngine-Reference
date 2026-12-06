@@ -98,3 +98,17 @@ by address and source, retaining separate aliases, sizes and evidence.
 Neither a shared address nor the image hash proves ownership or that
 the CCC database corresponds to this ELF. Consumers must reject unknown
 versions and independently validate candidates before use.
+
+## VU flow candidates
+
+The two flow CLI modes emit version-1 JSON records of kind
+vu_flow_candidates with unit, entry, optional launch_offset and
+nodes. PC, delay_pc, direct_target and conditional_fallthrough are
+micro-memory byte coordinates; words and delay_words contain lower
+and upper unsigned raw words or null. boundary identifies the
+reason traversal continues or stops. successors are candidate
+ordinary-entry destinations, not proof of execution. An observed
+direct_target can exist even when traversal stops at complex/missing
+delay evidence. MSCNT emits kind vu_flow_unresolved_launch and
+reason mscnt_requires_tpc. Require a successful process exit for the
+complete stream. No input file hash is supplied by these CLI modes.

@@ -1,4 +1,5 @@
 #include <ee_reference/vu_uploads.hpp>
+#include <ee_reference/vu_flow_json.hpp>
 #include <ee_reference/vutrace.hpp>
 
 #include <fstream>
@@ -61,6 +62,8 @@ int usage()
               << "       ee-hw vif-stream FILE [CL WL] | gif-stream FILE\n"
               << "       ee-hw dma-chain FILE BASE TADR [TIE]\n"
               << "       ee-hw mpg-stream|mpg-launches FILE vu0|vu1 [CL WL]\n"
+              << "       ee-hw mpg-flow FILE vu0|vu1 [CL WL]\n"
+              << "       ee-hw vu-flow FILE vu0|vu1 BASE ENTRY\n"
               << "       ee-hw vutrace FILE\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
@@ -200,6 +203,45 @@ int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cyc
         }
     }
     std::cout << "entries=" << count << '\n';
+    return 0;
+}
+
+int inspect_mpg_flow(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle)
+{
+    const auto bytes = read_capture(path);
+    if (!bytes)
+    {
+        return 1;
+    }
+    std::size_t budget = 65536;
+    const auto result = d::observe_mpg(*bytes, unit,
+        [&](const d::s_mpg_launch& launch, const d::s_mpg_image& image)
+        {
+            if (image.launch_markers > 4096)
+            {
+                return false;
+            }
+            if (!launch.candidate_pc)
+            {
+                std::cout << "{\"kind\":\"vu_flow_unresolved_launch\",\"interchange_version\":"
+                          << ee::interchange_version << ",\"launch_offset\":" << launch.command_offset
+                          << ",\"reason\":\"mscnt_requires_tpc\"}\n";
+                return static_cast<bool>(std::cout);
+            }
+            const auto graph = ee::analysis::inspect_vu_flow(image, *launch.candidate_pc, budget);
+            if (!graph)
+            {
+                return false;
+            }
+            budget -= graph->nodes.size();
+            ee::analysis::write_vu_flow_json(std::cout, *graph, launch.command_offset);
+            return static_cast<bool>(std::cout);
+        }, cycle);
+    if (!result)
+    {
+        std::cerr << "error: MPG flow inspection stopped at offset=" << result.error().offset << '\n';
+        return 1;
+    }
     return 0;
 }
 
@@ -384,7 +426,34 @@ int main(int argc, char** argv)
     {
         return argc == 3 ? inspect_vutrace(argv[2]) : usage();
     }
-    if (mode == "mpg-stream" || mode == "mpg-launches")
+    if (mode == "vu-flow")
+    {
+        std::uint32_t base = 0, entry = 0;
+        if (argc != 6 || !parse(argv[4], base) || !parse(argv[5], entry))
+        {
+            return usage();
+        }
+        const std::string_view unit = argv[3];
+        if (unit != "vu0" && unit != "vu1")
+        {
+            return usage();
+        }
+        const auto bytes = read_capture(argv[2]);
+        if (!bytes)
+        {
+            return 1;
+        }
+        const auto graph = ee::analysis::inspect_vu_bytes(*bytes,
+            unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1, base, entry);
+        if (!graph)
+        {
+            std::cerr << "error: invalid VU image, entry or node limit\n";
+            return 1;
+        }
+        ee::analysis::write_vu_flow_json(std::cout, *graph);
+        return std::cout ? 0 : 1;
+    }
+    if (mode == "mpg-stream" || mode == "mpg-launches" || mode == "mpg-flow")
     {
         if (argc != 4 && argc != 6)
         {
@@ -405,6 +474,10 @@ int main(int argc, char** argv)
                 return usage();
             }
             cycle = initial;
+        }
+        if (mode == "mpg-flow")
+        {
+            return inspect_mpg_flow(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1, cycle);
         }
         return inspect_mpg(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1,
                            cycle, mode == "mpg-launches");

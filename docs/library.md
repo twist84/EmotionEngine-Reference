@@ -401,3 +401,14 @@ The CCC association remains caller-supplied and unverified. The
 adapter invokes a trusted local executable on a temporary byte snapshot,
 with timeout and report-size checks. It is not a sandbox for untrusted
 executables. No runtime code or database is modified.
+
+`<ee_reference/vu_flow.hpp>` adds bounded, conservative VU
+ordinary-entry flow candidates from a sparse MPG image or a raw
+little-endian pair range. `ee-hw vu-flow FILE vu0|vu1 BASE ENTRY`
+uses explicit byte addresses; `ee-hw mpg-flow FILE vu0|vu1 [CL WL]`
+emits JSON Lines at static launch markers. Unknown pairs stay unknown,
+delay observations are distinct from ordinary entries, and complex
+control combinations and indirect targets terminate traversal. Limits
+are 2048 nodes per image, 65536 aggregate nodes and 4096 markers for
+the launch CLI. No actual reachability, execution or call-return
+semantics are established.

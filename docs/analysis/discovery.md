@@ -70,3 +70,18 @@ is raw word evidence, not reachability: embedded data may resemble
 instructions, and stripped sectionless binaries only yield the
 ELF entry. Distinct evidence and aliases are retained. Explicit
 limits bound symbol count, scanned words, candidates and mapping work.
+
+## Static VU flow candidates
+
+The pinned [VU1 interpreter](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VU1microInterp.cpp#L41-L43)
+sets a two-pair E counter; its [branch/end handling](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VU1microInterp.cpp#L174-L190)
+and [branch operations](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VUops.cpp#L1573-L1610)
+motivate a conservative worklist. I suppresses lower decode; direct
+branches use the signed pair displacement with unit-specific wrap.
+Conditional branches yield both possible post-delay destinations,
+without evaluating VI values. E with an ordinary recognized delay
+pair terminates; JR/JALR stay indirect. Nested branches, E combined
+with a branch, D/T, unknown selectors or missing delay pairs stop
+traversal rather than assuming a priority. A pair may be observed
+as a delay and also independently queued as an ordinary entry.
+This is source-inspected static analysis, not a hardware CFG.
