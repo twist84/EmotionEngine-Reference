@@ -46,3 +46,9 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
   review dispositions. See the [MMIO resolution](analysis/ghidra-reloaded.md#follow-up-mmio-resolution).
 
 - **EE-022:** Ghidra COP0 slots 23/24 use BadPAddr/Debug while PCSX2's generic storage union uses Debug/DEPC; PS2Tek names match Ghidra. Ghidra's VF aliases are ordered w,y,z,x and ACC w,z,y,x in its storage, while PCSX2's vector union uses x,y,z,w. Distinguish storage, architectural names and semantics. COP2 slots 19/24 runtime readback must not be conflated with PCSX2 dependency flags. See [register comparison](analysis/ghidra-reloaded.md#cop0-and-vu-register-storage-comparison).
+
+## Local reproduction reports
+
+See [report index](reports/README.md). The Ghidra selector and register
+reports retain separate dispositions for EE-017/018/019/022; source
+reinspection does not establish a released-tool or hardware result.

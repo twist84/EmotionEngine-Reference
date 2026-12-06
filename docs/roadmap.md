@@ -122,7 +122,7 @@ See [discovery](analysis/discovery.md#phase-c-acceptance-boundary) and
 - [x] Exact input SHA-256, canonical sparse VU identities, explicit caller placement, independent source scopes and ordinary/delay observations.
 - [x] Independent unresolved/conflicting evidence, recorded VUTR and normalized EE transfer input, shared-body graph-overlap observations and standalone envelope/reference validator.
 
-Scoped implementation complete, pending final cross-platform CI. No
+Scoped implementation complete; final Linux/Windows CI passed at 8797bd16 (47661218579). No
 runtime-image pairing or actual function ownership is inferred. Normalized
 EE transfer input is not a production log adapter; live integration and
 retail/hardware validation remain outside this phase. Original native
@@ -130,7 +130,7 @@ record semantics remain governed by their individual contracts.
 
 ### Phase E — Reproducible upstream discrepancy reports (local only)
 
-- [ ] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic pending primary verification (EE-017), VU register storage ordering (EE-022).
+- [x] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic pending primary verification (EE-017), VU register storage ordering (EE-022): [local reports](reports/ghidra-selectors-and-registers.md).
 - [ ] Conservative unaligned pairing criteria (EE-020), vutrace final-word boundary (EE-016), IDA SDK Sony relocation coverage (EE-002) and other verified ledger entries.
 
 Each report: pinned revision, file and line references, minimal synthetic reproduction when possible, expected/observed behaviour, evidence strength, limitations and justified correction. Do not revive the withdrawn BC2 delay-slot ordering claim or present unverified findings as bugs. Do not submit externally without approval.

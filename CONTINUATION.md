@@ -26,8 +26,8 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
 2. Phase C is implemented and validated at 2b2b8c36 (CI 47659911466, Linux/Windows success). See the documented [acceptance boundary](docs/analysis/discovery.md#phase-c-acceptance-boundary).
-3. **Phase D scoped implementation complete**, pending verification of final CI. The evidence envelope preserves existing native and legacy bundle formats. Exact input and sparse image identities, placed DVP, MPG, VUTR, normalized EE transfers, shared-body overlap and standalone envelope/reference validation are implemented. Known-answer sparse digest correction and placed DVP passed CI 47660778359 on both platforms. Check subsequent runs and repair any regression before closing Phase D. No runtime pairing, ownership or retail/hardware validation is claimed.
-4. After final Phase D validation, proceed to **Phase E — local reproducible upstream discrepancy reports**. Follow pinned evidence and rights policies; no external submissions or licence decisions. Use meaningful periodic checkpoints rather than a fixed commit count.
+3. Phase D is scoped complete and validated at 8797bd16 (CI 47661218579, Linux/Windows success). Existing native interfaces preserved; no runtime pairing or ownership proof.
+4. Phase E: local pinned Ghidra reports for EE-017/018/019/022 prepared. Next finish EE-020, EE-016 and EE-002, including reproducible synthetic inputs and evidence limitations. See [reports index](docs/reports/README.md). No external submission or licence decisions. Use meaningful periodic checkpoints.
 
 ## Validation
 
