@@ -10,6 +10,7 @@ on:
       - 'include/**'
       - '.gitattributes'
       - 'tests/**'
+      - 'integrations/**'
       - 'src/**'
       - 'CMakeLists.txt'
       - 'cmake/**'
@@ -27,6 +28,7 @@ on:
       - 'include/**'
       - '.gitattributes'
       - 'tests/**'
+      - 'integrations/**'
       - 'src/**'
       - 'CMakeLists.txt'
       - 'cmake/**'
@@ -71,6 +73,8 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Validate disassembly interchange
         run: python -W error tests/test_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
+      - name: Validate optional read-only bridge
+        run: python -W error tests/test_ida_bridge.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
       - name: Install to staging prefix
         run: cmake --install build --config Release --prefix stage
       - name: Relocate installation

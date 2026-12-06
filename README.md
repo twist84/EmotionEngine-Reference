@@ -65,3 +65,5 @@ The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.j
 [Standalone C++23 reference library](docs/library.md): versioned generated selector and operand metadata, with no runtime dependencies.
 
 The library also supports local installation and `find_package(EmotionEngineReference 0.1 CONFIG REQUIRED)`. The [consumer documentation](docs/library.md#downstream-package-use) describes the version contract and CMake targets. Standalone inspection tools: `ee-disasm`, `ee-elf`, `ee-hw`.
+
+[Optional read-only IDAPython bridge](integrations/ida/README.md) · [Versioned disassembly interchange](docs/interchange.md).

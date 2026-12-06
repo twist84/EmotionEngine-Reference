@@ -267,3 +267,8 @@ ee-disasm --jsonl --pc 0 vu1 --file micro.bin
 The CLI checks alignment, complete records, address boundaries and a
 65536-record batch limit. Output is JSON Lines, using the same
 interchange record shape. Unknown selectors are preserved.
+
+An optional [read-only IDAPython bridge](../integrations/ida/README.md)
+uses the JSON Lines CLI for explicit byte ranges. It also accepts plain
+immutable bytes without IDA. CI tests the actual CLI and a synthetic
+database byte provider; no live IDA environment is asserted or required.
