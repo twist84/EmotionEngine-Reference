@@ -182,3 +182,7 @@ identification, dominance analysis, mutable-table safety or a complete
 function-discovery solution. Sectionless images require explicit
 inspection; dynamic observations and ownership belong to Phase D.
 No production changes or retail/hardware validation were performed.
+
+## Deferred private retail regression
+
+See [SDBZ USA discovery regression](sdbz-discovery-regression.md) for the earlier reported local baseline, the empty symbol/string table compatibility issue and measured post-Phase-F improvement priorities. The original Phase C acceptance statement describes its historical scope; the later private run is separate evidence, not complete function discovery or hardware validation.

@@ -236,3 +236,5 @@ F2.17 initial batch: representative canonical micro execution inventory (95 uppe
 F3 ERX binding candidate batch: pinned UFE3 source re-reviewed; synthetic exact name/ordinal, multiple providers, raw version and zero words, incomplete prefix vs out-of-range distinction, malformed slot/name/range and count cap. No real module loader or hardware test. CI pending.
 
 F3 MHI16 source-model projection: pinned generator review, validated complete signed chain before projecting common carry-adjusted high halves, raw before/after addresses and words, 32-bit base wrap, cycle/limit rejection and 393216 synthetic halfword comparisons; no actual relocation application or inferred LO16 sites. CI pending.
+
+Deferred retail evidence: [SDBZ USA discovery regression](../analysis/sdbz-discovery-regression.md) records earlier reported local baseline, verified input identities and empty symbol/string sections. Earlier local correction/regression and discovery measurements are not a current-main CI result; reproduce before treating them as validated on main. No retail input committed.

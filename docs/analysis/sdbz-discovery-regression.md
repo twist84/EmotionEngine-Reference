@@ -1,0 +1,52 @@
+# Deferred retail discovery regression — SDBZ USA
+
+## Status and provenance
+
+Private local regression target: Super Dragon Ball Z (USA), serial SLUS_214.42 (game CRC label DE2DF62D). Keep the ELF and archived production exports outside the repository. No retail executable, extracted code, game data, or proprietary corpus is included here.
+
+The earlier local investigation used the uploaded EmotionEngine-Reference main ZIP (archive comment commit 86d4788725b8ebecfdde82f094e05bac810b2baf). The archive SHA-256 is cbaad68ce83fc5f3f75e8439b72de9deff1df5b61b5d193762cbe0da171ee821. ELF size 4196528 bytes, SHA-256 1b213a85a2c305dc0f893c007a502c93e0851d1bb7db6164f9e0b72adb074a16. Whole-file CRC32 c9043a9f is distinct from the game CRC label. ELF32 little endian, MIPS machine 8, R5900 flags, entry 0x00100008. Archived comparison export ee_functions(4).json SHA-256 2f7864e3be4a919db38135169809e83396614ce8bda5e63b8292378b2c1a0714 contains 15601 unique discovered_entries, not 15601 independently verified function bodies (function_count is 1, scope function). File identities, entry, empty symbol/string sections and exported-entry count rechecked for this note; the reported discovery metrics below are from the earlier local session, not rerun against current main. Preserve this distinction until reproduced.
+
+## Reported local baseline
+
+GCC 14.2 and Ninja build reported successful. Entry discovery, direct JAL scanning and GP inspection initially rejected the ELF because .symtab and its linked .strtab both have zero size. A narrow local correction reportedly accepted that combination and ELF/discovery regression tests passed. The patch and test source are not committed here; recover or reproduce the change, review against current main, and commit a synthetic regression before retail testing. Preserve rejection of genuinely malformed linked nonempty tables, invalid bounds, entry sizes and section identities.
+
+| Metric | Earlier local report |
+|---|---:|
+| Executable-section words scanned | 1048992 |
+| Mapped direct JAL observations | 54913 |
+| Rejected JAL targets | 205 |
+| Unique entry candidates (including ELF entry) | 7881 |
+| Guarded jump-table sites | 8 |
+| Jump-table entries | 215 |
+| Distinct jump-table targets | 81 |
+| Shared candidate entries with archived production export | 7863 |
+| Reference-only candidates | 18 |
+| Production-export-only entries | 7738 |
+| Raw JAL observations targeting reference-only entries | 126 |
+| Candidate agreement | 99.77% |
+| Archived inventory recovery | 50.40% |
+| Completed bounded walks | 7881/7881 |
+| Ordinary instruction PCs | 143711 |
+| Delay-slot PCs | 27079 |
+| Combined distinct PCs | 170789 |
+| PCs shared across ordinary walks | 47004 |
+| Walks reaching JR RA | 7279 |
+| Direct call scan | approximately 40 ms |
+| All walks | approximately 0.47 s |
+
+Earlier walks were limited to 4096 nodes each. Overlapping walk graphs follow direct calls but omit assumed return continuations; these are not production ownership sets or complete function CFGs. The Videl thunk at 0x00230D10 was not automatically seeded; explicit inspection reportedly recovered its six instruction PCs. Reference-only entries are unconfirmed candidates; agreement and recovery are relative to an archived production inventory, not independently established precision/recall. Timing is indicative of the earlier machine/build only.
+
+## After Phase F — discovery follow-up
+
+Do not interrupt current Phase F or convert the reference into a production recompiler. Reproduce baseline on a pinned reference commit and archived production revision/export, saving aggregate metrics and input identities privately. First repair empty symbol/string table handling with a synthetic malformed/valid regression. Then improve the independent reference in measured stages:
+
+1. Separate bounded intraprocedural CFGs from call edges; represent possible call-return continuation explicitly, without asserting that every call returns.
+2. Add stack-frame and leaf-function seeds, with negative tests for embedded data.
+3. Add pointer-backed and registration-table candidate evidence, preserving range/mapping provenance.
+4. Expand embedded-data rejection and classify the 18 reference-only candidates; do not declare a false positive solely because the archived inventory lacks it.
+5. Preserve shared-body, alternate-entry and thunk evidence without inferring exclusive ownership.
+6. Expand indirect-jump and guarded switch-table coverage, including known pointer-backed residuals and relative tables.
+7. Compare per-stage candidate overlap, ordinary/delay-slot PC coverage, shared bodies, invalid/data candidates, unresolved transfers and timing; retain explicit evidence classifications.
+
+Use the private SDBZ ELF and archived export as an optional regression target, with generic synthetic fixtures for CI. Keep the independent architecture, exact input identities and reproducible evidence. No arbitrary target count, no production changes, no upload of retail content, no claim that historical inventory equals ground truth. The owner does not need to supply the ELF again if the existing private Library copy is available.
+
