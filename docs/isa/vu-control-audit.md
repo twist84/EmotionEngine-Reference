@@ -27,3 +27,5 @@ These are proposed measurements, not observations. Record console revision, unit
 - Restart after debug stop with pending arithmetic and varying elapsed time; capture TPC, flags, Q/P and cause acknowledgments. Force-break/reset and actual interrupt delivery are external operations.
 
 No full microprogram scheduler or production dependency is required for scoped acceptance. Unsupported combinations remain explicit and are not hardware illegality claims.
+
+Scoped F2.16 acceptance: c6c7217, [combined CI 47689549455](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47689549455) passed Linux and Windows (63/63 CTest, installed and embedded consumers). The residual hardware probes above remain open evidence tasks, not failed synthetic tests.
