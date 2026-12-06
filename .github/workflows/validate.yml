@@ -24,3 +24,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate reference observations
         run: python3 -W error tools/validate_reference.py
+      - name: Check synthetic selector examples
+        run: python3 -W error tools/test_selectors.py

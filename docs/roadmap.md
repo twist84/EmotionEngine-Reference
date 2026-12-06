@@ -32,3 +32,7 @@ R0 foundation and provenance established. R1/R2 source-observation selector inve
 ## Operand and layout checkpoint
 
 R1 now includes 120 COP2 operand descriptions with effect hints; R2 includes 27 VI/control index labels; R3 includes eight serialized structure layouts; R4 includes 19 bitfield layouts (113 fields). All remain source observations; the next independent step is primary-spec validation, not code generation. Automated structural validation is defined separately from hardware tests.
+
+## Leaf selector checkpoint
+
+R1/R2 now have 267 non-macro R5900 and 164 VU micro leaf descriptions, in addition to 120 COP2 macro leaves. Pairwise mask checks and directed synthetic selectors guard these observations. The first two structural CI runs passed (47639820502 and 47640142168). Primary specification verification, full semantics and hardware access rules remain open.

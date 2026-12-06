@@ -35,3 +35,5 @@ The validation workflow runs only the standard-library Python validator, with no
 - [VU micro leaves](isa/vu-micro-leaves.json): 164 patterns (95 upper, 69 lower). Upper and lower masks are checked in separate word domains. Upper I-bit literal selection must occur before lower opcode interpretation.
 
 Both datasets carry provisional operand descriptions and effect hints. They do not establish exact reserved operand fields, register write widths, per-unit instruction legality or timing. Treat all records as reviewable, even when no specific review flag is set.
+
+Run `python tools/test_selectors.py` for 20 directed synthetic examples covering scalar, MMI, COP0/1/2 and upper/lower micro selectors. The examples establish expected name selection from the current provisional masks, not architectural execution or complete operand legality.

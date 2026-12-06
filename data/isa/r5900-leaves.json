@@ -4,7 +4,9 @@
   "sources": [
     "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeTables.cpp",
     "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_decoder_detail.h",
-    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeImpl.cpp"
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeImpl.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/MMI.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/FPU.cpp"
   ],
   "limitations": "Selector masks and provisional operand/effect descriptions only; reserved operand fields, exception and writeback widths, hardware legality and timing are not fully established. Do not use as an execution oracle.",
   "fields": {
@@ -3403,7 +3405,8 @@
           "kind": "unsigned_immediate",
           "access": "read",
           "field": "imm16",
-          "width": 16
+          "width": 16,
+          "effective_width": 4
         },
         {
           "name": "sa",
@@ -3434,7 +3437,8 @@
           "kind": "unsigned_immediate",
           "access": "read",
           "field": "imm16",
-          "width": 16
+          "width": 16,
+          "effective_width": 3
         },
         {
           "name": "sa",
@@ -3832,17 +3836,11 @@
           "kind": "gpr",
           "access": "read",
           "field": "rs"
-        },
-        {
-          "name": "layout",
-          "kind": "unsigned_immediate",
-          "access": "read",
-          "field": "sa",
-          "width": 5
         }
       ],
       "effect_hints": [
-        "packed_hi_lo"
+        "packed_hi_lo",
+        "sa_zero_constraint_review"
       ],
       "review_required": false
     },
@@ -5244,6 +5242,11 @@
           "kind": "gpr",
           "access": "read",
           "field": "rt"
+        },
+        {
+          "name": "sa",
+          "kind": "control",
+          "access": "read"
         }
       ],
       "effect_hints": [
@@ -6751,7 +6754,6 @@
         }
       ],
       "effect_hints": [
-        "operand_field_review",
         "fcr31_effect_review"
       ],
       "review_required": true

@@ -5028,5 +5028,10 @@
       "destination_mask": false,
       "review_required": true
     }
+  ],
+  "notes": [
+    "A VI operand uses the low four bits of its referenced five-bit VF field; unused high-bit legality is not established.",
+    "Upper and lower selector masks are separate domains. I control selects a literal lower word before decoding.",
+    "Micro descriptions reused from equivalent macro operations are candidate descriptions; independent pair-level semantics and availability remain open."
   ]
 }
