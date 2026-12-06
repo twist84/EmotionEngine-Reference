@@ -101,6 +101,52 @@ int main()
         }
     }
 
+    // Every current VU/COP2 selector has an auditable bit coverage
+    // projection, including rows not yet independently reviewed.
+    unsigned upper_count = 0, lower_count = 0, macro_count = 0;
+    for (const auto& ins : ee::all_instructions())
+    {
+        const auto coverage = ee::vu_encoding_coverage(ins);
+        if (ins.domain == ee::e_domain::r5900)
+        {
+            if (coverage)
+            {
+                return 90;
+            }
+            continue;
+        }
+        if (!coverage || coverage->selector_mask != ins.mask ||
+            (coverage->primary_value & ~coverage->primary_mask) != 0 ||
+            (coverage->unclassified_mask | coverage->selector_mask |
+             coverage->primary_mask | coverage->operand_mask | coverage->control_mask) != 0xffffffffu ||
+            (coverage->unclassified_mask & (coverage->selector_mask |
+             coverage->primary_mask | coverage->operand_mask | coverage->control_mask)) != 0)
+        {
+            return 91;
+        }
+        if (ins.domain == ee::e_domain::vu_upper)
+        {
+            ++upper_count;
+            if (coverage->control_mask != 0xf8000000u ||
+                (coverage->primary_mask & 0x06000000u) != 0x06000000u)
+            {
+                return 92;
+            }
+        }
+        else if (ins.domain == ee::e_domain::vu_lower)
+        {
+            ++lower_count;
+        }
+        else
+        {
+            ++macro_count;
+        }
+    }
+    if (upper_count != 95 || lower_count != 69 || macro_count != 120)
+    {
+        return 93;
+    }
+
     unsigned legal_sizes = 0;
     for (std::uint32_t mask = 0; mask <= 0xfffu; ++mask)
     {

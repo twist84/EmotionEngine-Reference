@@ -194,3 +194,5 @@ F2.11 combined CI 47681097437 passed both platforms; bounded acceptance complete
 F2.12 raw transfer fixtures cover physical old/new VI, interlock wait/release, cross-bank macro waits independent of I, full VF round trip, VI/VF/GPR zero, CCR masks and sign extension, supplied control snapshots, command projections, busy CMSAR1, flag timing and malformed words/wrong unit. CI pending.
 
 F2.12 timing/priority fixtures cover nominal one/two-cycle documented successor stalls, nonhazard examples and unknown contexts, then explicit coincident S-stage COP2 VF/VI writes over retiring upper/IALU results. Physical VI/ACC batch 20bc0829 CI 47681448466 passed both platforms; raw transfer CI 47681739627 pending. Latest combined CI pending.
+
+F2.12 combined CI 47681858187 passed Linux/Windows; bounded acceptance closed. F2.13 initial 16 upper fixed-field rows plus exhaustive inventory coverage projection for 284 leaves; tests pending. Primary rows include scalar ft=0 and CLIP.xyz; no hardware exception behavior claim.

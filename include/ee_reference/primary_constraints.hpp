@@ -46,6 +46,22 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "cvt_w", 0xffff003fu, 0x46000024u, 356},
     {e_domain::r5900, "div_s", 0xffe0003fu, 0x46000003u, 357},
     {e_domain::r5900, "sqrt_s", 0xffe0f83fu, 0x46000004u, 376},
+    {e_domain::vu_upper, "abs", 0x060007ffu, 0x000001fdu, 66},
+    {e_domain::vu_upper, "add", 0x0600003fu, 0x00000028u, 67},
+    {e_domain::vu_upper, "addi", 0x061f003fu, 0x00000022u, 68},
+    {e_domain::vu_upper, "addq", 0x061f003fu, 0x00000020u, 69},
+    {e_domain::vu_upper, "addx", 0x0600003fu, 0x00000000u, 70},
+    {e_domain::vu_upper, "addy", 0x0600003fu, 0x00000001u, 70},
+    {e_domain::vu_upper, "addz", 0x0600003fu, 0x00000002u, 70},
+    {e_domain::vu_upper, "addw", 0x0600003fu, 0x00000003u, 70},
+    {e_domain::vu_upper, "adda", 0x060007ffu, 0x000002bcu, 71},
+    {e_domain::vu_upper, "addai", 0x061f07ffu, 0x0000023eu, 72},
+    {e_domain::vu_upper, "addaq", 0x061f07ffu, 0x0000023cu, 73},
+    {e_domain::vu_upper, "addax", 0x060007ffu, 0x0000003cu, 74},
+    {e_domain::vu_upper, "adday", 0x060007ffu, 0x0000003du, 74},
+    {e_domain::vu_upper, "addaz", 0x060007ffu, 0x0000003eu, 74},
+    {e_domain::vu_upper, "addaw", 0x060007ffu, 0x0000003fu, 74},
+    {e_domain::vu_upper, "clip", 0x07e007ffu, 0x01c001ffu, 75},
     {e_domain::vu_lower, "jalr", 0xffe007ffu, 0x4a000000u, 175},
     {e_domain::vu_lower, "jr", 0xffff07ffu, 0x48000000u, 176},
     {e_domain::vu_lower, "rinit", 0xff9f07ffu, 0x8000043eu, 186},
@@ -86,6 +102,65 @@ constexpr e_spec_constraint specified_encoding_fields(const s_instruction& instr
         }
     }
     return e_spec_constraint::no_observation;
+}
+
+// Coverage distinguishes the pinned selector, independently reviewed
+// fixed fields, source-described operand bits, and still unclassified
+// bit positions. Operand metadata is not primary legality evidence.
+struct s_vu_encoding_coverage
+{
+    std::uint32_t selector_mask{}, primary_mask{}, primary_value{}, operand_mask{},
+        control_mask{}, unclassified_mask{};
+    unsigned printed_page{};
+};
+
+constexpr std::uint32_t vu_encoding_bit_mask(s_bits field)
+{
+    if (field.width == 0 || field.lsb >= 32 || field.width > 32 - field.lsb)
+    {
+        return 0;
+    }
+    return field.width == 32 ? 0xffffffffu :
+        ((std::uint32_t{1} << field.width) - 1u) << field.lsb;
+}
+
+constexpr std::optional<s_vu_encoding_coverage> vu_encoding_coverage(const s_instruction& ins)
+{
+    if (ins.domain == e_domain::r5900)
+    {
+        return {};
+    }
+    s_vu_encoding_coverage result{};
+    result.selector_mask = ins.mask;
+    if (ins.domain == e_domain::vu_upper)
+    {
+        // EE-VU p.61: bits 63:59 are control, bits 58:57 fixed zero.
+        result.control_mask = 0xf8000000u;
+        result.primary_mask = 0x06000000u;
+        result.printed_page = 61;
+    }
+    if (ins.destination_mask)
+    {
+        result.operand_mask = 0x01e00000u;
+    }
+    for (const auto& operand : instruction_operands(ins))
+    {
+        result.operand_mask |= vu_encoding_bit_mask(operand.first) |
+            vu_encoding_bit_mask(operand.second) | vu_encoding_bit_mask(operand.component_bits);
+    }
+    for (const auto& row : specified_encodings)
+    {
+        if (row.domain == ins.domain && row.name == ins.name)
+        {
+            result.primary_mask |= row.mask;
+            result.primary_value = row.value;
+            result.printed_page = row.printed_page;
+            break;
+        }
+    }
+    result.unclassified_mask = ~(result.selector_mask | result.primary_mask |
+        result.operand_mask | result.control_mask);
+    return result;
 }
 
 constexpr e_spec_constraint specified_fcr_index(bool write, unsigned index)
