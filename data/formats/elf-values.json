@@ -62,6 +62,16 @@
       "mask": "0x00ff0000",
       "value": "0x00920000",
       "meaning": "R5900"
+    },
+    {
+      "field": "sh_type",
+      "name": "dvp_overlay_table",
+      "value": "0x7ffff420"
+    },
+    {
+      "field": "sh_type",
+      "name": "dvp_overlay",
+      "value": "0x7ffff421"
     }
   ]
 }

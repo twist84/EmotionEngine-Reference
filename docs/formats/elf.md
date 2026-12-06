@@ -76,3 +76,12 @@ signed-16-bit link model with range, alignment and cycle checks, without
 applying relocations. This is a source-inspected generator model, not a
 new console observation or a complete loader contract. A target section
 must be explicitly identified; cross-section chains are not inferred.
+
+## DVP section identifiers
+
+The pinned [IDA MIPS ELF header](https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/src/ldr/elf/elfr_mips.h#L351-L352)
+and [reader names](https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/src/ldr/elf/reader.cpp#L2388-L2389)
+identify section types 0x7ffff420 (DVP overlay table) and 0x7ffff421
+(DVP overlay). These are now exposed in the generated format inventory.
+No payload layout, overlay-to-VU address mapping or loader semantics
+are inferred from names alone.

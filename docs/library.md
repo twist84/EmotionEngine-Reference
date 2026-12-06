@@ -147,3 +147,7 @@ addresses, integer wrap and resource limits are rejected. The tool does
 not guess a mapping if sh_info is absent, patch instructions, infer a
 loader's full acceptance rules or claim compatibility with all modules.
 The cap is 4096 links per chain and one million total links per inspection.
+
+The generated format tables also expose all eight recorded serialized
+layouts and 13 field-scoped ELF identifiers. DVP overlay-table and overlay
+section types are recognized by name only; their payloads are not parsed.

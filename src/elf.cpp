@@ -254,6 +254,10 @@ bool inspect(const elf::c_file& file, bool chains)
                   << " paddr=" << hex32(p.paddr) << " filesz=" << p.filesz
                   << " memsz=" << p.memsz << " flags=" << hex32(p.flags)
                   << " align=" << p.align << '\n';
+        if (const auto* kind = elf::find_elf_value("p_type", p.type))
+        {
+            std::cout << "  type_name=" << kind->name << '\n';
+        }
         if (!metadata(p.type, true, *file.program_bytes(i)))
         {
             return false;
@@ -274,6 +278,10 @@ bool inspect(const elf::c_file& file, bool chains)
                   << " addr=" << hex32(s.addr) << " size=" << s.size
                   << " flags=" << hex32(s.flags) << " link=" << s.link
                   << " info=" << s.info << " entsize=" << s.entsize << '\n';
+        if (const auto* kind = elf::find_elf_value("sh_type", s.type))
+        {
+            std::cout << "  type_name=" << kind->name << '\n';
+        }
         if (const auto bytes = file.section_bytes(i); bytes && !metadata(s.type, false, *bytes))
         {
             return false;

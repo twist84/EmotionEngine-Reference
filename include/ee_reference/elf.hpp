@@ -156,6 +156,32 @@ struct s_relocation_kind
     bool pinned_irx_loader_supported;
 };
 
+struct s_elf_value
+{
+    std::string_view field;
+    std::string_view name;
+    std::uint32_t value;
+    std::uint32_t mask;
+    std::string_view meaning;
+};
+
+struct s_elf_field
+{
+    std::string_view name;
+    unsigned offset;
+    unsigned size;
+};
+
+struct s_elf_layout
+{
+    std::string_view name;
+    unsigned fixed_size;
+    std::size_t field_offset;
+    std::size_t field_count;
+    std::string_view tail_kind;
+    unsigned tail_offset;
+};
+
 namespace detail
 {
 #include "detail/formats.inc"
@@ -200,6 +226,50 @@ inline std::optional<std::string_view> string_at(std::span<const std::uint8_t> b
     }
     return std::string_view(reinterpret_cast<const char*>(bytes.data() + offset), end - offset);
 }
+}
+
+constexpr std::span<const s_elf_value> all_elf_values()
+{
+    return detail::elf_values;
+}
+
+constexpr const s_elf_value* find_elf_value(std::string_view field, std::uint32_t value)
+{
+    for (const auto& record : all_elf_values())
+    {
+        if (record.field == field && (value & record.mask) == record.value)
+        {
+            return &record;
+        }
+    }
+    return nullptr;
+}
+
+constexpr std::span<const s_elf_layout> all_elf_layouts()
+{
+    return detail::elf_layouts;
+}
+
+constexpr const s_elf_layout* find_elf_layout(std::string_view name)
+{
+    for (const auto& record : all_elf_layouts())
+    {
+        if (record.name == name)
+        {
+            return &record;
+        }
+    }
+    return nullptr;
+}
+
+constexpr std::span<const s_elf_field> elf_fields(const s_elf_layout& record)
+{
+    const std::span<const s_elf_field> all = detail::elf_fields;
+    if (record.field_offset > all.size() || record.field_count > all.size() - record.field_offset)
+    {
+        return {};
+    }
+    return all.subspan(record.field_offset, record.field_count);
 }
 
 constexpr std::span<const s_relocation_kind> all_relocation_kinds()

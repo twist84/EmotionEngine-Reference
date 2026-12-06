@@ -113,6 +113,13 @@ bool write_fixture(const char* path, const t_bytes& bytes)
 int main(int argc, char** argv)
 {
     static_assert(elf::all_relocation_kinds().size() == 23);
+    static_assert(elf::all_elf_values().size() == 13);
+    static_assert(elf::all_elf_layouts().size() == 8);
+    static_assert(elf::find_elf_value("sh_type", 0x7ffff420u)->name == "dvp_overlay_table");
+    static_assert(elf::find_elf_value("p_type", 0x7ffff420u) == nullptr);
+    static_assert(elf::find_elf_value("e_flags", 0x00920001u)->meaning == "R5900");
+    static_assert(elf::find_elf_layout("eemod")->fixed_size == 42);
+    static_assert(elf::elf_fields(*elf::find_elf_layout("elf32_ehdr")).size() == 14);
     static_assert(elf::find_relocation_kind(250)->name == "R_MIPSSCE_MHI16");
     static_assert(!elf::find_relocation_kind(251)->pinned_irx_loader_supported);
     auto bytes = header();
