@@ -153,7 +153,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 #### F2 — COP2 and VU
 
 - [x] Selected VU unit/context constraints, 18 dispatch observations, scoped VF lane projections and independently specified VF interlock/write priority with FMAC/DIV spacing (cd3f9d04).
-- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, validated (ff8a4a1e, CI 47668155226). Macro register-number hazards, Q wait, EFU final-stage release/WAITP and VU0 micro transfer gates implemented, pending native CI. Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
+- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, validated (ff8a4a1e, CI 47668155226). Macro register-number hazards, Q wait, EFU final-stage release/WAITP and VU0 micro transfer gates validated (abab621e, CI 47668676975). Control-register access/read masks, FBRST and CMSAR address units implemented, pending CI. Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
 
 #### F3 — Formats and devices
 
@@ -166,7 +166,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 
 - [x] Complete pinned ps2autotests expected-file inventory: 78 source/executable/transcript identities, structural validation (21513597, CI 47667005652).
 - [x] Independent historical differential spot checks: 320 MMI tuples, 21 explicit CVT.W.S pairs, 92 explicit COP1 comparisons and 336 VIF STMOD words; not new hardware tests.
-- [ ] Map individual test scopes to claims and discrepancies; seven priority source bodies mapped with explicit limits, including EE-011 padded single-vector evidence. STMOD independent 336/336 word match and native 160-word projection regression added, pending CI. Expand coverage, independent differential fixtures and essential physical hardware probes.
+- [ ] Map individual test scopes to claims and discrepancies; seven priority source bodies mapped with explicit limits, including EE-011 padded single-vector evidence. STMOD independent 336/336 word match and native 160-word projection regression validated (2f84fc99, CI 47668771266). Expand coverage, independent differential fixtures and essential physical hardware probes.
 - [ ] Consolidated completeness audit, residual evidence dispositions and final acceptance. Do not declare Phase F complete solely because CI passes or a partial query exists.
 
 Prioritise useful, independently testable features over broad speculative implementation. R0–R7 remain research stages, not claims of full correctness.

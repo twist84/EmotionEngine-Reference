@@ -550,5 +550,64 @@ int main()
             return 42;
         }
     }
+    using access = ee::e_spec_vu_control_access;
+    for (unsigned index = 0; index < 33; ++index)
+    {
+        for (unsigned state = 0; state < 4; ++state)
+        {
+            const bool active0 = (state & 1u) != 0;
+            const bool active1 = (state & 2u) != 0;
+            const bool readable = index == 16 || index == 17 || index == 18 ||
+                index == 27 || index == 28 || index == 29 ||
+                (!active0 && (index == 20 || index == 21 || index == 22 || index == 26));
+            const bool writable = index == 16 || index == 18 || index == 27 || index == 28 ||
+                (!active0 && (index == 20 || index == 21 || index == 22)) || index == 31;
+            const bool timing = active0 && index >= 16 && index <= 18;
+            const auto read = !readable ? access::outside :
+                timing ? access::timing_sensitive : access::available;
+            const auto write = !writable ? access::outside :
+                index == 31 && active1 ? access::ignored :
+                timing ? access::timing_sensitive : access::available;
+            if (ee::specified_vu_control_access(index, false, active0, active1) != read ||
+                ee::specified_vu_control_access(index, true, active0, active1) != write)
+            {
+                return 43;
+            }
+        }
+    }
+    constexpr std::uint32_t masks[] = {0xfffu, 0xffffu, 0xffffffu, 0u, 0x7fffffu,
+        0xffffffffu, 0xffffffffu, 0u, 0u, 0u, 0xffffu, 0xffffu, 0xc0cu,
+        0x7fafu, 0u, 0u};
+    for (unsigned i = 0; i < 16; ++i)
+    {
+        const auto mask = ee::specified_vu_control_read_mask(i + 16);
+        if (mask.has_value() != (masks[i] != 0) || (mask && *mask != masks[i]))
+        {
+            return 44;
+        }
+    }
+    for (unsigned raw = 0; raw < 4096; ++raw)
+    {
+        const auto commands = ee::specified_vu_fbrst(raw);
+        if (commands.force_break0 != (raw % 2u == 1u) ||
+            commands.reset0 != (raw / 2u % 2u == 1u) ||
+            commands.force_break1 != (raw / 256u % 2u == 1u) ||
+            commands.reset1 != (raw / 512u % 2u == 1u) ||
+            commands.enable_readback != ((raw / 4u % 4u) * 4u + (raw / 1024u) * 1024u) ||
+            ee::specified_vu_status_write(0xfffu, raw) != (raw / 64u * 64u + 63u))
+        {
+            return 45;
+        }
+    }
+    for (unsigned raw = 0; raw <= 65536u; ++raw)
+    {
+        const auto vu0 = ee::specified_vu_cmsar_address(ee::e_vu_unit::vu0, raw);
+        const auto vu1 = ee::specified_vu_cmsar_address(ee::e_vu_unit::vu1, raw);
+        if (vu0.has_value() != (raw < 512u) || (vu0 && *vu0 != raw * 8u) ||
+            vu1.has_value() != (raw < 16384u && raw % 8u == 0) || (vu1 && *vu1 != raw))
+        {
+            return 46;
+        }
+    }
     return 0;
 }

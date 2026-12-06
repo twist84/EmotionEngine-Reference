@@ -44,6 +44,7 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::vu_lower, "waitp", 0xffffffffu, 0x800007bfu, 194},
     {e_domain::vu_lower, "waitq", 0xffffffffu, 0x800003bfu, 195},
     {e_domain::vu_lower, "iaddi", 0xffe0003fu, 0x80000032u, 159},
+    {e_domain::cop2_macro, "vcallmsr", 0xffffffffu, 0x4a00d839u, 250},
     {e_domain::cop2_macro, "viaddi", 0xffe0003fu, 0x4a000032u, 258},
 };
 
@@ -564,5 +565,87 @@ constexpr e_spec_vu_transfer_gate specified_vu0_transfer_gate(bool to_vu,
     }
     return m_release ? e_spec_vu_transfer_gate::available :
         e_spec_vu_transfer_gate::wait_m_release;
+}
+// EE-VU v6.0 pp.201–204, section 5.1.3. Control indices 16–31;
+// ordinary VI transfers, pipeline hazards and instruction legality are separate.
+enum class e_spec_vu_control_access { outside, available, timing_sensitive, ignored };
+
+constexpr e_spec_vu_control_access specified_vu_control_access(unsigned index,
+    bool write, bool vu0_running, bool vu1_running)
+{
+    using a = e_spec_vu_control_access;
+    switch (index)
+    {
+    case 16:
+    case 18:
+        return vu0_running ? a::timing_sensitive : a::available;
+    case 17:
+        return write ? a::outside : vu0_running ? a::timing_sensitive : a::available;
+    case 20:
+    case 21:
+    case 22:
+        return vu0_running ? a::outside : a::available;
+    case 26:
+        return write || vu0_running ? a::outside : a::available;
+    case 27:
+    case 28:
+        return a::available;
+    case 29:
+        return write ? a::outside : a::available;
+    case 31:
+        return !write ? a::outside : vu1_running ? a::ignored : a::available;
+    default:
+        return a::outside;
+    }
+}
+
+// Mask of meaningful CCR readback bits, not a write mask.
+constexpr std::optional<std::uint32_t> specified_vu_control_read_mask(unsigned index)
+{
+    switch (index)
+    {
+    case 16: return 0xfffu;
+    case 17: case 26: case 27: return 0xffffu;
+    case 18: return 0xffffffu;
+    case 20: return 0x7fffffu;
+    case 21: case 22: return 0xffffffffu;
+    case 28: return 0x0c0cu;
+    case 29: return 0x7fafu;
+    default: return {};
+    }
+}
+
+constexpr std::uint32_t specified_vu_status_write(std::uint32_t prior, std::uint32_t value)
+{
+    return (prior & 0x3fu) | (value & 0xfc0u);
+}
+
+struct s_spec_vu_fbrst
+{
+    bool force_break0, reset0, force_break1, reset1;
+    std::uint32_t enable_readback;
+};
+
+constexpr s_spec_vu_fbrst specified_vu_fbrst(std::uint32_t value)
+{
+    return {(value & 1u) != 0, (value & 2u) != 0,
+        (value & 0x100u) != 0, (value & 0x200u) != 0, value & 0x0c0cu};
+}
+
+// CMSAR0 uses pair units (VCALLMSR, p.250); CMSAR1 uses byte units
+// (p.204). Only well-aligned in-range launch addresses are projected.
+// No wrapping or launch scheduling is inferred.
+constexpr std::optional<std::uint32_t> specified_vu_cmsar_address(e_vu_unit unit,
+    std::uint32_t value)
+{
+    if (unit == e_vu_unit::vu0 && value < 512u)
+    {
+        return value * 8u;
+    }
+    if (unit == e_vu_unit::vu1 && value < 16384u && value % 8u == 0)
+    {
+        return value;
+    }
+    return {};
 }
 }
