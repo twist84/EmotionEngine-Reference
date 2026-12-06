@@ -91,6 +91,8 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Validate device interchange
+        run: python -W error tests/test_device_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-hw.exe' || 'build/ee-hw' }}"
       - name: Validate disassembly interchange
         run: python -W error tests/test_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
       - name: Validate GP provenance and indirect mapping

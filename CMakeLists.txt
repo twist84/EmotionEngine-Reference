@@ -160,6 +160,12 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         set_tests_properties(elf_cli_cyclic_chain PROPERTIES FIXTURES_REQUIRED elf_fixture WILL_FAIL TRUE)
         add_test(NAME elf_cli_missing COMMAND ee-elf "${CMAKE_CURRENT_BINARY_DIR}/nonexistent.elf")
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME hw_cli_device_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_device_interchange.py" $<TARGET_FILE:ee-hw>)
+        endif()
         add_test(NAME hw_cli_vif_stream COMMAND ee-hw vif-stream "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vif")
         set_tests_properties(hw_cli_vif_stream PROPERTIES FIXTURES_REQUIRED device_stream_fixtures
             PASS_REGULAR_EXPRESSION "entries=3")

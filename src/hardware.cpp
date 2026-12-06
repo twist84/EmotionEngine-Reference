@@ -1,3 +1,4 @@
+#include <ee_reference/device_json.hpp>
 #include <ee_reference/vu_uploads.hpp>
 #include <ee_reference/vu_flow_json.hpp>
 #include <ee_reference/vutrace.hpp>
@@ -53,7 +54,7 @@ void fields(const ee::s_register_layout* layout, ee::s_u128 value)
 
 int usage()
 {
-    std::cerr << "Usage: ee-hw dma|gif LOW64 HIGH64\n"
+    std::cerr << "Usage: ee-hw [--json] dma|gif LOW64 HIGH64\n"
               << "       ee-hw vif WORD [CL WL]\n"
               << "       ee-hw gs-ad ID VALUE | gs-priv ADDRESS VALUE\n"
               << "       ee-hw ipu WORD | timer WORD | mmio ADDRESS\n"
@@ -65,6 +66,7 @@ int usage()
               << "       ee-hw mpg-flow FILE vu0|vu1 [CL WL]\n"
               << "       ee-hw vu-flow FILE vu0|vu1 BASE ENTRY\n"
               << "       ee-hw vutrace FILE\n"
+              << "--json supports dma, gif, vif, dma-chain, vif-stream, gif-stream (streams use JSON Lines).\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
@@ -96,7 +98,7 @@ std::optional<std::vector<std::uint8_t>> read_capture(const char* path)
     return bytes;
 }
 
-int inspect_dma_chain(const char* path, std::uint32_t base, std::uint32_t tadr, bool tie)
+int inspect_dma_chain(const char* path, std::uint32_t base, std::uint32_t tadr, bool tie, bool json)
 {
     const auto bytes = read_capture(path);
     if (!bytes)
@@ -129,16 +131,30 @@ int inspect_dma_chain(const char* path, std::uint32_t base, std::uint32_t tadr, 
             std::cerr << '\n';
             return 1;
         }
-        std::cout << "tadr=0x" << std::hex << entry->tadr
-                  << " tag=" << entry->tag.kind()->name
-                  << " payload_address=0x" << entry->step.payload_address
-                  << std::dec << " qwc=" << entry->tag.qwc
-                  << " terminal=" << entry->step.terminal
-                  << " stall_control=" << entry->step.stall_control << '\n';
+        if (json)
+        {
+            d::write_dma_entry_json(std::cout, *entry, base, tie);
+        }
+        else
+        {
+            std::cout << "tadr=0x" << std::hex << entry->tadr
+                      << " tag=" << entry->tag.kind()->name
+                      << " payload_address=0x" << entry->step.payload_address
+                      << std::dec << " qwc=" << entry->tag.qwc
+                      << " terminal=" << entry->step.terminal
+                      << " stall_control=" << entry->step.stall_control << '\n';
+        }
         if (entry->step.terminal)
         {
-            std::cout << "entries=" << count + 1 << '\n';
-            return 0;
+            if (json)
+            {
+                d::write_stream_summary_json(std::cout, "dma-chain", count + 1);
+            }
+            else
+            {
+                std::cout << "entries=" << count + 1 << '\n';
+            }
+            return std::cout ? 0 : 1;
         }
         if (!entry->step.next_tag)
         {
@@ -152,7 +168,7 @@ int inspect_dma_chain(const char* path, std::uint32_t base, std::uint32_t tadr, 
     return 1;
 }
 
-int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cycle)
+int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cycle, bool json)
 {
     const auto capture = read_capture(path);
     if (!capture)
@@ -177,13 +193,20 @@ int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cyc
                 std::cerr << "error: offset=" << offset << ' ' << d::stream_error_name(entry.error()) << '\n';
                 return 1;
             }
-            const auto* kind = entry->code.kind();
-            const auto* unpack = entry->code.unpack();
-            std::cout << "offset=" << offset << " command="
-                      << (unpack ? "UNPACK" : kind ? kind->name : "unknown")
-                      << " raw=0x" << std::hex << entry->code.raw << std::dec
-                      << " payload_words=" << entry->payload.words
-                      << " next_offset=" << entry->next_offset << '\n';
+            if (json)
+            {
+                d::write_vif_entry_json(std::cout, *entry, cycle);
+            }
+            else
+            {
+                const auto* kind = entry->code.kind();
+                const auto* unpack = entry->code.unpack();
+                std::cout << "offset=" << offset << " command="
+                          << (unpack ? "UNPACK" : kind ? kind->name : "unknown")
+                          << " raw=0x" << std::hex << entry->code.raw << std::dec
+                          << " payload_words=" << entry->payload.words
+                          << " next_offset=" << entry->next_offset << '\n';
+            }
             cycle = entry->next_cycle;
             offset = entry->next_offset;
         }
@@ -195,15 +218,29 @@ int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cyc
                 std::cerr << "error: offset=" << offset << ' ' << d::stream_error_name(entry.error()) << '\n';
                 return 1;
             }
-            std::cout << "offset=" << offset << " format=" << entry->tag.kind()->name
-                      << " nloop=" << entry->tag.nloop << " eop=" << entry->tag.eop
-                      << " payload_qwords=" << entry->payload_qwords
-                      << " next_offset=" << entry->next_offset << '\n';
+            if (json)
+            {
+                d::write_gif_entry_json(std::cout, *entry);
+            }
+            else
+            {
+                std::cout << "offset=" << offset << " format=" << entry->tag.kind()->name
+                          << " nloop=" << entry->tag.nloop << " eop=" << entry->tag.eop
+                          << " payload_qwords=" << entry->payload_qwords
+                          << " next_offset=" << entry->next_offset << '\n';
+            }
             offset = entry->next_offset;
         }
     }
-    std::cout << "entries=" << count << '\n';
-    return 0;
+    if (json)
+    {
+        d::write_stream_summary_json(std::cout, vif ? "vif-stream" : "gif-stream", count);
+    }
+    else
+    {
+        std::cout << "entries=" << count << '\n';
+    }
+    return std::cout ? 0 : 1;
 }
 
 int inspect_mpg_flow(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle)
@@ -420,7 +457,22 @@ int main(int argc, char** argv)
     {
         return usage();
     }
+    const bool json = std::string_view{argv[1]} == "--json";
+    if (json)
+    {
+        --argc;
+        ++argv;
+        if (argc < 2)
+        {
+            return usage();
+        }
+    }
     const std::string_view mode = argv[1];
+    if (json && mode != "dma" && mode != "gif" && mode != "vif" &&
+        mode != "dma-chain" && mode != "vif-stream" && mode != "gif-stream")
+    {
+        return usage();
+    }
     std::uint32_t word = 0;
     if (mode == "vutrace")
     {
@@ -492,7 +544,7 @@ int main(int argc, char** argv)
         {
             return usage();
         }
-        return inspect_dma_chain(argv[2], base, tadr, tie != 0);
+        return inspect_dma_chain(argv[2], base, tadr, tie != 0, json);
     }
     if (mode == "vif-stream" || mode == "gif-stream")
     {
@@ -511,7 +563,7 @@ int main(int argc, char** argv)
         {
             return usage();
         }
-        return inspect_stream(argv[2], mode == "vif-stream", cycle);
+        return inspect_stream(argv[2], mode == "vif-stream", cycle, json);
     }
     if (mode == "dma" || mode == "gif")
     {
@@ -519,6 +571,18 @@ int main(int argc, char** argv)
         if (argc != 4 || !parse(argv[2], raw.low) || !parse(argv[3], raw.high))
         {
             return usage();
+        }
+        if (json)
+        {
+            if (mode == "dma")
+            {
+                d::write_dma_tag_json(std::cout, d::decode_dma_tag(raw));
+            }
+            else
+            {
+                d::write_gif_tag_json(std::cout, d::decode_gif(raw));
+            }
+            return std::cout ? 0 : 1;
         }
         if (mode == "dma")
         {
@@ -600,6 +664,11 @@ int main(int argc, char** argv)
             return usage();
         }
         const auto code = d::decode_vif(word);
+        if (json)
+        {
+            d::write_vif_code_json(std::cout, code, cycle);
+            return std::cout ? 0 : 1;
+        }
         const auto* kind = code.kind();
         const auto* unpack = code.unpack();
         std::cout << "command=" << (code.is_unpack() ? "UNPACK" : kind ? kind->name : "unknown") << '\n';

@@ -145,3 +145,38 @@ preserved. This is an inventory, not a selected GP. EE flow nodes
 add indirect_executable_mapping (null when no candidate, otherwise
 boolean for unique executable file backing). The candidate itself
 remains untraversed and provisional.
+
+## DMA, VIF and GIF interchange
+
+`ee-hw --json dma|gif LOW64 HIGH64` and `ee-hw --json vif WORD [CL WL]`
+emit a single object. With `--json`, the existing dma-chain, vif-stream and
+gif-stream commands emit one object per entry in traversal order (JSON Lines),
+then a device_stream_summary containing stream and entries. Require a
+successful process exit and the final summary for streams; errors may leave
+partial output without a summary. The existing input limits and text modes
+are unchanged. All records have interchange_version 1 and evidence
+reference_model: these are source-derived models, not hardware observations.
+
+- dma_tag and dma_chain_entry: raw_low and raw_high are fixed-width
+  lowercase 0x-prefixed 64-bit strings. id, name (nullable), qwc, pce,
+  address, irq, spr and pinned_vif1_chain_supported retain decoded fields.
+  Chain entries additionally preserve capture_base, tadr, tag_offset,
+  payload_address, payload_size and payload_offset (null for zero bytes),
+  next_tag (nullable), tie, terminal, stall_control and the active
+  return_stack after the step. Addresses are byte addresses in the flat
+  capture model; offsets and sizes are bytes. next_tag is arithmetic,
+  not a guarantee of transfer or terminal TADR publication.
+- vif_code and vif_stream_entry: raw, command, num, immediate, irq,
+  name (nullable), unpack (nullable with id, name, source_bytes and
+  defined_in_peer), cycle (null or raw CL/WL), payload (null or words and
+  consumed_vectors). Stream entries add byte offset, next_offset and
+  next_cycle. Unknown payload size is null, not zero.
+- gif_tag and gif_stream_entry: raw_low/raw_high use the same lossless
+  format; flg, name, nloop, prim, nreg_raw, nreg, eop, pre, payload_qwords
+  and descriptors preserve the reference interpretation. Descriptors are
+  in encoded order for PACKED and REGLIST; image modes have an empty array.
+  Stream entries additionally carry byte offset and next_offset.
+
+The reusable serializers are in `ee_reference/device_json.hpp`. No
+hardware timing, arbitration, address translation or payload execution is
+implied. The formats are additive to existing version-1 contracts.

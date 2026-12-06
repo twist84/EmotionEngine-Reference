@@ -86,7 +86,7 @@ This queue expands the current implementation checkpoint into independently test
 
 ### Phase A — Structured hardware interchange
 
-- [ ] DMA tags and bounded chains; VIF commands and streams; GIF tags and streams.
+- [x] DMA tags and bounded chains; VIF commands and streams; GIF tags and streams (native serializers, CLI JSON/JSONL and synthetic tests; CI validation pending).
 - [ ] GS register fields; MMIO identities and observed access policies; IPU commands; SIF headers; timer modes; generic register layouts.
 - [ ] MPG launch observations and VUTR snapshot summaries.
 
