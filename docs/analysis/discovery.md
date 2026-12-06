@@ -272,3 +272,7 @@ The audit optionally reports eight consecutive zero-extended 16-bit words (at le
 ## Scoped discovery closure
 
 See the [final post-F discovery acceptance report](../validation/discovery-acceptance.md). The original pinned SDBZ USA full regression and the archive-independent exporter are locally validated; three additional related SDBZ variants passed consumer consistency smoke checks. Stage 4 advisory discrimination and Stage 7 staged comparison are accepted within scope; Stage 6 dynamic resolution remains deferred. All native candidates and advisory flags remain available. Broader independent-image accuracy and runtime provenance are separate research tasks, not established by cross-build smoke testing.
+
+## Stage 6 dynamic continuation — lexical object-dependent dispatch
+
+The separate `scan_object_dispatch` pass scans consistent executable allocated PROGBITS and traces at most 16 preceding words from JR/JALR through exactly two dependent LW operations and zero-offset register copies. Only recognized, explicitly modeled intervening GPR writes may be skipped. Control transfers, unsupported effects, clobbers, ambiguous mappings and nonordinary delays prevent a match. Signed offsets, raw words, PCs, source and root registers and ordered dependency steps are preserved. The root is unresolved; two loads do not prove a receiver, vtable, reaching definition, memory value, dominance or actual edge. No candidate promotion or filtering. Independent word, site, dependency and mapping limits apply. Vtable correlation and runtime evidence remain outstanding.

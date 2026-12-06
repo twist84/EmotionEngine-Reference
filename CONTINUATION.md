@@ -21,7 +21,11 @@ The library is header-oriented, C++23, independently consumable through `find_pa
 
 For limitations and detailed observations, see [library](docs/library.md), [interchange](docs/interchange.md), [discovery](docs/analysis/discovery.md), [Ghidra comparison](docs/analysis/ghidra-reloaded.md), [CCC/vutrace audit](docs/analysis/ccc-vutrace.md), [ELF formats](docs/formats/elf.md), and the [discrepancy ledger](docs/discrepancies.md). Source revisions are maintained in [docs/sources.md](docs/sources.md); do not duplicate or silently advance them here.
 
-## Next action — post-discovery milestone
+## Next action — Stage 6 completion
+
+Owner authorized completing the deferred Stage 6 dynamic scope before the wider roadmap. Initial lexical two-load dependency scan and separate CLI interchange implemented; CI and private validation pending. Next validate this batch, correlate potential vtable layouts with object initialisation, investigate runtime-populated pointers, then integrate optional versioned observed transfers and run final pinned and cross-build validation. Existing candidate dispositions are unchanged. The earlier scoped closure remains historical.
+
+## Historical scoped milestone
 
 **Scoped post-F discovery accepted at implementation baseline 884e46a**, with [final acceptance report](docs/validation/discovery-acceptance.md). Final local pinned USA runner and consumer exporter passed, exact previous residual sets reproduced, 15570/15601 (99.80%) archived recovery, 24273 retained, 823 withheld, 2734 advisory review flags (zero archived matches), hypothetical 72.29% agreement. European retail/beta and Japan consumer smoke checks also passed; no labeled accuracy claims for them. CI 47711761263 and 47712010713 both passed Linux/Windows. Stage 6 static subset validated; dynamic dispatch deferred.
 

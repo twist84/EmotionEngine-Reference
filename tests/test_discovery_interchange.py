@@ -307,6 +307,28 @@ def main():
             for mode in ("--entries-json", "--calls-json", "--gp-json"):
                 assert subprocess.run([str(tool.resolve()), mode, str(image)],
                                       capture_output=True, timeout=30).returncode != 0
+        # Independent object-dependent dispatch fixture; no asserted runtime target.
+        object_image = bytearray(data)
+        struct.pack_into("<II", object_image, 68, 24, 24)
+        struct.pack_into("<I", object_image, 164+20, 24)
+        for intervening, accepted in ((0x24070010, True), (0x24080001, False),
+                                      (0x10000001, False), (0xad090000, False)):
+            struct.pack_into("<6I", object_image, 336, 0x8c88fffc, intervening,
+                             0x01004825, 0x8d390020, 0x0320f809, 0)
+            image.write_bytes(object_image)
+            report = json.loads(subprocess.check_output(
+                [str(tool.resolve()), "--object-dispatch-json", str(image)], timeout=30))
+            assert report["kind"] == "ee_object_dispatch" and report["interchange_version"] == 1
+            assert len(report["sites"]) == int(accepted)
+            if accepted:
+                site = report["sites"][0]
+                assert site["root_register"] == 4 and site["source_register"] == 25
+                assert site["jump_pc"] == 0x1010 and site["link"] and site["target"] is None
+                assert [x["kind"] for x in site["dependencies"]] == ["load32", "copy", "load32"]
+                assert [x["offset"] for x in site["dependencies"]] == [-4, 0, 32]
+        image.write_bytes(b"not an elf")
+        assert subprocess.run([str(tool.resolve()), "--object-dispatch-json", str(image)],
+                              capture_output=True, timeout=30).returncode != 0
     print("Native discovery interchange: OK")
 
 

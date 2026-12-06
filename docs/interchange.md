@@ -643,3 +643,7 @@ The audit may report small_scalar_words=8 for a uniquely mapped bounded small-in
 ### Candidate review export (version 1)
 
 `integrations/discovery_review.py` emits `ee_candidate_review` with linked virtual byte addresses, ELF size/SHA-256, executable SHA-256, caller-attested reference revision, sorted unique `records`, disposition/tier counts and original/extended review counts. Each record has address, disposition, review_flags (selector/identifier/storage/structured_storage/scalar), storage_context, incoming_context, source counts, pointer_flow, optional program_header/file_offset, and tier only for retained candidates. All native dispositions preserved. Original tiers use combined review without scalar; extended review includes scalar. No archived comparison input, raw instruction words, owner assignments or candidate deletions. Keep address-bearing private reports local.
+
+### Object-dependent indirect dispatch observations
+
+`--object-dispatch-json FILE` emits `ee_object_dispatch`, interchange version 1, separate from existing indirect and candidate reports. Sites contain jump_pc, jump_word, source_register, root_register, link, target (always null), and ordered dependencies (pc, word, base_register, result_register, signed offset, kind load32 or copy). Scan summary gives words_examined and sections_rejected. All PCs use linked virtual byte addresses. These lexical two-load slices are provisional and do not establish an object type, memory value or runtime destination.

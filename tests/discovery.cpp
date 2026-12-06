@@ -4,6 +4,7 @@
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/entry_relationships.hpp>
 #include <ee_reference/loaded_transfers.hpp>
+#include <ee_reference/object_dispatch.hpp>
 #include <ee_reference/indirect_target_audit.hpp>
 
 #include <array>
@@ -741,6 +742,51 @@ int main(int argc, char** argv)
     if (a::observe_small_scalar_prefix(std::span{bytes}.subspan(320, 32)))
     {
         return 72;
+    }
+    // Synthetic double load, unrelated setup, signed offsets and register copy.
+    bytes = fixture();
+    put(bytes, 320, 0x8c88fffcu);
+    put(bytes, 324, 0x24070010u);
+    put(bytes, 328, 0x01004825u);
+    put(bytes, 332, 0x8d390020u);
+    put(bytes, 336, 0x0320f809u);
+    put(bytes, 340, 0);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 90;
+    }
+    const auto object = a::scan_object_dispatch(*file);
+    if (!object || object->sites.size() != 1 || object->sites[0].root_register != 4u ||
+        object->sites[0].source_register != 25u || !object->sites[0].link ||
+        object->sites[0].dependencies.size() != 3 ||
+        object->sites[0].dependencies[0].offset != -4 ||
+        object->sites[0].dependencies[1].load ||
+        object->sites[0].dependencies[2].offset != 32)
+    {
+        return 91;
+    }
+    a::s_switch_scan_limits object_limits;
+    object_limits.sites = 0;
+    if (a::scan_object_dispatch(*file, object_limits) ||
+        a::inspect_object_dispatch(std::span<const std::uint8_t>{bytes}.subspan(320, 23), 0x1000u, 4))
+    {
+        return 92;
+    }
+    // Intervening writes or transfers must not be skipped.
+    for (const auto clobber : {0x24080001u, 0x10000001u, 0xad090000u})
+    {
+        put(bytes, 324, clobber);
+        file = elf::c_file::open(bytes);
+        if (!file)
+        {
+            return 93;
+        }
+        const auto rejected = a::scan_object_dispatch(*file);
+        if (!rejected || !rejected->sites.empty())
+        {
+            return 94;
+        }
     }
     return 0;
 }

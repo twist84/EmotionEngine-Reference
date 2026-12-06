@@ -9,6 +9,7 @@
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/entry_relationships.hpp>
 #include <ee_reference/loaded_transfers.hpp>
+#include <ee_reference/object_dispatch.hpp>
 #include <ee_reference/indirect_target_audit.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
@@ -1113,6 +1114,50 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_object_dispatch(const elf::c_file& file)
+{
+    const auto result = ee_reference::analysis::scan_object_dispatch(file);
+    if (!result)
+    {
+        std::cerr << "error: object dispatch scan failed or exceeded work limit\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"ee_object_dispatch\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"sites\":[";
+    bool comma = false;
+    for (const auto& site : result->sites)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"jump_pc\":" << site.jump_pc << ",\"jump_word\":" << site.jump_word
+                  << ",\"source_register\":" << site.source_register
+                  << ",\"root_register\":" << site.root_register
+                  << ",\"link\":" << (site.link ? "true" : "false")
+                  << ",\"target\":null,\"dependencies\":[";
+        bool separator = false;
+        for (const auto& dependency : site.dependencies)
+        {
+            if (separator)
+            {
+                std::cout << ',';
+            }
+            separator = true;
+            std::cout << "{\"pc\":" << dependency.pc << ",\"word\":" << dependency.word
+                      << ",\"base_register\":" << dependency.base_register
+                      << ",\"result_register\":" << dependency.result_register
+                      << ",\"offset\":" << dependency.offset
+                      << ",\"kind\":\"" << (dependency.load ? "load32" : "copy") << "\"}";
+        }
+        std::cout << "]}";
+    }
+    std::cout << "],\"words_examined\":" << result->words_examined
+              << ",\"sections_rejected\":" << result->sections_rejected << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_indirect_evidence(const elf::c_file& file)
 {
     namespace analysis = ee_reference::analysis;
@@ -1378,6 +1423,7 @@ int main(int argc, char** argv)
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
     const bool mixed_pointers = argc == 3 && std::string_view(argv[1]) == "--mixed-pointer-entries-json";
     const bool indirect_target_audit = argc == 3 && std::string_view(argv[1]) == "--indirect-target-audit-json";
+    const bool object_dispatch = argc == 3 && std::string_view(argv[1]) == "--object-dispatch-json";
     const bool indirect_evidence = argc == 3 && std::string_view(argv[1]) == "--indirect-evidence-json";
     const bool relationships = argc == 3 && std::string_view(argv[1]) == "--entry-relationships-json";
     const bool mixed_audit = argc == 3 && std::string_view(argv[1]) == "--mixed-entry-audit-json";
@@ -1396,9 +1442,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1409,7 +1455,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1608,6 +1654,10 @@ int main(int argc, char** argv)
     if (indirect_target_audit)
     {
         return inspect_indirect_target_audit(*file) ? 0 : 1;
+    }
+    if (object_dispatch)
+    {
+        return inspect_object_dispatch(*file) ? 0 : 1;
     }
     if (indirect_evidence)
     {
