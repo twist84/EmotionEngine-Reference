@@ -122,3 +122,15 @@ file_offset, size, unit, base and placement caller_supplied_byte_base.
 Disassembly mode includes pairs (existing vu_pair records); flow mode
 includes a nested vu_flow_candidates record. VMA is not normalized.
 Input identity remains the caller's responsibility.
+
+## EE flow candidates
+
+`ee-elf --ee-flow-json FILE ENTRY [GP]` emits kind ee_flow_candidates,
+version 1, entry, gp_seed (null if absent), and nodes. Nodes retain
+pc, word, boundary, transfer, likely/link flags, delay_pc/delay_word,
+direct_target, source_register, indirect_low_word_candidate,
+defining_pc and successors. Each successor has target, kind and
+executes_delay. Null means absent or unknown. An indirect candidate
+is not a successor or verified transfer. No image hash is emitted;
+bind the exact input externally. Addresses are linked EE virtual
+byte coordinates, not physical addresses.

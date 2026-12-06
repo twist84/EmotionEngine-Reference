@@ -421,3 +421,14 @@ are explicitly supplied micro-memory byte addresses, not inferred
 from the raw overlay VMA. The payload must fit within the selected
 unit without wrapping, and flow entry must be inside the payload.
 Neither command changes ELF bytes or assumes an upload ran.
+
+`<ee_reference/ee_flow.hpp>` and `ee-elf --ee-flow-json FILE ENTRY [GP]`
+provide bounded direct-edge EE flow observations. Delay words are
+attached to transfers; likely branches mark the not-taken edge as
+annulling the slot. Calls do not presume a return edge. Indirect
+low-word candidates use at most 64 unique observed linear predecessors
+and never become traversed edges. Optional GP is caller-supplied at
+the entry only; it is not automatically selected from metadata.
+Missing or unsupported transfers and complex delay slots stop the
+walk. This is not a complete CFG, instruction execution or proof of
+reachability; embedded data and unobserved predecessors remain risks.

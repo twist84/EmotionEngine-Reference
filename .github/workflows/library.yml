@@ -93,6 +93,8 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Validate disassembly interchange
         run: python -W error tests/test_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
+      - name: Validate EE flow interchange
+        run: python -W error tests/test_ee_flow.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" build/discovery.elf
       - name: Validate ELF discovery interchange
         run: python -W error tests/test_discovery_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" build/discovery.elf
       - name: Validate VU flow interchange

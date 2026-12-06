@@ -1,5 +1,6 @@
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
+#include <ee_reference/ee_flow.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
 #include <ee_reference/version.hpp>
@@ -490,6 +491,78 @@ bool inspect_dvp_vu(const elf::c_file& file, std::uint32_t table, std::uint32_t 
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::optional<std::uint32_t> gp)
+{
+    namespace a = ee_reference::analysis;
+    const auto graph = a::inspect_ee_elf_flow(file, entry, gp);
+    if (!graph)
+    {
+        std::cerr << "error: EE flow inspection failed (entry, mapping or node limit)\n";
+        return false;
+    }
+    const auto number = [](std::optional<std::uint32_t> value)
+    {
+        if (value)
+        {
+            std::cout << *value;
+        }
+        else
+        {
+            std::cout << "null";
+        }
+    };
+    std::cout << "{\"kind\":\"ee_flow_candidates\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"entry\":" << entry << ",\"gp_seed\":";
+    number(gp);
+    std::cout << ",\"nodes\":[";
+    bool comma = false;
+    for (const auto& node : graph->nodes)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"pc\":" << node.pc << ",\"word\":";
+        number(node.word);
+        constexpr std::string_view boundaries[]{"linear", "transfer", "indirect", "stop",
+            "missing", "missing_delay", "complex_delay"};
+        constexpr std::string_view transfers[]{"linear", "jump", "call", "conditional", "indirect", "stop"};
+        constexpr std::string_view edges[]{"linear", "taken", "not_taken", "call_target"};
+        std::cout << ",\"boundary\":\"" << boundaries[static_cast<unsigned>(node.boundary)]
+                  << "\",\"transfer\":\"" << transfers[static_cast<unsigned>(node.transfer.kind)]
+                  << "\",\"likely\":" << (node.transfer.likely ? "true" : "false")
+                  << ",\"link\":" << (node.transfer.link ? "true" : "false") << ",\"delay_pc\":";
+        number(node.delay_pc);
+        std::cout << ",\"delay_word\":";
+        number(node.delay_word);
+        std::cout << ",\"direct_target\":";
+        number(node.transfer.target);
+        std::cout << ",\"source_register\":";
+        number(node.transfer.source_register);
+        std::cout << ",\"indirect_low_word_candidate\":";
+        number(node.indirect_candidate);
+        std::cout << ",\"defining_pc\":";
+        number(node.defining_pc);
+        std::cout << ",\"successors\":[";
+        bool separator = false;
+        for (const auto& edge : node.successors)
+        {
+            if (separator)
+            {
+                std::cout << ',';
+            }
+            separator = true;
+            std::cout << "{\"target\":" << edge.target << ",\"kind\":\""
+                      << edges[static_cast<unsigned>(edge.kind)] << "\",\"executes_delay\":"
+                      << (edge.executes_delay ? "true" : "false") << '}';
+        }
+        std::cout << "]}";
+    }
+    std::cout << "]}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_entries(const elf::c_file& file, bool calls)
 {
     namespace analysis = ee_reference::analysis;
@@ -680,14 +753,16 @@ int main(int argc, char** argv)
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow)
+    const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow)
     {
         std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
-                  << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n";
+                  << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
+                  << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -713,6 +788,16 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (ee_flow)
+    {
+        std::uint32_t entry = 0, gp = 0;
+        if (!parse_number(argv[3], entry) || (argc == 5 && !parse_number(argv[4], gp)))
+        {
+            return 2;
+        }
+        return inspect_ee_flow_json(*file, entry,
+            argc == 5 ? std::optional<std::uint32_t>{gp} : std::nullopt) ? 0 : 1;
     }
     if (dvp_vu || dvp_flow)
     {

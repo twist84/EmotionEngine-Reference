@@ -1,0 +1,277 @@
+#pragma once
+
+#include <ee_reference/discovery.hpp>
+#include <ee_reference/analysis.hpp>
+
+#include <map>
+#include <utility>
+
+namespace ee_reference::analysis
+{
+enum class e_ee_transfer { linear, jump, call, conditional, indirect, stop };
+
+struct s_ee_transfer
+{
+    e_ee_transfer kind = e_ee_transfer::stop;
+    bool likely = false, link = false;
+    std::optional<std::uint32_t> target;
+    std::optional<unsigned> source_register;
+};
+
+constexpr s_ee_transfer ee_transfer(std::uint32_t pc, std::uint32_t word)
+{
+    const auto decoded = decode_ee(word);
+    if (decoded.status != e_selector_status::recognized || !decoded.instruction)
+    {
+        return {};
+    }
+    const auto name = decoded.instruction->name;
+    const auto op = word >> 26;
+    if (op == 2 || op == 3)
+    {
+        return {op == 2 ? e_ee_transfer::jump : e_ee_transfer::call, false,
+            op == 3, ee_jump_target(pc, word), {}};
+    }
+    if (name == "jr" || name == "jalr")
+    {
+        // Exclude reserved operand fields; do not infer return semantics.
+        if ((word & 0x001f07c0u) != 0 ||
+            (name == "jr" && (word & 0x0000f800u) != 0))
+        {
+            return {};
+        }
+        return {e_ee_transfer::indirect, false,
+            name == "jalr" && ((word >> 11) & 31u) != 0, {}, (word >> 21) & 31u};
+    }
+    if ((op >= 4 && op <= 7) || (op >= 20 && op <= 23))
+    {
+        if ((op == 6 || op == 7 || op == 22 || op == 23) &&
+            (word & 0x001f0000u) != 0)
+        {
+            return {};
+        }
+        return {e_ee_transfer::conditional, op >= 20, false, ee_branch_target(pc, word), {}};
+    }
+    if (op == 1)
+    {
+        const auto rt = (word >> 16) & 31u;
+        if (rt <= 3 || (rt >= 16 && rt <= 19))
+        {
+            return {e_ee_transfer::conditional, (rt & 2u) != 0, rt >= 16,
+                ee_branch_target(pc, word), {}};
+        }
+    }
+    if (name == "bc0f" || name == "bc0t" || name == "bc0fl" || name == "bc0tl" ||
+        name == "bc1f" || name == "bc1t" || name == "bc1fl" || name == "bc1tl" ||
+        name == "bc2f" || name == "bc2t" || name == "bc2fl" || name == "bc2tl")
+    {
+        return {e_ee_transfer::conditional, (word & 0x00020000u) != 0, false,
+            ee_branch_target(pc, word), {}};
+    }
+    const auto effects = decoded.instruction->effect_hints;
+    if (effects.find("exception") != std::string_view::npos ||
+        effects.find("trap") != std::string_view::npos ||
+        effects.find("delay_slot") != std::string_view::npos ||
+        name == "eret" || name == "syscall" || name == "break" ||
+        name == "tlbwi" || name == "tlbwr" || name == "mtc0")
+    {
+        return {};
+    }
+    return {e_ee_transfer::linear, false, false, {}, {}};
+}
+
+enum class e_ee_edge { linear, taken, not_taken, call_target };
+enum class e_ee_boundary { linear, transfer, indirect, stop, missing, missing_delay, complex_delay };
+
+struct s_ee_edge
+{
+    std::uint32_t target;
+    e_ee_edge kind;
+    bool executes_delay;
+};
+
+struct s_ee_flow_node
+{
+    std::uint32_t pc = 0;
+    std::optional<std::uint32_t> word;
+    s_ee_transfer transfer;
+    e_ee_boundary boundary = e_ee_boundary::missing;
+    std::optional<std::uint32_t> delay_pc, delay_word;
+    std::vector<s_ee_edge> successors;
+    // Not a traversed edge. Only low-word evidence from the observed
+    // unique linear predecessor chain in this bounded graph.
+    std::optional<std::uint32_t> indirect_candidate, defining_pc;
+};
+
+struct s_ee_flow
+{
+    std::uint32_t entry;
+    std::optional<std::uint32_t> gp_seed;
+    std::vector<s_ee_flow_node> nodes;
+};
+
+enum class e_ee_flow_error { invalid_entry, node_limit, mapping_limit, unsupported_file };
+
+// Traverse only direct edges. Calls do not guess a return edge;
+// exceptions and nested transfers in delay slots stop exploration.
+template<typename t_reader>
+inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
+    std::uint32_t entry, t_reader read, std::optional<std::uint32_t> gp = {},
+    std::size_t max_nodes = 65536)
+{
+    if (entry % 4u != 0)
+    {
+        return std::unexpected(e_ee_flow_error::invalid_entry);
+    }
+    s_ee_flow result{entry, gp, {}};
+    std::vector<std::uint32_t> work{entry};
+    std::map<std::uint32_t, std::size_t> indices{{entry, 0}};
+    for (std::size_t i = 0; i < work.size(); ++i)
+    {
+        if (i >= max_nodes)
+        {
+            return std::unexpected(e_ee_flow_error::node_limit);
+        }
+        s_ee_flow_node node{};
+        node.pc = work[i];
+        node.word = read(node.pc);
+        if (node.word)
+        {
+            node.transfer = ee_transfer(node.pc, *node.word);
+            const auto& transfer = node.transfer;
+            if (transfer.kind == e_ee_transfer::linear)
+            {
+                node.boundary = e_ee_boundary::linear;
+                node.successors.push_back({node.pc + 4u, e_ee_edge::linear, false});
+            }
+            else if (transfer.kind == e_ee_transfer::stop)
+            {
+                node.boundary = e_ee_boundary::stop;
+            }
+            else
+            {
+                node.delay_pc = node.pc + 4u;
+                node.delay_word = read(*node.delay_pc);
+                if (!node.delay_word)
+                {
+                    node.boundary = e_ee_boundary::missing_delay;
+                }
+                else if (ee_transfer(*node.delay_pc, *node.delay_word).kind != e_ee_transfer::linear)
+                {
+                    node.boundary = e_ee_boundary::complex_delay;
+                }
+                else
+                {
+                    node.boundary = transfer.kind == e_ee_transfer::indirect ?
+                        e_ee_boundary::indirect : e_ee_boundary::transfer;
+                    if (transfer.target)
+                    {
+                        node.successors.push_back({*transfer.target,
+                            transfer.link ? e_ee_edge::call_target : e_ee_edge::taken, true});
+                    }
+                    if (transfer.kind == e_ee_transfer::conditional)
+                    {
+                        node.successors.push_back({node.pc + 8u, e_ee_edge::not_taken, !transfer.likely});
+                    }
+                }
+            }
+        }
+        for (const auto& edge : node.successors)
+        {
+            if (!indices.contains(edge.target))
+            {
+                if (work.size() >= max_nodes)
+                {
+                    return std::unexpected(e_ee_flow_error::node_limit);
+                }
+                indices.emplace(edge.target, work.size());
+                work.push_back(edge.target);
+            }
+        }
+        result.nodes.push_back(std::move(node));
+    }
+
+    // Recover local constants only along unique ordinary linear incoming
+    // edges. Ignore all state carried over branches/calls and delay slots.
+    struct s_predecessor { std::size_t count = 0, index = 0; bool linear = false; };
+    std::vector<s_predecessor> predecessors(result.nodes.size());
+    for (std::size_t i = 0; i < result.nodes.size(); ++i)
+    {
+        for (const auto& edge : result.nodes[i].successors)
+        {
+            auto& p = predecessors[indices.at(edge.target)];
+            ++p.count;
+            p.index = i;
+            p.linear = edge.kind == e_ee_edge::linear;
+        }
+    }
+    for (std::size_t i = 0; i < result.nodes.size(); ++i)
+    {
+        auto& node = result.nodes[i];
+        if (!node.transfer.source_register)
+        {
+            continue;
+        }
+        std::vector<std::size_t> chain;
+        auto current = i;
+        for (; current != 0 && chain.size() < 64;)
+        {
+            const auto& p = predecessors[current];
+            if (p.count != 1 || !p.linear || p.index == i)
+            {
+                break;
+            }
+            chain.push_back(p.index);
+            current = p.index;
+        }
+        // No GP seed at a join, loop-back to entry, or arbitrary block.
+        c_address_block block(current == 0 && predecessors[0].count == 0 ? gp : std::nullopt);
+        for (auto j = chain.rbegin(); j != chain.rend(); ++j)
+        {
+            const auto& previous = result.nodes[*j];
+            block.step(*previous.word, previous.pc);
+        }
+        if (!block.stopped())
+        {
+            const auto value = block.constant(*node.transfer.source_register);
+            if (value && value->low_word % 4u == 0)
+            {
+                node.indirect_candidate = value->low_word;
+                if (value->origin)
+                {
+                    node.defining_pc = static_cast<std::uint32_t>(*value->origin);
+                }
+            }
+        }
+    }
+    return result;
+}
+
+inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_elf_flow(
+    const elf::c_file& file, std::uint32_t entry, std::optional<std::uint32_t> gp = {},
+    std::size_t max_nodes = 65536, std::size_t max_mapping_work = 16000000)
+{
+    if (file.header().kind() != elf::e_file_kind::executable)
+    {
+        return std::unexpected(e_ee_flow_error::unsupported_file);
+    }
+    bool exhausted = false;
+    const auto cost = std::size_t{file.header().phnum};
+    const auto result = inspect_ee_flow(entry, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+    {
+        if (max_mapping_work < cost)
+        {
+            exhausted = true;
+            return std::nullopt;
+        }
+        max_mapping_work -= cost;
+        const auto mapping = map_executable(file, pc, 4);
+        return mapping ? std::optional<std::uint32_t>{elf::detail::u32(mapping->bytes, 0)} : std::nullopt;
+    }, gp, max_nodes);
+    if (exhausted)
+    {
+        return std::unexpected(e_ee_flow_error::mapping_limit);
+    }
+    return result;
+}
+}

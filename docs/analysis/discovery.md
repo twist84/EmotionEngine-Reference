@@ -85,3 +85,15 @@ with a branch, D/T, unknown selectors or missing delay pairs stop
 traversal rather than assuming a priority. A pair may be observed
 as a delay and also independently queued as an ordinary entry.
 This is source-inspected static analysis, not a hardware CFG.
+
+## EE delay-slot flow observations
+
+The linked-image worklist uses validated executable mappings and raw
+recognized branch selectors, separately recording ordinary entry and
+delay words. REGIMM likely selection follows the raw rt bit 1 within
+the four branch/link selector pairs, not the provisional effect hint.
+No return edge is assumed for a call. Indirect low-word hints are
+computed from a bounded unique observed linear predecessor chain,
+before the delay slot. They are not followed, and the graph is not
+an exhaustive predecessor set. No automatic GP inference or memory
+value recovery is performed.
