@@ -349,4 +349,80 @@ inline std::optional<std::vector<s_erx_addressed_slot>> observe_erx_stub_slots(
     }
     return result;
 }
+
+// Caller-owned, already resolved record observations in explicit
+// coordinate spaces. Provider identity is opaque; no active-module
+// selection, relocation, address adjustment or ownership is inferred.
+struct s_erx_export_view
+{
+    std::uint64_t provider;
+    std::uint32_t record_address;
+    std::string_view name;
+    std::uint32_t version_raw;
+    std::span<const std::uint32_t> words;
+    e_erx_library_stop stop;
+};
+
+enum class e_erx_binding_status { observed_word, ordinal_outside_record, incomplete_record };
+
+struct s_erx_binding_candidate
+{
+    std::size_t provider_index;
+    std::uint64_t provider;
+    std::uint32_t record_address, version_raw;
+    bool low_version_equal;
+    e_erx_binding_status status;
+    std::optional<std::uint32_t> raw_word;
+};
+
+struct s_erx_binding_observation
+{
+    std::uint32_t slot_address, import_version_raw;
+    unsigned ordinal;
+    std::vector<s_erx_binding_candidate> candidates;
+};
+
+// Source-observed ordinal indexing counts every export word, including
+// lifecycle positions and zeros. Retain every byte-exact name match
+// regardless of version: compatibility rules and module selection are
+// unknown. A raw word is never declared to be an executable target.
+inline std::optional<s_erx_binding_observation> observe_erx_binding_candidates(
+    const s_erx_record_header& stub, std::string_view name,
+    const s_erx_addressed_slot& slot, std::span<const s_erx_export_view> providers,
+    std::size_t max_providers = 4096)
+{
+    const auto range = observe_erx_stub_range(stub);
+    const auto raw = observe_erx_stub_slot(slot.slot.first,slot.slot.second);
+    if (!range || name.empty() || name.find('\0') != std::string_view::npos ||
+        providers.size() > max_providers || slot.address < range->begin ||
+        slot.address >= range->end || (slot.address - range->begin) % 8u != 0 ||
+        raw.kind != e_erx_stub_slot::ordinal_candidate || raw.kind != slot.slot.kind ||
+        raw.ordinal != slot.slot.ordinal || !raw.ordinal)
+    {
+        return {};
+    }
+    s_erx_binding_observation result{slot.address,stub.version_raw(),*raw.ordinal,{}};
+    for (std::size_t i = 0; i < providers.size(); ++i)
+    {
+        const auto& source = providers[i];
+        if (source.name.empty() || source.name.find('\0') != std::string_view::npos)
+        {
+            return {};
+        }
+        if (source.name != name)
+        {
+            continue;
+        }
+        const bool complete = source.stop == e_erx_library_stop::sentinel ||
+            source.stop == e_erx_library_stop::next_marker;
+        const bool present = result.ordinal < source.words.size();
+        const auto status = !complete ? e_erx_binding_status::incomplete_record :
+            present ? e_erx_binding_status::observed_word :
+            e_erx_binding_status::ordinal_outside_record;
+        result.candidates.push_back({i,source.provider,source.record_address,source.version_raw,
+            (source.version_raw & 0xffffu) == stub.version_candidate(),status,
+            present ? std::optional<std::uint32_t>{source.words[result.ordinal]} : std::nullopt});
+    }
+    return result;
+}
 }

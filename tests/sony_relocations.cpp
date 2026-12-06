@@ -192,5 +192,69 @@ int main()
     {
         return 18;
     }
+    // Raw ordinal lookup preserves lifecycle/zero words and all
+    // same-name providers. No inferred version-compatibility rule.
+    auto bind_stub = stub_header;
+    bind_stub.raw[5] = 0x12340002u;
+    const std::array<std::uint32_t,5> words_a{0x1000u,0x2000u,0u,0x4000u,0x5000u};
+    const std::array<std::uint32_t,2> words_b{0x6000u,0x7000u};
+    const std::array<elf::s_erx_export_view,4> providers{{
+        {1u,0x2000u,"lib",0x43210002u,words_a,stop::sentinel},
+        {2u,0x3000u,"lib",0x00000003u,words_b,stop::next_marker},
+        {3u,0x4000u,"lib",0x00000002u,words_a,stop::word_limit},
+        {4u,0x5000u,"Lib",0x00000002u,words_a,stop::sentinel}}};
+    const elf::s_erx_addressed_slot bind_slot{0x1008u,
+        elf::observe_erx_stub_slot(0x4du,0x24000002u)};
+    using binding = elf::e_erx_binding_status;
+    const auto matches = elf::observe_erx_binding_candidates(bind_stub,"lib",bind_slot,providers);
+    if (!matches || matches->ordinal != 2u || matches->import_version_raw != 0x12340002u ||
+        matches->slot_address != 0x1008u || matches->candidates.size() != 3u)
+    {
+        return 19;
+    }
+    const auto& candidates = matches->candidates;
+    if (candidates[0].provider_index != 0u || candidates[0].provider != 1u ||
+        candidates[0].record_address != 0x2000u || candidates[0].version_raw != 0x43210002u ||
+        !candidates[0].low_version_equal || candidates[0].status != binding::observed_word ||
+        candidates[0].raw_word != 0u || candidates[1].low_version_equal ||
+        candidates[1].status != binding::ordinal_outside_record || candidates[1].raw_word ||
+        candidates[2].status != binding::incomplete_record || candidates[2].raw_word != 0u)
+    {
+        return 20;
+    }
+    const auto missing = elf::observe_erx_binding_candidates(bind_stub,"missing",bind_slot,providers);
+    auto bad_slot = bind_slot;
+    bad_slot.address += 4u;
+    if (!missing || !missing->candidates.empty() ||
+        elf::observe_erx_binding_candidates(bind_stub,"lib",bad_slot,providers) ||
+        elf::observe_erx_binding_candidates(bind_stub,"lib",bind_slot,providers,3u))
+    {
+        return 21;
+    }
+    bad_slot = bind_slot;
+    bad_slot.slot.ordinal = 1u;
+    if (elf::observe_erx_binding_candidates(bind_stub,"lib",bad_slot,providers) ||
+        elf::observe_erx_binding_candidates(bind_stub,"",bind_slot,providers) ||
+        elf::observe_erx_binding_candidates(bind_stub,std::string_view("lib\0",4),bind_slot,providers))
+    {
+        return 22;
+    }
+    auto invalid_providers = providers;
+    invalid_providers[3].name = {};
+    if (elf::observe_erx_binding_candidates(bind_stub,"lib",bind_slot,invalid_providers))
+    {
+        return 23;
+    }
+    // Exact 16-bit ordinal boundary and incomplete-prefix evidence.
+    const elf::s_erx_addressed_slot last_slot{0x1018u,
+        elf::observe_erx_stub_slot(0x4du,0x2400ffffu)};
+    const auto last_match = elf::observe_erx_binding_candidates(bind_stub,"lib",last_slot,providers);
+    if (!last_match || last_match->ordinal != 65535u ||
+        last_match->candidates[0].status != binding::ordinal_outside_record ||
+        last_match->candidates[2].status != binding::incomplete_record ||
+        last_match->candidates[2].raw_word)
+    {
+        return 24;
+    }
     return 0;
 }
