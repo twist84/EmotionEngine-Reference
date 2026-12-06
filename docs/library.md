@@ -548,3 +548,7 @@ E-delay restrictions). See [primary audit](isa/primary-manual-audit.md).
 
 The specified encoding query also checks twelve selected fixed-field
 patterns without changing the existing decoder or support predicates.
+
+## Numerical reference candidates
+
+`ee_reference/vu_state.hpp` provides the mathematical vector, conversion, outer product and FDIV candidates. `ee_reference/vu_observed_fp.hpp` and `ee_reference/vu_observed_arithmetic.hpp` expose separate pinned source-model primitives, including explicit overflow/underflow and ACC overflow history and raw-sign FDIV flags. Neither is a physical ACC or silicon oracle. The default bounded micro executor uses the mathematical FMAC/FDIV model; observed EFU is separately selectable. `ee_vu_numeric_differential` (built with BUILD_TESTING) emits reproducible exact-word and selected flag differences, including raw operand tuples; run `ctest --test-dir build -C Release -V -R '^reference_vu_numeric_differential$'`. No dependency on the production runtime, no model agreement inferred to be hardware validation.

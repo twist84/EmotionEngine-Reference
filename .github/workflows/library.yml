@@ -119,6 +119,8 @@ jobs:
         run: python -W error tools/verify_fdiv_sequences.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_fdiv_probe.exe' || 'build/ee_vu_fdiv_probe' }}" --reference-root historical-corpus
       - name: Compare historical FMAC sequence (report exact differences)
         run: python -W error tools/verify_fmac_sequence.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_fmac_probe.exe' || 'build/ee_vu_fmac_probe' }}" --reference-root historical-corpus
+      - name: Report deterministic VU model differentials
+        run: ctest --test-dir build -C Release -V -R "^reference_vu_numeric_differential$"
       - name: Validate device interchange
         run: python -W error tests/test_device_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-hw.exe' || 'build/ee-hw' }}"
       - name: Validate disassembly interchange
