@@ -97,3 +97,7 @@ Use the pinned revision above. The following essential follow-up probes address 
 | P2 | IPU/SIF and ERX | IPU FIFO/completion and SIF mailbox sequences; separate lawful user-supplied module metadata for ERX records/relocation groups and loader observations |
 
 These are planned evidence requirements; do not run unsafe undefined configurations or require retail binaries for ordinary structural checks. A future full hardware replay should retain unit/revision, setup, raw input identity, output and clean termination separately.
+
+### COP1 arithmetic differential expansion
+
+The offline checker now evaluates 379 additional explicit raw result words from arithmetic, muldiv, sqrt and convert at the existing pin, with 378 matches and one explicitly retained RSQRT mismatch. Combined with the existing 449 checks this is 827/828 matched; do not count MMI tuples here or treat symbolic inputs, accumulator preservation and flag readback as checked by this numerical result subset. The checker rejects identity changes and unexpected mismatches; the candidate's known RSQRT mismatch is checked by exact words, not an error tolerance. Historical comparisons were evaluated via independent integer arithmetic through the connector, not a new hardware replay. The retained Python checker has synthetic self-tests in CI.

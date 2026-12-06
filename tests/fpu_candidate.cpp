@@ -80,5 +80,32 @@ int main()
     {
         return 5;
     }
+    using acc_op = ee::e_fpu_acc_candidate_op;
+    constexpr acc_op acc_ops[]{acc_op::madd, acc_op::msub, acc_op::madda, acc_op::msuba};
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        const auto regular = ee::evaluate_fpu_acc_candidate(acc_ops[i], 0x40000000u,
+            0x40000000u, 0x40000000u, 0);
+        const auto saturated = ee::evaluate_fpu_acc_candidate(acc_ops[i], 0xffffffffu,
+            0x7fffffffu, 0x7fffffffu, 0);
+        const auto retained = ee::evaluate_fpu_acc_candidate(acc_ops[i], 0xffffffffu,
+            0x3f800000u, 0x3f800000u, 0);
+        if (!regular || regular->bits != (i % 2u == 0 ? 0x40c00000u : 0xc0000000u) ||
+            regular->destination != (i >= 2 ? ee::e_fpu_candidate_destination::acc :
+                ee::e_fpu_candidate_destination::fpr) ||
+            !saturated || saturated->bits != (i % 2u == 0 ? 0x7fffffffu : 0xffffffffu) ||
+            !retained || retained->bits != 0xffffffffu)
+        {
+            return 6;
+        }
+    }
+    if (bits(op::rsqrt, 0x40400000u, 0x40400000u) != 0x3fddb3d7u ||
+        bits(op::rsqrt, 0x7fffffffu, 0x7fffffffu) != 0x5fb504f2u ||
+        bits(op::rsqrt, 0x3f800000u, 0x41c80000u) != 0x3e4cccccu ||
+        bits(op::rsqrt, 0x80000000u, 0x80000000u) != 0xffffffffu ||
+        ee::evaluate_fpu_acc_candidate(static_cast<acc_op>(255), 0, 0, 0, 0))
+    {
+        return 7;
+    }
     return 0;
 }

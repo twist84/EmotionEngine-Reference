@@ -83,7 +83,115 @@ def stmod_cases(text):
             yield mode, int(mode_row[1], 16)
 
 
+def pack_truncated(value, exponent, negative=False):
+    magnitude = abs(value)
+    sign = 0x80000000 if negative else 0
+    if magnitude == 0:
+        return sign, False
+    high = magnitude.bit_length() - 1
+    exp = exponent + high + 127
+    if exp < 1:
+        return sign, False
+    if exp > 255:
+        return sign | 0x7fffffff, True
+    mantissa = magnitude >> (high - 23) if high >= 23 else magnitude << (23 - high)
+    return sign | (exp << 23) | (mantissa & 0x7fffff), False
+
+
+def candidate_add(a, b):
+    value = exact_scaled(a) + exact_scaled(b)
+    negative = value < 0 or (value == 0 and (a & b & 0x80000000) != 0)
+    return pack_truncated(value, -149, negative)[0]
+
+
+def candidate_mul(a, b):
+    return pack_truncated(exact_scaled(a) * exact_scaled(b), -298, (a ^ b) >> 31)
+
+
+def candidate_div(a, b):
+    x, y = exact_scaled(a), exact_scaled(b)
+    sign = (a ^ b) >> 31
+    if not y:
+        return (sign << 31) | 0x7fffffff
+    return pack_truncated((abs(x) << 64) // abs(y), -64, sign)[0]
+
+
+def candidate_root(a):
+    from math import isqrt
+    exponent = (a >> 23) & 255
+    if not exponent:
+        return 0
+    unbiased = exponent - 127
+    odd = unbiased % 2
+    radicand = ((a & 0x7fffff) | 0x800000) << (23 + odd)
+    root = isqrt(radicand)
+    if radicand - root * root > root:
+        root += 1
+    return pack_truncated(root, (unbiased - odd) // 2 - 23)[0]
+
+
+def candidate_value(op, a, b=0):
+    if op == "abs":
+        return a & 0x7fffffff
+    if op == "mov":
+        return a
+    if op == "neg":
+        return a ^ 0x80000000
+    if op in ("min", "max"):
+        def key(v):
+            return (~v & 0xffffffff) if v >> 31 else v ^ 0x80000000
+        return (min if op == "min" else max)((a, b), key=key)
+    if op in ("add", "adda"):
+        return candidate_add(a, b)
+    if op in ("sub", "suba"):
+        return candidate_add(a, b ^ 0x80000000)
+    if op in ("mul", "mula"):
+        return candidate_mul(a, b)[0]
+    if op == "div":
+        return candidate_div(a, b)
+    if op == "cvt.s.w":
+        value = a - (1 << 32) if a >> 31 else a
+        return pack_truncated(value, 0, value < 0)[0]
+    if op == "sqrt":
+        return candidate_root(a)
+    if op == "rsqrt":
+        return candidate_div(a, candidate_root(b))
+    raise ValueError(f"unsupported op {op}")
+
+
+def arithmetic_cases(text, operations):
+    pattern = r"^\s+(\S+) ([0-9a-f]{8})/[^,:\n]+(?:, ([0-9a-f]{8})/[^:\n]+)?: ([0-9a-f]{8})/"
+    for op, a, b, result in re.findall(pattern, text, re.M):
+        if op in operations:
+            yield candidate_value(op, int(a, 16), int(b or "0", 16)), int(result, 16)
+
+
+def accumulator_cases(text):
+    pattern = r"^\s+(madd|madda|msub|msuba) \(([0-9a-f]{8})/[^)\n]+\) ([0-9a-f]{8})/[^,\n]+, ([0-9a-f]{8})/[^:\n]+: ([0-9a-f]{8})/"
+    for op, acc, a, b, result in re.findall(pattern, text, re.M):
+        acc, a, b = int(acc, 16), int(a, 16), int(b, 16)
+        if op.startswith("msub"):
+            b ^= 0x80000000
+        product, overflow = candidate_mul(a, b)
+        actual = product if overflow else acc if (acc & 0x7fffffff) == 0x7fffffff else candidate_add(acc, product)
+        yield actual, int(result, 16)
+
+
+def root_cases(text):
+    # Preserve the specific known one-ULP RSQRT mismatch. A new mismatch
+    # or a changed expected word is an error, not a widened tolerance.
+    cases = list(arithmetic_cases(text, ("sqrt", "rsqrt")))
+    mismatches = [(a, b) for a, b in cases if a != b]
+    if mismatches != [(0x3e4ccccc, 0x3e4ccccd)]:
+        raise ValueError(f"unexpected root candidate discrepancy: {mismatches}")
+    return cases
+
+
 def self_test():
+    assert candidate_value("cvt.s.w", 0x7fffffff) == 0x4effffff
+    assert candidate_value("sub", 0x3f800000, 0x00800000) == 0x3f7fffff
+    assert candidate_value("sqrt", 0x7fffffff) == 0x5fb504f3
+    assert candidate_value("rsqrt", 0x3f800000, 0x41c80000) == 0x3e4ccccc
     assert git_blob_sha1(b"") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
     assert cvt_w(0xbfc00000) == 0xffffffff
     assert cvt_w(0x4f000000) == 0x7fffffff
@@ -101,19 +209,25 @@ def self_test():
 def verify(root):
     index = json.loads(INDEX.read_text(encoding="utf-8"))
     records = {entry["id"]: entry for entry in index["records"]}
-    checks = (("cpu/ee_fpu/convert", conversion_cases, 21),
-              ("cpu/ee_fpu/compare", comparison_cases, 92),
-              ("dma/vif/stmod", stmod_cases, 336))
-    for identifier, evaluate, expected_count in checks:
+    checks = (("cpu/ee_fpu/convert", conversion_cases, 21, 0),
+              ("cpu/ee_fpu/compare", comparison_cases, 92, 0),
+              ("dma/vif/stmod", stmod_cases, 336, 0),
+              ("cpu/ee_fpu/convert", lambda t: arithmetic_cases(t, ("cvt.s.w",)), 21, 0),
+              ("cpu/ee_fpu/arithmetic", lambda t: arithmetic_cases(t, ("abs", "mov", "neg", "min", "max",
+                                                                      "add", "sub", "adda", "suba")), 141, 0),
+              ("cpu/ee_fpu/muldiv", lambda t: arithmetic_cases(t, ("mul", "mula", "div")), 57, 0),
+              ("cpu/ee_fpu/muldiv", accumulator_cases, 128, 0),
+              ("cpu/ee_fpu/sqrt", root_cases, 32, 1))
+    for identifier, evaluate, expected_count, known_mismatches in checks:
         entry = records[identifier]["expected"]
         data = (root / entry["path"]).read_bytes()
         if git_blob_sha1(data) != entry["git_blob_sha1"]:
             raise ValueError(f"{identifier}: pinned transcript identity mismatch")
         cases = list(evaluate(data.decode("ascii")))
         mismatches = sum(actual != recorded for actual, recorded in cases)
-        if len(cases) != expected_count or mismatches:
+        if len(cases) != expected_count or mismatches != known_mismatches:
             raise ValueError(f"{identifier}: {len(cases)} cases, {mismatches} mismatches; expected {expected_count}")
-        print(f"{identifier}: {len(cases)}/{expected_count} historical values matched")
+        print(f"{identifier}: {len(cases) - mismatches}/{expected_count} historical values matched; {mismatches} known mismatches")
 
 
 def main():

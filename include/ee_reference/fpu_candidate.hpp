@@ -12,7 +12,7 @@ namespace ee_reference
 enum class e_fpu_candidate_op
 {
     abs, mov, neg, min, max, cvt_s_w, cvt_w_s, add, sub, mul, div,
-    adda, suba, mula, sqrt
+    adda, suba, mula, sqrt, rsqrt
 };
 
 enum class e_fpu_candidate_destination { fpr, acc };
@@ -192,9 +192,67 @@ constexpr std::optional<s_fpu_candidate> evaluate_fpu_candidate(e_fpu_candidate_
         affected = 0x30000u;
         result = square_root(x);
         break;
+    case o::rsqrt:
+    {
+        affected = 0x30000u;
+        // Staged rounded root then truncating division, not the actual
+        // combined FDIV algorithm. ISA p.375 zero-divisor flag choice;
+        // CORE p.163 conflicts on 0/0 and negative-zero sign.
+        if (y.significand == 0)
+        {
+            result = {(a & 0x80000000u) | 0x7fffffffu, 0x10000u};
+            break;
+        }
+        const auto root = unpack(square_root(y).bits);
+        result = pack({(x.significand << 32u) / root.significand,
+            x.exponent - root.exponent - 32, x.negative});
+        result.cause = y.negative ? 0x20000u : 0u;
+        break;
+    }
     default: return {};
     }
     return s_fpu_candidate{result.bits, specified_fpu_flags(prior, affected, result.cause),
         destination};
+}
+
+// ACC raw maximum is a saturation candidate, not a reconstruction of
+// the hidden overflow state. Product saturation takes precedence.
+// The staged candidate retains independent multiply underflow sticky
+// state; exact internal precision and all flag effects remain research.
+enum class e_fpu_acc_candidate_op { madd, msub, madda, msuba };
+
+constexpr std::optional<s_fpu_candidate> evaluate_fpu_acc_candidate(
+    e_fpu_acc_candidate_op op, std::uint32_t acc, std::uint32_t a,
+    std::uint32_t b, std::uint32_t prior)
+{
+    using namespace fpu_candidate_detail;
+    using o = e_fpu_acc_candidate_op;
+    if (op != o::madd && op != o::msub && op != o::madda && op != o::msuba)
+    {
+        return {};
+    }
+    const auto x = unpack(a);
+    const auto y = unpack(b);
+    const bool subtract = op == o::msub || op == o::msuba;
+    const auto product = pack({x.significand * y.significand,
+        x.exponent + y.exponent, (x.negative != y.negative) != subtract});
+    s_packed result{};
+    if ((product.cause & 0x8000u) != 0)
+    {
+        result = product;
+    }
+    else if ((acc & 0x7fffffffu) == 0x7fffffffu)
+    {
+        result = {acc, 0x8000u};
+    }
+    else
+    {
+        result = add(unpack(acc), unpack(product.bits));
+    }
+    const auto sticky = (product.cause & 0x4000u) >> 11u;
+    const auto destination = op == o::madda || op == o::msuba ?
+        e_fpu_candidate_destination::acc : e_fpu_candidate_destination::fpr;
+    return s_fpu_candidate{result.bits,
+        specified_fpu_flags(prior | sticky, 0xc000u, result.cause), destination};
 }
 }
