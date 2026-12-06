@@ -221,13 +221,17 @@ constexpr std::optional<s_fpu_candidate> evaluate_fpu_candidate(e_fpu_candidate_
 // state; exact internal precision and all flag effects remain research.
 enum class e_fpu_acc_candidate_op { madd, msub, madda, msuba };
 
-constexpr std::optional<s_fpu_candidate> evaluate_fpu_acc_candidate(
-    e_fpu_acc_candidate_op op, std::uint32_t acc, std::uint32_t a,
-    std::uint32_t b, std::uint32_t prior)
+// Explicit overflow-latch candidate. Keep the mathematical product
+// and sum baseline; the independent latch models the distinction
+// observed in the pinned PCSX2 recompiler, not hidden silicon state.
+constexpr std::optional<s_fpu_candidate> evaluate_fpu_acc_latched_candidate(
+    e_fpu_acc_candidate_op op, std::uint32_t acc, bool acc_overflow,
+    std::uint32_t a, std::uint32_t b, std::uint32_t prior)
 {
     using namespace fpu_candidate_detail;
     using o = e_fpu_acc_candidate_op;
-    if (op != o::madd && op != o::msub && op != o::madda && op != o::msuba)
+    if ((op != o::madd && op != o::msub && op != o::madda && op != o::msuba) ||
+        (acc_overflow && (acc & 0x7fffffffu) != 0x7fffffffu))
     {
         return {};
     }
@@ -241,7 +245,7 @@ constexpr std::optional<s_fpu_candidate> evaluate_fpu_acc_candidate(
     {
         result = product;
     }
-    else if ((acc & 0x7fffffffu) == 0x7fffffffu)
+    else if (acc_overflow)
     {
         result = {acc, 0x8000u};
     }
@@ -254,5 +258,15 @@ constexpr std::optional<s_fpu_candidate> evaluate_fpu_acc_candidate(
         e_fpu_candidate_destination::acc : e_fpu_candidate_destination::fpr;
     return s_fpu_candidate{result.bits,
         specified_fpu_flags(prior | sticky, 0xc000u, result.cause), destination};
+}
+
+// Retain the existing raw-maximum proxy for historical comparisons.
+// A true finite maximum can differ from a saturated maximum.
+constexpr std::optional<s_fpu_candidate> evaluate_fpu_acc_candidate(
+    e_fpu_acc_candidate_op op, std::uint32_t acc, std::uint32_t a,
+    std::uint32_t b, std::uint32_t prior)
+{
+    return evaluate_fpu_acc_latched_candidate(op,acc,
+        (acc & 0x7fffffffu) == 0x7fffffffu,a,b,prior);
 }
 }

@@ -262,5 +262,67 @@ int main()
     {
         return 16;
     }
+    // Two sequences described by the pinned PCSX2 recompiler
+    // differ only in whether the ACC-producing operation overflowed.
+    ee::s_cop1_local_state latched{};
+    latched.acc_overflow = false;
+    latched.fpr[1] = 0xffffffffu;
+    latched.fpr[2] = 0u;
+    latched.fpr[3] = 0x7fffffffu;
+    latched.fpr[4] = 0x3f800000u;
+    constexpr auto adda = 0x46020818u; // fs1,ft2
+    constexpr auto madd = 0x4604195cu; // fd5,fs3,ft4
+    if (ee::retire_cop1_candidate(latched,adda,true).status != local_status::completed ||
+        latched.acc != 0xffffffffu || latched.acc_overflow != false ||
+        ee::retire_cop1_candidate(latched,madd,true).status != local_status::completed ||
+        latched.fpr[5] != 0u || (latched.fcr31 & 0x8000u) != 0u ||
+        latched.acc != 0xffffffffu || latched.acc_overflow != false)
+    {
+        return 17;
+    }
+    latched.fpr[2] = 0xffffffffu;
+    if (ee::retire_cop1_candidate(latched,adda,true).status != local_status::completed ||
+        latched.acc != 0xffffffffu || latched.acc_overflow != true ||
+        ee::retire_cop1_candidate(latched,0x44c0f800u,true).status != local_status::completed ||
+        latched.acc_overflow != true || latched.fcr31 != 0x01000001u ||
+        ee::retire_cop1_candidate(latched,madd,true).status != local_status::completed ||
+        latched.fpr[5] != 0xffffffffu || latched.acc_overflow != true ||
+        (latched.fcr31 & 0x8010u) != 0x8010u)
+    {
+        return 18;
+    }
+    // Product overflow wins over the prior saturated ACC. For MSUB,
+    // the product sign is inverted in this model, as in the peer.
+    for (unsigned i = 0u; i < 4u; ++i)
+    {
+        const auto product = ee::evaluate_fpu_acc_latched_candidate(acc_ops[i],
+            0xffffffffu,true,0x7fffffffu,0x40000000u,0u);
+        const auto finite = ee::evaluate_fpu_acc_latched_candidate(acc_ops[i],
+            i % 2u == 0u ? 0xffffffffu : 0x7fffffffu,false,
+            0x7fffffffu,0x3f800000u,0u);
+        if (!product || product->bits != (i % 2u == 0u ? 0x7fffffffu : 0xffffffffu) ||
+            (product->fcr31 & 0x8010u) != 0x8010u ||
+            !finite || finite->bits != 0u || (finite->fcr31 & 0xc000u) != 0u)
+        {
+            return 19;
+        }
+    }
+    latched.fpr[1] = 0x3f800000u;
+    latched.fpr[2] = 0x3f800000u;
+    if (ee::retire_cop1_candidate(latched,adda,true).status != local_status::completed ||
+        latched.acc != 0x40000000u || latched.acc_overflow != false ||
+        (latched.fcr31 & 0x8000u) != 0u || (latched.fcr31 & 0x10u) == 0u)
+    {
+        return 20;
+    }
+    // A malformed supplied latch/word combination refuses the
+    // accumulation without mutating any destination or flag.
+    latched.acc_overflow = true;
+    const auto malformed = latched;
+    if (ee::retire_cop1_candidate(latched,madd,true).status != local_status::unsupported ||
+        latched != malformed)
+    {
+        return 21;
+    }
     return 0;
 }

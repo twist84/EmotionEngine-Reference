@@ -12,6 +12,9 @@ struct s_cop1_local_state
     std::array<std::uint32_t,32> fpr{};
     std::uint32_t acc{}, fcr31{0x01000001u};
     std::uint8_t revision{};
+    // Engaged only for the explicit independent overflow-latch model.
+    // Empty retains the historical raw-maximum candidate.
+    std::optional<bool> acc_overflow{};
     constexpr bool operator==(const s_cop1_local_state&) const = default;
 };
 
@@ -169,8 +172,9 @@ constexpr s_cop1_local_result retire_cop1_candidate(s_cop1_local_state& state,
         }
         const auto operation = static_cast<e_fpu_candidate_op>(entry.operation);
         const auto result = entry.kind == cop1_local_detail::e_kind::accumulate ?
-            evaluate_fpu_acc_candidate(static_cast<e_fpu_acc_candidate_op>(entry.operation),
-                state.acc,state.fpr[fs],state.fpr[ft],state.fcr31) :
+            evaluate_fpu_acc_latched_candidate(static_cast<e_fpu_acc_candidate_op>(entry.operation),
+                state.acc,state.acc_overflow.value_or((state.acc & 0x7fffffffu) == 0x7fffffffu),
+                state.fpr[fs],state.fpr[ft],state.fcr31) :
             evaluate_fpu_candidate(operation,operation == e_fpu_candidate_op::sqrt ?
                 state.fpr[ft] : state.fpr[fs],state.fpr[ft],state.fcr31);
         if (!result)
@@ -180,6 +184,10 @@ constexpr s_cop1_local_result retire_cop1_candidate(s_cop1_local_state& state,
         if (result->destination == e_fpu_candidate_destination::acc)
         {
             state.acc = result->bits;
+            if (state.acc_overflow.has_value())
+            {
+                state.acc_overflow = (result->fcr31 & 0x8000u) != 0u;
+            }
         }
         else
         {
