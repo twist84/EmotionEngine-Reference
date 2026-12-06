@@ -1,4 +1,5 @@
 #include <ee_reference/ipu_stream.hpp>
+#include <ee_reference/ipu_codec.hpp>
 #include <ee_reference/sif_rpc.hpp>
 
 namespace d = ee_reference::devices;
@@ -249,6 +250,80 @@ int main()
     if (d::read_sif_rpc(wire))
     {
         return 23;
+    }
+    constexpr std::array<d::s_ipu_vlc_entry, 3> codebook{{
+        {1u, 0u, 10u}, {2u, 2u, 20u}, {3u, 6u, 30u}}};
+    using vlc_status = d::e_ipu_vlc_status;
+    for (unsigned raw = 0u; raw < 256u; ++raw)
+    {
+        const std::array<std::uint8_t, 1> sample{static_cast<std::uint8_t>(raw)};
+        const auto result = d::observe_ipu_vlc(sample, 0u, codebook);
+        const unsigned length = raw < 128u ? 1u : raw < 192u ? 2u : raw < 224u ? 3u : 0u;
+        if (result.next_bit != length || result.value != length * 10u ||
+            result.status != (length != 0u ? vlc_status::ready : vlc_status::invalid_code))
+        {
+            return 24;
+        }
+    }
+    constexpr std::array<std::uint8_t, 1> prefix{3u};
+    constexpr std::array<d::s_ipu_vlc_entry, 2> conflict{{{1u, 1u, 0u}, {2u, 3u, 0u}}};
+    if (d::observe_ipu_vlc(prefix, 6u, codebook).status != vlc_status::need_data ||
+        d::observe_ipu_vlc(prefix, 9u, codebook).status != vlc_status::invalid_input ||
+        d::observe_ipu_vlc(prefix, 0u, conflict).status != vlc_status::invalid_input)
+    {
+        return 25;
+    }
+    for (unsigned width_bits = 0u; width_bits <= 16u; ++width_bits)
+    {
+        for (unsigned raw = 0u; raw < (1u << width_bits); ++raw)
+        {
+            const auto expected = width_bits != 0u && raw < (1u << (width_bits - 1u)) ?
+                -static_cast<int>((1u << width_bits) - 1u - raw) : static_cast<int>(raw);
+            if (d::ipu_dc_difference(width_bits, raw) != expected)
+            {
+                return 26;
+            }
+        }
+    }
+    for (unsigned raw = 0u; raw < 4096u; ++raw)
+    {
+        const auto packed = (17u << 18u) | (raw << 6u);
+        const std::array<std::uint8_t, 3> sample{
+            static_cast<std::uint8_t>(packed >> 16u),
+            static_cast<std::uint8_t>(packed >> 8u), static_cast<std::uint8_t>(packed)};
+        const auto escaped = d::observe_ipu_escape(sample, 0u, false);
+        if (!escaped || escaped->run != 17u || escaped->next_bit != 18u ||
+            escaped->level != (raw < 2048u ? static_cast<int>(raw) : static_cast<int>(raw) - 4096))
+        {
+            return 27;
+        }
+    }
+    for (unsigned raw : {0u, 128u})
+    {
+        for (unsigned extension = 0u; extension < 256u; ++extension)
+        {
+            const auto packed = (63u << 18u) | (raw << 10u) | (extension << 2u);
+            const std::array<std::uint8_t, 3> sample{
+                static_cast<std::uint8_t>(packed >> 16u),
+                static_cast<std::uint8_t>(packed >> 8u), static_cast<std::uint8_t>(packed)};
+            const auto escaped = d::observe_ipu_escape(sample, 0u, true);
+            if (!escaped || escaped->run != 63u || escaped->next_bit != 22u ||
+                escaped->level != static_cast<int>(extension) - (raw == 128u ? 256 : 0) ||
+                d::observe_ipu_escape(std::span(sample).first(2u), 0u, true))
+            {
+                return 28;
+            }
+        }
+    }
+    if (d::observe_ipu_csc_pixel(16u, 128u, 128u, 0u, 0u) != d::s_ipu_rgb{0u, 0u, 0u, 128u} ||
+        d::observe_ipu_csc_pixel(235u, 128u, 128u, 0u, 0u) != d::s_ipu_rgb{255u, 255u, 255u, 128u} ||
+        d::observe_ipu_csc_pixel(16u, 128u, 128u, 1u, 1u) != d::s_ipu_rgb{0u, 0u, 0u, 0u} ||
+        d::observe_ipu_csc_pixel(16u, 128u, 128u, 0u, 1u) != d::s_ipu_rgb{0u, 0u, 0u, 64u} ||
+        d::observe_ipu_rgb16({255u, 128u, 0u, 128u}) != 0x821fu ||
+        d::observe_ipu_rgb16({255u, 128u, 0u, 64u}) != 0x021fu ||
+        d::observe_ipu_csc_pixel(256u, 128u, 128u, 0u, 0u))
+    {
+        return 29;
     }
     return 0;
 }

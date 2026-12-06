@@ -258,3 +258,5 @@ F3 GIF ordered batch fixture: partial REGLIST and odd padding, all four FLG valu
 F3 IPU fixed-stream fixtures: 66 SETIQ byte split positions, BCLR ahead-of-input starvation, FDEC non-consuming peek and qword compaction, SETTH/SETVQ, exact CTRL/BP/TOP candidates, capacity and output drain refusal. CI pending; source-model/synthetic only.
 
 DMA repair CI 47695058372 and GIF CI 47695235914 passed both platforms; IPU stream CI 47695416443 Linux passed. SIF RPC fixture covers exact SDK 64-byte records, all short lengths, raw signed fields, ambiguous opposite-side completion candidates and non-echoed RPC/packet IDs. CI pending. Linux immediate gate per owner; Windows status separately recorded.
+
+IPU fixed stream CI 47695416443 both platforms; SIF RPC CI 47695867100 Linux passed. IPU codec synthetic 256 prefix bytes, 131071 DC differences, 4096 MPEG2 levels, 512 MPEG1 extension cases and directed CSC/RGB16. New CI pending; no new hardware evidence.

@@ -576,3 +576,5 @@ transmitted parameter state. No IPU codec or physical FIFO emulation.
 
 `ee_reference/sif_rpc.hpp` reads bounded raw 64-byte SDK RPC records and
 correlates explicit END candidates without invoking services or dereferencing guest addresses.
+
+`ee_reference/ipu_codec.hpp` adds caller-codebook VLC, raw DC/escape and source-model CSC/RGB16 candidates; no complete codec.
