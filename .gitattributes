@@ -1,0 +1,2 @@
+# Generated tables are byte-compared by the reference generator.
+include/ee_reference/detail/*.inc text eol=lf

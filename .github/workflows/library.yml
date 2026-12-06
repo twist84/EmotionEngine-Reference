@@ -6,6 +6,7 @@ on:
     paths:
       - 'data/isa/**'
       - 'include/**'
+      - '.gitattributes'
       - 'tests/**'
       - 'CMakeLists.txt'
       - 'tools/generate_reference.py'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'data/isa/**'
       - 'include/**'
+      - '.gitattributes'
       - 'tests/**'
       - 'CMakeLists.txt'
       - 'tools/generate_reference.py'
