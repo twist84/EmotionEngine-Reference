@@ -686,5 +686,15 @@ int main(int argc, char** argv)
     {
         return 67;
     }
+    // Lexical identifier evidence is independent of existing data verdicts.
+    constexpr std::array<std::uint8_t, 9> identifier{'A','b','c','d','_','1','2','3',0};
+    constexpr std::array<std::uint8_t, 9> numeric{'A','1','2','3','4','5','6','7',0};
+    constexpr std::array<std::uint8_t, 9> invalid{'A','b','c','d','/','1','2','3',0};
+    if (a::observe_identifier_prefix(identifier) != 8u ||
+        a::observe_identifier_prefix(std::span{identifier}.first(8)) ||
+        a::observe_identifier_prefix(numeric) || a::observe_identifier_prefix(invalid))
+    {
+        return 68;
+    }
     return 0;
 }

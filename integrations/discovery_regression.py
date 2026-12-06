@@ -95,6 +95,15 @@ def selector_stop_review(row):
         "complex_delay", "undefined_link"))
 
 
+def identifier_stop_review(row):
+    """Identifier-like bytes plus incomplete pointer-only flow; advisory only."""
+    if (row["disposition"] != "retain_candidate" or not row["pointer_only"] or
+            row["pointer_flow"] != "incomplete_flow" or not row.get("identifier_bytes")):
+        return False
+    boundary = row["pointer_boundaries"]
+    return not boundary["returns"] and not boundary["unresolved"]
+
+
 def summarise(reports, archived, include_addresses=False):
     def hints(name):
         return {address(row["address"]) for row in rows(reports[name]["hints"])}
@@ -124,6 +133,8 @@ def summarise(reports, archived, include_addresses=False):
                     boundaries[reason].add(pc)
     retained = groups["retain_candidate"]
     selector_review = {pc for pc, row in audit.items() if selector_stop_review(row)}
+    identifier_review = {pc for pc, row in audit.items() if identifier_stop_review(row)}
+    combined_review = selector_review | identifier_review
     withheld = groups["withhold_data_hint"]
     conflicts = groups["conflicting_evidence"]
     for field, group in (("retained", retained), ("withheld", withheld), ("conflicts", conflicts)):
@@ -149,6 +160,14 @@ def summarise(reports, archived, include_addresses=False):
                 "review": overlap(selector_review, archived),
                 "remaining": overlap(retained - selector_review, archived),
             },
+            "identifier_stop": {
+                "review": overlap(identifier_review, archived),
+                "remaining": overlap(retained - identifier_review, archived),
+            },
+            "selector_or_identifier_stop": {
+                "review": overlap(combined_review, archived),
+                "remaining": overlap(retained - combined_review, archived),
+            },
         },
         "pointer_only_flow": {key: overlap(group, archived) for key, group in sorted(flow.items())},
         "pointer_boundary_candidates": {key: overlap(group, archived) for key, group in sorted(boundaries.items())},
@@ -170,6 +189,7 @@ def summarise(reports, archived, include_addresses=False):
         result["private_residuals"] = {
             "missing_archived": sorted(archived - retained),
             "selector_stop_review": sorted(selector_review),
+            "identifier_stop_review": sorted(identifier_review),
             "unmatched_retained": sorted(retained - archived),
             "withheld_archived": sorted(withheld & archived),
             "conflicting_archived": sorted(conflicts & archived),

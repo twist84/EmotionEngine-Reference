@@ -121,7 +121,7 @@ struct s_entry_audit_record
     std::optional<std::uint64_t> file_offset;
     std::optional<std::uint32_t> first_word;
     std::optional<e_selector_status> selector;
-    std::optional<std::size_t> path_bytes, text_bytes;
+    std::optional<std::size_t> path_bytes, text_bytes, identifier_bytes;
     e_entry_disposition disposition = e_entry_disposition::retain_candidate;
 };
 
@@ -155,6 +155,36 @@ inline std::optional<std::size_t> observe_text_prefix(std::span<const std::uint8
         }
         letters += ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) ? 1u : 0u;
         spaces += ch == ' ' ? 1u : 0u;
+    }
+    return {};
+}
+
+// Restricted ASCII identifier-like prefix: at least eight characters,
+// four letters, a leading letter and a NUL within 128 bytes. Lexical
+// evidence only; do not infer that the target is a string or data.
+inline std::optional<std::size_t> observe_identifier_prefix(std::span<const std::uint8_t> bytes)
+{
+    const auto letter = [](std::uint8_t ch)
+    {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    };
+    if (bytes.empty() || !letter(bytes.front()))
+    {
+        return {};
+    }
+    std::size_t letters = 0;
+    for (std::size_t i = 0; i < bytes.size() && i < 128u; ++i)
+    {
+        const auto ch = bytes[i];
+        if (ch == 0)
+        {
+            return i >= 8u && letters >= 4u ? std::optional<std::size_t>{i} : std::nullopt;
+        }
+        if (!path_alphanumeric(ch) && ch != '_')
+        {
+            break;
+        }
+        letters += letter(ch) ? 1u : 0u;
     }
     return {};
 }
@@ -277,7 +307,8 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
                 static_cast<std::size_t>(address - program.vaddr));
             const auto path = observe_path_prefix(bytes);
             const auto text = observe_text_prefix(bytes);
-            const auto length = path ? path : text;
+            const auto identifier = !path && !text ? observe_identifier_prefix(bytes) : std::nullopt;
+            const auto length = path ? path : text ? text : identifier;
             if (length)
             {
                 const auto rounded = static_cast<std::uint32_t>((*length + 4u) & ~std::size_t{3});
@@ -287,6 +318,7 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
                 {
                     item.path_bytes = path;
                     item.text_bytes = text;
+                    item.identifier_bytes = identifier;
                 }
             }
             const auto end = std::uint64_t{address} + 4u;

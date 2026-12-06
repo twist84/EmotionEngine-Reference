@@ -243,3 +243,5 @@ Stage 7.3 local pinned regression: aligned argument-setup tail stubs recover 73 
 Stage 7.4 local regression: expanded bounded memory leaves at padded boundaries, 33 additional archived matches/165 unmatched, 99.67% recovery (51 missing), no earlier retained loss. Native/CLI and seven-mode local regression passed; cross-platform CI pending. Remaining precision and residuals open.
 
 Stage 7.5 local regression: pre-allocation prefix and narrow saved-argument-base store recognition, 20 additional archived matches/120 unmatched, 99.80% recovery (31 missing), no earlier retained losses. Native/CLI and seven-mode local regression passed; full CI pending. No alias/ownership proof or automatic candidate pruning.
+
+Stage 7.6 local regression: independently mapped bounded identifier-like lexical evidence, non-destructive incomplete pointer-only review. Combined selector/identifier profile flags 2556 candidates with no archived matches, alternative 21717/15570 (71.69% agreement at 99.80% recovery); native retained 24273 unchanged. Local native/CLI/runner tests passed; cross-platform CI pending. Residuals and review hypotheses remain explicit.

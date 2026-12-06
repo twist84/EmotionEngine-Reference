@@ -1013,6 +1013,10 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
         {
             std::cout << ",\"text_bytes\":" << *item.text_bytes;
         }
+        if (item.identifier_bytes)
+        {
+            std::cout << ",\"identifier_bytes\":" << *item.identifier_bytes;
+        }
         std::cout << '}';
     }
     std::cout << "],\"retained\":" << result->retained << ",\"withheld\":" << result->withheld

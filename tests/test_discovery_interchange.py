@@ -214,6 +214,13 @@ def main():
         prose = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
         assert next(x for x in prose["records"] if x["address"] == 0x1010)["text_bytes"] == 14
+        audit_image[352:368] = b"Texture_Name123\x00"
+        image.write_bytes(audit_image)
+        identifier = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        item = next(x for x in identifier["records"] if x["address"] == 0x1010)
+        assert item["identifier_bytes"] == 15 and item["disposition"] == "retain_candidate"
+        assert "path_bytes" not in item and "text_bytes" not in item
         # Single WAX section contains both code and pointer data.
         wax = bytearray(data)
         struct.pack_into("<II", wax, 68, 32, 32)

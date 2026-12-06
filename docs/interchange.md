@@ -631,3 +631,5 @@ The private regression runner reports review_profiles.selector_stop_only with re
 The entry-pattern mode adds the evidence value `tail_stub` for the narrow mapped argument-setup tail shape; source_pc/word identify the J instruction, size remains unknown. Audit records add `tail_stubs` as a distinct source count. Existing evidence values and legacy ELF/call modes unchanged.
 
 The opt-in `leaf_return` evidence additionally includes bounded branch-free integer memory/shift leaf patterns at aligned padded return/jump boundaries. Same field semantics and source return PC/word; no ownership or ABI claim. Original ALU-only patterns preserved.
+
+Entry audit records may also include `identifier_bytes` (length excluding NUL) for a restricted, independently mapped ASCII identifier-like prefix, with existing path/prose hints taking precedence; no disposition change. The private runner adds review profiles `identifier_stop` and `selector_or_identifier_stop`, with optional `private_residuals.identifier_stop_review` address list. These are alternative comparison sets, not authoritative filters or code/data verdicts. Existing selector review and native entry sets unchanged.
