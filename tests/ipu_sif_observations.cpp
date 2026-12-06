@@ -1,5 +1,5 @@
 #include <ee_reference/ipu_stream.hpp>
-#include <ee_reference/sif_observations.hpp>
+#include <ee_reference/sif_rpc.hpp>
 
 namespace d = ee_reference::devices;
 
@@ -154,6 +154,101 @@ int main()
         d::observe_ipu_output_drain(32u,1u,true))
     {
         return 15;
+    }
+    // Raw 64-byte SDK RPC packets, with body words and external
+    // data length kept separate. No host pointer interpretation.
+    std::array<std::uint8_t,64> wire{};
+    const auto put = [&](unsigned word,std::uint32_t value)
+    {
+        for (unsigned byte = 0u; byte < 4u; ++byte)
+        {
+            wire[word*4u+byte] = static_cast<std::uint8_t>(value >> (byte*8u));
+        }
+    };
+    put(0u,0x00002040u);
+    put(1u,0x00123400u);
+    put(2u,0x8000000au);
+    put(3u,0xaabbccddu);
+    put(4u,0x00010006u);
+    put(5u,0x00100000u);
+    put(6u,7u);
+    put(7u,0x00102000u);
+    put(8u,0xfffffffdu);
+    put(9u,32u);
+    put(10u,0x00104000u);
+    put(11u,16u);
+    put(12u,1u);
+    put(13u,0x00045600u);
+    put(15u,0xdeadbeefu);
+    const auto call = d::read_sif_rpc(wire);
+    if (!call || call->header.dsize != 32u || call->header.dest != 0x00123400u ||
+        call->header.opt != 0xaabbccddu || call->tail[7] != 0xdeadbeefu)
+    {
+        return 16;
+    }
+    const auto fields = d::sif_rpc_call_fields(*call);
+    if (!fields || fields->number != 0xfffffffdu || fields->send_size != 32u ||
+        fields->receive_buffer != 0x00104000u || fields->receive_size != 16u ||
+        fields->response_mode != 1u || fields->server != 0x00045600u ||
+        d::sif_rpc_end_fields(*call))
+    {
+        return 17;
+    }
+    for (std::size_t length = 0u; length < wire.size(); ++length)
+    {
+        if (d::read_sif_rpc(std::span(wire).first(length)))
+        {
+            return 18;
+        }
+    }
+    put(0u,36u);
+    if (d::read_sif_rpc(wire))
+    {
+        return 19;
+    }
+    put(0u,64u);
+    put(2u,0x80000009u);
+    const auto bind = d::read_sif_rpc(wire);
+    put(2u,0x8000000cu);
+    const auto other = d::read_sif_rpc(wire);
+    put(2u,0x80000008u);
+    put(5u,0u); // call END need not echo the packet address
+    put(6u,0u);
+    put(8u,0x8000000au);
+    const auto reply = d::read_sif_rpc(wire);
+    if (!bind || !other || !reply || bind->kind != d::e_sif_rpc_kind::bind ||
+        other->kind != d::e_sif_rpc_kind::other_data ||
+        !d::sif_rpc_end_fields(*reply))
+    {
+        return 20;
+    }
+    auto second_call = *call;
+    second_call.packet_address += 64u;
+    second_call.rpc_id += 1u;
+    const std::array<d::s_sif_rpc_request_view,5> requests{{
+        {side::ee,*call,10u},{side::ee,second_call,11u},{side::ee,*bind,12u},
+        {side::ee,*other,13u},{side::iop,*call,14u}}};
+    const auto matches = d::correlate_sif_rpc_end(side::iop,*reply,requests);
+    if (!matches || matches->size() != 2u || (*matches)[0].observation_id != 10u ||
+        (*matches)[1].observation_id != 11u || (*matches)[0].packet_address_equal ||
+        (*matches)[0].rpc_id_equal || !(*matches)[0].record_id_equal ||
+        d::correlate_sif_rpc_end(side::iop,*reply,requests,4u))
+    {
+        return 21;
+    }
+    put(8u,0x80000009u);
+    put(5u,bind->packet_address);
+    const auto bind_reply = d::read_sif_rpc(wire);
+    const auto binding = d::correlate_sif_rpc_end(side::iop,*bind_reply,requests);
+    if (!binding || binding->size() != 1u || (*binding)[0].index != 2u ||
+        !(*binding)[0].packet_address_equal)
+    {
+        return 22;
+    }
+    put(2u,0x80000007u);
+    if (d::read_sif_rpc(wire))
+    {
+        return 23;
     }
     return 0;
 }

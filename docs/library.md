@@ -573,3 +573,6 @@ cursor acceptance with explicit tag/EOP boundary candidates, not an arbiter.
 `ee_reference/ipu_stream.hpp` adds bounded fixed-command input retention,
 transactional starvation, source-model status/drain projections and raw
 transmitted parameter state. No IPU codec or physical FIFO emulation.
+
+`ee_reference/sif_rpc.hpp` reads bounded raw 64-byte SDK RPC records and
+correlates explicit END candidates without invoking services or dereferencing guest addresses.
