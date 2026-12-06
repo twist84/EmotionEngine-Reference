@@ -243,3 +243,45 @@ hardware accuracy or control-flow edges. Only version 3 is supported.
 Require successful exit and a final summary for all JSON Lines commands.
 
 Native serializers: `ee_reference/vu_capture_json.hpp`.
+
+## ELF inspection JSON Lines
+
+`ee-elf --jsonl FILE` uses the strict ELF32 little-endian EM_MIPS
+parser and emits an elf_header, program and section records (with
+associated metadata, symbols or relocations immediately following),
+then elf_inspection_summary. All records have interchange_version 1
+and association embedded_elf. Require a successful exit and final
+summary; malformed input may leave partial output. All serialized
+ELF integers are exact JSON numbers; raw arbitrary name bytes and
+the 16-byte identification array are lowercase hex without a prefix.
+
+- elf_header: ident_hex, type, file_kind, machine, version, ehsize,
+  entry, phoff, shoff, flags, phentsize, phnum, shentsize, shnum,
+  shstrndx and r5900_flag. Version and header size reflect the strict
+  parser's accepted values.
+- elf_program_header: index, type, type_name (nullable observed label),
+  offset, vaddr, paddr, filesz, memsz, flags, align.
+- elf_section_header: index, name_offset, name_hex, type, type_name,
+  flags, addr, offset, size, link, info, addralign, entsize, file_backed.
+  NOBITS and NULL retain raw offset but are not file-backed.
+- elf_symbol: section_index, index, file_offset (record location),
+  name_offset, name_hex, value, size, info, other, shndx.
+- elf_relocation: section_index, index, file_offset, domain
+  (ordinary_elf or sony_module), offset_raw, info_raw, high24_raw,
+  type, type_name, symbol_index, symbol_table and explicit_addend.
+  Sony records never interpret high24_raw as a symbol index; both
+  symbol fields are null in this domain. REL has null explicit_addend;
+  RELA retains the signed addend. No relocations are applied.
+- elf_reginfo: scope (program or section), index, file_offset,
+  gprmask, cprmask (four raw words), gp_value. No GP is selected.
+- elf_inspection_summary: programs, sections, symbols, relocations,
+  reginfos.
+
+Offsets and sizes are byte quantities; virtual and physical addresses
+are kept separate. Input is bounded by the CLI's 256 MiB limit; symbols
+and relocations together are limited to 1000000 entries and repeated
+section/symbol name bytes to 16 MiB before hex encoding. The reusable
+native entry point is `elf::write_elf_inspection_jsonl` in
+`ee_reference/elf_json.hpp`. Existing text and discovery/flow JSON
+modes are unchanged. Sony module, library/chain, MDEBUG and DVP
+structured extensions follow separately.

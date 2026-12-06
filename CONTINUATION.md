@@ -8,7 +8,7 @@ This is a rolling handover, not permanent policy. Read [AGENTS.md](AGENTS.md) fi
 - Implementation baseline: [373340d7dff714e49366a8fa7bc665cf6a4a965f](https://github.com/twist84/EmotionEngine-Reference/commit/373340d7dff714e49366a8fa7bc665cf6a4a965f), GP provenance, mapped indirect hints and roadmap.
 - [CI run 47653957850](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47653957850): Linux and Windows library jobs both completed successfully (verified when preparing this handover). Recheck current HEAD and subsequent runs at resume; documentation commits may follow this implementation baseline.
 - No user input is currently required. Earlier work used the GitHub connector because container Git network access was unavailable; recheck capabilities rather than assume that remains true.
-- Phase A DMA/VIF/GIF batch: [e3db9c8c](https://github.com/twist84/EmotionEngine-Reference/commit/e3db9c8c8c0886d75282af24ac706850ddc73f49); register/device metadata JSON [9ca21db8](https://github.com/twist84/EmotionEngine-Reference/commit/9ca21db8e6e1d93df1a767c4068cd03c4886986c) follows it. The first CI run compiled on both platforms but failed only on a mistaken UNPACK test selector; the latter commit corrected it. MPG/VUTR interchange follows; inspect live HEAD and CI. Local Git access was rechecked and DNS resolution failed; no local build or test is claimed.
+- Phase A DMA/VIF/GIF batch: [e3db9c8c](https://github.com/twist84/EmotionEngine-Reference/commit/e3db9c8c8c0886d75282af24ac706850ddc73f49); register/device metadata JSON [9ca21db8](https://github.com/twist84/EmotionEngine-Reference/commit/9ca21db8e6e1d93df1a767c4068cd03c4886986c) follows it. The first CI run compiled on both platforms but failed only on a mistaken UNPACK test selector; the latter commit corrected it. [CI run 47656538582](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47656538582) passed on Linux and Windows. MPG/VUTR interchange [a9c6f1f9](https://github.com/twist84/EmotionEngine-Reference/commit/a9c6f1f9f02512e571c2f6421512e012cc8f6507) follows; its CI run 47656706731 was in progress at inspection. The first Phase B batch follows it; inspect live HEAD and CI. Local Git access was rechecked and DNS resolution failed; no local build or test is claimed.
 
 ## Implemented baseline
 
@@ -25,7 +25,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 ## Next action
 
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
-2. Continue **Phase A — structured hardware interchange** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). All three Phase A batches are implemented, including MPG/VUTR native serializers and CLI tests. Verify CI and repair any failures; then begin Phase B (structured ELF headers, symbols, relocations and REGINFO). Keep human-readable commands.
+2. Continue **Phase B — structured ELF interchange** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). All three Phase A batches and the first Phase B batch (ELF headers, symbols, relocation and REGINFO JSONL) are implemented. Verify remaining CI and repair failures; next implement Sony module metadata, IRX libraries and Sony chain observations, followed by MDEBUG/DVP. Keep human-readable commands.
 3. Update interchange documentation, regression tests, roadmap and this handover as each batch lands. Continue through Phases B–F as appropriate; do not wait for CI when independent work is possible.
 
 ## Validation

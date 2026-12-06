@@ -86,15 +86,15 @@ This queue expands the current implementation checkpoint into independently test
 
 ### Phase A — Structured hardware interchange
 
-- [x] DMA tags and bounded chains; VIF commands and streams; GIF tags and streams (native serializers, CLI JSON/JSONL and synthetic tests; CI validation pending).
-- [x] GS register fields; MMIO identities and observed access policies; IPU commands; SIF headers; timer modes; generic register layouts (native serializers and CLI tests; CI validation pending).
+- [x] DMA tags and bounded chains; VIF commands and streams; GIF tags and streams (native serializers and CLI JSON/JSONL; Linux/Windows CI passed at 9ca21db8).
+- [x] GS register fields; MMIO identities and observed access policies; IPU commands; SIF headers; timer modes; generic register layouts (Linux/Windows CI passed at 9ca21db8).
 - [x] MPG launch observations and VUTR snapshot summaries (native serializers, CLI JSON/JSONL and synthetic tests; CI validation pending).
 
 Use reusable native serializers, preserve existing human-readable commands, and document the versioned JSON in [interchange.md](interchange.md). Retain raw words, source offsets, units, evidence status and unknown values. Exchange 64/128-bit values losslessly (e.g. documented hexadecimal strings). Add tests parsing actual CLI JSON, checking exact values and malformed inputs. Avoid an unnecessary JSON dependency.
 
 ### Phase B — Structured ELF interchange
 
-- [ ] ELF header, program/section headers, symbols, relocations and REGINFO.
+- [x] ELF header, program/section headers, symbols, relocations and REGINFO (native serializer, JSON Lines and synthetic tests; CI validation pending).
 - [ ] Sony module metadata, IRX imports/exports and Sony relocation-chain observations.
 - [ ] MDEBUG records and DVP overlay descriptors/mappings.
 

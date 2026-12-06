@@ -450,3 +450,9 @@ in `ee_reference/device_json.hpp` and `ee_reference/vu_capture_json.hpp`.
 Existing text modes and the already structured vu-flow/mpg-flow commands
 remain unchanged. See [interchange](interchange.md) for units, bounds,
 unknown fields, lossless raw values and completion requirements.
+
+`ee-elf --jsonl FILE` provides structured ELF header, program/section,
+symbol, ordinary/Sony relocation and REGINFO records with a final
+summary. See [interchange](interchange.md); native entry point:
+`ee_reference/elf_json.hpp`. This is inspection, not relocation or
+GP selection.

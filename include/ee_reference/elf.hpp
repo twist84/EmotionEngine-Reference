@@ -410,6 +410,7 @@ public:
     }
 
     const s_header& header() const { return m_header; }
+    std::span<const std::uint8_t> header_bytes() const { return m_bytes.first(52); }
 
     std::optional<s_program> program(std::size_t index) const
     {
