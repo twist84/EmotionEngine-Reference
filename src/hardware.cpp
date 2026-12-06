@@ -2,6 +2,7 @@
 
 #include <fstream>
 #include <vector>
+#include <set>
 
 #include <charconv>
 #include <iostream>
@@ -57,26 +58,26 @@ int usage()
               << "       ee-hw sif WORD0 WORD1 WORD2 WORD3\n"
               << "       ee-hw layout SOURCE NAME LOW64 [HIGH64]\n"
               << "       ee-hw vif-stream FILE [CL WL] | gif-stream FILE\n"
+              << "       ee-hw dma-chain FILE BASE TADR [TIE]\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
 
-int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cycle)
+std::optional<std::vector<std::uint8_t>> read_capture(const char* path)
 {
     constexpr std::uint64_t max_bytes = 64ULL * 1024ULL * 1024ULL;
-    constexpr std::size_t max_entries = 1000000;
     std::ifstream input(path, std::ios::binary | std::ios::ate);
     if (!input)
     {
         std::cerr << "error: cannot open stream\n";
-        return 1;
+        return std::nullopt;
     }
     const auto end = input.tellg();
     if (end < std::streampos{0} ||
         static_cast<std::uint64_t>(static_cast<std::streamoff>(end)) > max_bytes)
     {
         std::cerr << "error: invalid size or stream exceeds 64 MiB\n";
-        return 1;
+        return std::nullopt;
     }
     std::vector<std::uint8_t> bytes(static_cast<std::size_t>(static_cast<std::streamoff>(end)));
     input.seekg(0);
@@ -84,8 +85,76 @@ int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cyc
         !input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()))))
     {
         std::cerr << "error: cannot read stream\n";
+        return std::nullopt;
+    }
+    return bytes;
+}
+
+int inspect_dma_chain(const char* path, std::uint32_t base, std::uint32_t tadr, bool tie)
+{
+    const auto bytes = read_capture(path);
+    if (!bytes)
+    {
         return 1;
     }
+    constexpr std::size_t max_entries = 65536;
+    d::s_dma_stack stack{};
+    std::set<std::array<std::uint32_t, 4>> visited;
+    for (std::size_t count = 0; count < max_entries; ++count)
+    {
+        // Include live return addresses in the identity: the same tag may
+        // legitimately be reached under different CALL contexts.
+        const std::array<std::uint32_t, 4> key{tadr, stack.size,
+            stack.size > 0 ? stack.addresses[0] : 0u,
+            stack.size > 1 ? stack.addresses[1] : 0u};
+        if (!visited.insert(key).second)
+        {
+            std::cerr << "error: repeated DMA chain state\n";
+            return 1;
+        }
+        const auto entry = d::read_dma_capture_entry(*bytes, base, tadr, stack, tie);
+        if (!entry)
+        {
+            std::cerr << "error: " << d::dma_capture_error_name(entry.error().code);
+            if (entry.error().step_error)
+            {
+                std::cerr << ": " << d::dma_error_name(*entry.error().step_error);
+            }
+            std::cerr << '\n';
+            return 1;
+        }
+        std::cout << "tadr=0x" << std::hex << entry->tadr
+                  << " tag=" << entry->tag.kind()->name
+                  << " payload_address=0x" << entry->step.payload_address
+                  << std::dec << " qwc=" << entry->tag.qwc
+                  << " terminal=" << entry->step.terminal
+                  << " stall_control=" << entry->step.stall_control << '\n';
+        if (entry->step.terminal)
+        {
+            std::cout << "entries=" << count + 1 << '\n';
+            return 0;
+        }
+        if (!entry->step.next_tag)
+        {
+            std::cerr << "error: missing next tag\n";
+            return 1;
+        }
+        stack = entry->step.stack;
+        tadr = *entry->step.next_tag;
+    }
+    std::cerr << "error: DMA chain entry limit exceeded\n";
+    return 1;
+}
+
+int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cycle)
+{
+    const auto capture = read_capture(path);
+    if (!capture)
+    {
+        return 1;
+    }
+    const auto& bytes = *capture;
+    constexpr std::size_t max_entries = 1000000;
     std::size_t count = 0;
     for (std::size_t offset = 0; offset < bytes.size();)
     {
@@ -188,6 +257,18 @@ int main(int argc, char** argv)
     }
     const std::string_view mode = argv[1];
     std::uint32_t word = 0;
+    if (mode == "dma-chain")
+    {
+        std::uint32_t base = 0;
+        std::uint32_t tadr = 0;
+        unsigned tie = 0;
+        if ((argc != 5 && argc != 6) || !parse(argv[3], base) || !parse(argv[4], tadr) ||
+            (argc == 6 && (!parse(argv[5], tie) || tie > 1)))
+        {
+            return usage();
+        }
+        return inspect_dma_chain(argv[2], base, tadr, tie != 0);
+    }
     if (mode == "vif-stream" || mode == "gif-stream")
     {
         std::optional<d::s_vif_cycle> cycle;

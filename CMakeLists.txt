@@ -57,7 +57,12 @@ if(BUILD_TESTING)
 
     add_executable(ee_device_stream_tests tests/device_streams.cpp)
     ee_reference_strict(ee_device_stream_tests)
-    add_test(NAME reference_device_streams COMMAND ee_device_stream_tests)
+    add_test(NAME reference_device_streams COMMAND ee_device_stream_tests
+        "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vif"
+        "${CMAKE_CURRENT_BINARY_DIR}/synthetic.gif"
+        "${CMAKE_CURRENT_BINARY_DIR}/synthetic.dma"
+        "${CMAKE_CURRENT_BINARY_DIR}/cyclic.dma")
+    set_tests_properties(reference_device_streams PROPERTIES FIXTURES_SETUP device_stream_fixtures)
 
     add_executable(ee_disassembly_tests tests/disassembly.cpp)
     ee_reference_strict(ee_disassembly_tests)
@@ -77,6 +82,17 @@ if(BUILD_TESTING)
         set_tests_properties(elf_cli_cyclic_chain PROPERTIES FIXTURES_REQUIRED elf_fixture WILL_FAIL TRUE)
         add_test(NAME elf_cli_missing COMMAND ee-elf "${CMAKE_CURRENT_BINARY_DIR}/nonexistent.elf")
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
+        add_test(NAME hw_cli_vif_stream COMMAND ee-hw vif-stream "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vif")
+        set_tests_properties(hw_cli_vif_stream PROPERTIES FIXTURES_REQUIRED device_stream_fixtures
+            PASS_REGULAR_EXPRESSION "entries=3")
+        add_test(NAME hw_cli_gif_stream COMMAND ee-hw gif-stream "${CMAKE_CURRENT_BINARY_DIR}/synthetic.gif")
+        set_tests_properties(hw_cli_gif_stream PROPERTIES FIXTURES_REQUIRED device_stream_fixtures
+            PASS_REGULAR_EXPRESSION "entries=2")
+        add_test(NAME hw_cli_dma_chain COMMAND ee-hw dma-chain "${CMAKE_CURRENT_BINARY_DIR}/synthetic.dma" 0x100 0x100)
+        set_tests_properties(hw_cli_dma_chain PROPERTIES FIXTURES_REQUIRED device_stream_fixtures
+            PASS_REGULAR_EXPRESSION "entries=3")
+        add_test(NAME hw_cli_dma_cycle COMMAND ee-hw dma-chain "${CMAKE_CURRENT_BINARY_DIR}/cyclic.dma" 0x100 0x100)
+        set_tests_properties(hw_cli_dma_cycle PROPERTIES FIXTURES_REQUIRED device_stream_fixtures WILL_FAIL TRUE)
         add_test(NAME hw_cli_dma COMMAND ee-hw dma 0x0000080050000002 0)
         set_tests_properties(hw_cli_dma PROPERTIES PASS_REGULAR_EXPRESSION "tag=call qwc=2")
         add_test(NAME hw_cli_vif COMMAND ee-hw vif 0x6c000000 1 1)

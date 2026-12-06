@@ -208,3 +208,14 @@ including REGLIST padding, continuing at the next tag. Neither utility
 executes commands or interprets DMA tag transfer, interleaving, path
 arbitration, VIF interrupts or hardware state. Inputs are capped at 64 MiB
 and one million framed entries; library functions parse one entry at a time.
+
+`ee-hw dma-chain FILE BASE TADR [TIE]` follows a source chain in an immutable
+flat memory capture. BASE is the byte address corresponding to file offset
+zero; TADR is the first tag address. It verifies tag and nonempty payload
+bounds, preserves the two-entry CALL stack, and rejects repeated tag/stack
+states or more than 65536 entries. REFS stall metadata is reported but not
+simulated; SPR address mappings, MFIFO, destination chains and dynamic
+memory changes are outside the model. The optional TIE value is 0 or 1.
+The capture is limited to 64 MiB. All addresses are raw model addresses;
+the tool does not translate guest virtual addresses or publish terminal
+TADR. The library exposes read_dma_capture_entry for independent callers.
