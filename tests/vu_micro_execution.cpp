@@ -672,5 +672,22 @@ int main()
     {
         return 70;
     }
+    // MAX is vector-vector; MAXx is the distinct broadcast leaf.
+    // The base mnemonic's last character is not a broadcast suffix.
+    state = {};
+    state.timed.registers.vf[1] = {0x40000000u,0x40000000u,0x40000000u,0x40000000u};
+    state.timed.registers.vf[2] = {0x3f800000u,0x40400000u,0x3f000000u,0x40800000u};
+    constexpr unsigned max_fields = (15u << 21u) | (1u << 11u) |
+        (2u << 16u) | (3u << 6u);
+    if (!issue(lower_nop,0x2bu | max_fields) ||
+        !issue(lower_nop,0x10u | (max_fields & ~(31u << 6u)) | (4u << 6u)) ||
+        !ee::advance_vu_micro_memory(state,memory,unit,3u) ||
+        state.timed.registers.read_vf(3) !=
+            ee::s_vu_vector{0x40000000u,0x40400000u,0x40000000u,0x40800000u} ||
+        state.timed.registers.read_vf(4) != state.timed.registers.read_vf(1) ||
+        state.timed.registers.mac != 0u || state.timed.registers.status != 0u)
+    {
+        return 71;
+    }
     return 0;
 }

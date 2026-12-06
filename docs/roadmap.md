@@ -155,7 +155,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 Retain the original two top-level Phase F deliverables. F2.01 is the first;
 F2.02–F2.17 subdivide the second. Substep completion measures scoped
 acceptance, not engineering effort or hardware accuracy. Current count:
-**14/17 (82.4%)**.
+**15/17 (88.2%)**.
 
 - [x] **F2.01 — Initial unit constraints and dependency observations.** Selected unit/context constraints, 18 dispatch observations, VF lane projections, interlock/write priority and FMAC/DIV spacing (cd3f9d04).
 - [ ] **F2 extended reference completeness (F2.02–F2.17).** Complete all nested acceptance criteria or explicitly disposition residuals with evidence consistent with project scope.
@@ -174,7 +174,7 @@ acceptance, not engineering effort or hardware accuracy. Current count:
   - [x] **F2.14 — FMAC, FDIV and hidden ACC numerical precision.** Scoped numerical reference acceptance: exact historical TriAce and EFU source-model matches, unchanged mathematical discrepancies, independent conversion/FDIV boundary oracles and 60,928 synthetic model comparisons with 15,147 unequal words (a4e10b6, CI 47687082981 both platforms). [Residual probe matrix](isa/vu-numerical-audit.md) preserves arbitrary-mantissa, signed-zero and hidden ACC uncertainty; not a complete physical arithmetic model.
   - [x] **F2.15 — Flag timing and simultaneous-write conflicts.** Scoped acceptance: historical CLIP/FCGET 28/28 (02dcb68); adjacent/same-cycle retirement, operand/resource stalls, product/final contributions and transactional FMAC/FSSET rejection in both APIs (304fc65; CI 47688470995 passed both platforms). [Flag timing audit](isa/vu-flag-audit.md) records provisional FDIV/FSSET order and minimal hardware probes. No physical precedence claim.
   - [ ] **F2.16 — Remaining microprogram and debug controls (next).** Audit I/E/M/D/T, delay/branch placement, debug/interrupt gates, boundary behaviour and outstanding-operation retirement. Initial rendered manual review and independent debug gate/stop query, plus FDIV/EFU post-E retirement fixtures (76bfa1b; CI 47688799024 passed both platforms). Explicit bounded raw debug context and primary VU0 M release latch (c5008ee), boundary and delay-state validation, post-E store and M/COP2 integration fixtures, [control audit](isa/vu-control-audit.md); combined CI pending. Acceptance: bounded context-aware projections and transactional rejection of unestablished combinations; distinguish units.
-  - [ ] **F2.17 — Integrated validation and residual evidence audit.** Both-platform CI, installed/embedded consumers, pinned exact comparisons and representative encoded sequences for supported families; coverage/provenance/discrepancy audit and explicit hardware-probe and unsupported-behaviour dispositions. No duplicate historical counts or claims of physical timing from synthetic tests.
+  - [ ] **F2.17 — Integrated validation and residual evidence audit.** Both-platform CI, installed/embedded consumers, pinned exact comparisons and representative encoded sequences for supported families; coverage/provenance/discrepancy audit and explicit hardware-probe and unsupported-behaviour dispositions. Initial all-micro-leaf representative execution inventory and MAX/MAXx correction added; CI pending. No duplicate historical counts or claims of physical timing from synthetic tests.
 
 #### F3 — Formats and devices
 

@@ -230,3 +230,5 @@ F2.16 independent first batch (while F2.15 CI runs): exhaustive 128 unit/enable/
 F2.16 second batch: encoded ordinary D, branch T with one delay pair, disabled and wrong-unit gating, post-stop flag retirement, transactional nested and simultaneous control rejection, and opt-in VU0 M-release history through E termination. Interrupt event is caller-visible only; no global delivery. CI pending.
 
 F2.16 boundary batch: both unit sizes, malformed pending branch and mixed control cursors, E-delay literal/forbidden memory and branch placement, delayed external store after E, invalid debug event cause/unit, PATH1/E refusal and explicit primary M-release to existing COP2 gate. Static wrap candidates are not executable branch wrap evidence. CI pending.
+
+F2.17 initial batch: representative canonical micro execution inventory (95 upper, 69 lower, both units; expected 311 accepted/17 VU0 rejections), explicit external inputs, zero initial stalls, nominal retirement. Also distinct MAX/MAXx encoded vector-result regression after correcting base mnemonic operand selection. CI pending; no hardware claims.

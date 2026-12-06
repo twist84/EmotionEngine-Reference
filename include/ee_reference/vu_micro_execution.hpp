@@ -352,7 +352,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
                     {
                         operand = e_vu_operand::scalar;
                     }
-                    else if (!absolute)
+                    else if (!absolute && up != "max")
                     {
                         const auto last = up.back();
                         switch (last)
