@@ -277,4 +277,137 @@ constexpr std::optional<s_vu_vector_result> evaluate_vu_vector_candidate(
         specified_vu_vector_write(previous, values, mask, destination);
     return s_vu_vector_result{value, flags.mac, flags.status};
 }
+
+// EE-VU pp.116–117: both instructions use the same cyclic operands.
+// OPMSUB reverses the source order only when constructing a cross product.
+// Reuse the existing staged FMAC candidate, retaining its rounding limits.
+constexpr std::optional<s_vu_vector_result> evaluate_vu_outer_candidate(
+    bool subtract, const s_vu_vector& source, const s_vu_vector& other,
+    const s_vu_vector& acc, const s_vu_vector& previous, unsigned mask,
+    unsigned destination, unsigned prior_mac, unsigned prior_status)
+{
+    if (mask != 14u || destination >= 32)
+    {
+        return {};
+    }
+    const s_vu_vector a{source[1], source[2], source[0], source[3]};
+    const s_vu_vector b{other[2], other[0], other[1], other[3]};
+    return evaluate_vu_vector_candidate(
+        subtract ? e_vu_vector_op::msub : e_vu_vector_op::mul,
+        e_vu_operand::vector, a, b, 0, acc, previous, mask,
+        destination, prior_mac, prior_status, !subtract);
+}
+
+enum class e_vu_fdiv_op { div, sqrt, rsqrt };
+
+struct s_vu_fdiv_result
+{
+    std::uint32_t bits;
+    bool invalid, zero_division;
+    unsigned latency;
+};
+
+// Operand a is fsf, b is ftf (SQRT ignores a). The VU exception
+// classification is separate from COP1. Root/quotient rounding is
+// the existing mathematical candidate, not the hardware algorithm.
+constexpr std::optional<s_vu_fdiv_result> evaluate_vu_fdiv_candidate(
+    e_vu_fdiv_op op, std::uint32_t a, std::uint32_t b)
+{
+    using namespace fpu_candidate_detail;
+    if (op != e_vu_fdiv_op::div && op != e_vu_fdiv_op::sqrt &&
+        op != e_vu_fdiv_op::rsqrt)
+    {
+        return {};
+    }
+    const auto x = unpack(a);
+    const auto y = unpack(b);
+    const unsigned latency = op == e_vu_fdiv_op::rsqrt ? 13u : 7u;
+    if (op == e_vu_fdiv_op::sqrt)
+    {
+        return s_vu_fdiv_result{square_root(y).bits,
+            y.negative && y.significand != 0, false, latency};
+    }
+    if (y.significand == 0)
+    {
+        const bool negative = op == e_vu_fdiv_op::div ?
+            x.negative != y.negative : x.negative;
+        return s_vu_fdiv_result{negative ? 0xffffffffu : 0x7fffffffu,
+            x.significand == 0, x.significand != 0, latency};
+    }
+    const auto divisor = op == e_vu_fdiv_op::rsqrt ?
+        unpack(square_root(y).bits) : y;
+    const auto result = pack({(x.significand << 32u) / divisor.significand,
+        x.exponent - divisor.exponent - 32, x.negative != divisor.negative});
+    return s_vu_fdiv_result{result.bits,
+        op == e_vu_fdiv_op::rsqrt && y.negative, false, latency};
+}
+
+// T-stage-relative Q state. Advance by actual elapsed cycles, not
+// instruction count. No VF scoreboard, flag pipeline or E-stop engine
+// is implied. STATUS is merged at publication, not captured at issue.
+struct s_vu_q_pipeline
+{
+    std::uint32_t q{};
+    unsigned status{};
+    std::optional<s_vu_fdiv_result> pending{};
+    unsigned remaining{};
+};
+
+constexpr void advance_vu_q(s_vu_q_pipeline& state, unsigned elapsed)
+{
+    if (state.pending)
+    {
+        if (elapsed >= state.remaining)
+        {
+            state.q = state.pending->bits;
+            state.status = specified_vu_fdiv_flags(state.status,
+                state.pending->invalid, state.pending->zero_division);
+            state.pending.reset();
+            state.remaining = 0;
+        }
+        else
+        {
+            state.remaining -= elapsed;
+        }
+    }
+}
+
+enum class e_vu_q_lower { other, waitq, div, sqrt, rsqrt };
+
+struct s_vu_q_pair_result
+{
+    unsigned stall;
+    std::uint32_t upper_q;
+};
+
+// Evaluate just the Q-dependent portion of a pair. Both halves share
+// the stalled T stage; an ordinary Q read alone causes no stall.
+// Caller supplies other hazard delay and actual operand snapshots.
+constexpr std::optional<s_vu_q_pair_result> issue_vu_q_pair(
+    s_vu_q_pipeline& state, e_vu_q_lower lower,
+    std::uint32_t a, std::uint32_t b, unsigned other_stall = 0)
+{
+    std::optional<s_vu_fdiv_result> next;
+    switch (lower)
+    {
+    case e_vu_q_lower::other: case e_vu_q_lower::waitq: break;
+    case e_vu_q_lower::div: next = evaluate_vu_fdiv_candidate(e_vu_fdiv_op::div, a, b); break;
+    case e_vu_q_lower::sqrt: next = evaluate_vu_fdiv_candidate(e_vu_fdiv_op::sqrt, a, b); break;
+    case e_vu_q_lower::rsqrt: next = evaluate_vu_fdiv_candidate(e_vu_fdiv_op::rsqrt, a, b); break;
+    default: return {};
+    }
+    unsigned stall = other_stall;
+    if (lower != e_vu_q_lower::other && state.pending && state.remaining > stall)
+    {
+        stall = state.remaining;
+    }
+    advance_vu_q(state, stall);
+    const auto upper_q = state.q;
+    if (next)
+    {
+        state.pending = next;
+        state.remaining = next->latency;
+    }
+    return s_vu_q_pair_result{stall, upper_q};
+}
 }

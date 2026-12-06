@@ -182,5 +182,81 @@ int main()
     {
         return 15;
     }
+
+    // Cross product of (1,2,3) and (1,1,2) is (1,1,-1).
+    const auto outer = ee::evaluate_vu_outer_candidate(false, x, y, x, y, 14, 0, 0, 0);
+    if (!outer || outer->value != ee::s_vu_vector{0x40800000u, 0x40400000u, 0x3f800000u, x[3]})
+    {
+        return 16;
+    }
+    const auto cross = ee::evaluate_vu_outer_candidate(true, y, x, outer->value, y, 14, 1, 0, 0);
+    const auto discarded = ee::evaluate_vu_outer_candidate(true, y, x, outer->value, y, 14, 0, 0, 0);
+    if (!cross || cross->value != ee::s_vu_vector{0x3f800000u, 0x3f800000u, 0xbf800000u, y[3]} ||
+        cross->mac != 0x20u || cross->status != 0x82u || !discarded ||
+        discarded->value != ee::specified_vf0 || discarded->mac != cross->mac)
+    {
+        return 17;
+    }
+    for (unsigned mask = 0; mask < 16; ++mask)
+    {
+        if (ee::evaluate_vu_outer_candidate(false, x, y, x, y, mask, 0, 0, 0).has_value() != (mask == 14))
+        {
+            return 18;
+        }
+    }
+    using fd = ee::e_vu_fdiv_op;
+    const auto div = ee::evaluate_vu_fdiv_candidate(fd::div, 0x40800000u, 0x40000000u);
+    const auto sqrt = ee::evaluate_vu_fdiv_candidate(fd::sqrt, 0, 0xc0800000u);
+    const auto rsqrt = ee::evaluate_vu_fdiv_candidate(fd::rsqrt, 0x3f800000u, 0x40800000u);
+    if (!div || div->bits != 0x40000000u || div->latency != 7 || div->invalid || div->zero_division ||
+        !sqrt || sqrt->bits != 0x40000000u || !sqrt->invalid || sqrt->zero_division ||
+        !rsqrt || rsqrt->bits != 0x3f000000u || rsqrt->latency != 13)
+    {
+        return 19;
+    }
+    for (const auto a : {0u, 0x80000000u, 0x3f800000u, 0xbf800000u})
+    {
+        for (const auto b : {0u, 0x80000000u})
+        {
+            const auto d = ee::evaluate_vu_fdiv_candidate(fd::div, a, b);
+            const bool zero = ee::specified_fpu_zero(a);
+            if (!d || d->bits != (0x7fffffffu | ((a ^ b) & 0x80000000u)) ||
+                d->invalid != zero || d->zero_division == zero)
+            {
+                return 20;
+            }
+        }
+    }
+    using qop = ee::e_vu_q_lower;
+    for (unsigned elapsed = 0; elapsed <= 13; ++elapsed)
+    {
+        ee::s_vu_q_pipeline q{0x3f800000u, 0, {}, 0};
+        const auto first = ee::issue_vu_q_pair(q, qop::div, 0x40800000u, 0x40000000u);
+        ee::advance_vu_q(q, elapsed);
+        const auto read = ee::issue_vu_q_pair(q, qop::other, 0, 0);
+        const auto wait = ee::issue_vu_q_pair(q, qop::waitq, 0, 0);
+        if (!first || first->upper_q != 0x3f800000u || first->stall != 0 ||
+            !read || read->stall != 0 || read->upper_q != (elapsed < 7 ? 0x3f800000u : 0x40000000u) ||
+            !wait || wait->stall != (elapsed < 7 ? 7u - elapsed : 0u) ||
+            wait->upper_q != 0x40000000u || q.pending || q.remaining != 0)
+        {
+            return 21;
+        }
+    }
+    ee::s_vu_q_pipeline q{};
+    const auto issue = ee::issue_vu_q_pair(q, qop::rsqrt, 0x3f800000u, 0);
+    q.status = 0x82u; // intervening FMAC flags must survive FDIV publication
+    ee::advance_vu_q(q, 4);
+    const auto next = ee::issue_vu_q_pair(q, qop::sqrt, 0, 0x40800000u, 3);
+    if (!issue || !next || next->stall != 9 || next->upper_q != 0x7fffffffu ||
+        q.status != 0x8a2u || !q.pending || q.remaining != 7)
+    {
+        return 22;
+    }
+    ee::advance_vu_q(q, 7);
+    if (q.q != 0x40000000u || q.status != 0x882u || q.pending)
+    {
+        return 23;
+    }
     return 0;
 }
