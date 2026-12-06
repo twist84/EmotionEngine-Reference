@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ee_reference/vu_uploads.hpp>
+#include <ee_reference/primary_constraints.hpp>
 
 #include <utility>
 #include <vector>
@@ -168,7 +169,9 @@ inline std::expected<s_vu_flow, e_vu_flow_error> inspect_vu_flow(
                     node.boundary = e_vu_boundary::unknown_delay;
                 }
                 else if ((node.delay_words->upper & 0x58000000u) != 0 ||
-                         vu_transfer(delay) != e_vu_transfer::none)
+                         vu_transfer(delay) != e_vu_transfer::none ||
+                         (node.end_bit && delay.lower.instruction &&
+                          specified_vu_e_delay(*delay.lower.instruction, true) == e_spec_constraint::outside))
                 {
                     node.boundary = e_vu_boundary::complex_delay;
                 }

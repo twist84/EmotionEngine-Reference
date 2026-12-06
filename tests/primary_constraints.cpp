@@ -440,5 +440,47 @@ int main()
             }
         }
     }
+    unsigned forbidden_count = 0;
+    unsigned fdiv_count = 0;
+    unsigned flag_check_count = 0;
+    for (const auto& instruction : ee::all_instructions())
+    {
+        if (instruction.domain != ee::e_domain::vu_lower)
+        {
+            continue;
+        }
+        if (ee::specified_vu_e_delay(instruction, true) == constraint::outside)
+        {
+            ++forbidden_count;
+            if (ee::specified_vu_e_delay(instruction, false) != constraint::matches)
+            {
+                return 34;
+            }
+        }
+        const auto name = instruction.name;
+        const auto spacing = ee::specified_vu_fdiv_spacing(instruction);
+        const bool fdiv = name == "div" || name == "sqrt" || name == "rsqrt";
+        if (spacing.has_value() != fdiv || (spacing && *spacing != (name == "rsqrt" ? 13u : 7u)))
+        {
+            return 35;
+        }
+        fdiv_count += fdiv ? 1u : 0u;
+        for (unsigned remaining = 0; remaining <= 13; ++remaining)
+        {
+            if (ee::specified_vu_q_stall(instruction, remaining) !=
+                (fdiv || name == "waitq" ? remaining : 0u))
+            {
+                return 36;
+            }
+        }
+        if (ee::specified_vu_branch_operand_gap(instruction) == 0)
+        {
+            ++flag_check_count;
+        }
+    }
+    if (forbidden_count != 23u || fdiv_count != 3u || flag_check_count != 10u)
+    {
+        return 37;
+    }
     return 0;
 }

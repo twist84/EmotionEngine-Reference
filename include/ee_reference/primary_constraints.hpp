@@ -39,6 +39,9 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "cvt_w", 0xffff003fu, 0x46000024u, 356},
     {e_domain::r5900, "div_s", 0xffe0003fu, 0x46000003u, 357},
     {e_domain::r5900, "sqrt_s", 0xffe0f83fu, 0x46000004u, 376},
+    {e_domain::vu_lower, "jalr", 0xffe007ffu, 0x4a000000u, 175},
+    {e_domain::vu_lower, "jr", 0xffff07ffu, 0x48000000u, 176},
+    {e_domain::vu_lower, "waitq", 0xffffffffu, 0x800003bfu, 195},
     {e_domain::vu_lower, "iaddi", 0xffe0003fu, 0x80000032u, 159},
     {e_domain::cop2_macro, "viaddi", 0xffe0003fu, 0x4a000032u, 258},
 };
@@ -100,9 +103,16 @@ constexpr std::uint32_t specified_xitop(e_vu_unit unit, std::uint32_t itop)
 
 constexpr e_spec_constraint specified_vu_e_delay(const s_instruction& instruction, bool e_delay)
 {
-    // EE-VU v6.0 pp.196–198.
+    // EE-VU v6.0 p.54, pp.175–176, 196–198.
+    const auto name = instruction.name;
     if (instruction.domain == e_domain::vu_lower &&
-        (instruction.name == "xgkick" || instruction.name == "xitop" || instruction.name == "xtop"))
+        (name == "xgkick" || name == "xitop" || name == "xtop" ||
+         name == "b" || name == "bal" || name == "jr" || name == "jalr" ||
+         name == "ibeq" || name == "ibne" || name == "ibgez" ||
+         name == "ibgtz" || name == "iblez" || name == "ibltz" ||
+         name == "ilw" || name == "ilwr" || name == "isw" || name == "iswr" ||
+         name == "lq" || name == "lqi" || name == "lqd" ||
+         name == "sq" || name == "sqi" || name == "sqd"))
     {
         return e_delay ? e_spec_constraint::outside : e_spec_constraint::matches;
     }
@@ -429,5 +439,41 @@ constexpr std::optional<std::uint32_t> specified_fpu_compare(e_spec_fpu_compare 
     }
     return specified_fcr31_readback((prior & ~0x00800000u) |
         (condition ? 0x00800000u : 0u));
+}
+// EE-VU v6.0 pp.46–47,195. T-stage to F-stage spacing;
+// the next FDIV and WAITQ interlock, a Q consumer alone does not.
+constexpr std::optional<unsigned> specified_vu_fdiv_spacing(const s_instruction& instruction)
+{
+    if (instruction.domain != e_domain::vu_lower)
+    {
+        return {};
+    }
+    if (instruction.name == "div" || instruction.name == "sqrt")
+    {
+        return 7u;
+    }
+    if (instruction.name == "rsqrt")
+    {
+        return 13u;
+    }
+    return {};
+}
+
+constexpr unsigned specified_vu_q_stall(const s_instruction& instruction, unsigned remaining)
+{
+    return instruction.domain == e_domain::vu_lower &&
+        (instruction.name == "waitq" || specified_vu_fdiv_spacing(instruction).has_value())
+        ? remaining : 0u;
+}
+
+// EE-VU v6.0 p.50. This is a placement requirement for a known
+// conditional-branch operand producer, not an automatic stall rule.
+constexpr unsigned specified_vu_branch_operand_gap(const s_instruction& producer)
+{
+    const auto name = producer.name;
+    return producer.domain == e_domain::vu_lower &&
+        (name == "fcand" || name == "fceq" || name == "fcget" || name == "fcor" ||
+         name == "fmand" || name == "fmeq" || name == "fmor" ||
+         name == "fsand" || name == "fseq" || name == "fsor") ? 0u : 1u;
 }
 }

@@ -74,5 +74,20 @@ int main()
     {
         return 7;
     }
+    // A memory operation in an E-delay pair is outside specified
+    // placement rules, but a branch-looking immediate literal is not.
+    set(0, nop, upper | 0x40000000u);
+    set(8, 0x00000000u, upper); // LQ
+    const auto restricted = a::inspect_vu_flow(image, 0);
+    if (!restricted || restricted->nodes[0].boundary != a::e_vu_boundary::complex_delay)
+    {
+        return 8;
+    }
+    set(8, 0x00000000u, upper | 0x80000000u);
+    const auto end_literal = a::inspect_vu_flow(image, 0);
+    if (!end_literal || end_literal->nodes[0].boundary != a::e_vu_boundary::end)
+    {
+        return 9;
+    }
     return 0;
 }

@@ -148,12 +148,12 @@ Track completed **bounded** deliverables separately from residual research. A ch
 - [x] COP0 interrupt gating, effective mode, EI/DI, exception vector classes, level-1 restart and ERET (bafc4271).
 - [x] COP1 FCR access observations, specified readback, CVT.W.S saturation and DIV.S zero-divisor subset (d47b30aa).
 - [x] COP0 recognized address-fault and NMI state projections (ea100ede, CI 47667347453).
-- [ ] COP1 comparison queries and four additional fixed-field patterns implemented, pending native CI. Remaining EE encoding/operand legality; complete COP0 register, translation and exception side effects; remaining level-2/reset/counter/debug and COP1 numerical/flag semantics.
+- [ ] COP1 comparison queries and four additional fixed-field patterns validated (709c4e31, CI 47667691803). Remaining EE encoding/operand legality; complete COP0 register, translation and exception side effects; remaining level-2/reset/counter/debug and COP1 numerical/flag semantics.
 
 #### F2 — COP2 and VU
 
 - [x] Selected VU unit/context constraints, 18 dispatch observations, scoped VF lane projections and independently specified VF interlock/write priority with FMAC/DIV spacing (cd3f9d04).
-- [ ] Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
+- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, pending native CI. Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
 
 #### F3 — Formats and devices
 
