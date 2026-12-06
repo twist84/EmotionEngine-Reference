@@ -586,3 +586,5 @@ correlates explicit END candidates without invoking services or dereferencing gu
 `ee_reference/cop0_register_effects.hpp` provides selected specified register write and Count/Compare latch projections without a clock scheduler.
 
 `ee_reference/cop1_execution.hpp` composes raw COP1 local retirement with the existing numerical candidate and explicit GPR/branch/memory boundaries.
+
+`ee_reference/ee_encoding_audit.hpp` provides scalar bit-evidence accounting and selected PMFHL, SYNC, register jump and SA setup queries.

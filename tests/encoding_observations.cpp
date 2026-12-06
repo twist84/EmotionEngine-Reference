@@ -1,4 +1,6 @@
-#include <ee_reference/encoding_observations.hpp>
+#include <ee_reference/ee_encoding_audit.hpp>
+
+#include <initializer_list>
 
 namespace ee = ee_reference;
 
@@ -48,5 +50,107 @@ int main()
     constexpr auto addiu = ee::decode_ee(0x24840001u);
     static_assert(ee::observe_encoding_fields(*addiu.instruction, addiu.raw) ==
         ee::e_encoding_observation_status::no_observation);
+    // Exhaustive inventory accounting, not proof of every reserved bit.
+    unsigned scalar_leaves = 0u;
+    for (const auto& ins : ee::all_instructions())
+    {
+        const auto audit = ee::audit_ee_encoding(ins);
+        if (ins.domain != ee::e_domain::r5900)
+        {
+            if (audit)
+            {
+                return 4;
+            }
+            continue;
+        }
+        ++scalar_leaves;
+        if (!audit || audit->primary_selector_conflict ||
+            (audit->selector | audit->operands | audit->primary | audit->peer_zero |
+             audit->support_zero | audit->unclassified) != 0xffffffffu ||
+            (audit->unclassified & (audit->selector | audit->operands | audit->primary |
+                audit->peer_zero | audit->support_zero)) != 0u)
+        {
+            return 5;
+        }
+        // Independent per-bit operand membership oracle.
+        for (unsigned bit = 0u; bit < 32u; ++bit)
+        {
+            bool used = false;
+            for (const auto& operand : ee::instruction_operands(ins))
+            {
+                for (const auto field : {operand.first,operand.second,operand.component_bits})
+                {
+                    used |= field.width != 0u && bit >= field.lsb && bit - field.lsb < field.width;
+                }
+            }
+            if (used != ((audit->operands & (1u << bit)) != 0u))
+            {
+                return 6;
+            }
+        }
+    }
+    if (scalar_leaves != 267u)
+    {
+        return 7;
+    }
+    for (unsigned layout = 0u; layout < 32u; ++layout)
+    {
+        for (unsigned rd = 0u; rd < 32u; ++rd)
+        {
+            const auto word = 0x70000030u | (rd << 11u) | (layout << 6u);
+            const auto decoded = ee::decode_ee(word);
+            const auto format = ee::specified_pmfhl_format(word);
+            if (!decoded.instruction || decoded.instruction->name != "pmfhl" ||
+                format.has_value() != (layout < 5u) ||
+                (format && static_cast<unsigned>(*format) != layout) ||
+                ee::specified_pmfhl_format(word | 0x10000u))
+            {
+                return 8;
+            }
+        }
+        const auto sync_word = 0xfu | (layout << 6u);
+        if (ee::specified_sync_class(sync_word,false) != (layout < 16u ?
+            ee::e_ee_sync_class::memory : ee::e_ee_sync_class::pipeline) ||
+            ee::specified_sync_class(sync_word,true) ||
+            ee::specified_sync_class(sync_word | 0x800u,false))
+        {
+            return 9;
+        }
+    }
+    for (unsigned rs = 0u; rs < 32u; ++rs)
+    {
+        for (unsigned rd = 0u; rd < 32u; ++rd)
+        {
+            const auto word = 9u | (rs << 21u) | (rd << 11u);
+            const auto jump = ee::specified_register_jump(word,0xfffffffcu,0xdeadbeef12345679ull,false);
+            if (jump.has_value() != (rs != rd) ||
+                (jump && (jump->source != rs || jump->target != (rs == 0u ? 0u : 0x12345679u) ||
+                    jump->target_fetch_alignment_fault != (rs != 0u) ||
+                    jump->link.has_value() != (rd != 0u) ||
+                    jump->link_value.has_value() != (rd != 0u) ||
+                    (jump->link_value && *jump->link_value != 4u))))
+            {
+                return 10;
+            }
+        }
+    }
+    for (unsigned immediate = 0u; immediate < 65536u; ++immediate)
+    {
+        for (unsigned source = 0u; source < 16u; ++source)
+        {
+            if (ee::specified_sa_setup(0x04380000u | immediate,source) != ((source ^ immediate) % 16u)*8u ||
+                ee::specified_sa_setup(0x04390000u | immediate,source) != ((source ^ immediate) % 8u)*16u)
+            {
+                return 11;
+            }
+        }
+    }
+    if (ee::specified_sa_setup(0x04180005u,0xffffffffu) != 40u ||
+        ee::specified_register_jump(0x00200008u,0u,0x1003u,false)->target != 0x1003u ||
+        ee::specified_register_jump(0x00200008u,0u,0x1003u,true) ||
+        ee::specified_register_jump(0x00210008u,0u,0u,false))
+    {
+        return 12;
+    }
     return 0;
 }

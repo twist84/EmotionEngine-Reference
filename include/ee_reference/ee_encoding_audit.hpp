@@ -1,0 +1,136 @@
+#pragma once
+
+#include <ee_reference/primary_constraints.hpp>
+#include <ee_reference/encoding_observations.hpp>
+#include <ee_reference/cop0_transfer.hpp>
+
+namespace ee_reference
+{
+// Keep overlapping evidence masks separate; a bit accounted for by
+// metadata is not necessarily legal or architecturally meaningful.
+struct s_ee_encoding_audit
+{
+    std::uint32_t selector, operands, primary, peer_zero, support_zero;
+    std::uint32_t unclassified, operand_fixed_overlap, operand_support_overlap;
+    bool primary_observed, primary_selector_conflict, peer_primary_conflict;
+};
+
+constexpr std::uint32_t ee_audit_bit_mask(s_bits field)
+{
+    if (field.width == 0u || field.lsb >= 32u || field.width > 32u - field.lsb)
+    {
+        return 0u;
+    }
+    return field.width == 32u ? 0xffffffffu : ((1u << field.width) - 1u) << field.lsb;
+}
+
+constexpr std::optional<s_ee_encoding_audit> audit_ee_encoding(const s_instruction& ins)
+{
+    if (ins.domain != e_domain::r5900)
+    {
+        return {};
+    }
+    s_ee_encoding_audit result{};
+    result.selector = ins.mask;
+    result.support_zero = ins.support_zero_mask;
+    for (const auto& operand : instruction_operands(ins))
+    {
+        result.operands |= ee_audit_bit_mask(operand.first) |
+            ee_audit_bit_mask(operand.second) | ee_audit_bit_mask(operand.component_bits);
+    }
+    if (const auto* peer = find_encoding_observation(ins))
+    {
+        result.peer_zero = peer->zero_mask;
+    }
+    for (const auto& row : specified_encodings)
+    {
+        if (row.domain == ins.domain && row.name == ins.name)
+        {
+            result.primary_observed = true;
+            result.primary = row.mask;
+            result.primary_selector_conflict = (row.mask & ins.mask) != ins.mask ||
+                (row.value & ins.mask) != ins.value;
+            result.peer_primary_conflict = (row.value & result.peer_zero) != 0u ||
+                (result.peer_zero & ~row.mask) != 0u;
+            break;
+        }
+    }
+    result.unclassified = ~(result.selector | result.operands | result.primary |
+        result.peer_zero | result.support_zero);
+    result.operand_fixed_overlap = result.operands & (result.selector | result.primary);
+    result.operand_support_overlap = result.operands & result.support_zero;
+    return result;
+}
+
+enum class e_ee_pmfhl_format { lw, uw, slw, lh, sh };
+
+// EE-ISA v6.0 pp.227–229,231,233. The broad PMFHL leaf
+// does not establish a legal format; zero RS/RT fields are fixed.
+constexpr std::optional<e_ee_pmfhl_format> specified_pmfhl_format(std::uint32_t word)
+{
+    if ((word & 0xffff003fu) != 0x70000030u)
+    {
+        return {};
+    }
+    const auto format = (word >> 6u) & 31u;
+    return format <= 4u ? std::optional{static_cast<e_ee_pmfhl_format>(format)} : std::nullopt;
+}
+
+enum class e_ee_sync_class { memory, pipeline };
+
+constexpr std::optional<e_ee_sync_class> specified_sync_class(std::uint32_t word, bool in_delay)
+{
+    if ((word & 0xfffff83fu) != 0x0000000fu || in_delay)
+    {
+        return {};
+    }
+    return (word & 0x400u) != 0u ? e_ee_sync_class::pipeline : e_ee_sync_class::memory;
+}
+
+// EE-ISA pp.67–68: JALR same-register operands are undefined.
+// Target alignment fault belongs to the target fetch, not this
+// instruction. No branch execution or exception delivery inferred.
+struct s_ee_register_jump
+{
+    unsigned source;
+    std::optional<unsigned> link;
+    std::uint32_t target;
+    std::optional<std::uint64_t> link_value;
+    bool target_fetch_alignment_fault;
+};
+
+constexpr std::optional<s_ee_register_jump> specified_register_jump(
+    std::uint32_t word, std::uint32_t pc, std::uint64_t source_low64, bool in_delay)
+{
+    const bool link = (word & 0xfc1f07ffu) == 9u;
+    if ((!link && (word & 0xfc1fffffu) != 8u) || (pc & 3u) != 0u || in_delay)
+    {
+        return {};
+    }
+    const unsigned rs = (word >> 21u) & 31u;
+    const unsigned rd = (word >> 11u) & 31u;
+    if (link && rs == rd)
+    {
+        return {};
+    }
+    const auto target = rs == 0u ? 0u : static_cast<std::uint32_t>(source_low64);
+    const bool writes_link = link && rd != 0u;
+    return s_ee_register_jump{rs,writes_link ? std::optional{rd} : std::nullopt,
+        target,writes_link ? std::optional<std::uint64_t>{pc + 8u} : std::nullopt,
+        (target & 3u) != 0u};
+}
+
+// EE-ISA pp.152–153. All 16 immediate bits are encoded; only
+// low four or three affect the result. No SA pipeline timing inferred.
+constexpr std::optional<unsigned> specified_sa_setup(std::uint32_t word, std::uint64_t source_low64)
+{
+    const auto selector = word & 0xfc1f0000u;
+    if (selector != 0x04180000u && selector != 0x04190000u)
+    {
+        return {};
+    }
+    const auto source = ((word >> 21u) & 31u) == 0u ? 0u : static_cast<unsigned>(source_low64);
+    const bool halfword = selector == 0x04190000u;
+    return ((source ^ word) & (halfword ? 7u : 15u)) * (halfword ? 16u : 8u);
+}
+}
