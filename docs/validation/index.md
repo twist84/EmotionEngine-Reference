@@ -248,3 +248,5 @@ F3 GS audit fixtures: four vertical traversal orders compared with pairwise inte
 F3 VIF UNPACK context: 13 defined formats, three reserved selector refusals, signed/unsigned expansion, all 65025 nonzero cycle pairs with NUM=0 (16646400 destination steps), exact directed fill/mask/ROW and TOPS wrap, complete framed payload rejection. V3 zero-W is opt-in, IRQ/zero cycles not executable. Synthetic source-model tests, CI pending.
 
 F3 local VIF command context fixtures: complete encoded state/UNPACK sequence, explicit TOPS/DBF acknowledgment, MPG unit-specific pair wrap and exact word ordering, no partial upload on truncation, VIF0 and IRQ/external refusals. No actual VU start or FIFO scheduling. CI pending.
+
+Combined GS audit CI 47692888593 and VIF UNPACK/local command CI 47693189203/47693339179 passed Linux/Windows. Fragmented VIF transport fixture covers 41 byte split positions, complete local retirement, unchanged incomplete suffix, external acceptance and stale/rejected/cancelled receipts, unit and IRQ gating, resource cap. CI pending; no hardware observations.

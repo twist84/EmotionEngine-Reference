@@ -1,4 +1,4 @@
-#include <ee_reference/vif_execution.hpp>
+#include <ee_reference/vif_transport.hpp>
 
 namespace d = ee_reference::devices;
 using width = d::e_vif_v3_width;
@@ -330,6 +330,130 @@ int main()
     if (irq || irq.error() != d::e_vif_packet_error::irq_requires_context || context0.unpack.mode != 0u)
     {
         return 22;
+    }
+    // Fragments can split either the command word or its data.
+    // Compare each possible byte split with a fixed expected outcome.
+    packet.clear();
+    for (auto word : {0x01000101u,0x30000000u,1u,2u,3u,4u,
+        0x05000002u,0x62010001u,0xffffff80u,0x070055aau})
+    {
+        append(word);
+    }
+    for (std::size_t split = 0u; split <= packet.size(); ++split)
+    {
+        d::c_vif_transport transport(d::e_vif_unit::vif0,packet.size());
+        d::s_vif_packet_state state{};
+        std::array<d::t_vif_vector,256> scratch{};
+        std::array<d::t_vif_micro_pair,512> code_memory{};
+        if (!transport.append(std::span(packet).first(split)))
+        {
+            return 23;
+        }
+        unsigned retired_count = 0u;
+        for (unsigned part = 0u; part < 2u; ++part)
+        {
+            for (; transport.front(state); ++retired_count)
+            {
+                if (!transport.retire_local(state,scratch,code_memory))
+                {
+                    return 24;
+                }
+            }
+            const auto offset_before = transport.stream_offset();
+            const auto pending_before = transport.pending_bytes().size();
+            if (transport.retire_local(state,scratch,code_memory) ||
+                transport.stream_offset() != offset_before ||
+                transport.pending_bytes().size() != pending_before)
+            {
+                return 25;
+            }
+            if (part == 0u && !transport.append(std::span(packet).subspan(split)))
+            {
+                return 26;
+            }
+        }
+        if (retired_count != 5u || transport.stream_offset() != packet.size() ||
+            !transport.pending_bytes().empty() || state.mark != 0x55aau ||
+            scratch[1] != d::t_vif_vector{0xffffff81u,0xffffff82u,0xffffff83u,0xffffff84u} ||
+            state.unpack.row != scratch[1])
+        {
+            return 27;
+        }
+    }
+    packet.clear();
+    for (auto word : {0x50000001u,0xdeadbeefu,0x11223344u,0x55667788u,
+        0xaabbccddu,0x05000003u,0x50000001u,1u,2u,3u,4u})
+    {
+        append(word);
+    }
+    d::c_vif_transport transport(d::e_vif_unit::vif1,packet.size());
+    d::s_vif_packet_state state{};
+    using disposition = d::e_vif_external_disposition;
+    if (!transport.append(std::span(packet).first(19u)) || transport.front(state) ||
+        !transport.append(std::span(packet).subspan(19u)) ||
+        transport.append(std::span(packet).first(1u)))
+    {
+        return 28;
+    }
+    const auto direct = transport.front(state);
+    if (!direct || direct->bytes != 20u || direct->raw != 0x50000001u ||
+        direct->stream_offset != 0u ||
+        transport.retire_local(state,vu1,micro) || transport.stream_offset() != 0u)
+    {
+        return 29;
+    }
+    const auto forged = d::s_vif_transport_frame{1u,direct->raw,direct->bytes};
+    if (transport.settle_external(forged,state,disposition::accepted) ||
+        !transport.settle_external(*direct,state,disposition::pending) ||
+        !transport.settle_external(*direct,state,disposition::rejected) ||
+        !transport.settle_external(*direct,state,disposition::cancelled) ||
+        transport.pending_bytes().size() != packet.size())
+    {
+        return 30;
+    }
+    if (!transport.settle_external(*direct,state,disposition::accepted) ||
+        transport.stream_offset() != 20u ||
+        transport.settle_external(*direct,state,disposition::accepted) ||
+        !transport.retire_local(state,vu1,micro) || state.unpack.mode != 3u)
+    {
+        return 31;
+    }
+    const auto next_direct = transport.front(state);
+    if (!next_direct || next_direct->stream_offset != 24u ||
+        next_direct->raw != direct->raw ||
+        transport.settle_external(*direct,state,disposition::accepted))
+    {
+        return 32;
+    }
+    transport.discard_pending();
+    if (transport.stream_offset() != packet.size() ||
+        !transport.pending_bytes().empty() ||
+        !transport.append(std::span(packet).first(20u)) ||
+        transport.settle_external(*next_direct,state,disposition::accepted))
+    {
+        return 33;
+    }
+    d::c_vif_transport transport0(d::e_vif_unit::vif0);
+    if (!transport0.append(std::span(packet).first(20u)))
+    {
+        return 34;
+    }
+    const auto unsupported = transport0.front(state);
+    if (!unsupported || transport0.settle_external(*unsupported,state,disposition::accepted))
+    {
+        return 35;
+    }
+    packet.clear();
+    append(0x94000000u); // IRQ-marked MSCAL
+    transport.discard_pending();
+    if (!transport.append(packet))
+    {
+        return 36;
+    }
+    const auto irq_frame = transport.front(state);
+    if (!irq_frame || transport.settle_external(*irq_frame,state,disposition::accepted))
+    {
+        return 37;
     }
     return 0;
 }

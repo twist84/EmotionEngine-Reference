@@ -24,3 +24,5 @@ Execution requires exactly 4 MiB of caller-owned VRAM and nonzero integral page 
 - Record GIF/DMAC PATH and BUSDIR observation boundaries independently of payload correctness.
 
 Keep raw descriptor values, console revision, data bytes and measured observation boundaries. No new hardware results are asserted by these fixtures. Global arbitration belongs to subsequent F3 work.
+
+Scoped GS acceptance: [combined CI 47692888593](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47692888593) at 9aa489c passed Linux and Windows. Remaining probes above are residual evidence requirements, not failed reference tests.
