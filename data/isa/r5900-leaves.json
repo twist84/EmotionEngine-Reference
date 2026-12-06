@@ -1,0 +1,7486 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeTables.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_decoder_detail.h",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeImpl.cpp"
+  ],
+  "limitations": "Selector masks and provisional operand/effect descriptions only; reserved operand fields, exception and writeback widths, hardware legality and timing are not fully established. Do not use as an execution oracle.",
+  "fields": {
+    "rs": [
+      21,
+      5
+    ],
+    "rt": [
+      16,
+      5
+    ],
+    "rd": [
+      11,
+      5
+    ],
+    "sa": [
+      6,
+      5
+    ],
+    "imm16": [
+      0,
+      16
+    ],
+    "target26": [
+      0,
+      26
+    ],
+    "code20": [
+      6,
+      20
+    ],
+    "code10": [
+      6,
+      10
+    ],
+    "fs": [
+      11,
+      5
+    ],
+    "ft": [
+      16,
+      5
+    ],
+    "fd": [
+      6,
+      5
+    ]
+  },
+  "records": [
+    {
+      "table": "primary",
+      "selector": 2,
+      "name": "j",
+      "mask": "0xfc000000",
+      "value": "0x08000000",
+      "operands": [
+        {
+          "name": "target",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "target26",
+          "width": 26,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 3,
+      "name": "jal",
+      "mask": "0xfc000000",
+      "value": "0x0c000000",
+      "operands": [
+        {
+          "name": "target",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "target26",
+          "width": 26,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "link_r31"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 4,
+      "name": "beq",
+      "mask": "0xfc000000",
+      "value": "0x10000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 5,
+      "name": "bne",
+      "mask": "0xfc000000",
+      "value": "0x14000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 6,
+      "name": "blez",
+      "mask": "0xfc000000",
+      "value": "0x18000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 7,
+      "name": "bgtz",
+      "mask": "0xfc000000",
+      "value": "0x1c000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 8,
+      "name": "addi",
+      "mask": "0xfc000000",
+      "value": "0x20000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "overflow_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 9,
+      "name": "addiu",
+      "mask": "0xfc000000",
+      "value": "0x24000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 10,
+      "name": "slti",
+      "mask": "0xfc000000",
+      "value": "0x28000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 11,
+      "name": "sltiu",
+      "mask": "0xfc000000",
+      "value": "0x2c000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 12,
+      "name": "andi",
+      "mask": "0xfc000000",
+      "value": "0x30000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 13,
+      "name": "ori",
+      "mask": "0xfc000000",
+      "value": "0x34000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 14,
+      "name": "xori",
+      "mask": "0xfc000000",
+      "value": "0x38000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 15,
+      "name": "lui",
+      "mask": "0xfc000000",
+      "value": "0x3c000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "immediate",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 20,
+      "name": "beql",
+      "mask": "0xfc000000",
+      "value": "0x50000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 21,
+      "name": "bnel",
+      "mask": "0xfc000000",
+      "value": "0x54000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 22,
+      "name": "blezl",
+      "mask": "0xfc000000",
+      "value": "0x58000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 23,
+      "name": "bgtzl",
+      "mask": "0xfc000000",
+      "value": "0x5c000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 24,
+      "name": "daddi",
+      "mask": "0xfc000000",
+      "value": "0x60000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "overflow_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 25,
+      "name": "daddiu",
+      "mask": "0xfc000000",
+      "value": "0x64000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 26,
+      "name": "ldl",
+      "mask": "0xfc000000",
+      "value": "0x68000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read_write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 27,
+      "name": "ldr",
+      "mask": "0xfc000000",
+      "value": "0x6c000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read_write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 30,
+      "name": "lq",
+      "mask": "0xfc000000",
+      "value": "0x78000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read",
+        "align_down_16"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 31,
+      "name": "sq",
+      "mask": "0xfc000000",
+      "value": "0x7c000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write",
+        "align_down_16"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 32,
+      "name": "lb",
+      "mask": "0xfc000000",
+      "value": "0x80000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 33,
+      "name": "lh",
+      "mask": "0xfc000000",
+      "value": "0x84000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 34,
+      "name": "lwl",
+      "mask": "0xfc000000",
+      "value": "0x88000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read_write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 35,
+      "name": "lw",
+      "mask": "0xfc000000",
+      "value": "0x8c000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 36,
+      "name": "lbu",
+      "mask": "0xfc000000",
+      "value": "0x90000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 37,
+      "name": "lhu",
+      "mask": "0xfc000000",
+      "value": "0x94000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 38,
+      "name": "lwr",
+      "mask": "0xfc000000",
+      "value": "0x98000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read_write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 39,
+      "name": "lwu",
+      "mask": "0xfc000000",
+      "value": "0x9c000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 40,
+      "name": "sb",
+      "mask": "0xfc000000",
+      "value": "0xa0000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 41,
+      "name": "sh",
+      "mask": "0xfc000000",
+      "value": "0xa4000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 42,
+      "name": "swl",
+      "mask": "0xfc000000",
+      "value": "0xa8000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 43,
+      "name": "sw",
+      "mask": "0xfc000000",
+      "value": "0xac000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 44,
+      "name": "sdl",
+      "mask": "0xfc000000",
+      "value": "0xb0000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 45,
+      "name": "sdr",
+      "mask": "0xfc000000",
+      "value": "0xb4000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 46,
+      "name": "swr",
+      "mask": "0xfc000000",
+      "value": "0xb8000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write",
+        "partial_merge"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 47,
+      "name": "cache",
+      "mask": "0xfc000000",
+      "value": "0xbc000000",
+      "operands": [
+        {
+          "name": "operation",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "rt",
+          "width": 5
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "cache_operation"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 49,
+      "name": "lwc1",
+      "mask": "0xfc000000",
+      "value": "0xc4000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "fpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 51,
+      "name": "pref",
+      "mask": "0xfc000000",
+      "value": "0xcc000000",
+      "operands": [
+        {
+          "name": "operation",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "rt",
+          "width": 5
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "prefetch_hint"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 54,
+      "name": "lqc2",
+      "mask": "0xfc000000",
+      "value": "0xd8000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "vf",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 55,
+      "name": "ld",
+      "mask": "0xfc000000",
+      "value": "0xdc000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 57,
+      "name": "swc1",
+      "mask": "0xfc000000",
+      "value": "0xe4000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "fpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 62,
+      "name": "sqc2",
+      "mask": "0xfc000000",
+      "value": "0xf8000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "vf",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "primary",
+      "selector": 63,
+      "name": "sd",
+      "mask": "0xfc000000",
+      "value": "0xfc000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "memory_write"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 0,
+      "name": "sll",
+      "mask": "0xfc00003f",
+      "value": "0x00000000",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 0
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 2,
+      "name": "srl",
+      "mask": "0xfc00003f",
+      "value": "0x00000002",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 0
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 3,
+      "name": "sra",
+      "mask": "0xfc00003f",
+      "value": "0x00000003",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 0
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 4,
+      "name": "sllv",
+      "mask": "0xfc00003f",
+      "value": "0x00000004",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 6,
+      "name": "srlv",
+      "mask": "0xfc00003f",
+      "value": "0x00000006",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 7,
+      "name": "srav",
+      "mask": "0xfc00003f",
+      "value": "0x00000007",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 8,
+      "name": "jr",
+      "mask": "0xfc00003f",
+      "value": "0x00000008",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 9,
+      "name": "jalr",
+      "mask": "0xfc00003f",
+      "value": "0x00000009",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "link_rd"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 10,
+      "name": "movz",
+      "mask": "0xfc00003f",
+      "value": "0x0000000a",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "conditional_write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 11,
+      "name": "movn",
+      "mask": "0xfc00003f",
+      "value": "0x0000000b",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "conditional_write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 12,
+      "name": "syscall",
+      "mask": "0xfc00003f",
+      "value": "0x0000000c",
+      "operands": [
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code20",
+          "width": 20
+        }
+      ],
+      "effect_hints": [
+        "exception"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 13,
+      "name": "break",
+      "mask": "0xfc00003f",
+      "value": "0x0000000d",
+      "operands": [
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code20",
+          "width": 20
+        }
+      ],
+      "effect_hints": [
+        "exception"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 15,
+      "name": "sync",
+      "mask": "0xfc00003f",
+      "value": "0x0000000f",
+      "operands": [
+        {
+          "name": "stype",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [
+        "synchronization"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 16,
+      "name": "mfhi",
+      "mask": "0xfc00003f",
+      "value": "0x00000010",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 17,
+      "name": "mthi",
+      "mask": "0xfc00003f",
+      "value": "0x00000011",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 18,
+      "name": "mflo",
+      "mask": "0xfc00003f",
+      "value": "0x00000012",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 19,
+      "name": "mtlo",
+      "mask": "0xfc00003f",
+      "value": "0x00000013",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 20,
+      "name": "dsllv",
+      "mask": "0xfc00003f",
+      "value": "0x00000014",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 22,
+      "name": "dsrlv",
+      "mask": "0xfc00003f",
+      "value": "0x00000016",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 23,
+      "name": "dsrav",
+      "mask": "0xfc00003f",
+      "value": "0x00000017",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 24,
+      "name": "mult",
+      "mask": "0xfc00003f",
+      "value": "0x00000018",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 25,
+      "name": "multu",
+      "mask": "0xfc00003f",
+      "value": "0x00000019",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 26,
+      "name": "div",
+      "mask": "0xfc00003f",
+      "value": "0x0000001a",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 27,
+      "name": "divu",
+      "mask": "0xfc00003f",
+      "value": "0x0000001b",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 32,
+      "name": "add",
+      "mask": "0xfc00003f",
+      "value": "0x00000020",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "overflow_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 33,
+      "name": "addu",
+      "mask": "0xfc00003f",
+      "value": "0x00000021",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 34,
+      "name": "sub",
+      "mask": "0xfc00003f",
+      "value": "0x00000022",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "overflow_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 35,
+      "name": "subu",
+      "mask": "0xfc00003f",
+      "value": "0x00000023",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 36,
+      "name": "and",
+      "mask": "0xfc00003f",
+      "value": "0x00000024",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 37,
+      "name": "or",
+      "mask": "0xfc00003f",
+      "value": "0x00000025",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 38,
+      "name": "xor",
+      "mask": "0xfc00003f",
+      "value": "0x00000026",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 39,
+      "name": "nor",
+      "mask": "0xfc00003f",
+      "value": "0x00000027",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 40,
+      "name": "mfsa",
+      "mask": "0xfc00003f",
+      "value": "0x00000028",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "sa",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 41,
+      "name": "mtsa",
+      "mask": "0xfc00003f",
+      "value": "0x00000029",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "sa",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 42,
+      "name": "slt",
+      "mask": "0xfc00003f",
+      "value": "0x0000002a",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 43,
+      "name": "sltu",
+      "mask": "0xfc00003f",
+      "value": "0x0000002b",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 44,
+      "name": "dadd",
+      "mask": "0xfc00003f",
+      "value": "0x0000002c",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "overflow_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 45,
+      "name": "daddu",
+      "mask": "0xfc00003f",
+      "value": "0x0000002d",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 46,
+      "name": "dsub",
+      "mask": "0xfc00003f",
+      "value": "0x0000002e",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "overflow_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 47,
+      "name": "dsubu",
+      "mask": "0xfc00003f",
+      "value": "0x0000002f",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 48,
+      "name": "tge",
+      "mask": "0xfc00003f",
+      "value": "0x00000030",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code10",
+          "width": 10
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 49,
+      "name": "tgeu",
+      "mask": "0xfc00003f",
+      "value": "0x00000031",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code10",
+          "width": 10
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 50,
+      "name": "tlt",
+      "mask": "0xfc00003f",
+      "value": "0x00000032",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code10",
+          "width": 10
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 51,
+      "name": "tltu",
+      "mask": "0xfc00003f",
+      "value": "0x00000033",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code10",
+          "width": 10
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 52,
+      "name": "teq",
+      "mask": "0xfc00003f",
+      "value": "0x00000034",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code10",
+          "width": 10
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 54,
+      "name": "tne",
+      "mask": "0xfc00003f",
+      "value": "0x00000036",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "code",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "code10",
+          "width": 10
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 56,
+      "name": "dsll",
+      "mask": "0xfc00003f",
+      "value": "0x00000038",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 0
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 58,
+      "name": "dsrl",
+      "mask": "0xfc00003f",
+      "value": "0x0000003a",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 0
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 59,
+      "name": "dsra",
+      "mask": "0xfc00003f",
+      "value": "0x0000003b",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 0
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 60,
+      "name": "dsll32",
+      "mask": "0xfc00003f",
+      "value": "0x0000003c",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 32
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 62,
+      "name": "dsrl32",
+      "mask": "0xfc00003f",
+      "value": "0x0000003e",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 32
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "special",
+      "selector": 63,
+      "name": "dsra32",
+      "mask": "0xfc00003f",
+      "value": "0x0000003f",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5,
+          "bias": 32
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 0,
+      "name": "bltz",
+      "mask": "0xfc1f0000",
+      "value": "0x04000000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 1,
+      "name": "bgez",
+      "mask": "0xfc1f0000",
+      "value": "0x04010000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 2,
+      "name": "bltzl",
+      "mask": "0xfc1f0000",
+      "value": "0x04020000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 3,
+      "name": "bgezl",
+      "mask": "0xfc1f0000",
+      "value": "0x04030000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 8,
+      "name": "tgei",
+      "mask": "0xfc1f0000",
+      "value": "0x04080000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 9,
+      "name": "tgeiu",
+      "mask": "0xfc1f0000",
+      "value": "0x04090000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 10,
+      "name": "tlti",
+      "mask": "0xfc1f0000",
+      "value": "0x040a0000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 11,
+      "name": "tltiu",
+      "mask": "0xfc1f0000",
+      "value": "0x040b0000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 12,
+      "name": "teqi",
+      "mask": "0xfc1f0000",
+      "value": "0x040c0000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 14,
+      "name": "tnei",
+      "mask": "0xfc1f0000",
+      "value": "0x040e0000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        }
+      ],
+      "effect_hints": [
+        "conditional_trap"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 16,
+      "name": "bltzal",
+      "mask": "0xfc1f0000",
+      "value": "0x04100000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "link_r31"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 17,
+      "name": "bgezal",
+      "mask": "0xfc1f0000",
+      "value": "0x04110000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "link_r31"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 18,
+      "name": "bltzall",
+      "mask": "0xfc1f0000",
+      "value": "0x04120000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "link_r31"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 19,
+      "name": "bgezall",
+      "mask": "0xfc1f0000",
+      "value": "0x04130000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "link_r31"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 24,
+      "name": "mtsab",
+      "mask": "0xfc1f0000",
+      "value": "0x04180000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        },
+        {
+          "name": "sa",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [
+        "shift_amount_setup"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "regimm",
+      "selector": 25,
+      "name": "mtsah",
+      "mask": "0xfc1f0000",
+      "value": "0x04190000",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "immediate",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16
+        },
+        {
+          "name": "sa",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [
+        "shift_amount_setup"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 0,
+      "name": "madd",
+      "mask": "0xfc00003f",
+      "value": "0x70000000",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 1,
+      "name": "maddu",
+      "mask": "0xfc00003f",
+      "value": "0x70000001",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 4,
+      "name": "plzcw",
+      "mask": "0xfc00003f",
+      "value": "0x70000004",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 16,
+      "name": "mfhi1",
+      "mask": "0xfc00003f",
+      "value": "0x70000010",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "hi1",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 17,
+      "name": "mthi1",
+      "mask": "0xfc00003f",
+      "value": "0x70000011",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "hi1",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 18,
+      "name": "mflo1",
+      "mask": "0xfc00003f",
+      "value": "0x70000012",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "lo1",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 19,
+      "name": "mtlo1",
+      "mask": "0xfc00003f",
+      "value": "0x70000013",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "lo1",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 24,
+      "name": "mult1",
+      "mask": "0xfc00003f",
+      "value": "0x70000018",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 25,
+      "name": "multu1",
+      "mask": "0xfc00003f",
+      "value": "0x70000019",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 26,
+      "name": "div1",
+      "mask": "0xfc00003f",
+      "value": "0x7000001a",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 27,
+      "name": "divu1",
+      "mask": "0xfc00003f",
+      "value": "0x7000001b",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 32,
+      "name": "madd1",
+      "mask": "0xfc00003f",
+      "value": "0x70000020",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 33,
+      "name": "maddu1",
+      "mask": "0xfc00003f",
+      "value": "0x70000021",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi",
+      "selector": 48,
+      "name": "pmfhl",
+      "mask": "0xfc00003f",
+      "value": "0x70000030",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "layout",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 49,
+      "name": "pmthl",
+      "mask": "0xfc00003f",
+      "value": "0x70000031",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "layout",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 52,
+      "name": "psllh",
+      "mask": "0xfc00003f",
+      "value": "0x70000034",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 54,
+      "name": "psrlh",
+      "mask": "0xfc00003f",
+      "value": "0x70000036",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 55,
+      "name": "psrah",
+      "mask": "0xfc00003f",
+      "value": "0x70000037",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 60,
+      "name": "psllw",
+      "mask": "0xfc00003f",
+      "value": "0x7000003c",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 62,
+      "name": "psrlw",
+      "mask": "0xfc00003f",
+      "value": "0x7000003e",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi",
+      "selector": 63,
+      "name": "psraw",
+      "mask": "0xfc00003f",
+      "value": "0x7000003f",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "shift",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "sa",
+          "width": 5
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 0,
+      "name": "paddw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000008",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 1,
+      "name": "psubw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000048",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 2,
+      "name": "pcgtw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000088",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 3,
+      "name": "pmaxw",
+      "mask": "0xfc0007ff",
+      "value": "0x700000c8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 4,
+      "name": "paddh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000108",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 5,
+      "name": "psubh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000148",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 6,
+      "name": "pcgth",
+      "mask": "0xfc0007ff",
+      "value": "0x70000188",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 7,
+      "name": "pmaxh",
+      "mask": "0xfc0007ff",
+      "value": "0x700001c8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 8,
+      "name": "paddb",
+      "mask": "0xfc0007ff",
+      "value": "0x70000208",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 9,
+      "name": "psubb",
+      "mask": "0xfc0007ff",
+      "value": "0x70000248",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 10,
+      "name": "pcgtb",
+      "mask": "0xfc0007ff",
+      "value": "0x70000288",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 16,
+      "name": "paddsw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000408",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 17,
+      "name": "psubsw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000448",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 18,
+      "name": "pextlw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000488",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 19,
+      "name": "ppacw",
+      "mask": "0xfc0007ff",
+      "value": "0x700004c8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 20,
+      "name": "paddsh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000508",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 21,
+      "name": "psubsh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000548",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 22,
+      "name": "pextlh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000588",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 23,
+      "name": "ppach",
+      "mask": "0xfc0007ff",
+      "value": "0x700005c8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 24,
+      "name": "paddsb",
+      "mask": "0xfc0007ff",
+      "value": "0x70000608",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 25,
+      "name": "psubsb",
+      "mask": "0xfc0007ff",
+      "value": "0x70000648",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 26,
+      "name": "pextlb",
+      "mask": "0xfc0007ff",
+      "value": "0x70000688",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 27,
+      "name": "ppacb",
+      "mask": "0xfc0007ff",
+      "value": "0x700006c8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 30,
+      "name": "pext5",
+      "mask": "0xfc0007ff",
+      "value": "0x70000788",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi0",
+      "selector": 31,
+      "name": "ppac5",
+      "mask": "0xfc0007ff",
+      "value": "0x700007c8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 1,
+      "name": "pabsw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000068",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 2,
+      "name": "pceqw",
+      "mask": "0xfc0007ff",
+      "value": "0x700000a8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 3,
+      "name": "pminw",
+      "mask": "0xfc0007ff",
+      "value": "0x700000e8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 4,
+      "name": "padsbh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000128",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 5,
+      "name": "pabsh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000168",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 6,
+      "name": "pceqh",
+      "mask": "0xfc0007ff",
+      "value": "0x700001a8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 7,
+      "name": "pminh",
+      "mask": "0xfc0007ff",
+      "value": "0x700001e8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 10,
+      "name": "pceqb",
+      "mask": "0xfc0007ff",
+      "value": "0x700002a8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 16,
+      "name": "padduw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000428",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 17,
+      "name": "psubuw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000468",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 18,
+      "name": "pextuw",
+      "mask": "0xfc0007ff",
+      "value": "0x700004a8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 20,
+      "name": "padduh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000528",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 21,
+      "name": "psubuh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000568",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 22,
+      "name": "pextuh",
+      "mask": "0xfc0007ff",
+      "value": "0x700005a8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 24,
+      "name": "paddub",
+      "mask": "0xfc0007ff",
+      "value": "0x70000628",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 25,
+      "name": "psubub",
+      "mask": "0xfc0007ff",
+      "value": "0x70000668",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 26,
+      "name": "pextub",
+      "mask": "0xfc0007ff",
+      "value": "0x700006a8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi1",
+      "selector": 27,
+      "name": "qfsrv",
+      "mask": "0xfc0007ff",
+      "value": "0x700006e8",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "sa_read"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 0,
+      "name": "pmaddw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000009",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 2,
+      "name": "psllvw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000089",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 3,
+      "name": "psrlvw",
+      "mask": "0xfc0007ff",
+      "value": "0x700000c9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 4,
+      "name": "pmsubw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000109",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 8,
+      "name": "pmfhi",
+      "mask": "0xfc0007ff",
+      "value": "0x70000209",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 9,
+      "name": "pmflo",
+      "mask": "0xfc0007ff",
+      "value": "0x70000249",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 10,
+      "name": "pinth",
+      "mask": "0xfc0007ff",
+      "value": "0x70000289",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 12,
+      "name": "pmultw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000309",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 13,
+      "name": "pdivw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000349",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 14,
+      "name": "pcpyld",
+      "mask": "0xfc0007ff",
+      "value": "0x70000389",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 16,
+      "name": "pmaddh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000409",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 17,
+      "name": "phmadh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000449",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 18,
+      "name": "pand",
+      "mask": "0xfc0007ff",
+      "value": "0x70000489",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 19,
+      "name": "pxor",
+      "mask": "0xfc0007ff",
+      "value": "0x700004c9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 20,
+      "name": "pmsubh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000509",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 21,
+      "name": "phmsbh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000549",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 26,
+      "name": "pexeh",
+      "mask": "0xfc0007ff",
+      "value": "0x70000689",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 27,
+      "name": "prevh",
+      "mask": "0xfc0007ff",
+      "value": "0x700006c9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 28,
+      "name": "pmulth",
+      "mask": "0xfc0007ff",
+      "value": "0x70000709",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 29,
+      "name": "pdivbw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000749",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi2",
+      "selector": 30,
+      "name": "pexew",
+      "mask": "0xfc0007ff",
+      "value": "0x70000789",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi2",
+      "selector": 31,
+      "name": "prot3w",
+      "mask": "0xfc0007ff",
+      "value": "0x700007c9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 0,
+      "name": "pmadduw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000029",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi3",
+      "selector": 3,
+      "name": "psravw",
+      "mask": "0xfc0007ff",
+      "value": "0x700000e9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 8,
+      "name": "pmthi",
+      "mask": "0xfc0007ff",
+      "value": "0x70000229",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "hi",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 9,
+      "name": "pmtlo",
+      "mask": "0xfc0007ff",
+      "value": "0x70000269",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "lo",
+          "kind": "control",
+          "access": "write"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 10,
+      "name": "pinteh",
+      "mask": "0xfc0007ff",
+      "value": "0x700002a9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 12,
+      "name": "pmultuw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000329",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi3",
+      "selector": 13,
+      "name": "pdivuw",
+      "mask": "0xfc0007ff",
+      "value": "0x70000369",
+      "operands": [
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [
+        "packed_hi_lo_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "mmi3",
+      "selector": 14,
+      "name": "pcpyud",
+      "mask": "0xfc0007ff",
+      "value": "0x700003a9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 18,
+      "name": "por",
+      "mask": "0xfc0007ff",
+      "value": "0x700004a9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 19,
+      "name": "pnor",
+      "mask": "0xfc0007ff",
+      "value": "0x700004e9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 26,
+      "name": "pexch",
+      "mask": "0xfc0007ff",
+      "value": "0x700006a9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 27,
+      "name": "pcpyh",
+      "mask": "0xfc0007ff",
+      "value": "0x700006e9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "mmi3",
+      "selector": 30,
+      "name": "pexcw",
+      "mask": "0xfc0007ff",
+      "value": "0x700007a9",
+      "operands": [
+        {
+          "name": "rd",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rd"
+        },
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "cop0",
+      "selector": 0,
+      "name": "mfc0",
+      "mask": "0xffe00000",
+      "value": "0x40000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "cop0",
+          "access": "read",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [
+        "performance_register_alias_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop0",
+      "selector": 4,
+      "name": "mtc0",
+      "mask": "0xffe00000",
+      "value": "0x40800000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "cop0",
+          "access": "write",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [
+        "performance_register_alias_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop0_branch",
+      "selector": 0,
+      "name": "bc0f",
+      "mask": "0xffff0000",
+      "value": "0x41000000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_branch",
+      "selector": 1,
+      "name": "bc0t",
+      "mask": "0xffff0000",
+      "value": "0x41010000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_branch",
+      "selector": 2,
+      "name": "bc0fl",
+      "mask": "0xffff0000",
+      "value": "0x41020000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_branch",
+      "selector": 3,
+      "name": "bc0tl",
+      "mask": "0xffff0000",
+      "value": "0x41030000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 1,
+      "name": "tlbr",
+      "mask": "0xffe0003f",
+      "value": "0x42000001",
+      "operands": [],
+      "effect_hints": [
+        "tlb_operation"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 2,
+      "name": "tlbwi",
+      "mask": "0xffe0003f",
+      "value": "0x42000002",
+      "operands": [],
+      "effect_hints": [
+        "tlb_operation"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 6,
+      "name": "tlbwr",
+      "mask": "0xffe0003f",
+      "value": "0x42000006",
+      "operands": [],
+      "effect_hints": [
+        "tlb_operation"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 8,
+      "name": "tlbp",
+      "mask": "0xffe0003f",
+      "value": "0x42000008",
+      "operands": [],
+      "effect_hints": [
+        "tlb_operation"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 24,
+      "name": "eret",
+      "mask": "0xffe0003f",
+      "value": "0x42000018",
+      "operands": [],
+      "effect_hints": [
+        "exception_return"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 56,
+      "name": "ei",
+      "mask": "0xffe0003f",
+      "value": "0x42000038",
+      "operands": [],
+      "effect_hints": [
+        "interrupt_control"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop0_co",
+      "selector": 57,
+      "name": "di",
+      "mask": "0xffe0003f",
+      "value": "0x42000039",
+      "operands": [],
+      "effect_hints": [
+        "interrupt_control"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop1",
+      "selector": 0,
+      "name": "mfc1",
+      "mask": "0xffe00000",
+      "value": "0x44000000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "fpr",
+          "access": "read",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "cop1",
+      "selector": 2,
+      "name": "cfc1",
+      "mask": "0xffe00000",
+      "value": "0x44400000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "fcr",
+          "access": "read",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "cop1",
+      "selector": 4,
+      "name": "mtc1",
+      "mask": "0xffe00000",
+      "value": "0x44800000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "fpr",
+          "access": "write",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "cop1",
+      "selector": 6,
+      "name": "ctc1",
+      "mask": "0xffe00000",
+      "value": "0x44c00000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "fcr",
+          "access": "write",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [],
+      "review_required": false
+    },
+    {
+      "table": "cop1_branch",
+      "selector": 0,
+      "name": "bc1f",
+      "mask": "0xffff0000",
+      "value": "0x45000000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop1_branch",
+      "selector": 1,
+      "name": "bc1t",
+      "mask": "0xffff0000",
+      "value": "0x45010000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop1_branch",
+      "selector": 2,
+      "name": "bc1fl",
+      "mask": "0xffff0000",
+      "value": "0x45020000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop1_branch",
+      "selector": 3,
+      "name": "bc1tl",
+      "mask": "0xffff0000",
+      "value": "0x45030000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop1_s",
+      "selector": 0,
+      "name": "add_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000000",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 1,
+      "name": "sub_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000001",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 2,
+      "name": "mul_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000002",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 3,
+      "name": "div_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000003",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 4,
+      "name": "sqrt_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000004",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "operand_field_review",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 5,
+      "name": "abs_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000005",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 6,
+      "name": "mov_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000006",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 7,
+      "name": "neg_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000007",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 22,
+      "name": "rsqrt_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000016",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 24,
+      "name": "adda_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000018",
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 25,
+      "name": "suba_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000019",
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 26,
+      "name": "mula_s",
+      "mask": "0xffe0003f",
+      "value": "0x4600001a",
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 28,
+      "name": "madd_s",
+      "mask": "0xffe0003f",
+      "value": "0x4600001c",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 29,
+      "name": "msub_s",
+      "mask": "0xffe0003f",
+      "value": "0x4600001d",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 30,
+      "name": "madda_s",
+      "mask": "0xffe0003f",
+      "value": "0x4600001e",
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 31,
+      "name": "msuba_s",
+      "mask": "0xffe0003f",
+      "value": "0x4600001f",
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 36,
+      "name": "cvt_w",
+      "mask": "0xffe0003f",
+      "value": "0x46000024",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 40,
+      "name": "max_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000028",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 41,
+      "name": "min_s",
+      "mask": "0xffe0003f",
+      "value": "0x46000029",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 48,
+      "name": "c_f",
+      "mask": "0xffe0003f",
+      "value": "0x46000030",
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_condition_write",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 50,
+      "name": "c_eq",
+      "mask": "0xffe0003f",
+      "value": "0x46000032",
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_condition_write",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 52,
+      "name": "c_lt",
+      "mask": "0xffe0003f",
+      "value": "0x46000034",
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_condition_write",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_s",
+      "selector": 54,
+      "name": "c_le",
+      "mask": "0xffe0003f",
+      "value": "0x46000036",
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "fpr",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_condition_write",
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop1_w",
+      "selector": 32,
+      "name": "cvt_s",
+      "mask": "0xffe0003f",
+      "value": "0x46800020",
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "fpr",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "fpr",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "fcr31_effect_review"
+      ],
+      "review_required": true
+    },
+    {
+      "table": "cop2",
+      "selector": 1,
+      "name": "qmfc2",
+      "mask": "0xffe00000",
+      "value": "0x48200000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "vf",
+          "access": "read",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [
+        "transfer_interlock_field"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2",
+      "selector": 2,
+      "name": "cfc2",
+      "mask": "0xffe00000",
+      "value": "0x48400000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "write",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "vu_control",
+          "access": "read",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [
+        "transfer_interlock_field"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2",
+      "selector": 5,
+      "name": "qmtc2",
+      "mask": "0xffe00000",
+      "value": "0x48a00000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "vf",
+          "access": "write",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [
+        "transfer_interlock_field"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2",
+      "selector": 6,
+      "name": "ctc2",
+      "mask": "0xffe00000",
+      "value": "0x48c00000",
+      "operands": [
+        {
+          "name": "rt",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rt"
+        },
+        {
+          "name": "cop_reg",
+          "kind": "vu_control",
+          "access": "write",
+          "field": "rd"
+        }
+      ],
+      "effect_hints": [
+        "transfer_interlock_field"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2_branch",
+      "selector": 0,
+      "name": "bc2f",
+      "mask": "0xffff0000",
+      "value": "0x49000000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2_branch",
+      "selector": 1,
+      "name": "bc2t",
+      "mask": "0xffff0000",
+      "value": "0x49010000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2_branch",
+      "selector": 2,
+      "name": "bc2fl",
+      "mask": "0xffff0000",
+      "value": "0x49020000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    },
+    {
+      "table": "cop2_branch",
+      "selector": 3,
+      "name": "bc2tl",
+      "mask": "0xffff0000",
+      "value": "0x49030000",
+      "operands": [
+        {
+          "name": "offset",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "imm16",
+          "width": 16,
+          "unit": "4-byte word"
+        }
+      ],
+      "effect_hints": [
+        "delay_slot_annul_if_not_taken",
+        "coprocessor_condition_read"
+      ],
+      "review_required": false
+    }
+  ]
+}

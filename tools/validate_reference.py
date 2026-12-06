@@ -82,6 +82,31 @@ def validate():
     regs = read("isa/vu-registers.json")["records"]
     assert unique([reg["index"] for reg in regs])
     assert all(0 <= reg["index"] < 32 for reg in regs)
+    for path, selectors, excluded in (
+        ("isa/r5900-leaves.json", "isa/r5900-selectors.json",
+         {"special", "regimm", "mmi", "cop0", "cop1", "cop2", "mmi0", "mmi1",
+          "mmi2", "mmi3", "cop0_bc0", "cop0_c0", "cop1_bc1", "cop1_s",
+          "cop1_w", "cop2_bc2", "cop2_special", "cop2_special2"}),
+        ("isa/vu-micro-leaves.json", "isa/vu-selectors.json", set()),
+    ):
+        records = read(path)["records"]
+        tables = read(selectors)["records"]
+        expected = {
+            (t["id"], s["selector"], s["name"])
+            for t in tables for s in t["slots"]
+            if s["name"] is not None and s["name"] not in excluded
+            and not t["id"].startswith("cop2_special")
+            and not s["name"].startswith(("_upper_fd_", "lowerop"))
+        }
+        assert {(x["table"], x["selector"], x["name"]) for x in records} == expected
+        assert len(records) == len(expected)
+        masks = [(x.get("word"), int(x["mask"], 16), int(x["value"], 16))
+                 for x in records]
+        for i, (word, mask, value) in enumerate(masks):
+            assert value & mask == value
+            for other_word, other_mask, other_value in masks[i + 1:]:
+                if word == other_word:
+                    assert (value ^ other_value) & (mask & other_mask), (path, i)
     print("Reference observation structure: OK")
 
 

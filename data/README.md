@@ -28,3 +28,10 @@ Run `python tools/validate_reference.py` from the repository root. It checks the
 - [ELF layouts](formats/elf-layouts.json): 8 fixed prefixes with variable-name offsets where applicable.
 
 The validation workflow runs only the standard-library Python validator, with no LLVM, SDK, emulator or third-party Python dependencies. Pushes and pull requests that change data or validation code run the check; documentation-only commits do not trigger it. The gate checks structure and a small directed operand regression set, not architectural accuracy.
+
+## Leaf selector observations
+
+- [R5900 non-macro leaves](isa/r5900-leaves.json): 267 patterns, excluding COP2 macro leaves already stored separately.
+- [VU micro leaves](isa/vu-micro-leaves.json): 164 patterns (95 upper, 69 lower). Upper and lower masks are checked in separate word domains. Upper I-bit literal selection must occur before lower opcode interpretation.
+
+Both datasets carry provisional operand descriptions and effect hints. They do not establish exact reserved operand fields, register write widths, per-unit instruction legality or timing. Treat all records as reviewable, even when no specific review flag is set.

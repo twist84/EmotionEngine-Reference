@@ -49,3 +49,5 @@ First-pass observations and research summaries, not normative specifications or 
 [Source discrepancy ledger](docs/discrepancies.md) · [Reference data validation](data/README.md#validation).
 
 The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.json), [VU registers](data/isa/vu-registers.json), [hardware bitfields](data/hardware/bitfields.json) and [ELF32 layouts](data/formats/elf-layouts.json). These are independently structured reference observations, not code to be linked into an emulator.
+
+[Scalar/MMI/COP leaf selectors](data/isa/r5900-leaves.json) and [VU micro-mode leaf selectors](data/isa/vu-micro-leaves.json) now provide provisional operand descriptions and non-overlapping selector masks. The first reference-validation CI run [passed](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47639820502).
