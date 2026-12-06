@@ -117,6 +117,46 @@ def main():
         bad = subprocess.run(command + ["--hw-tool", str(hw), "--vutrace", str(trace)],
                              capture_output=True, check=False)
         assert bad.returncode != 0 and not bad.stdout
+
+        transfers = Path(temp) / "transfers.json"
+        transfer_input = {"kind": "ee_transfer_observations", "interchange_version": 1,
+                          "elf_sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
+                          "transfers": [
+                              {"source_pc": 0x1000, "source_word": 0x03e00008,
+                               "source_register": 31, "target": 0x1008},
+                              {"source_pc": 0x1004, "source_word": 0x0320f809,
+                               "source_register": 25, "target": None},
+                              {"source_pc": 0x1000, "source_word": 0x03e00008,
+                               "source_register": 31, "target": 0x1002}]}
+        transfers.write_text(json.dumps(transfer_input), encoding="utf-8")
+        result = json.loads(subprocess.check_output(
+            command + ["--ee-transfers", str(transfers), "--shared-bodies"], timeout=90))
+        source, shared = result["sources"][-2:]
+        assert source["association"] == "caller_supplied_unverified"
+        observed = source["records"][0]["transfers"]
+        assert observed[0]["source_word_matches_elf"] is False
+        assert observed[0]["target_mapping"]["status"] == "executable_mapping"
+        assert observed[1]["target_mapping"] is None
+        assert observed[2]["target_mapping"]["status"] == "invalid_range"
+        assert shared["records"][0]["records"] == []  # repeated identical entry is not ownership
+        transfer_input["transfers"][0]["source_register"] = 1
+        transfers.write_text(json.dumps(transfer_input), encoding="utf-8")
+        bad = subprocess.run(command + ["--ee-transfers", str(transfers)], capture_output=True)
+        assert bad.returncode != 0 and not bad.stdout
+
+        from discovery_evidence import append_shared_body_observations
+        graph = {"images": [image_identity(image.read_bytes(), "elf")], "sources": []}
+        for i, entry in enumerate((0x1000, 0x1004)):
+            graph["sources"].append({"id": i, "kind": "ee_flow", "image": 0,
+                "records": [{"entry": entry, "nodes": [
+                    {"pc": 0x1008, "word": 0, "delay_pc": 0x100c, "delay_word": 1},
+                    {"pc": 0x100c, "word": 1, "delay_pc": None, "delay_word": None}]}]})
+        append_shared_body_observations(graph)
+        observations = graph["sources"][-1]["records"][0]["records"]
+        assert observations[0]["ordinary_entries"] == [0x1000, 0x1004]
+        assert observations[1]["ordinary_delay_overlap"] is True
+        assert not observations[1]["conflicting_words"]
+        assert len(observations[1]["observations"]) == 4
     print("Scoped discovery evidence: OK")
 
 

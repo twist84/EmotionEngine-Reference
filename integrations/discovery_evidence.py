@@ -11,7 +11,7 @@ import struct
 import tempfile
 from pathlib import Path
 
-from ccc.function_hints import hints, read_bounded
+from ccc.function_hints import executable_ranges, hints, read_bounded
 
 MAX_REPORT = 256 * 1024 * 1024
 MAX_SOURCES = 64
@@ -306,6 +306,103 @@ def attach_vutrace(bundle, tool, raw):
                   "recorded_trace")
 
 
+
+def linked_word(image, ranges, address):
+    """Return the raw word and location only for a unique executable mapping."""
+    address = uint32(address)
+    end = address + 4
+    if address % 4 or end > 1 << 32:
+        return {"status": "invalid_range"}
+    overlaps = [row for row in ranges if row[0] < end and address < row[1]]
+    if len(overlaps) > 1:
+        return {"status": "ambiguous"}
+    if not overlaps:
+        return {"status": "unmapped"}
+    start, _, file_end, offset, segment, flags = overlaps[0]
+    if address < start or end > file_end:
+        return {"status": "not_file_backed"}
+    if not flags & 1:
+        return {"status": "not_executable"}
+    location = offset + address - start
+    return {"status": "executable_mapping", "program": segment, "file_offset": location,
+            "word": struct.unpack_from("<I", image, location)[0]}
+
+
+def attach_ee_transfers(bundle, image, raw):
+    """Import caller-supplied normalized JR/JALR observations, not an execution log parser."""
+    if image_identity(image, "elf") != bundle["images"][0]:
+        raise ValueError("transfer subject ELF identity mismatch")
+    report = json.loads(raw)
+    if (not isinstance(report, dict) or report.get("kind") != "ee_transfer_observations" or
+            type(report.get("interchange_version")) is not int or report["interchange_version"] != 1 or
+            report.get("elf_sha256") != bundle["images"][0]["sha256"] or
+            not isinstance(report.get("transfers"), list)):
+        raise ValueError("invalid transfer input or declared ELF identity")
+    transfers = report["transfers"]
+    ranges = executable_ranges(image)
+    if len(transfers) > 1000000 or 2 * len(transfers) * len(ranges) > 16000000:
+        raise ValueError("transfer mapping work exceeds limit")
+    results = []
+    for index, event in enumerate(transfers):
+        pc = uint32(event["source_pc"])
+        word = uint32(event["source_word"])
+        register = uint32(event["source_register"])
+        target = event["target"]
+        if target is not None:
+            target = uint32(target)
+        if (pc % 4 or register > 31 or register != (word >> 21) & 31 or
+                not ((word & 0xfc1fffff) == 8 or (word & 0xfc1f07ff) == 9)):
+            raise ValueError("invalid indirect transfer selector or register")
+        source = linked_word(image, ranges, pc)
+        match = (source["word"] == word if source["status"] == "executable_mapping" else None)
+        results.append({"index": index, "source_pc": pc, "source_word": word,
+                        "source_register": register, "target": target,
+                        "source_mapping": source, "source_word_matches_elf": match,
+                        "target_mapping": None if target is None else linked_word(image, ranges, target)})
+    input_id = len(bundle["images"])
+    bundle["images"].append(image_identity(raw, "ee_transfer_input"))
+    append_source(bundle, "ee_transfers", 0, "ee_linked_virtual_byte",
+                  {"declared_elf_sha256": report["elf_sha256"],
+                   "runtime_image_identity": "unverified", "order": "input_order"},
+                  [{"kind": "ee_transfer_evidence", "interchange_version": 1,
+                    "transfers": results}], "caller_supplied_unverified", input_id)
+
+
+def append_shared_body_observations(bundle):
+    """Report ordinary-entry graph overlap, not inferred function ownership."""
+    observations = {}
+    visits = 0
+    for source in bundle["sources"]:
+        if source["kind"] != "ee_flow":
+            continue
+        graph = source["records"][0]
+        for index, node in enumerate(graph["nodes"]):
+            for role, pc, word in (("ordinary", node["pc"], node["word"]),
+                                   ("delay", node["delay_pc"], node["delay_word"])):
+                if pc is None or word is None:
+                    continue
+                visits += 1
+                if visits > 1000000:
+                    raise ValueError("shared-body observation work exceeds limit")
+                key = (source["image"], uint32(pc))
+                observations.setdefault(key, []).append(
+                    {"source": source["id"], "node": index, "entry": graph["entry"],
+                     "role": role, "word": uint32(word)})
+    records = []
+    for (image_id, pc), refs in sorted(observations.items()):
+        entries = sorted({ref["entry"] for ref in refs if ref["role"] == "ordinary"})
+        roles = {ref["role"] for ref in refs}
+        if len(entries) > 1 or len(roles) > 1:
+            records.append({"image": image_id, "pc": pc, "ordinary_entries": entries,
+                            "ordinary_delay_overlap": len(roles) > 1,
+                            "conflicting_words": len({ref["word"] for ref in refs}) > 1,
+                            "observations": refs})
+    append_source(bundle, "shared_body_candidates", 0, "ee_linked_virtual_byte",
+                  {"basis": "selected_ee_flow_graphs", "ownership": "not_inferred"},
+                  [{"kind": "ee_shared_body_observations", "interchange_version": 1,
+                    "records": records}], "derived_static_observations")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--elf-tool", type=Path, required=True)
@@ -321,6 +418,8 @@ def main():
     parser.add_argument("--hw-tool", type=Path)
     parser.add_argument("--mpg", type=Path)
     parser.add_argument("--vutrace", type=Path)
+    parser.add_argument("--ee-transfers", type=Path)
+    parser.add_argument("--shared-bodies", action="store_true")
     parser.add_argument("--vu-unit", choices=("vu0", "vu1"))
     parser.add_argument("--cycle", nargs=2, type=int)
     args = parser.parse_args()
@@ -345,6 +444,10 @@ def main():
             attach_vutrace(result, args.hw_tool, read_bounded(args.vutrace))
         elif args.hw_tool is not None and args.mpg is None:
             raise ValueError("--hw-tool requires --mpg or --vutrace")
+        if args.ee_transfers is not None:
+            attach_ee_transfers(result, image, read_bounded(args.ee_transfers))
+        if args.shared_bodies:
+            append_shared_body_observations(result)
         encoded = json.dumps(result, ensure_ascii=True, separators=(",", ":"))
         if len(encoded) > MAX_REPORT:
             raise ValueError("aggregate evidence bundle exceeds limit")

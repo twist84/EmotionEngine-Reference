@@ -541,3 +541,29 @@ fully-known VU1 identities, verifies ordering, packet offsets and
 recorded words, and preserves recurring image identities as separate
 occurrences. Recorded snapshot state does not imply retirement or
 pairing with a static launch. Existing vutrace output remains unchanged.
+
+
+### EE runtime transfer and shared-body observations
+
+The optional --ee-transfers adapter accepts one normalized JSON object:
+kind ee_transfer_observations, interchange_version 1, elf_sha256
+(declared linked ELF subject), and transfers in input order. Each transfer
+contains uint32 source_pc, source_word, source_register and nullable
+uint32 target. Only exact JR/JALR selectors and matching source registers
+are accepted. The adapter preserves duplicates, missing destinations,
+unmapped/ambiguous targets and source-word disagreements; it independently
+maps source and target against all linked PT_LOAD memory ranges. A matching
+declared SHA-256 and source word are not proof of a complete runtime
+image identity. The trace input is independently hashed, association is
+caller_supplied_unverified, and no new transfer is executed or traversed.
+This is a normalized consumer input, not a parser for any particular
+emulator or recompiler log. The adapter rejects malformed selectors,
+misaligned source PCs and mismatched declared ELF identities.
+
+The optional --shared-bodies source records overlap between selected EE
+flow graphs, using original source and node indices, selected entry,
+ordinary/delay role and raw word. Records include distinct ordinary
+entries, ordinary_delay_overlap and conflicting_words. Duplicate
+observations remain visible; repeated analysis of one entry is not
+evidence of multiple owners. Neither graph overlap nor the trace
+adapter assigns ownership or promotes hints to accepted edges.

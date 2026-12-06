@@ -507,3 +507,8 @@ Use `--hw-tool /path/to/ee-hw --vutrace capture.vutr` to attach recorded
 VU1 state and exact code identities independently of any static image.
 The native `ee-hw --json vutrace-images FILE` mode preserves full code
 bytes on changes; existing summary mode is unchanged.
+
+Optional `--ee-transfers observations.json` attaches normalized indirect
+transfer evidence; `--shared-bodies` derives overlap observations from
+selected EE flow graphs. See the interchange contract for input fields
+and limitations. Neither changes or infers actual ownership.
