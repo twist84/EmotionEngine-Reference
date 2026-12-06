@@ -160,7 +160,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 - [x] ERX range correlation and DVP_27_S4 field projection; GS 13 page-local permutations and logical host payload sizing (60827c44).
 - [x] IPU fixed-input/completion gate and SIF mailbox/reboot projections; INTC/DMAC latch and pending-line projections, deferred VIF1 publication (CI 47664128170/47664278470).
 - [x] VIF V3 source-model W candidates and mask/mode lane projection (CI 47664888315).
-- [ ] Full ERX record/relocation semantics, general GS surface addressing/state, IPU codec/FIFO, SIF RPC, DMA/IRQ scheduling/arbitration and VIF packet-context/hardware verification.
+- [ ] Full ERX record/relocation semantics; GS raw surface addressing and normalized wrap projection implemented (pending CI), transfer/state and hardware validation open; IPU codec/FIFO, SIF RPC, DMA/IRQ scheduling/arbitration and VIF packet-context/hardware verification.
 
 #### F4 — Evidence and closure
 

@@ -90,5 +90,59 @@ int main()
     {
         return 7;
     }
+    // Compare every supported format to its page-local query on
+    // aligned bases, then independently exercise unaligned depth bases.
+    for (unsigned psm = 0; psm < 64; ++psm)
+    {
+        const auto g = d::gs_pixel_geometry(psm);
+        if (!g)
+        {
+            continue;
+        }
+        const unsigned stride = 4u * 64u / g->page_width;
+        for (unsigned y = 0; y < g->page_height; ++y)
+        {
+            for (unsigned x = 0; x < g->page_width; ++x)
+            {
+                const auto local = d::gs_page_pixel(psm, x, y);
+                const auto result = d::observe_gs_surface_pixel({32u, 4u, psm},
+                    x + g->page_width, y + g->page_height);
+                const auto expected = (2u + stride) * 8192u + local->byte_offset;
+                if (!result || result->linear_byte_offset != expected ||
+                    result->wrapped.byte_offset != expected ||
+                    result->wrapped.bit_offset != local->bit_offset ||
+                    result->wrapped.payload_bits != local->payload_bits)
+                {
+                    return 8;
+                }
+            }
+        }
+    }
+    for (unsigned base = 0; base < 16384u; ++base)
+    {
+        const auto z = d::observe_gs_surface_pixel({base, 1, 0x30}, 0, 0);
+        const auto color = d::observe_gs_surface_pixel({base, 1, 0}, 0, 0);
+        if (!z || !color || z->linear_byte_offset != (base ^ 24u) * 256u ||
+            color->linear_byte_offset != base * 256u)
+        {
+            return 9;
+        }
+    }
+    const auto wrap = d::observe_gs_surface_pixel({16383u, 1, 0}, 64, 0);
+    const auto odd = d::observe_gs_surface_pixel({0, 3, 0x14}, 0, 128);
+    const auto high = d::observe_gs_surface_pixel({0, 1, 0x2c}, 0, 0);
+    const auto zero_stride = d::observe_gs_surface_pixel({0, 0, 0}, 0, 32);
+    if (!wrap || wrap->linear_byte_offset != 4202240u ||
+        wrap->wrapped.byte_offset != 7936u ||
+        !odd || odd->linear_byte_offset != 8192u ||
+        !high || high->wrapped.byte_offset != 3u || high->wrapped.bit_offset != 4u ||
+        !zero_stride || zero_stride->linear_byte_offset != 0u ||
+        d::observe_gs_surface_pixel({16384u, 1, 0}, 0, 0) ||
+        d::observe_gs_surface_pixel({0, 64, 0}, 0, 0) ||
+        d::observe_gs_surface_pixel({0, 1, 0}, 2048u, 0) ||
+        d::observe_gs_surface_pixel({0, 1, 0x12}, 0, 0))
+    {
+        return 10;
+    }
     return 0;
 }

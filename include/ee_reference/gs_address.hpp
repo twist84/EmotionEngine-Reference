@@ -119,6 +119,44 @@ struct s_gs_transfer_buffer
     unsigned base_block, width_raw, psm;
 };
 
+// Source-model surface projection for raw BITBLTBUF fields. Coordinate
+// inputs are already in the 11-bit transfer-coordinate domain.
+// Neither odd/zero stride acceptance nor normalized VRAM wrap proves
+// hardware legality. Preserve the unwrapped location for comparison.
+struct s_gs_surface_location
+{
+    std::uint64_t linear_byte_offset;
+    s_gs_pixel_location wrapped;
+};
+
+constexpr std::optional<s_gs_surface_location> observe_gs_surface_pixel(
+    const s_gs_transfer_buffer& buffer, unsigned x, unsigned y)
+{
+    const auto g = gs_pixel_geometry(buffer.psm);
+    if (!g || buffer.base_block >= 16384u || buffer.width_raw >= 64u ||
+        x >= 2048u || y >= 2048u)
+    {
+        return {};
+    }
+    const auto stride_pages = buffer.width_raw * 64u / g->page_width;
+    const auto page = std::uint64_t{y / g->page_height} * stride_pages + x / g->page_width;
+    const auto local = gs_address_detail::pixel_index(g->layout,
+        x % g->page_width, y % g->page_height);
+    auto bits = (std::uint64_t{buffer.base_block} * 256u + page * 8192u) * 8u +
+        std::uint64_t{local} * g->storage_bits;
+    // Depth XOR acts on the combined address, not the local page
+    // permutation alone: an unaligned base can carry into block bits.
+    if (g->depth)
+    {
+        bits ^= 0x1800u * 8u;
+    }
+    bits += g->payload_shift;
+    constexpr unsigned vram_bytes = 4u * 1024u * 1024u;
+    return s_gs_surface_location{bits / 8u,
+        {static_cast<unsigned>((bits / 8u) % vram_bytes),
+         static_cast<unsigned>(bits % 8u), g->payload_bits}};
+}
+
 struct s_gs_transfer_descriptor
 {
     s_gs_transfer_buffer source, destination;
