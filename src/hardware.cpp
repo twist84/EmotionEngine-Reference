@@ -68,7 +68,7 @@ int usage()
               << "       ee-hw vutrace FILE\n"
               << "--json supports dma, gif, vif, dma-chain, vif-stream, gif-stream,\n"
               << "       gs-ad, gs-priv, layout, ipu, sif, timer, mmio, mpg-stream, mpg-launches,\n"
-              << "       vutrace (streams use JSON Lines).\n"
+              << "       vutrace, vutrace-images (streams use JSON Lines).\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
@@ -369,7 +369,7 @@ int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cyc
     return 0;
 }
 
-int inspect_vutrace(const char* path, bool json)
+int inspect_vutrace(const char* path, bool json, bool code_images = false)
 {
     const auto bytes = read_capture(path);
     if (!bytes)
@@ -383,7 +383,9 @@ int inspect_vutrace(const char* path, bool json)
         return 1;
     }
     constexpr std::size_t max_snapshots = 1000000;
-    std::size_t count = 0;
+    constexpr std::size_t max_code_images = 4096;
+    std::size_t count = 0, images = 0;
+    std::array<std::uint8_t, d::vutrace_memory_size> last_code{};
     for (;;)
     {
         const auto next = reader->next();
@@ -406,7 +408,18 @@ int inspect_vutrace(const char* path, bool json)
         const auto& snapshot = reader->snapshot();
         if (json)
         {
-            d::write_vutrace_snapshot_json(std::cout, snapshot);
+            if (code_images && (images == 0 || last_code != snapshot.code))
+            {
+                if (images >= max_code_images)
+                {
+                    std::cerr << "error: trace code image limit exceeded\n";
+                    return 1;
+                }
+                d::write_vutrace_code_json(std::cout, snapshot, images++);
+                last_code = snapshot.code;
+            }
+            d::write_vutrace_snapshot_json(std::cout, snapshot,
+                code_images ? std::optional<std::size_t>{images - 1} : std::nullopt);
             if (!std::cout)
             {
                 return 1;
@@ -432,7 +445,7 @@ int inspect_vutrace(const char* path, bool json)
     }
     if (json)
     {
-        d::write_stream_summary_json(std::cout, "vutrace", count);
+        d::write_stream_summary_json(std::cout, code_images ? "vutrace-images" : "vutrace", count);
     }
     else
     {
@@ -511,11 +524,15 @@ int main(int argc, char** argv)
         mode != "dma-chain" && mode != "vif-stream" && mode != "gif-stream" &&
         mode != "gs-ad" && mode != "gs-priv" && mode != "layout" &&
         mode != "ipu" && mode != "sif" && mode != "timer" && mode != "mmio" &&
-        mode != "mpg-stream" && mode != "mpg-launches" && mode != "vutrace")
+        mode != "mpg-stream" && mode != "mpg-launches" && mode != "vutrace" && mode != "vutrace-images")
     {
         return usage();
     }
     std::uint32_t word = 0;
+    if (mode == "vutrace-images")
+    {
+        return argc == 3 && json ? inspect_vutrace(argv[2], true, true) : usage();
+    }
     if (mode == "vutrace")
     {
         return argc == 3 ? inspect_vutrace(argv[2], json) : usage();

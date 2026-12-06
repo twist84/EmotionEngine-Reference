@@ -94,6 +94,29 @@ def main():
         assert placed["sources"][0]["input"] == 0 and placed["sources"][0]["image"] == 1
         assert placed["sources"][0]["scope"]["file_offset"] == 400
         assert placed["sources"][0]["association"] == "caller_supplied_placement"
+
+        trace = Path(temp) / "state.vutr"
+        code = bytearray(16384)
+        code2 = bytearray(code)
+        struct.pack_into("<II", code2, 0, 0x8000033c, 0x400002ff)
+        trace.write_bytes(b"VUTR" + struct.pack("<I", 3) + b"R" + bytes(67 * 16) +
+                          b"M" + bytes(16384) + b"I" + code + b"PP" + b"I" + code2 + b"P" +
+                          b"I" + code + b"P")
+        result = json.loads(subprocess.check_output(
+            command + ["--hw-tool", str(hw), "--vutrace", str(trace)], timeout=90))
+        source = result["sources"][-1]
+        assert source["kind"] == "vutrace" and source["association"] == "recorded_trace"
+        refs = source["scope"]["image_records"]
+        assert [ref["snapshot_index"] for ref in refs] == [0, 2, 3]
+        first, second, third = [result["images"][ref["image"]] for ref in refs]
+        assert first == third and first != second and first["known_pairs"] == 2048
+        assert [row["code_image_index"] for row in source["records"]
+                if row["kind"] == "vutrace_snapshot_summary"] == [0, 0, 1, 2]
+        assert result["images"][source["input"]]["sha256"] == hashlib.sha256(trace.read_bytes()).hexdigest()
+        trace.write_bytes(trace.read_bytes()[:-1])
+        bad = subprocess.run(command + ["--hw-tool", str(hw), "--vutrace", str(trace)],
+                             capture_output=True, check=False)
+        assert bad.returncode != 0 and not bad.stdout
     print("Scoped discovery evidence: OK")
 
 

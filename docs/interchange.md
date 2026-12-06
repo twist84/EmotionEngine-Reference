@@ -525,3 +525,19 @@ caller_supplied_placement. Native ordinary/delay words are checked
 against the payload; unknown slots remain unknown. Earlier development
 commit a543531f accidentally encoded textual escape markers rather than
 single-byte tags; canonical encoding is now covered by known-answer tests.
+
+
+### Recorded VU code evidence
+
+`ee-hw --json vutrace-images FILE` is a separate additive mode. It emits
+vutrace_code_image records (trace_version 3, unit, image_index,
+snapshot_index, full little-endian code_hex) only when the complete
+recorded 16 KiB code image differs from the preceding snapshot.
+Snapshot summaries add code_image_index in this mode only. Final
+device_stream_summary counts snapshots, not image records. Limits:
+one million snapshots, 4096 code-image changes including the first.
+The discovery adapter attaches the input trace SHA-256 and canonical
+fully-known VU1 identities, verifies ordering, packet offsets and
+recorded words, and preserves recurring image identities as separate
+occurrences. Recorded snapshot state does not imply retirement or
+pairing with a static launch. Existing vutrace output remains unchanged.

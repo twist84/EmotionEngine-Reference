@@ -79,7 +79,8 @@ inline void write_mpg_launch_json(std::ostream& out, const s_mpg_launch& launch,
 
 // Call only with a snapshot accepted by the reader. This is a summary,
 // not a complete snapshot exchange or an instruction retirement event.
-inline void write_vutrace_snapshot_json(std::ostream& out, const s_vutrace_snapshot& snapshot)
+inline void write_vutrace_snapshot_json(std::ostream& out, const s_vutrace_snapshot& snapshot,
+    std::optional<std::size_t> code_image_index = {})
 {
     out << std::dec << std::noshowpos
         << "{\"kind\":\"vutrace_snapshot_summary\",\"interchange_version\":" << interchange_version
@@ -95,6 +96,25 @@ inline void write_vutrace_snapshot_json(std::ostream& out, const s_vutrace_snaps
     json_detail::access(out, snapshot.load);
     out << ",\"store\":";
     json_detail::access(out, snapshot.store);
+    if (code_image_index)
+    {
+        out << ",\"code_image_index\":" << *code_image_index;
+    }
     out << "}\n";
+}
+
+// Full code bytes only on a change, as a lossless optional trace stream.
+inline void write_vutrace_code_json(std::ostream& out, const s_vutrace_snapshot& snapshot,
+    std::size_t image_index)
+{
+    json_detail::begin(out, "vutrace_code_image");
+    out << ",\"trace_version\":3,\"unit\":\"vu1\",\"image_index\":" << image_index
+        << ",\"snapshot_index\":" << snapshot.index << ",\"code_hex\":\"";
+    constexpr char digits[] = "0123456789abcdef";
+    for (const auto byte : snapshot.code)
+    {
+        out << digits[byte >> 4] << digits[byte & 15u];
+    }
+    out << "\"}\n";
 }
 }

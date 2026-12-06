@@ -245,6 +245,67 @@ def attach_dvp(bundle, tool, image, requests):
                           "caller_supplied_placement", 0)
 
 
+
+def attach_vutrace(bundle, tool, raw):
+    if len(raw) > 64 * 1024 * 1024 or len(bundle["sources"]) >= MAX_SOURCES:
+        raise ValueError("trace input or source count exceeds limit")
+    budget = [MAX_REPORT]
+    with tempfile.TemporaryDirectory(prefix="ee-vutrace-evidence-") as temp:
+        snapshot = Path(temp) / "capture.vutr"
+        snapshot.write_bytes(raw)
+        rows = native_report(tool, snapshot, "vutrace-images", (),
+                             ("vutrace_snapshot_summary", "vutrace_code_image"), budget,
+                             "device_stream_summary", prefix=("--json",))
+    if rows[-1].get("stream") != "vutrace-images":
+        raise ValueError("unexpected trace summary")
+    input_id = len(bundle["images"])
+    bundle["images"].append(image_identity(raw, "vutrace_v3"))
+    refs = []
+    previous = -1
+    snapshot_index = 0
+    active_image = None
+    active_code = None
+    pending_image = False
+    for index, row in enumerate(rows[:-1]):
+        if row.get("unit") != "vu1" or row.get("trace_version") != 3:
+            raise ValueError("invalid VUTR unit/version")
+        if row["kind"] == "vutrace_code_image":
+            if (pending_image or row["image_index"] != len(refs) or
+                    row["snapshot_index"] != snapshot_index):
+                raise ValueError("invalid trace code image order")
+            code_hex = row["code_hex"]
+            if not isinstance(code_hex, str) or len(code_hex) != 32768:
+                raise ValueError("invalid trace code length")
+            code = bytes.fromhex(code_hex)
+            if len(code) != 16384 or code == active_code:
+                raise ValueError("invalid or duplicate consecutive trace code image")
+            active_code = code
+            slots = [{"pc": i * 8, "lower": lower, "upper": upper}
+                     for i, (lower, upper) in enumerate(struct.iter_unpack("<II", code))]
+            active_image = len(bundle["images"])
+            bundle["images"].append(sparse_identity("vu1", slots))
+            refs.append({"image": active_image, "record": index,
+                         "snapshot_index": snapshot_index, "code_image_index": row["image_index"]})
+            pending_image = True
+            continue
+        offset = uint32(row["packet_offset"])
+        pc = uint32(row["pc"])
+        if (active_code is None or row["index"] != snapshot_index or
+                row["code_image_index"] != len(refs) - 1 or offset <= previous or
+                offset >= len(raw) or raw[offset] != ord("P") or pc % 8 or pc >= 16384 or
+                struct.unpack_from("<II", active_code, pc) != (row["lower"], row["upper"])):
+            raise ValueError("invalid trace snapshot association")
+        pending_image = False
+        previous = offset
+        snapshot_index += 1
+    if pending_image or rows[-1].get("entries") != snapshot_index:
+        raise ValueError("inconsistent trace snapshot count")
+    append_source(bundle, "vutrace", input_id, "vu1_micro_byte",
+                  {"trace_version": 3, "image_records": refs,
+                   "snapshot_semantics": "recorded_state_not_retirement"}, rows,
+                  "recorded_trace")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--elf-tool", type=Path, required=True)
@@ -259,6 +320,7 @@ def main():
                         metavar=("TABLE", "RECORD", "UNIT", "BASE", "ENTRY"))
     parser.add_argument("--hw-tool", type=Path)
     parser.add_argument("--mpg", type=Path)
+    parser.add_argument("--vutrace", type=Path)
     parser.add_argument("--vu-unit", choices=("vu0", "vu1"))
     parser.add_argument("--cycle", nargs=2, type=int)
     args = parser.parse_args()
@@ -275,8 +337,14 @@ def main():
             if args.hw_tool is None or args.vu_unit is None:
                 raise ValueError("--mpg requires --hw-tool and --vu-unit")
             attach_mpg(result, args.hw_tool, read_bounded(args.mpg), args.vu_unit, args.cycle)
-        elif args.hw_tool is not None or args.vu_unit is not None or args.cycle is not None:
+        elif args.vu_unit is not None or args.cycle is not None:
             raise ValueError("MPG options require --mpg")
+        if args.vutrace is not None:
+            if args.hw_tool is None:
+                raise ValueError("--vutrace requires --hw-tool")
+            attach_vutrace(result, args.hw_tool, read_bounded(args.vutrace))
+        elif args.hw_tool is not None and args.mpg is None:
+            raise ValueError("--hw-tool requires --mpg or --vutrace")
         encoded = json.dumps(result, ensure_ascii=True, separators=(",", ":"))
         if len(encoded) > MAX_REPORT:
             raise ValueError("aggregate evidence bundle exceeds limit")

@@ -502,3 +502,8 @@ of the stream hash and the existing non-cryptographic fingerprint.
 
 Repeat `--dvp-flow TABLE RECORD vu0|vu1 BASE ENTRY` to attach selected
 placed DVP flow and sparse identity. Placement is explicitly caller-supplied.
+
+Use `--hw-tool /path/to/ee-hw --vutrace capture.vutr` to attach recorded
+VU1 state and exact code identities independently of any static image.
+The native `ee-hw --json vutrace-images FILE` mode preserves full code
+bytes on changes; existing summary mode is unchanged.
