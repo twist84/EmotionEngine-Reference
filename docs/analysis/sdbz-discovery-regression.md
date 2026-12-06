@@ -70,3 +70,30 @@ Stage 3 accepted: 469d8ed CI 47703343250 and e34ffd3 CI 47703500369 passed both 
 Owner-provided experimental update: mixed executable/data section scanning (SDBZ WAX) reportedly recovers 98.20% of the archived inventory, with 8,123 additional unmatched pointer candidates. No independent rerun or input identity comparison yet. Stage 3 acceptance amended to include explicit mixed WAX scan before closure; stage 4 must assess those additional observations, preserving raw evidence and avoiding arbitrary rejection. Stage 5 thunk/alternate-entry classification (including Videl 0x00230D10), stage 6 table-backed targets, stage 7 pinned private reproduction unchanged. Implementation now exposes mixed WAX modes and mixed/pointer-only counts; CI pending. No retail bytes added.
 
 Stage 4 refinement: mixed retained pointer-only entries now receive bounded intraprocedural flow evidence with independent return/unresolved/incomplete/limit/no-return classifications and counters. This enables comparing narrower sets against the archived inventory without deleting any observation or treating a failed flow as data. CI pending; 8,123 reported unmatched candidates not yet individually classified.
+
+## Owner-reported original retail regression at c9afe5a — 2026-12-06
+
+The owner reports testing the unmodified original SDBZ USA ELF against [c9afe5a](https://github.com/twist84/EmotionEngine-Reference/commit/c9afe5a02c4e62a01d2ede57226a484cad301a40), with no source changes and all three selected regression tests passing. This is owner-reported local retail evidence, not a rerun by the repository agent; test names, fresh input hashes, raw reports and timing methodology were not supplied with this update. Earlier recorded identities above remain historical. The following repository CI runs independently passed both Linux and Windows: [47704244202](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47704244202) (2340254), [47704408762](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47704408762) (428c1e6), and [47704557321](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47704557321) (c9afe5a).
+
+| Metric | Previous frame/leaf baseline | Latest filtered |
+| --- | ---: | ---: |
+| Unique entry candidates | 11748 | 23063 |
+| Archived matches | 11305 | 15320 |
+| Unmatched candidates | 443 | 7743 |
+| Archived recovery | 72.46% | 98.20% |
+| Candidate agreement | 96.23% | 66.43% |
+| Missing archived entries | 4296 | 281 |
+
+Mixed scanning before the data filter implies 23886 candidates (8566 unmatched), derived from the reported filtered counts and 823 withheld candidates with zero archived matches. Recovery remains 15320/15601. The increment relative to frame/leaf is 4015 archived matches; the withheld candidates are not independently proven data or false positives. Reported mixed pointer scan approximately 50 ms and complete audit approximately 200 ms.
+
+| Pointer-only flow / data category | Candidates | Archived matches | Agreement |
+| --- | ---: | ---: | ---: |
+| Return reached | 4554 | 3406 | 74.79% |
+| Unresolved transfer | 330 | 137 | 41.52% |
+| Node limit | 1699 | 465 | 27.37% |
+| Incomplete flow | 4732 | 7 | 0.15% |
+| Withheld data | 823 | 0 | 0% |
+
+The four retained categories total 11315 candidates and 4015 matches, matching the reported incremental counts; no separate no-return count was supplied. Do not infer unreported class counts or individual candidate identities from this table. Direct-call, frame/leaf, mixed pointer and data-filtered recovery progression is 50.40%, 72.46%, 98.20%, 98.20%, respectively. Videl's 0x00230D10 thunk is now automatically discovered and retained as unresolved-transfer evidence, per the owner. No thunk ownership/target classification is yet established by that observation.
+
+**Stage 3 accepted within scoped implementation and reported SDBZ regression. Stage 4 remains open.** Prioritize detailed incomplete-flow boundary evidence: 4725 of its 4732 addresses are unmatched, but seven are archived matches. Do not blanket-reject that category. Hypothetical exclusion of all 4732 from the reported filtered set would leave 18331 candidates and 15313 matches (98.15% recovery, 83.54% agreement), not a tested policy or a recommendation to discard them. Preserve all source evidence, distinguish unsupported or exceptional instructions, missing mappings, missing/complex delay slots and limits, and correlate with shared-entry/thunk and indirect-target evidence in stages 5/6. For stage 7, reproduce against verified exact input hashes and retain per-stage ordinary/delay PC coverage, shared body counts, missing entries, candidate dispositions and timing. Do not optimize to an arbitrary count or equate archived matches with ground truth. No retail artifacts uploaded.

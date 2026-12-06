@@ -210,3 +210,16 @@ Stage 3 accepted cross-platform (47703343250, 47703500369). Combined stage 3/4 a
 Stage 3 acceptance amended by owner: include explicit mixed WAX scan (SDBZ experiment reportedly 98.20% recovery, 8,123 unmatched additions). Mixed policy and audit modes implemented, CI pending. Stage 4 must assess credibility and preserve raw candidates; retail precision/coverage measurements remain staged private regression, not validated results.
 
 Stage 4 refinement: bounded mixed pointer-only intraprocedural flow evidence with explicit return, unresolved, incomplete, node-limit and no-return classes; no automatic deletion or ownership claims. Synthetic validation pending. Actual precision and coverage against reported mixed-section experiment remain private regression tasks.
+
+### Current post-F discovery acceptance
+
+- [x] Stage 0 — empty linked symbol/string tables, cross-platform CI.
+- [x] Stage 1 — opt-in intraprocedural continuation, cross-platform CI.
+- [x] Stage 2 — bounded frame/leaf discovery, cross-platform CI.
+- [x] Stage 3 — pointer/registration-like families including mixed WAX; cross-platform CI and owner-reported original SDBZ regression at c9afe5a.
+- [ ] Stage 4 — non-destructive data and flow discrimination. Initial implementation passed both platforms; owner reports 823 withheld with zero archived losses, 15320/15601 matches (98.20%). Refine incomplete-flow boundary evidence (7/4732 archived matches); no blanket removal.
+- [ ] Stage 5 — shared bodies, alternate entries and thunks; Videl 0x00230D10 already automatically discovered as unresolved, classify without exclusive ownership.
+- [ ] Stage 6 — validated pointer/registration targets and indirect/switch coverage.
+- [ ] Stage 7 — pinned private reproduction and full per-stage aggregate metrics.
+
+See [retail regression evidence](analysis/sdbz-discovery-regression.md#owner-reported-original-retail-regression-at-c9afe5a--2026-12-06). Phase F remains 16/16. No production integration or proprietary uploads.
