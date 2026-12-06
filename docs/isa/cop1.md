@@ -20,3 +20,7 @@ These are interpreter access policies, not primary-spec legality,
 control-state reset, floating-point arithmetic or a complete GPR
 writeback model. Keep the separate recompiler decoder support rules
 (including the observed CTC1 index-0/31 restriction) independent.
+
+## Independent specification subset
+
+The [primary audit](primary-manual-audit.md#cop1-raw-numeric-format-and-control-flags) confirms the FCR31 field and readback layout, FCR0 implementation byte, raw exponent classification, CVT.W.S truncation/clamping and DIV.S zero-divisor result cases. The primary queries accept revision and prior flags explicitly; they are not a host-float implementation or a complete FPU. The original peer alias and raw CTC1 storage policies remain source-inspected.

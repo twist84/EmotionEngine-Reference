@@ -32,6 +32,8 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "abs_s", 0xffff003fu, 0x46000005u, 342},
     {e_domain::r5900, "cfc1", 0xffe007ffu, 0x44400000u, 353},
     {e_domain::r5900, "ctc1", 0xffe007ffu, 0x44c00000u, 354},
+    {e_domain::r5900, "cvt_w_s", 0xffff003fu, 0x46000024u, 356},
+    {e_domain::r5900, "div_s", 0xffe0003fu, 0x46000003u, 357},
     {e_domain::r5900, "sqrt_s", 0xffe0f83fu, 0x46000004u, 376},
     {e_domain::vu_lower, "iaddi", 0xffe0003fu, 0x80000032u, 159},
     {e_domain::cop2_macro, "viaddi", 0xffe0003fu, 0x4a000032u, 258},
@@ -262,5 +264,70 @@ constexpr s_spec_eret specified_eret(std::uint32_t status, std::uint32_t epc,
 {
     return (status & 4u) != 0 ? s_spec_eret{error_epc, status & ~4u} :
         s_spec_eret{epc, status & ~2u};
+}
+// EE-CORE v6.0 pp.156,158–159. Use raw bits rather than host float.
+constexpr bool specified_fpu_zero(std::uint32_t bits)
+{
+    return (bits & 0x7f800000u) == 0;
+}
+
+constexpr std::uint32_t specified_fcr0(std::uint8_t revision)
+{
+    return 0x2e00u | revision;
+}
+
+constexpr std::uint32_t specified_fcr31_readback(std::uint32_t flags)
+{
+    return (flags & 0x0083c078u) | 0x01000001u;
+}
+
+// Caller supplies only the cause bits affected by an instruction,
+// and the subset newly raised. Unaffected causes and sticky flags survive.
+constexpr std::uint32_t specified_fpu_flags(std::uint32_t previous,
+    std::uint32_t affected, std::uint32_t raised)
+{
+    affected &= 0x0003c000u;
+    raised &= affected;
+    return specified_fcr31_readback((previous & ~affected) | raised | (raised >> 11u));
+}
+
+// EE-ISA v6.0 p.356: CVT.W.S truncates toward zero and saturates.
+// Return the two's-complement word as raw unsigned bits.
+constexpr std::uint32_t specified_cvt_w_s(std::uint32_t bits)
+{
+    const auto exponent = (bits >> 23u) & 255u;
+    const bool negative = (bits >> 31u) != 0;
+    if (exponent < 127u)
+    {
+        return 0u;
+    }
+    if (exponent > 157u)
+    {
+        return negative ? 0x80000000u : 0x7fffffffu;
+    }
+    const auto significand = (bits & 0x007fffffu) | 0x00800000u;
+    const auto magnitude = exponent >= 150u ? significand << (exponent - 150u) :
+        significand >> (150u - exponent);
+    return negative ? 0u - magnitude : magnitude;
+}
+
+struct s_spec_div_zero
+{
+    std::uint32_t bits;
+    std::uint32_t fcr31;
+};
+
+// EE-CORE v6.0 pp.156,163; EE-ISA p.357. Only zero-divisor cases,
+// with I/D cause and sticky updates; normal division is not modeled.
+constexpr std::optional<s_spec_div_zero> specified_div_zero(std::uint32_t fs,
+    std::uint32_t ft, std::uint32_t previous_flags)
+{
+    if (!specified_fpu_zero(ft))
+    {
+        return {};
+    }
+    const auto bits = 0x7fffffffu | ((fs ^ ft) & 0x80000000u);
+    const auto raised = specified_fpu_zero(fs) ? 0x00020000u : 0x00010000u;
+    return s_spec_div_zero{bits, specified_fpu_flags(previous_flags, 0x00030000u, raised)};
 }
 }

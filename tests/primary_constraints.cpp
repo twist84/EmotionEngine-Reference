@@ -277,5 +277,79 @@ int main()
             return 21;
         }
     }
+    for (unsigned bit = 0; bit < 32; ++bit)
+    {
+        const auto raw = std::uint32_t{1} << bit;
+        const auto peer = ee::observe_cfc1(31, 1, raw, 0);
+        if (!peer || *peer != ee::specified_fcr31_readback(raw))
+        {
+            return 22;
+        }
+    }
+    for (unsigned revision = 0; revision < 256; ++revision)
+    {
+        if (ee::specified_fcr0(static_cast<std::uint8_t>(revision)) != 0x2e00u + revision)
+        {
+            return 23;
+        }
+    }
+    for (unsigned old = 0; old < 16; ++old)
+    {
+        for (unsigned affected = 0; affected < 16; ++affected)
+        {
+            for (unsigned raised = 0; raised < 16; ++raised)
+            {
+                const auto previous = 0x00800000u | (old << 14u) | (old << 3u);
+                const auto next = ee::specified_fpu_flags(previous, affected << 14u, raised << 14u);
+                const auto expected = 0x01800001u | (((old & ~affected) | (raised & affected)) << 14u) |
+                    ((old | (raised & affected)) << 3u);
+                if (next != expected)
+                {
+                    return 24;
+                }
+            }
+        }
+    }
+    constexpr std::uint32_t conversion_cases[][2] =
+    {
+        {0u, 0u}, {0x807fffffu, 0u}, {0x3f7fffffu, 0u},
+        {0x3fc00000u, 1u}, {0xbfc00000u, 0xffffffffu},
+        {0x40000000u, 2u}, {0xc0200000u, 0xfffffffeu},
+        {0x4effffffu, 0x7fffff80u}, {0xceffffffu, 0x80000080u},
+        {0x4f000000u, 0x7fffffffu}, {0xcf000000u, 0x80000000u},
+        {0x7fffffffu, 0x7fffffffu}, {0xffffffffu, 0x80000000u}
+    };
+    for (const auto& row : conversion_cases)
+    {
+        if (ee::specified_cvt_w_s(row[0]) != row[1])
+        {
+            return 25;
+        }
+    }
+    constexpr std::uint32_t operands[] =
+    {
+        0u, 0x80000000u, 0x007fffffu, 0x807fffffu,
+        0x3f800000u, 0xbf800000u, 0x7fffffffu, 0xffffffffu
+    };
+    for (unsigned s = 0; s < 8; ++s)
+    {
+        for (unsigned t = 0; t < 8; ++t)
+        {
+            const auto result = ee::specified_div_zero(operands[s], operands[t], 0x00030000u);
+            if (result.has_value() != (t < 4))
+            {
+                return 26;
+            }
+            if (result)
+            {
+                const auto expected_bits = ((s % 2u) == (t % 2u)) ? 0x7fffffffu : 0xffffffffu;
+                const auto expected_flags = s < 4 ? 0x01020041u : 0x01010021u;
+                if (result->bits != expected_bits || result->fcr31 != expected_flags)
+                {
+                    return 27;
+                }
+            }
+        }
+    }
     return 0;
 }
