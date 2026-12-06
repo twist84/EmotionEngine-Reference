@@ -198,3 +198,5 @@ F2.12 timing/priority fixtures cover nominal one/two-cycle documented successor 
 F2.12 combined CI 47681858187 passed Linux/Windows; bounded acceptance closed. F2.13 initial 16 upper fixed-field rows plus exhaustive inventory coverage projection for 284 leaves; tests pending. Primary rows include scalar ft=0 and CLIP.xyz; no hardware exception behavior claim.
 
 F2.13 follow-up: all eight conversion leaves independently reviewed pp.77–84; 24/95 upper, 24/69 lower and 2/120 macro independently checked fixed patterns. Separate four transfer instructions verified pp.234–235,237–238 with 8192 register/I combinations and 81920 fixed-low-bit mutations. CI pending.
+
+F2.13 conversion/transfer batch e71b251 CI 47682679904 passed both platforms. Remaining 71 upper leaves checked from rendered pp.85–125 and added, bringing fixed-field coverage to 95/95 upper, 24/69 lower, 2/120 macro plus 4/4 separate transfers (125/288). All 32 upper control patterns per leaf tested as fixed-field matches only; extra fixed-bit mutations preserve selector recognition while rejecting the documented pattern. CI pending.

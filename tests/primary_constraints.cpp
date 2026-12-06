@@ -74,6 +74,36 @@ int main()
                 return 6;
             }
         }
+        if (row.domain == ee::e_domain::vu_upper)
+        {
+            // All control-bit combinations preserve the upper opcode
+            // and fixed fields; this does not establish pair legality.
+            for (unsigned control = 0; control < 32; ++control)
+            {
+                const auto raw = row.value | (control << 27u);
+                const auto selected = ee::decode(row.domain,raw);
+                if (selected.instruction != decoded.instruction ||
+                    ee::specified_encoding_fields(*decoded.instruction,raw) != constraint::matches)
+                {
+                    return 94;
+                }
+            }
+            // Flipping non-selector fixed bits still recognizes the
+            // leaf but moves outside the documented encoding pattern.
+            for (unsigned bit = 0; bit < 27; ++bit)
+            {
+                const auto mask = std::uint32_t{1} << bit;
+                if ((row.mask & ~decoded.instruction->mask & mask) != 0)
+                {
+                    const auto raw = row.value ^ mask;
+                    if (ee::decode(row.domain,raw).instruction != decoded.instruction ||
+                        ee::specified_encoding_fields(*decoded.instruction,raw) != constraint::outside)
+                    {
+                        return 95;
+                    }
+                }
+            }
+        }
         if (row.name == "iaddi" || row.name == "viaddi")
         {
             const auto operands = ee::instruction_operands(*decoded.instruction);
@@ -147,7 +177,7 @@ int main()
         }
     }
     if (upper_count != 95 || lower_count != 69 || macro_count != 120 ||
-        upper_reviewed != 24 || lower_reviewed != 24 || macro_reviewed != 2)
+        upper_reviewed != 95 || lower_reviewed != 24 || macro_reviewed != 2)
     {
         return 93;
     }
