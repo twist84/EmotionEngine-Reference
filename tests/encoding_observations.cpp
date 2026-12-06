@@ -41,7 +41,7 @@ int main()
         }
     }
     constexpr auto lui = ee::decode_ee(0x3c221234u);
-    static_assert(lui.instruction && lui.instruction->name == "lui");
+    static_assert(lui.instruction->name == "lui");
     static_assert(ee::observe_encoding_fields(*lui.instruction, lui.raw) ==
         ee::e_encoding_observation_status::outside_observed_fields);
     static_assert(ee::observed_support(*lui.instruction, lui.raw) == ee::e_support_status::no_observed_rule);
