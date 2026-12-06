@@ -1,0 +1,63 @@
+#include <ee_reference/vu_micro_execution.hpp>
+
+namespace ee = ee_reference;
+
+int main()
+{
+    ee::s_vu_micro_state state{};
+    std::array<ee::s_vu_vector,256> memory{};
+    constexpr auto unit = ee::e_vu_unit::vu0;
+    constexpr unsigned nop = 0x2ffu;
+    constexpr unsigned lower_nop = 0x8000033cu;
+    const auto issue = [&](unsigned lower, unsigned upper = nop)
+    {
+        return ee::execute_vu_micro_pair(state, memory, unit, lower, upper);
+    };
+    // IADDI VI1, VI0, 6; JALR VI1, VI1. Target is captured before link.
+    if (!issue(0x80000032u | (1u << 16u) | (6u << 6u)) ||
+        state.timed.registers.read_vi(1) != 6 ||
+        !issue(0x4a000000u | (1u << 11u) | (1u << 16u)) ||
+        state.timed.registers.read_vi(1) != 3 || state.cursor.pc != 16 ||
+        state.cursor.after_delay != 48u || !issue(lower_nop) || state.cursor.pc != 48)
+    {
+        return 1;
+    }
+    // LQ VF2.xyzw, 0(VI3), then ABS VF4.xyzw,VF2. Stall until the load publishes.
+    state.timed.registers.vi[3] = 2;
+    memory[2] = {0xbf800000u,0x40000000u,0xc0400000u,0x40800000u};
+    if (!issue((15u << 21u) | (2u << 16u) | (3u << 11u)) ||
+        state.timed.registers.read_vf(2)[0] != 0)
+    {
+        return 2;
+    }
+    const auto abs = issue(lower_nop, 0x1fdu | (15u << 21u) | (4u << 16u) | (2u << 11u));
+    if (!abs || abs->stall != 3 || state.timed.registers.read_vf(4)[0] != 0)
+    {
+        return 3;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.read_vf(4) != ee::s_vu_vector{0x3f800000u,0x40000000u,0x40400000u,0x40800000u})
+    {
+        return 4;
+    }
+    // Literal is retained for the next MAXi instruction; lower word is not decoded.
+    if (!issue(0x40a00000u, nop | 0x80000000u) || state.i != 0x40a00000u ||
+        !issue(lower_nop, 0x1du | (8u << 21u) | (5u << 6u) | (4u << 11u)))
+    {
+        return 5;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.read_vf(5)[0] != 0x40a00000u)
+    {
+        return 6;
+    }
+    const auto pc = state.cursor.pc;
+    if (issue(lower_nop, 0x28u) || state.cursor.pc != pc ||
+        !issue(lower_nop, nop | 0x40000000u) || !state.cursor.end_pending ||
+        issue(15u << 21u) || !issue(lower_nop) || !state.cursor.stopped ||
+        issue(lower_nop))
+    {
+        return 7;
+    }
+    return 0;
+}
