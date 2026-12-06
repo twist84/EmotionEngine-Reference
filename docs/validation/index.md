@@ -214,3 +214,5 @@ F2.13 macro completion b1af792 CI 47684400596 passed Linux/Windows. Operand/cont
 F2.13 per-family coverage matrix added at docs/isa/vu-encoding-audit.md. All 284 selector bit layouts account for every bit including separate ordinary VI fifth bits; implicit VI1 excluded. Exhaustive VF index, variable mask and scalar component field fixtures plus prior range, immediate, fixed and context tests. CI pending.
 
 F2.13 final CI 47685108626 passed Linux/Windows; 13/17 F2 milestones. F2.14 first exact numerical replay uses pinned historical triace corpus (12 words incl. four unchanged inputs; eight arithmetic outputs) and raw encoded scalar MULi/ADDi plus literal writes. Source-observed model independently evaluated via existing integer add/multiply primitives, not integrated or flag validated. Report-only differences, strict corpus identities and protocol. CI pending.
+
+F2.14 independent conversion oracle and exact FDIV power-of-two fixtures: 16384 FTOI, 1024 ITOF, 128 encoded masked conversions (no flag changes), 260100 DIV, 130560 RSQRT, 256 SQRT synthetic evaluations. Exact word comparisons; not a new physical corpus. CI pending.

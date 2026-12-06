@@ -122,6 +122,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_micro_execution_tests)
     add_test(NAME reference_vu_micro_execution COMMAND ee_vu_micro_execution_tests)
 
+    add_executable(ee_vu_numeric_boundaries tests/vu_numeric_boundaries.cpp)
+    ee_reference_strict(ee_vu_numeric_boundaries)
+    add_test(NAME reference_vu_numeric_boundaries COMMAND ee_vu_numeric_boundaries)
+
     add_executable(ee_vu_fmac_probe tests/vu_fmac_probe.cpp)
     ee_reference_strict(ee_vu_fmac_probe)
     add_test(NAME reference_vu_fmac_probe COMMAND ee_vu_fmac_probe)
