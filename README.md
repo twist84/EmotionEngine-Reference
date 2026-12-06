@@ -22,6 +22,9 @@ IOP and GS behaviour belongs here when it affects the EE interface. PS1-specific
 
 ## Organisation
 
+- [Repository instructions](AGENTS.md): enduring engineering, evidence and workflow rules.
+- [Current continuation](CONTINUATION.md): rolling implementation handover and immediate next action.
+
 - [Source catalogue](docs/sources.md): primary and secondary references, provenance and reuse constraints.
 - [Research roadmap](docs/roadmap.md): work areas, priorities and acceptance criteria.
 - [Evidence policy](docs/evidence.md): how to distinguish specifications, observations, implementation claims and unresolved issues.

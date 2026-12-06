@@ -79,3 +79,54 @@ cross-platform CI are distinct from console measurements. Current
 priority is structured hardware/ELF exchange and independently
 reproducible discrepancy reports; no production dependency or external
 submission is authorized by this checkpoint alone.
+
+## Implementation priority queue
+
+This queue expands the current implementation checkpoint into independently testable batches. Phase A is the immediate priority at the 2026-12-06 implementation baseline. Update the queue as work lands; live code and tests determine completion.
+
+### Phase A — Structured hardware interchange
+
+- [ ] DMA tags and bounded chains; VIF commands and streams; GIF tags and streams.
+- [ ] GS register fields; MMIO identities and observed access policies; IPU commands; SIF headers; timer modes; generic register layouts.
+- [ ] MPG launch observations and VUTR snapshot summaries.
+
+Use reusable native serializers, preserve existing human-readable commands, and document the versioned JSON in [interchange.md](interchange.md). Retain raw words, source offsets, units, evidence status and unknown values. Exchange 64/128-bit values losslessly (e.g. documented hexadecimal strings). Add tests parsing actual CLI JSON, checking exact values and malformed inputs. Avoid an unnecessary JSON dependency.
+
+### Phase B — Structured ELF interchange
+
+- [ ] ELF header, program/section headers, symbols, relocations and REGINFO.
+- [ ] Sony module metadata, IRX imports/exports and Sony relocation-chain observations.
+- [ ] MDEBUG records and DVP overlay descriptors/mappings.
+
+Preserve arbitrary name bytes losslessly; distinguish ordinary ELF relocation semantics from Sony raw fields. Keep bounded output and explicit unresolved states. Preserve existing discovery, GP and DVP JSON modes.
+
+### Phase C — Jump-table discovery
+
+- [ ] Investigate absolute pointer tables, GP-relative table addresses and relative-offset tables.
+- [ ] Investigate bounds-check patterns, indexed loads followed by JR/JALR and relocation-backed pointer evidence.
+- [ ] Distinguish code pointers from assets and data.
+
+Validate unique file mappings, table bounds and executable candidate destinations independently. Retain exact source instructions and provenance. Do not automatically accept every aligned pointer, infer ownership, merge functions or integrate into production.
+
+### Phase D — Static discovery interchange
+
+- [ ] Consolidate entry, flow, GP, DVP and VU observations into compatible structures.
+- [ ] Represent exact image identities, sparse VU identity, source scopes, coordinate spaces, multiple independent evidence sources and ordinary versus delay entries.
+- [ ] Represent unresolved/conflicting candidates, dynamic trace adapters, shared-body ownership observations and stable schema validation.
+
+Do not collapse evidence into a single confidence score without justification. Maintain version-1 compatibility or explicitly document/version a required change.
+
+### Phase E — Reproducible upstream discrepancy reports (local only)
+
+- [ ] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic pending primary verification (EE-017), VU register storage ordering (EE-022).
+- [ ] Conservative unaligned pairing criteria (EE-020), vutrace final-word boundary (EE-016), IDA SDK Sony relocation coverage (EE-002) and other verified ledger entries.
+
+Each report: pinned revision, file and line references, minimal synthetic reproduction when possible, expected/observed behaviour, evidence strength, limitations and justified correction. Do not revive the withdrawn BC2 delay-slot ordering claim or present unverified findings as bugs. Do not submit externally without approval.
+
+### Phase F — Reference completeness
+
+- [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence.
+- [ ] ERX libraries/relocations; GS transfers and swizzling; IPU/SIF behaviour; DMA/IRQ ordering; VIF alignment and V3 fourth-component behaviour.
+- [ ] Hardware test indexing and independent differential fixtures.
+
+Prioritise useful, independently testable features over broad speculative implementation. R0–R7 remain research stages, not claims of full correctness.
