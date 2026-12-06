@@ -187,7 +187,85 @@ def root_cases(text):
     return cases
 
 
+def vu_integer_cases(text, micro):
+    symbols = {"ZERO": 0, "ONE": 1, "NEGONE": 0xffff, "S16_MAX": 0x7fff,
+               "S16_MIN": 0x8000, "S32_MAX": 0xffff, "S32_MIN": 0,
+               "S64_MAX": 0xffff, "S64_MIN": 0, "GARBAGE1": 0x1337,
+               "GARBAGE2": 0xbeef}
+
+    def value(token, immediate):
+        if token.startswith("CVI_"):
+            return symbols[token[4:]]
+        n = int(token)
+        if micro and not immediate and n & 0x8000 and n != 0x8000:
+            return -(n & 0x7fff)
+        return n
+
+    pattern = r"^\s+(v?i\w+) ([^,\n]+), ([^:\n]+): ([0-9a-f]{4}) \(no flag changes\)$"
+    for op, a, b, result in re.findall(pattern, text, re.M):
+        op = op.removeprefix("v")
+        x = value(a, False)
+        y = value(b, op in ("iaddi", "iaddiu", "isubiu"))
+        actual = x & y if op == "iand" else x | y if op == "ior" else x - y if op.startswith("isub") else x + y
+        yield actual & 0xffff, int(result, 16)
+    for result in re.findall(r"^\s+v?i\w+ -> \$0: ([0-9a-f]{4})$", text, re.M):
+        yield 0, int(result, 16)
+
+
+def vu_random_cases(text):
+    seeds = (0x01234567, 0x89abcdef, 0xfedcba98, 0x76543210)
+    values = [s & 0x7fffff for s in seeds]
+    state = 0
+    for seed in seeds:
+        state ^= seed & 0x7fffff
+        values.append(state)
+    for seed in (0x3f800000, 0x3fffffff, 0, 0xffffffff, *seeds):
+        state = seed & 0x7fffff
+        for _ in range(4):
+            state = ((state << 1) | (((state >> 22) ^ (state >> 4)) & 1)) & 0x7fffff
+            values.append(state)
+    expected = [0x3f800000 | v for v in values for _ in range(4)]
+    recorded = [int(v, 16) for v in re.findall(r"([0-9a-f]{8})/", text)]
+    if len(recorded) != len(expected):
+        raise ValueError("unexpected random transcript size")
+    return zip(expected, recorded)
+
+
+def vu_clip_cases(text):
+    pos = (2, 2, 2)
+    neg = (-2, -2, -2)
+    half_pos = (2, -2, 2)
+    half_neg = (-2, 2, -2)
+    zero = (0, 0, 0)
+    extreme = 1 << 128
+
+    def clip(v, w):
+        return sum((1 if a > abs(w) else 2 if a < -abs(w) else 0) << (2 * i)
+                   for i, a in enumerate(v))
+
+    basic = [(pos, -1), (neg, -1), (half_pos, -1), (half_neg, -1),
+             (half_neg, 0), (half_neg, 0), (zero, 0), (zero, 0),
+             (pos, 2), (half_neg, 2), ((-extreme,) * 3, 0),
+             ((extreme,) * 3, 0), (zero, -extreme), (zero, extreme)]
+
+    def delayed(sequence, reads):
+        history = [0] * 4
+        for v in sequence:
+            history.append(((history[-1] << 6) | clip(v, 1)) & 0xffffff)
+        return [history[min(i, len(history) - 1)] & 0xfff for i in reads]
+
+    sequence = [pos, neg, half_pos, half_neg]
+    expected = [clip(v, w) for v, w in basic]
+    expected += delayed(sequence, range(10))
+    expected += delayed([v for v in sequence for _ in range(2)], (5, 7, 9, 11))
+    recorded = [int(v, 16) for v in re.findall(r"(?:-> |^)([0-9a-f]{4})$", text, re.M)]
+    if len(recorded) != len(expected):
+        raise ValueError("unexpected CLIP transcript size")
+    return zip(expected, recorded)
+
+
 def self_test():
+    assert list(vu_integer_cases("  iadd 65535, 1: 8002 (no flag changes)\n", True)) == [(0x8002, 0x8002)]
     assert candidate_value("cvt.s.w", 0x7fffffff) == 0x4effffff
     assert candidate_value("sub", 0x3f800000, 0x00800000) == 0x3f7fffff
     assert candidate_value("sqrt", 0x7fffffff) == 0x5fb504f3
@@ -217,7 +295,11 @@ def verify(root):
                                                                       "add", "sub", "adda", "suba")), 141, 0),
               ("cpu/ee_fpu/muldiv", lambda t: arithmetic_cases(t, ("mul", "mula", "div")), 57, 0),
               ("cpu/ee_fpu/muldiv", accumulator_cases, 128, 0),
-              ("cpu/ee_fpu/sqrt", root_cases, 32, 1))
+              ("cpu/ee_fpu/sqrt", root_cases, 32, 1),
+              ("vu/lower/integer", lambda t: vu_integer_cases(t, True), 151, 0),
+              ("cpu/vu0_macro/integer", lambda t: vu_integer_cases(t, False), 106, 0),
+              ("vu/lower/random", vu_random_cases, 160, 0),
+              ("vu/upper/clip", vu_clip_cases, 28, 0))
     for identifier, evaluate, expected_count, known_mismatches in checks:
         entry = records[identifier]["expected"]
         data = (root / entry["path"]).read_bytes()

@@ -144,5 +144,43 @@ int main()
     {
         return 13;
     }
+    using vop = ee::e_vu_vector_op;
+    using operand = ee::e_vu_operand;
+    constexpr ee::s_vu_vector x{0x3f800000u, 0x40000000u, 0x40400000u, 0x40800000u};
+    constexpr ee::s_vu_vector y{0x3f800000u, 0x3f800000u, 0x40000000u, 0x40000000u};
+    constexpr ee::s_vu_vector expected_add{0x40000000u, 0x40400000u, 0x40a00000u, 0x40c00000u};
+    constexpr ee::s_vu_vector expected_mul{0x3f800000u, 0x40000000u, 0x40c00000u, 0x41000000u};
+    for (unsigned mask = 0; mask < 16; ++mask)
+    {
+        const auto a = ee::evaluate_vu_vector_candidate(vop::add, operand::vector,
+            x, y, 0, x, y, mask, 1, 0xffffu, 0xfffu);
+        const auto m = ee::evaluate_vu_vector_candidate(vop::mul, operand::vector,
+            x, y, 0, x, y, mask, 0, 0xffffu, 0xfffu, true);
+        const auto z = ee::evaluate_vu_vector_candidate(vop::sub, operand::vector,
+            x, x, 0, x, y, mask, 0, 0xffffu, 0);
+        const auto b = ee::evaluate_vu_vector_candidate(vop::add, operand::x,
+            x, y, 0, x, y, mask, 1, 0, 0);
+        const auto s = ee::evaluate_vu_vector_candidate(vop::add, operand::scalar,
+            x, y, y[0], x, y, mask, 1, 0, 0);
+        if (!a || a->value != ee::specified_vu_vector_write(y, expected_add, mask, 1) ||
+            a->mac != 0 || a->status != 0xff0u ||
+            !m || m->value != ee::specified_vu_vector_write(x, expected_mul, mask, 1) ||
+            !z || z->value != ee::specified_vf0 || z->mac != mask ||
+            z->status != (mask != 0 ? 65u : 0u) ||
+            !b || !s || b->value != s->value)
+        {
+            return 14;
+        }
+    }
+    const auto nonflag = ee::evaluate_vu_vector_candidate(vop::max, operand::vector,
+        x, y, 0, x, y, 15, 1, 0xabcd, 0x123);
+    const auto product = ee::evaluate_vu_vector_candidate(vop::madd, operand::vector,
+        x, y, 0, x, y, 15, 1, 0, 0);
+    if (!nonflag || nonflag->mac != 0xabcdu || nonflag->status != 0x123u ||
+        !product || product->value != ee::s_vu_vector{0x40000000u, 0x40800000u, 0x41100000u, 0x41400000u} ||
+        ee::evaluate_vu_vector_candidate(vop::add, operand::vector, x, y, 0, x, y, 16, 1, 0, 0))
+    {
+        return 15;
+    }
     return 0;
 }

@@ -188,4 +188,93 @@ constexpr std::optional<std::uint32_t> evaluate_vu_fixed_candidate(
     }
     return specified_cvt_w_s((bits & 0x807fffffu) | ((exp + fractional) << 23u));
 }
+
+// Arithmetic candidate for explicit operand snapshots. The caller
+// chooses vector, broadcast, I or Q input and supplies prior ACC.
+// No decode, timing, hidden accumulator state or register mutation.
+enum class e_vu_vector_op { add, sub, mul, madd, msub, abs, max, mini };
+enum class e_vu_operand { vector, x, y, z, w, scalar };
+struct s_vu_vector_result
+{
+    s_vu_vector value;
+    unsigned mac, status;
+};
+
+constexpr std::optional<s_vu_vector_result> evaluate_vu_vector_candidate(
+    e_vu_vector_op op, e_vu_operand operand, const s_vu_vector& source,
+    const s_vu_vector& other, std::uint32_t scalar, const s_vu_vector& acc,
+    s_vu_vector previous, unsigned mask, unsigned destination,
+    unsigned prior_mac, unsigned prior_status, bool to_acc = false)
+{
+    using namespace fpu_candidate_detail;
+    using o = e_vu_vector_op;
+    if (mask > 15 || destination >= 32 ||
+        static_cast<unsigned>(op) > static_cast<unsigned>(o::mini) ||
+        static_cast<unsigned>(operand) > static_cast<unsigned>(e_vu_operand::scalar) ||
+        (to_acc && (op == o::abs || op == o::max || op == o::mini)))
+    {
+        return {};
+    }
+    const auto flags_for = [](s_packed p)
+    {
+        return s_vu_lane_flags{specified_fpu_zero(p.bits), (p.bits >> 31u) != 0,
+            (p.cause & 0x4000u) != 0, (p.cause & 0x8000u) != 0};
+    };
+    s_vu_vector values{};
+    std::array<s_vu_lane_flags, 4> final_flags{}, product_flags{};
+    for (unsigned lane = 0; lane < 4; ++lane)
+    {
+        if ((mask & (8u >> lane)) == 0)
+        {
+            continue;
+        }
+        const auto a = source[lane];
+        const auto b = operand == e_vu_operand::scalar ? scalar :
+            operand == e_vu_operand::vector ? other[lane] :
+            other[static_cast<unsigned>(operand) - 1u];
+        const auto x = unpack(a);
+        auto y = unpack(b);
+        s_packed result{};
+        switch (op)
+        {
+        case o::abs: result.bits = a & 0x7fffffffu; break;
+        case o::max: result.bits = raw_order(a) >= raw_order(b) ? a : b; break;
+        case o::mini: result.bits = raw_order(a) <= raw_order(b) ? a : b; break;
+        case o::sub:
+            y.negative = !y.negative;
+            [[fallthrough]];
+        case o::add:
+            result = add(x, y);
+            break;
+        case o::mul: case o::madd: case o::msub:
+        {
+            const auto product = pack({x.significand * y.significand,
+                x.exponent + y.exponent, x.negative != y.negative});
+            if (op == o::mul)
+            {
+                result = product;
+                break;
+            }
+            product_flags[lane] = flags_for(product);
+            auto staged = unpack(product.bits);
+            if (op == o::msub)
+            {
+                staged.negative = !staged.negative;
+            }
+            result = add(unpack(acc[lane]), staged);
+            break;
+        }
+        }
+        values[lane] = result.bits;
+        final_flags[lane] = flags_for(result);
+    }
+    const bool changes_flags = op != o::abs && op != o::max && op != o::mini;
+    const auto flags = changes_flags ? specified_vu_fmac_flags(mask, final_flags, prior_status, product_flags) :
+        s_vu_arithmetic_flags{prior_mac, prior_status};
+    // ACC is a four-lane destination, not VF0. Its prior value is
+    // the explicit accumulator snapshot, not the VF writeback operand.
+    const auto value = to_acc ? specified_vu_vector_write(acc, values, mask, 1) :
+        specified_vu_vector_write(previous, values, mask, destination);
+    return s_vu_vector_result{value, flags.mac, flags.status};
+}
 }
