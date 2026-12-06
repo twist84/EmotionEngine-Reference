@@ -202,3 +202,5 @@ Post-F discovery checkpoint: empty table correction and stage 1 intraprocedural 
 Stage 2 frame extension: bounded eight-word RA-save lookahead, distinct disjoint callee-saved stores and NOPs only. Synthetic positive and overlap/duplicate/arithmetic negatives; final validation pending.
 
 Stage 2 Linux acceptance: 724ce06 and f2ea344 passed; extended Windows pending at inspection. Stage 3 initial pointer-slot/contiguous-run evidence implemented with provenance and bounds; structured registration rows, data discrimination and private metrics remain open. CI pending.
+
+Stage 3 extension: fixed-stride registration-like pointer families (8–32 byte strides, at least three accepted slots and two distinct targets), distinct from contiguous arrays. Synthetic validation pending; no actual registration schema inferred. Stage 2 both platforms passed.

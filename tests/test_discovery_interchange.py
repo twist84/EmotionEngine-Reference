@@ -104,6 +104,23 @@ def main():
             [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
         assert len(split["hints"]) == 2 and split["pointer_runs"] == 0
         assert all("run_address" not in hint for hint in split["hints"])
+        assert report["families"] == [] and split["families"] == []
+        # Registration-like rows with pointers separated by raw metadata.
+        struct.pack_into("<6I", pointer_image, 352, 0x1000, 1, 0x1004, 3, 0x1000, 5)
+        image.write_bytes(pointer_image)
+        rows = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
+        assert rows["pointer_runs"] == 0 and len(rows["hints"]) == 3
+        assert rows["families"] == [{
+            "evidence": "fixed_stride_pointer_family", "source_section": 3,
+            "source_program": 0, "first_slot": 0x1010, "first_file_offset": 352,
+            "stride_bytes": 8, "rows": 3,
+        }]
+        struct.pack_into("<I", pointer_image, 360, 0x1001)
+        image.write_bytes(pointer_image)
+        broken = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
+        assert broken["families"] == [] and len(broken["hints"]) == 2
         image.write_bytes(data)
         gp = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--gp-json", str(image)], timeout=30))

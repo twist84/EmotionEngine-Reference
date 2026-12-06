@@ -17,9 +17,18 @@ struct s_pointer_entry
     std::size_t run_words = 0;
 };
 
+struct s_pointer_family
+{
+    std::size_t source_section, source_program;
+    std::uint32_t first_slot, stride_bytes;
+    std::uint64_t first_file_offset;
+    std::size_t rows;
+};
+
 struct s_pointer_entries
 {
     std::vector<s_pointer_entry> entries;
+    std::vector<s_pointer_family> families;
     std::size_t sections_examined = 0, sections_rejected = 0;
     std::size_t words_examined = 0, mapping_rejected = 0, selector_rejected = 0;
     std::size_t pointer_runs = 0;
@@ -124,6 +133,60 @@ inline std::expected<s_pointer_entries, e_discovery_error> discover_pointer_entr
                 raw, target->program_index, target->file_offset, word, {}, 0});
         }
         finish_run();
+    }
+    // Entries are ordered by section and source address. Observe maximal
+    // fixed-stride chains outside contiguous arrays, independently for
+    // each of seven small strides. No assumed row origin or field layout.
+    const auto n = result.entries.size();
+    for (std::uint32_t stride = 8; stride <= 32; stride += 4)
+    {
+        std::vector<std::size_t> next(n, n);
+        std::vector<bool> predecessor(n, false);
+        std::size_t j = 0;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const auto& entry = result.entries[i];
+            if (entry.run_address)
+            {
+                continue;
+            }
+            const auto wanted = std::uint64_t{entry.source_address} + stride;
+            for (; j < n && (result.entries[j].source_section < entry.source_section ||
+                (result.entries[j].source_section == entry.source_section &&
+                 result.entries[j].source_address < wanted)); ++j)
+            {
+            }
+            if (j < n && result.entries[j].source_section == entry.source_section &&
+                result.entries[j].source_address == wanted && !result.entries[j].run_address)
+            {
+                next[i] = j;
+                predecessor[j] = true;
+            }
+        }
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            if (predecessor[i] || next[i] == n)
+            {
+                continue;
+            }
+            const auto& first = result.entries[i];
+            std::size_t rows = 1;
+            bool distinct = false;
+            for (auto k = next[i]; k != n; k = next[k])
+            {
+                ++rows;
+                distinct = distinct || result.entries[k].target != first.target;
+            }
+            if (rows >= 3u && distinct)
+            {
+                if (result.families.size() >= limits.entries)
+                {
+                    return std::unexpected(e_discovery_error::work_limit);
+                }
+                result.families.push_back({first.source_section, first.source_program,
+                    first.source_address, stride, first.source_file_offset, rows});
+            }
+        }
     }
     return result;
 }

@@ -276,5 +276,36 @@ int main(int argc, char** argv)
     {
         return 27;
     }
+    // Three fixed-stride rows, with nonpointer metadata between slots.
+    put(bytes, 252, 352); put(bytes, 256, 24);
+    put(bytes, 68, 56); put(bytes, 72, 56);
+    put(bytes, 352, 0x1000); put(bytes, 356, 1);
+    put(bytes, 360, 0x1004); put(bytes, 364, 3);
+    put(bytes, 368, 0x1000); put(bytes, 372, 5);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 28;
+    }
+    const auto families = a::discover_pointer_entries(*file);
+    if (!families || families->entries.size() != 3 || families->pointer_runs != 0 ||
+        families->families.size() != 1 || families->families[0].first_slot != 0x1020u ||
+        families->families[0].first_file_offset != 352u ||
+        families->families[0].stride_bytes != 8u || families->families[0].rows != 3u)
+    {
+        return 29;
+    }
+    // A missing middle slot must not be bridged as a three-row family.
+    put(bytes, 360, 0x1001);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 30;
+    }
+    const auto broken = a::discover_pointer_entries(*file);
+    if (!broken || broken->entries.size() != 2 || !broken->families.empty())
+    {
+        return 31;
+    }
     return 0;
 }

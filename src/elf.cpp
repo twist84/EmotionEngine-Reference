@@ -911,6 +911,22 @@ bool inspect_pointer_entries(const elf::c_file& file)
         }
         std::cout << '}';
     }
+    std::cout << "],\"families\":[";
+    comma = false;
+    for (const auto& family : result->families)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"evidence\":\"fixed_stride_pointer_family\",\"source_section\":" << family.source_section
+                  << ",\"source_program\":" << family.source_program
+                  << ",\"first_slot\":" << family.first_slot
+                  << ",\"first_file_offset\":" << family.first_file_offset
+                  << ",\"stride_bytes\":" << family.stride_bytes
+                  << ",\"rows\":" << family.rows << '}';
+    }
     std::cout << "],\"sections_examined\":" << result->sections_examined
               << ",\"sections_rejected\":" << result->sections_rejected
               << ",\"words_examined\":" << result->words_examined
