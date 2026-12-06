@@ -162,6 +162,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
         find_package(Python3 COMPONENTS Interpreter QUIET)
         if(Python3_Interpreter_FOUND)
+            add_test(NAME ee_jump_table_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_jump_tables.py" $<TARGET_FILE:ee-elf>)
             add_test(NAME elf_cli_inspection_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_elf_inspection.py" $<TARGET_FILE:ee-elf>

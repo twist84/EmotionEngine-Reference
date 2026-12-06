@@ -7,7 +7,7 @@
 
 namespace ee_reference::analysis
 {
-enum class e_mapping_error { unsupported_file, invalid_range, ambiguous, not_executable };
+enum class e_mapping_error { unsupported_file, invalid_range, ambiguous, not_executable, not_file_backed };
 
 struct s_code_mapping
 {
@@ -18,8 +18,8 @@ struct s_code_mapping
 
 // Linked EE virtual addresses only. Count overlaps with every PT_LOAD
 // memory range, including non-executable segments and BSS.
-inline std::expected<s_code_mapping, e_mapping_error> map_executable(
-    const elf::c_file& file, std::uint32_t address, std::uint32_t size)
+inline std::expected<s_code_mapping, e_mapping_error> map_linked_words(
+    const elf::c_file& file, std::uint32_t address, std::uint32_t size, bool executable)
 {
     if (file.header().kind() != elf::e_file_kind::executable)
     {
@@ -57,17 +57,31 @@ inline std::expected<s_code_mapping, e_mapping_error> map_executable(
     }
     if (!selected)
     {
-        return std::unexpected(e_mapping_error::not_executable);
+        return std::unexpected(executable ? e_mapping_error::not_executable : e_mapping_error::not_file_backed);
     }
     const auto p = *file.program(*selected);
-    if ((p.flags & 1u) == 0 || begin < p.vaddr ||
+    if ((executable && (p.flags & 1u) == 0) || begin < p.vaddr ||
         end > std::uint64_t{p.vaddr} + p.filesz)
     {
-        return std::unexpected(e_mapping_error::not_executable);
+        return std::unexpected(executable ? e_mapping_error::not_executable : e_mapping_error::not_file_backed);
     }
     const auto delta = static_cast<std::size_t>(begin - p.vaddr);
     return s_code_mapping{*selected, std::uint64_t{p.offset} + delta,
         file.program_bytes(*selected)->subspan(delta, size)};
+}
+
+// Both use the same all-PT_LOAD overlap check. Table storage need not
+// be executable; target instructions must independently be executable.
+inline std::expected<s_code_mapping, e_mapping_error> map_executable(
+    const elf::c_file& file, std::uint32_t address, std::uint32_t size)
+{
+    return map_linked_words(file, address, size, true);
+}
+
+inline std::expected<s_code_mapping, e_mapping_error> map_file_backed_words(
+    const elf::c_file& file, std::uint32_t address, std::uint32_t size)
+{
+    return map_linked_words(file, address, size, false);
 }
 
 enum class e_entry_evidence { elf_entry, elf_function_symbol, direct_jal };

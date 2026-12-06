@@ -362,3 +362,26 @@ fail without a summary. The existing explicit-placement DVP VU/flow
 JSON commands and human-readable modes remain available.
 
 Native serializers: `ee_reference/debug_json.hpp`.
+
+## Explicit EE table candidates
+
+`ee-elf --jump-table-json FILE ADDRESS COUNT absolute|relative [BASE]`
+emits ee_jump_table_candidates with interchange_version 1,
+association embedded_elf and evidence caller_selected_table.
+ADDRESS and COUNT explicitly select a bounded word range; relative
+requires the caller's BASE. Fields: encoding (absolute32 or
+signed_relative32), table_address, table_program, table_file_offset,
+relative_base (nullable) and entries. Every entry has slot_address,
+slot_file_offset, raw (unsigned 32-bit), displacement (nullable signed
+32-bit), target (nullable), status, target_program and
+target_file_offset (both null without a successful target mapping).
+Statuses are executable_mapping, address_overflow, invalid_range,
+ambiguous and not_executable. Relative arithmetic rejects overflow
+rather than silently wrapping; no architectural arithmetic is inferred.
+All addresses and offsets are bytes; no table length, GP, function
+ownership or actual JR/JALR use is inferred. Storage need not be
+executable, but must be uniquely file-backed across all PT_LOAD
+memory ranges. Each target is independently checked as executable.
+The native API is `analysis::inspect_jump_table` in
+`ee_reference/jump_tables.hpp`; default limits are 65536 entries
+and 16000000 program-header mapping examinations.

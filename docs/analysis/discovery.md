@@ -108,3 +108,19 @@ GP seed can be supplied to the flow CLI. Mapping an indirect candidate
 to executable bytes strengthens its range evidence only; neither
 mapping nor a constant observed in a limited predecessor set proves
 a runtime transfer.
+
+## Explicit bounded table interpretations
+
+The initial jump-table API accepts a caller-selected linked virtual
+word range and explicit count. It supports raw absolute pointers and
+signed 32-bit offsets relative to a separately supplied base. Neither
+is auto-detected. Storage is mapped against all PT_LOAD memory ranges
+using the same overlap logic as executable targets, with no requirement
+that table bytes themselves are executable. Each slot retains its raw
+word and exact file offset. Target validation is independent, and keeps
+misaligned, ambiguous, overflowed and non-executable observations rather
+than promoting them to CFG edges. A pointer to executable storage still
+may be data or an unused value; the model does not classify the array
+as a switch, infer length or ownership, or assume an actual JR/JALR
+will consume it. Subsequent work must recover guarded indexed-load
+patterns and explicit GP provenance without relaxing these checks.

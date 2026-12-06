@@ -1,5 +1,6 @@
 #include <ee_reference/sony_json.hpp>
 #include <ee_reference/debug_json.hpp>
+#include <ee_reference/jump_table_json.hpp>
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/ee_flow.hpp>
@@ -999,21 +1000,23 @@ int main(int argc, char** argv)
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
+    const bool jump_table = (argc == 6 || argc == 7) && std::string_view(argv[1]) == "--jump-table-json";
     const bool mdebug_json = argc == 3 && std::string_view(argv[1]) == "--mdebug-jsonl";
     const bool dvp_json = argc == 3 && std::string_view(argv[1]) == "--dvp-jsonl";
     const bool irx_json = argc == 3 && std::string_view(argv[1]) == "--irx-libraries-jsonl";
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json)
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table)
     {
         std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
-                  << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n";
+                  << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
+                  << "       ee-elf --jump-table-json FILE ADDRESS COUNT absolute|relative [BASE]\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1039,6 +1042,34 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (jump_table)
+    {
+        namespace analysis = ee_reference::analysis;
+        std::uint32_t address = 0, count = 0, base = 0;
+        const std::string_view encoding = argv[5];
+        if (!parse_number(argv[3], address) || !parse_number(argv[4], count) ||
+            (encoding != "absolute" && encoding != "relative") ||
+            (encoding == "relative" && (argc != 7 || !parse_number(argv[6], base))) ||
+            (encoding == "absolute" && argc != 6))
+        {
+            return 2;
+        }
+        const auto result = analysis::inspect_jump_table(*file, address, count,
+            encoding == "absolute" ? analysis::e_table_encoding::absolute32 : analysis::e_table_encoding::signed_relative32,
+            argc == 7 ? std::optional<std::uint32_t>{base} : std::nullopt);
+        if (!result)
+        {
+            std::cerr << "error: jump table inspection failed";
+            if (result.error().mapping_error)
+            {
+                std::cerr << ": " << analysis::table_mapping_error_name(*result.error().mapping_error);
+            }
+            std::cerr << '\n';
+            return 1;
+        }
+        analysis::write_jump_table_json(std::cout, *result);
+        return std::cout ? 0 : 1;
     }
     if (mdebug_json)
     {

@@ -95,14 +95,14 @@ Use reusable native serializers, preserve existing human-readable commands, and 
 ### Phase B — Structured ELF interchange
 
 - [x] ELF header, program/section headers, symbols, relocations and REGINFO (Linux/Windows CI passed at e4327aeb).
-- [x] Sony module metadata, IRX imports/exports and Sony relocation-chain observations (native serializers, CLI JSON Lines and synthetic tests; CI validation pending).
+- [x] Sony module metadata, IRX imports/exports and Sony relocation-chain observations (Linux/Windows CI passed at bfca2410).
 - [x] MDEBUG records and DVP overlay descriptors/mappings (native serializers, CLI JSON Lines and synthetic tests; CI validation pending).
 
 Preserve arbitrary name bytes losslessly; distinguish ordinary ELF relocation semantics from Sony raw fields. Keep bounded output and explicit unresolved states. Preserve existing discovery, GP and DVP JSON modes.
 
 ### Phase C — Jump-table discovery
 
-- [ ] Investigate absolute pointer tables, GP-relative table addresses and relative-offset tables.
+- [ ] Investigate absolute pointer tables, GP-relative table addresses and relative-offset tables. Initial explicit absolute and signed-relative range inspection implemented; GP-relative derivation and instruction-associated discovery remain open.
 - [ ] Investigate bounds-check patterns, indexed loads followed by JR/JALR and relocation-backed pointer evidence.
 - [ ] Distinguish code pointers from assets and data.
 
