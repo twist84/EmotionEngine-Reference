@@ -71,6 +71,39 @@ constexpr bool leaf_alu(std::uint32_t word)
          fn == 42u || fn == 43u || fn == 45u || fn == 47u);
 }
 
+// Permit only explicit non-trapping setup operations with a known GPR
+// destination. A callee-saved destination is writable only after its save.
+// Loads may read non-stack memory; stores and changes to SP/RA are refused.
+constexpr bool frame_setup(std::uint32_t word, std::uint32_t saved_registers)
+{
+    const auto op = word >> 26;
+    const auto rs = (word >> 21) & 31u;
+    const auto rt = (word >> 16) & 31u;
+    const auto rd = (word >> 11) & 31u;
+    const auto writable = [saved_registers](std::uint32_t reg)
+    {
+        return (reg >= 2u && reg <= 15u) || reg == 24u || reg == 25u ||
+            ((reg >= 16u && reg <= 23u) || reg == 30u ?
+                (saved_registers & (1u << reg)) != 0 : false);
+    };
+    if (op == 9u || op == 12u || op == 13u || op == 14u || op == 25u)
+    {
+        return writable(rt);
+    }
+    if (op == 15u)
+    {
+        return rs == 0 && writable(rt);
+    }
+    if (op == 32u || op == 33u || op == 35u || op == 36u || op == 37u || op == 39u || op == 55u)
+    {
+        return rs != 29u && writable(rt);
+    }
+    const auto fn = word & 63u;
+    return op == 0 && ((word >> 6) & 31u) == 0 && writable(rd) &&
+        (fn == 33u || fn == 35u || (fn >= 36u && fn <= 39u) ||
+         fn == 42u || fn == 43u || fn == 45u || fn == 47u);
+}
+
 constexpr bool delay_producer(e_ee_transfer kind)
 {
     return kind == e_ee_transfer::jump || kind == e_ee_transfer::call ||
@@ -80,7 +113,7 @@ constexpr bool delay_producer(e_ee_transfer kind)
 
 // Opt-in scan; results are independent of legacy ELF/symbol/JAL evidence.
 // The full section must have a unique executable file-backed mapping.
-// Frame lookahead is bounded to eight words after the allocation.
+// Frame lookahead is bounded to sixteen words after the allocation.
 // Leaf candidates start at the section boundary or immediately after an
 // exact JR RA with a recognized linear delay. Lookahead is fixed at 16
 // body words plus the return and delay, so total scan work remains bounded.
@@ -143,21 +176,37 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
             if (frame != 0 &&
                 (index == 0 || !detail::delay_producer(ee_transfer(pc(index - 1u), word(index - 1u)).kind)))
             {
-                // Search at most eight words after allocation. Only NOPs
-                // and distinct, disjoint callee-saved register stores may
-                // precede the RA save. No guessed stack aliases.
-                std::array<detail::s_frame_save, 8> saves{};
+                // Search at most sixteen words after allocation. Permit
+                // bounded setup between distinct disjoint saves; a normal
+                // nonlinking conditional branch may save RA in its delay.
+                std::array<detail::s_frame_save, 16> saves{};
                 std::size_t saved = 0;
+                std::uint32_t saved_registers = 0;
                 for (std::size_t next = index + 1u; next < count && next - index <= saves.size(); ++next)
                 {
                     if (word(next) == 0)
                     {
                         continue;
                     }
-                    const auto save = detail::frame_save(word(next), frame);
+                    auto save = detail::frame_save(word(next), frame);
                     if (!save)
                     {
-                        break;
+                        if (detail::frame_setup(word(next), saved_registers))
+                        {
+                            continue;
+                        }
+                        const auto transfer = ee_transfer(pc(next), word(next));
+                        if (transfer.kind != e_ee_transfer::conditional || transfer.likely || transfer.link ||
+                            next + 1u >= count || next + 1u - index > saves.size())
+                        {
+                            break;
+                        }
+                        ++next;
+                        save = detail::frame_save(word(next), frame);
+                        if (!save || save->reg != 31u)
+                        {
+                            break;
+                        }
                     }
                     bool conflicts = false;
                     for (std::size_t prior = 0; prior < saved; ++prior)
@@ -183,6 +232,7 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
                         break;
                     }
                     saves[saved++] = *save;
+                    saved_registers |= 1u << save->reg;
                 }
             }
             const bool boundary = index == 0 || (index >= 2u && word(index - 2u) == jr_ra &&

@@ -205,6 +205,42 @@ int main(int argc, char** argv)
     {
         return 19;
     }
+    // Interleaved setup may write a callee-saved register only after
+    // its distinct save. Normal conditional delay RA saves are valid
+    // structural observations, unlike likely or linking branches.
+    bytes = fixture();
+    put(bytes, 320, 0x27bdffe0u);
+    put(bytes, 324, 0xffb00000u);
+    put(bytes, 328, 0x3c100044u);
+    put(bytes, 332, 0x8e020000u);
+    put(bytes, 336, 0x14400001u);
+    put(bytes, 340, 0xffbf0010u);
+    file = elf::c_file::open(bytes);
+    const auto interleaved = file ? a::discover_entry_patterns(*file) :
+        std::expected<a::s_entry_candidates, a::e_discovery_error>{std::unexpected(a::e_discovery_error::unsupported_file)};
+    if (!interleaved || interleaved->entries.size() != 1 || interleaved->entries[0].source_pc != 0x1014u)
+    {
+        return 56;
+    }
+    for (const auto bad : {0x3c110044u, 0x27bd0010u, 0x8fbf0000u, 0xae020000u})
+    {
+        put(bytes, 328, bad);
+        file = elf::c_file::open(bytes);
+        if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+        {
+            return 57;
+        }
+    }
+    put(bytes, 328, 0x3c100044u);
+    for (const auto bad_branch : {0x54400001u, 0x0c000406u, 0x08000406u})
+    {
+        put(bytes, 336, bad_branch);
+        file = elf::c_file::open(bytes);
+        if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+        {
+            return 58;
+        }
+    }
     // Overlapping sections do not supply pattern evidence.
     put(bytes, 320, 0x67bdffe0u);
     put(bytes, 324, 0x7fbf0010u);
