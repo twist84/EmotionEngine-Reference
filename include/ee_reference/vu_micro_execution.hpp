@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ee_reference/vu_local_execution.hpp>
+#include <ee_reference/vu_path1.hpp>
 
 namespace ee_reference
 {
@@ -19,6 +20,7 @@ struct s_vu_micro_state
     std::uint32_t r{};
     std::array<std::optional<s_vu_pending_store>,4> stores{};
     std::optional<e_vu_unit> store_unit{};
+    s_vu_path1_state path1{};
 };
 
 // External publication follows the nominal four-cycle store latency.
@@ -91,12 +93,13 @@ struct s_vu_external_inputs
 {
     std::optional<std::uint32_t> top{}, itop{};
     e_vu_address_policy address_policy{e_vu_address_policy::canonical};
+    std::optional<s_vu_path1_inputs> path1{};
 };
 
 // Scoped executable micro-pair reference, not an emulator. Only the
 // explicitly handled instructions are accepted. The fixed local span
 // and staged state make unsupported pairs transactional. No D/T/M
-// control or external VIF/GIF; arithmetic remains a mathematical candidate.
+// control or autonomous external VIF/GIF scheduling; arithmetic remains a candidate.
 constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     s_vu_micro_state& state, std::span<s_vu_vector> memory, e_vu_unit unit,
     std::uint32_t lower, std::uint32_t upper, bool observed_efu = false,
@@ -154,6 +157,13 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     const auto efu_index = find(efu_names, lo);
     const bool branch = branch_index < branch_names.size();
     const bool memory_op = memory_index < memory_names.size();
+    const bool kick = lo == "xgkick";
+    if (kick && (!vu1 || !external.path1 || external.path1->busy ||
+        state.path1.pending || state.path1.published ||
+        external.path1->identity <= state.path1.last_identity))
+    {
+        return {};
+    }
     const bool efu = efu_index < efu_names.size();
     if (branch && (state.cursor.after_delay || state.cursor.end_pending || end ||
         (branch_index >= 4 && (state.previous_branch_gap_writes & effects->ordinary.vi_reads) != 0)))
@@ -185,7 +195,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     {
         pending |= store.has_value();
     }
-    if (memory_op || pending)
+    if (memory_op || pending || kick)
     {
         for (unsigned n = 0; n < memory.size(); ++n)
         {
@@ -446,6 +456,17 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
             else if (q_op == e_vu_q_lower::waitq || waitp)
             {
                 // Synchronization handled by shared issue clock.
+            }
+            else if (kick)
+            {
+                // Prior stores must already be externally visible at
+                // the common T stage. Do not silently insert a stall:
+                // the primary manual requires software spacing.
+                if (staged.store_unit || !request_vu_path1(staged.path1,published,
+                    snapshot.read_vi(ls),*external.path1))
+                {
+                    return {};
+                }
             }
             else if (lo == "rinit" || lo == "rxor")
             {

@@ -180,3 +180,5 @@ F2.10 raw-word store queue fixtures: masked SQ/ISW to same qword, subsequent LQ 
 Aperture transfer integration fixtures exercise LQI masked VF load and base update, ISWR low VI write, control snapshot LQ, padding/control store rejection and busy VU1 rejection without decrement/increment. No implicit aperture context or timing assumed. CI pending.
 
 Additional F2.10 residual/malformed fixtures preserve source-observed VU0/VU1 VI0 predecrement address distinction, enumerate all 64 canonical aperture regions, and verify invalid pending address/unit/zero-cycle rejection or no-op and long-cycle store drain. CI pending. No hardware disposition inferred for differing VI0 address behavior.
+
+F2.11 raw XGKICK fixtures cover VU0/missing context/busy rejection, wrapped EOP packet, exact payload identity and snapshot preservation, deferred permission, cancellation and duplicate identity rejection, early kick while prior store pending, drained-store payload, no EOP and oversized capture. Native CI pending.

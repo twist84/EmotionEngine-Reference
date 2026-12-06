@@ -221,5 +221,83 @@ int main()
     {
         return 28;
     }
+    // XGKICK captures exact published packet words with wrap and
+    // explicit transfer identity. No automatic PATH1 arbitration.
+    state = {};
+    memory1 = {};
+    memory1[1023] = {0x8001u,0x10000000u,0,0};
+    memory1[0] = {1,2,3,4};
+    state.timed.registers.vi[1] = 0xffffu;
+    const unsigned xgkick = 0x800006fcu | (1u << 11u);
+    const ee::s_vu_external_inputs kick_input{{},{},ee::e_vu_address_policy::canonical,
+        ee::s_vu_path1_inputs{1,false}};
+    if (ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop) ||
+        ee::execute_vu_micro_pair(state,memory,unit,xgkick,nop,false,kick_input) ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,kick_input) ||
+        !state.path1.pending || state.path1.pending->start_qword != 1023u ||
+        state.path1.pending->qwords != 2u || state.path1.pending->words[1] != memory1[0] ||
+        state.path1.published)
+    {
+        return 29;
+    }
+    const auto kick_pc = state.cursor.pc;
+    memory1[0] = {5,6,7,8};
+    if (ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,kick_input) ||
+        state.cursor.pc != kick_pc || ee::publish_vu_path1(state.path1,1,false) ||
+        ee::publish_vu_path1(state.path1,2,true) ||
+        !ee::publish_vu_path1(state.path1,1,true) || ee::cancel_vu_path1(state.path1,1))
+    {
+        return 30;
+    }
+    const auto packet = ee::consume_vu_path1(state.path1,1);
+    if (!packet || packet->words[1] != ee::s_vu_vector{1,2,3,4} ||
+        ee::consume_vu_path1(state.path1,1) ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,kick_input))
+    {
+        return 31;
+    }
+    auto next_kick = kick_input;
+    next_kick.path1 = ee::s_vu_path1_inputs{2,true};
+    if (ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick))
+    {
+        return 32;
+    }
+    next_kick.path1->busy = false;
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick) ||
+        !ee::cancel_vu_path1(state.path1,2) ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick))
+    {
+        return 33;
+    }
+    // Older stores remain unpublished; an early kick is rejected
+    // transactionally. After explicit elapsed time it sees new data.
+    state = {};
+    memory1 = {};
+    memory1[1] = {0x8001u,0x10000000u,0,0};
+    state.timed.registers.vi[1] = 1;
+    state.timed.registers.vi[2] = 2;
+    state.timed.registers.vf[3] = {9,8,7,6};
+    const unsigned payload_sq = 0x02000000u | (15u << 21u) |
+        (2u << 16u) | (3u << 11u);
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,payload_sq,nop) ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,kick_input) ||
+        memory1[2] != ee::s_vu_vector{} || state.path1.pending ||
+        !ee::advance_vu_micro_memory(state,memory1,vu1,3) ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,kick_input) ||
+        !state.path1.pending || state.path1.pending->words[1] != ee::s_vu_vector{9,8,7,6})
+    {
+        return 34;
+    }
+    // Missing EOP and oversized chains never fabricate a transfer.
+    memory1 = {};
+    const auto no_eop = ee::snapshot_vu_path1(memory1,0,3);
+    memory1[0] = {0xffffu,0x10000000u,0,0};
+    const auto oversized = ee::snapshot_vu_path1(memory1,0,3);
+    if (no_eop || no_eop.error() != ee::e_vu_path1_error::no_eop ||
+        oversized || oversized.error() != ee::e_vu_path1_error::packet_limit ||
+        ee::snapshot_vu_path1(memory1,0,0))
+    {
+        return 35;
+    }
     return 0;
 }
