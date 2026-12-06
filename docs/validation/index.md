@@ -312,3 +312,7 @@ Stage 7.8 local native discovery, CLI interchange, synthetic runner and full sev
 Stage 7.9 native discovery, CLI interchange, synthetic runner and seven-mode pinned private retail regression passed locally. All earlier residual sets and coverage equal; extended review 2734/0 archived matches. Stage 7.8 Linux CI 47711207880 passed; new full CI pending.
 
 Stage 7.10 local synthetic regression including archive-independent consumer CLI and bad-pin rejection passed. Pinned SDBZ consumer and seven-mode regression passed with exact tier/review/residual equality and 25096 preserved audit records. CI pending. No private report committed.
+
+## Scoped post-F discovery acceptance
+
+[Final discovery acceptance](discovery-acceptance.md), implementation baseline 884e46a. CI 47711761263 (scalar) and 47712010713 (consumer) passed Linux and Windows. Final local pinned USA runner and synthetic private regression passed; exact previous metrics/residual sets reproduced. Four related SDBZ build consumer smoke tests passed; only USA has archived overlap metrics. 99.80% archived recovery, not ground-truth precision/recall; no new hardware validation. Dynamic indirect residual remains deferred.

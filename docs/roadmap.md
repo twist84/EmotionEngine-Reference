@@ -217,12 +217,14 @@ Stage 4 refinement: bounded mixed pointer-only intraprocedural flow evidence wit
 - [x] Stage 1 — opt-in intraprocedural continuation, cross-platform CI.
 - [x] Stage 2 — bounded frame/leaf discovery, cross-platform CI.
 - [x] Stage 3 — pointer/registration-like families including mixed WAX; cross-platform CI and owner-reported original SDBZ regression at c9afe5a.
-- [ ] Stage 4 — non-destructive data and flow discrimination. Initial implementation passed both platforms; owner reports 823 withheld with zero archived losses, 15320/15601 matches (98.20%). Refine incomplete-flow boundary evidence (7/4732 archived matches); no blanket removal.
-- [ ] Stage 5 — shared bodies, alternate entries and thunks; Videl 0x00230D10 already automatically discovered as unresolved, classify without exclusive ownership.
-- [ ] Stage 6 — validated pointer/registration targets and indirect/switch coverage.
-- [ ] Stage 7 — pinned private reproduction and full per-stage aggregate metrics.
+- [x] Stage 4 — scoped non-destructive data/flow discrimination; 823 withheld and 2734 advisory review flags, no archived matches lost by either on pinned USA.
+- [x] Stage 5 — scoped shared bodies, alternate entries and thunks; bounded ordinary/delay membership and unresolved object-dependent thunk preserved.
+- [ ] Stage 6 — static subset validated (loaded slots, absolute/relative guarded switch, pointer correlation); dynamic object/vtable/runtime resolution explicitly deferred, not required for scoped retail milestone.
+- [x] Stage 7 — pinned private seven-mode reproduction, full aggregate/residual metrics, consumer exporter and cross-build smoke checks.
 
-See [retail regression evidence](analysis/sdbz-discovery-regression.md#owner-reported-original-retail-regression-at-c9afe5a--2026-12-06). Phase F remains 16/16. No production integration or proprietary uploads.
+**Scoped post-F discovery milestone accepted** at implementation baseline 884e46a. See [final discovery acceptance](validation/discovery-acceptance.md) and [retail regression history](analysis/sdbz-discovery-regression.md). Both latest CI runs passed Linux/Windows. Phase F remains 16/16. Further independent-image accuracy and runtime provenance are distinct research tasks, not a reason to force archived completeness. No production integration or proprietary uploads.
+
+The subsequent notes are historical implementation checkpoints, not current pending tasks.
 
 Stage 4 reason-specific diagnostics implemented; CI and private breakdown pending. No candidate-set change. Stage 5 follows.
 
