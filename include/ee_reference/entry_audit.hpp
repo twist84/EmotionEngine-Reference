@@ -21,6 +21,25 @@ constexpr std::string_view entry_disposition_name(e_entry_disposition value)
     return "unknown";
 }
 
+enum class e_pointer_flow_evidence
+{
+    not_examined, return_candidate, unresolved_transfer, incomplete_flow, node_limit, no_return
+};
+
+constexpr std::string_view pointer_flow_evidence_name(e_pointer_flow_evidence value)
+{
+    switch (value)
+    {
+    case e_pointer_flow_evidence::not_examined: return "not_examined";
+    case e_pointer_flow_evidence::return_candidate: return "return_candidate";
+    case e_pointer_flow_evidence::unresolved_transfer: return "unresolved_transfer";
+    case e_pointer_flow_evidence::incomplete_flow: return "incomplete_flow";
+    case e_pointer_flow_evidence::node_limit: return "node_limit";
+    case e_pointer_flow_evidence::no_return: return "no_return";
+    }
+    return "unknown";
+}
+
 struct s_entry_audit_record
 {
     std::uint32_t address = 0;
@@ -28,6 +47,8 @@ struct s_entry_audit_record
     std::size_t pointers = 0, array_slots = 0, family_memberships = 0;
     std::size_t mixed_pointers = 0;
     bool pointer_only = false;
+    e_pointer_flow_evidence pointer_flow = e_pointer_flow_evidence::not_examined;
+    std::size_t pointer_flow_nodes = 0;
     std::size_t executable_sections = 0, data_sections = 0, section_conflicts = 0;
     std::optional<std::size_t> program;
     std::optional<std::uint64_t> file_offset;
@@ -41,6 +62,8 @@ struct s_entry_audit
 {
     std::vector<s_entry_audit_record> records;
     std::size_t retained = 0, withheld = 0, conflicts = 0;
+    std::size_t pointer_returns = 0, pointer_unresolved = 0, pointer_incomplete = 0,
+        pointer_node_limited = 0, pointer_no_return = 0;
 };
 
 // Narrow NUL-terminated printable ASCII prose hint. Do not infer that
@@ -164,6 +187,8 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
     }
     s_entry_audit result;
     auto budget = limits.mapping_work;
+    auto flow_budget = limits.mapping_work;
+    const auto flow_cost = std::size_t{file.header().phnum};
     const auto cost = std::size_t{file.header().phnum} * 2u + file.header().shnum;
     for (auto& [address, item] : records)
     {
@@ -243,6 +268,91 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
         else
         {
             ++result.retained;
+        }
+        // The mixed-section audit adds a deliberately small independent
+        // flow observation for retained pointer-only candidates. Other
+        // evidence/dispositions remain unchanged. No flow success implies
+        // a function boundary, and no failed walk is a data verdict.
+        if (policy == e_pointer_scan_policy::include_mixed_wax && item.pointer_only &&
+            item.disposition == e_entry_disposition::retain_candidate)
+        {
+            bool exhausted = false;
+            const auto flow = inspect_ee_flow(address, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+            {
+                if (flow_budget < flow_cost)
+                {
+                    exhausted = true;
+                    return std::nullopt;
+                }
+                flow_budget -= flow_cost;
+                const auto mapped = map_executable(file, pc, 4);
+                return mapped ? std::optional<std::uint32_t>{elf::detail::u32(mapped->bytes, 0)} : std::nullopt;
+            }, {}, 64, e_ee_flow_policy::intraprocedural_candidates);
+            if (exhausted)
+            {
+                return std::unexpected(e_discovery_error::work_limit);
+            }
+            if (!flow)
+            {
+                if (flow.error() == e_ee_flow_error::node_limit)
+                {
+                    item.pointer_flow = e_pointer_flow_evidence::node_limit;
+                    ++result.pointer_node_limited;
+                }
+                else
+                {
+                    item.pointer_flow = e_pointer_flow_evidence::incomplete_flow;
+                    ++result.pointer_incomplete;
+                }
+            }
+            else
+            {
+                item.pointer_flow_nodes = flow->nodes.size();
+                bool returned = false, incomplete = false, indirect = false;
+                for (const auto& node : flow->nodes)
+                {
+                    if (node.boundary == e_ee_boundary::indirect)
+                    {
+                        if (node.word == 0x03e00008u)
+                        {
+                            returned = true;
+                        }
+                        else if (!node.transfer.link)
+                        {
+                            indirect = true;
+                        }
+                        else if (node.successors.empty())
+                        {
+                            incomplete = true;
+                        }
+                    }
+                    else if (node.boundary == e_ee_boundary::stop || node.boundary == e_ee_boundary::missing ||
+                        node.boundary == e_ee_boundary::missing_delay || node.boundary == e_ee_boundary::complex_delay)
+                    {
+                        incomplete = true;
+                    }
+                }
+                if (incomplete)
+                {
+                    item.pointer_flow = e_pointer_flow_evidence::incomplete_flow;
+                    ++result.pointer_incomplete;
+                }
+                else if (indirect)
+                {
+                    item.pointer_flow = e_pointer_flow_evidence::unresolved_transfer;
+                    ++result.pointer_unresolved;
+                }
+                else if (returned)
+                {
+                    item.pointer_flow = e_pointer_flow_evidence::return_candidate;
+                    ++result.pointer_returns;
+                }
+                else
+                {
+                    item.pointer_flow = e_pointer_flow_evidence::no_return;
+                    ++result.pointer_no_return;
+                }
+            }
         }
         result.records.push_back(item);
     }

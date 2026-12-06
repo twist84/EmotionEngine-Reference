@@ -208,3 +208,5 @@ Stage 3 extension: fixed-stride registration-like pointer families (8–32 byte 
 Stage 3 accepted cross-platform (47703343250, 47703500369). Combined stage 3/4 audit implementation merges independent source evidence and applies explicit non-destructive lexical/section data dispositions. CI pending. Historical reference-only classification and measured retail coverage remain stage 7 evidence tasks; next shared-body/alternate-entry/thunk evidence.
 
 Stage 3 acceptance amended by owner: include explicit mixed WAX scan (SDBZ experiment reportedly 98.20% recovery, 8,123 unmatched additions). Mixed policy and audit modes implemented, CI pending. Stage 4 must assess credibility and preserve raw candidates; retail precision/coverage measurements remain staged private regression, not validated results.
+
+Stage 4 refinement: bounded mixed pointer-only intraprocedural flow evidence with explicit return, unresolved, incomplete, node-limit and no-return classes; no automatic deletion or ownership claims. Synthetic validation pending. Actual precision and coverage against reported mixed-section experiment remain private regression tasks.

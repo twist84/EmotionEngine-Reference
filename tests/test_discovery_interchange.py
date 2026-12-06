@@ -180,6 +180,21 @@ def main():
         records = {x["address"]: x for x in wax_audit["records"]}
         assert records[0x1000]["mixed_pointers"] == 2 and not records[0x1000]["pointer_only"]
         assert records[0x1004]["mixed_pointers"] == 1 and records[0x1004]["pointer_only"]
+        assert records[0x1004]["pointer_flow"] == "return_candidate"
+        assert records[0x1004]["pointer_flow_nodes"] == 1 and wax_audit["pointer_returns"] == 1
+        for word, expected, counter in (
+            (0x01000008, "unresolved_transfer", "pointer_unresolved"),
+            (0x0000000c, "incomplete_flow", "pointer_incomplete"),
+            (0x08000401, "no_return", "pointer_no_return"),
+        ):
+            struct.pack_into("<I", wax, 340, word)
+            image.write_bytes(wax)
+            weak = json.loads(subprocess.check_output(
+                [str(tool.resolve()), "--mixed-entry-audit-json", str(image)], timeout=30))
+            item = next(x for x in weak["records"] if x["address"] == 0x1004)
+            assert item["pointer_flow"] == expected and weak[counter] == 1
+            assert item["disposition"] == "retain_candidate"
+        struct.pack_into("<I", wax, 340, 0x03e00008)
         # AX without W remains excluded even in mixed mode.
         struct.pack_into("<I", wax, 164+8, 6)
         image.write_bytes(wax)

@@ -974,7 +974,9 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
         if (mixed)
         {
             std::cout << ",\"mixed_pointers\":" << item.mixed_pointers
-                      << ",\"pointer_only\":" << (item.pointer_only ? "true" : "false");
+                      << ",\"pointer_only\":" << (item.pointer_only ? "true" : "false")
+                      << ",\"pointer_flow\":\"" << analysis::pointer_flow_evidence_name(item.pointer_flow) << '"'
+                      << ",\"pointer_flow_nodes\":" << item.pointer_flow_nodes;
         }
         if (item.program)
         {
@@ -992,7 +994,16 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
         std::cout << '}';
     }
     std::cout << "],\"retained\":" << result->retained << ",\"withheld\":" << result->withheld
-              << ",\"conflicts\":" << result->conflicts << "}\n";
+              << ",\"conflicts\":" << result->conflicts;
+    if (mixed)
+    {
+        std::cout << ",\"pointer_returns\":" << result->pointer_returns
+                  << ",\"pointer_unresolved\":" << result->pointer_unresolved
+                  << ",\"pointer_incomplete\":" << result->pointer_incomplete
+                  << ",\"pointer_node_limited\":" << result->pointer_node_limited
+                  << ",\"pointer_no_return\":" << result->pointer_no_return;
+    }
+    std::cout << "}\n";
     return static_cast<bool>(std::cout);
 }
 

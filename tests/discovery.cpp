@@ -378,9 +378,37 @@ int main(int argc, char** argv)
     const auto wax_audit = a::audit_entry_candidates(*file, {}, a::e_pointer_scan_policy::include_mixed_wax);
     if (!wax_audit || wax_audit->records.size() != 3 ||
         wax_audit->records[0].mixed_pointers != 2 ||
-        wax_audit->records[1].mixed_pointers != 1 || !wax_audit->records[1].pointer_only)
+        wax_audit->records[1].mixed_pointers != 1 || !wax_audit->records[1].pointer_only ||
+        wax_audit->records[1].pointer_flow != a::e_pointer_flow_evidence::return_candidate ||
+        wax_audit->pointer_returns != 1)
     {
         return 38;
+    }
+    // A pointer into an indirect transfer or exception is not proof of
+    // data. Preserve it but keep the code-evidence classification weak.
+    put(bytes, 324, 0x01000008u); // JR T0
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 39;
+    }
+    const auto indirect_audit = a::audit_entry_candidates(*file, {}, a::e_pointer_scan_policy::include_mixed_wax);
+    if (!indirect_audit || indirect_audit->records[1].pointer_flow !=
+        a::e_pointer_flow_evidence::unresolved_transfer || indirect_audit->pointer_unresolved != 1)
+    {
+        return 40;
+    }
+    put(bytes, 324, 0x0000000cu); // SYSCALL
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 41;
+    }
+    const auto stopped_audit = a::audit_entry_candidates(*file, {}, a::e_pointer_scan_policy::include_mixed_wax);
+    if (!stopped_audit || stopped_audit->records[1].pointer_flow !=
+        a::e_pointer_flow_evidence::incomplete_flow || stopped_audit->pointer_incomplete != 1)
+    {
+        return 42;
     }
     return 0;
 }
