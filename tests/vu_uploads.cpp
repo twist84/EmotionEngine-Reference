@@ -1,5 +1,6 @@
 #include <ee_reference/vu_uploads.hpp>
 
+#include <algorithm>
 #include <array>
 #include <fstream>
 
@@ -68,6 +69,50 @@ int main(int argc, char** argv)
         !full->at_pc(0) || !full->at_pc(0x7f0u) || full->at_pc(0x7f8u))
     {
         return 6;
+    }
+    // Replace trailing NOP with MSCALF; then add MSCNT. The first launch
+    // must observe the pre-overwrite slot, not the final image.
+    std::array<std::uint8_t, 44> markers{};
+    std::copy(bytes.begin(), bytes.end(), markers.begin());
+    put(markers, 36, 0x15000200u);
+    put(markers, 40, 0x1700ffffu);
+    unsigned seen = 0;
+    std::uint64_t first_hash = 0, second_hash = 0;
+    const auto observed = d::observe_mpg(markers, ee::e_vu_unit::vu0,
+        [&](const d::s_mpg_launch& launch, const d::s_mpg_image& image)
+        {
+            ++seen;
+            const auto* slot = image.at_pc(0);
+            if (!slot)
+            {
+                return false;
+            }
+            if (seen == 1)
+            {
+                first_hash = d::mpg_fingerprint(image);
+                return launch.command_offset == 20 && launch.candidate_pc == 0u &&
+                    slot->lower == 0x11111111u && slot->writes == 1;
+            }
+            if (seen == 2)
+            {
+                second_hash = d::mpg_fingerprint(image);
+                return launch.command_offset == 36 && launch.candidate_pc == 0u &&
+                    slot->lower == 0x22222222u && slot->writes == 2;
+            }
+            return launch.command_offset == 40 && !launch.candidate_pc &&
+                d::mpg_fingerprint(image) == second_hash;
+        });
+    if (!observed || seen != 3 || first_hash == second_hash ||
+        d::mpg_fingerprint(*observed) != second_hash)
+    {
+        return 9;
+    }
+    const auto stopped = d::observe_mpg(markers, ee::e_vu_unit::vu0,
+        [](const d::s_mpg_launch&, const d::s_mpg_image&) { return false; });
+    if (stopped || stopped.error().code != d::e_mpg_error::observer_stopped ||
+        stopped.error().offset != 20)
+    {
+        return 10;
     }
     if (argc == 2)
     {

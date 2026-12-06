@@ -157,6 +157,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         add_test(NAME hw_cli_vutrace COMMAND ee-hw vutrace "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vutr")
         set_tests_properties(hw_cli_vutrace PROPERTIES FIXTURES_REQUIRED vutrace_fixture
             PASS_REGULAR_EXPRESSION "snapshots=2")
+        add_test(NAME hw_cli_mpg_launches COMMAND ee-hw mpg-launches "${CMAKE_CURRENT_BINARY_DIR}/synthetic.mpg" vu0)
+        set_tests_properties(hw_cli_mpg_launches PROPERTIES FIXTURES_REQUIRED mpg_fixture
+            PASS_REGULAR_EXPRESSION "launch_offset=20")
         add_test(NAME hw_cli_mpg COMMAND ee-hw mpg-stream "${CMAKE_CURRENT_BINARY_DIR}/synthetic.mpg" vu0)
         set_tests_properties(hw_cli_mpg PROPERTIES FIXTURES_REQUIRED mpg_fixture
             PASS_REGULAR_EXPRESSION "known_pairs=2 written_pairs=3 overwritten_pairs=1")

@@ -337,3 +337,14 @@ PT_LOAD mapping, preserves aliases and raw module indices, and emits
 input SHA-256 identities and rejected counts. Pairing is explicitly
 unverified; no function ownership, STABS type recovery, or execution
 claim is made. No external executable is invoked.
+
+`ee-hw mpg-launches FILE vu0|vu1 [CL WL]` reports the sparse
+micro-memory state at each static launch marker. Library callers can
+use observe_mpg with a borrowed-image callback; no historical copies
+are accumulated. The candidate entry uses the pair-based immediate
+masked to the selected model's micro-memory; MSCNT has no static PC.
+The FNV-1a 64-bit fingerprint includes unit, known/unknown slots and
+known words, not provenance. It is not a cryptographic code identity,
+and unknown slots remain unknown. The CLI caps reports at 4096 markers;
+errors can follow earlier reports, so require a successful exit.
+No launch execution, ordering or cancellation is established.

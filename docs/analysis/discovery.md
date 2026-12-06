@@ -31,3 +31,14 @@ The CCC v15 adapter now exposes candidate addresses and optional sizes
 with unique executable file-backed PT_LOAD checks. Aliases are retained,
 not merged; a caller-supplied ELF/JSON pair is not a verified identity
 match. See [ABI and GP observations](abi.md).
+
+The pinned [VIF launch handler](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vif1.cpp#L476-L505)
+uses the low eleven immediate bits in pair units for MSCAL/MSCALF
+and current TPC for MSCNT. Static launch observations expose a candidate
+PC for MSCAL/MSCALF (the VU0 mask is the analogous selected-unit model),
+and deliberately leave MSCNT unresolved. The observer provides the
+sparse image at the marker before later overwrites. Tests cover a launch
+before overwrite, wrapped candidate PC, MSCNT and identical content
+fingerprints without new writes. These are static command-stream states,
+not actual VU execution snapshots or a claim of supported VIF0 launch
+behaviour.

@@ -60,7 +60,7 @@ int usage()
               << "       ee-hw layout SOURCE NAME LOW64 [HIGH64]\n"
               << "       ee-hw vif-stream FILE [CL WL] | gif-stream FILE\n"
               << "       ee-hw dma-chain FILE BASE TADR [TIE]\n"
-              << "       ee-hw mpg-stream FILE vu0|vu1 [CL WL]\n"
+              << "       ee-hw mpg-stream|mpg-launches FILE vu0|vu1 [CL WL]\n"
               << "       ee-hw vutrace FILE\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
@@ -203,14 +203,36 @@ int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cyc
     return 0;
 }
 
-int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle)
+int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle, bool launches)
 {
     const auto bytes = read_capture(path);
     if (!bytes)
     {
         return 1;
     }
-    const auto image = d::reconstruct_mpg(*bytes, unit, cycle);
+    const auto image = launches ? d::observe_mpg(*bytes, unit,
+        [](const d::s_mpg_launch& launch, const d::s_mpg_image& current)
+        {
+            if (current.launch_markers > 4096)
+            {
+                return false;
+            }
+            std::cout << "launch_offset=" << launch.command_offset
+                      << " command=" << launch.code.kind()->name
+                      << " immediate=0x" << std::hex << launch.code.immediate;
+            if (launch.candidate_pc)
+            {
+                std::cout << " candidate_pc=0x" << *launch.candidate_pc
+                          << " entry_known=" << (current.at_pc(*launch.candidate_pc) != nullptr);
+            }
+            else
+            {
+                std::cout << " candidate_pc=unknown";
+            }
+            std::cout << " sparse_fnv1a64=0x" << d::mpg_fingerprint(current)
+                      << std::dec << " known_pairs=" << current.known_pairs << '\n';
+            return true;
+        }, cycle) : d::reconstruct_mpg(*bytes, unit, cycle);
     if (!image)
     {
         std::cerr << "error: offset=" << image.error().offset << ' ';
@@ -220,7 +242,8 @@ int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cyc
         }
         else
         {
-            std::cerr << "command limit exceeded";
+            std::cerr << (image.error().code == d::e_mpg_error::observer_stopped ?
+                "launch marker limit exceeded" : "command limit exceeded");
         }
         std::cerr << '\n';
         return 1;
@@ -361,7 +384,7 @@ int main(int argc, char** argv)
     {
         return argc == 3 ? inspect_vutrace(argv[2]) : usage();
     }
-    if (mode == "mpg-stream")
+    if (mode == "mpg-stream" || mode == "mpg-launches")
     {
         if (argc != 4 && argc != 6)
         {
@@ -383,7 +406,8 @@ int main(int argc, char** argv)
             }
             cycle = initial;
         }
-        return inspect_mpg(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1, cycle);
+        return inspect_mpg(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1,
+                           cycle, mode == "mpg-launches");
     }
     if (mode == "dma-chain")
     {
