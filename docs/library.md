@@ -578,3 +578,5 @@ transmitted parameter state. No IPU codec or physical FIFO emulation.
 correlates explicit END candidates without invoking services or dereferencing guest addresses.
 
 `ee_reference/ipu_codec.hpp` adds caller-codebook VLC, raw DC/escape and source-model CSC/RGB16 candidates; no complete codec.
+
+`ee_reference/cop0_transfer.hpp` classifies canonical COP0 ordinary/debug/performance transfer fields and projects local data values without inferring register masks or timing.

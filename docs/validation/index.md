@@ -264,3 +264,5 @@ IPU fixed stream CI 47695416443 both platforms; SIF RPC CI 47695867100 Linux pas
 F3 consolidated evidence audit and package consumer: explicit flat VIF1 END-chain -> fragmented transport -> local retirement -> caller-selected completion projection, raw GIF packet-end, IPU CSC and SIF BIND. Installed/embedded consumer validation pending. SIF CI 47695867100 passed Linux/Windows. No additional hardware evidence.
 
 F3 scoped acceptance: IPU codec CI 47696164794 and integrated package CI 47696336762 passed both platforms. The public package chain->VIF->explicit publication, GIF, CSC and SIF fixtures pass. See [F3 audit](../hardware/f3-reference-acceptance.md). No additional historical or physical observations counted.
+
+F1 COP0 transfer classification: rendered EE-ISA pp.317–336; 131072 synthetic raw direction/rd/low field combinations and 80 recognized forms at fixed rt, sign-extended reads, low32 write request, zero-GPR suppression, active-counter undefined, unsupported usability. CI pending; no hardware measurements.
