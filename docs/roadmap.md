@@ -198,3 +198,5 @@ Use the [private SDBZ USA retail regression baseline](analysis/sdbz-discovery-re
 
 
 Post-F discovery checkpoint: empty table correction and stage 1 intraprocedural flow passed Linux and Windows (47701707605, 47701929648). Stage 2 initial opt-in frame/leaf patterns and synthetic negatives implemented, CI pending. Continue broader pattern validation, pointer/registration candidates, data discrimination, shared entries/thunks and indirect transfers; private staged metrics remain outstanding.
+
+Stage 2 frame extension: bounded eight-word RA-save lookahead, distinct disjoint callee-saved stores and NOPs only. Synthetic positive and overlap/duplicate/arithmetic negatives; final validation pending.

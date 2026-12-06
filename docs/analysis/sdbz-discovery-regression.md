@@ -58,3 +58,5 @@ Independent synthetic fixtures now cover empty SHT_SYMTAB/SHT_DYNSYM with empty 
 Stage 1: opt-in intraprocedural candidate walk with separate nontraversed call targets and possible return continuations, conditional likely annulment and conservative delay/undefined-link refusals. Legacy flow behavior unchanged. Native synthetic and distinct JSON mode fixtures; Both Linux and Windows passed CI 47701929648. No retail coverage measurements yet.
 
 Stage 2 initial batch: independent opt-in stack-frame and straight-line leaf entry pattern scan with exact mapping, bounded lookahead and distinct JSON evidence. See [pattern boundaries](discovery.md#opt-in-stack-frame-and-leaf-entry-patterns). Synthetic positives and negatives only; CI pending. Broader prologues, branchy leaves and retail incremental coverage remain unvalidated.
+
+Stage 2 extension: bounded RA-save lookahead through NOPs and distinct disjoint callee-saved stores; synthetic overlapping/duplicate stores and intervening arithmetic rejected. CI pending; no retail counts.

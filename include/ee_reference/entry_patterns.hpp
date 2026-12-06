@@ -2,28 +2,43 @@
 
 #include <ee_reference/ee_flow.hpp>
 
+#include <array>
+
 namespace ee_reference::analysis
 {
 namespace detail
 {
 // Narrow syntactic ABI candidates, not instruction execution or ABI proof.
-constexpr bool frame_pair(std::uint32_t allocation, std::uint32_t save)
+constexpr std::uint32_t frame_allocation(std::uint32_t word)
 {
-    const auto op = allocation >> 26;
-    if ((op != 9u && op != 25u) || ((allocation >> 16) & 0x3ffu) != 0x3bdu ||
-        (allocation & 0x8000u) == 0)
+    const auto op = word >> 26;
+    if ((op != 9u && op != 25u) || ((word >> 16) & 0x3ffu) != 0x3bdu ||
+        (word & 0x8000u) == 0)
     {
-        return false;
+        return 0;
     }
-    const auto size = 0x10000u - (allocation & 0xffffu);
-    if (size % 16u != 0 || ((save >> 16) & 0x3ffu) != 0x3bfu)
+    const auto size = 0x10000u - (word & 0xffffu);
+    return size % 16u == 0 ? size : 0;
+}
+
+struct s_frame_save
+{
+    std::uint32_t reg, offset, width;
+};
+
+constexpr std::optional<s_frame_save> frame_save(std::uint32_t word, std::uint32_t size)
+{
+    const auto reg = (word >> 16) & 31u;
+    const auto op = word >> 26;
+    const auto width = op == 43u ? 4u : op == 63u ? 8u : op == 31u ? 16u : 0u;
+    const auto offset = word & 0xffffu;
+    if (((word >> 21) & 31u) != 29u ||
+        !((reg >= 16u && reg <= 23u) || reg == 30u || reg == 31u) ||
+        width == 0 || offset % width != 0 || offset + width > size)
     {
-        return false;
+        return std::nullopt;
     }
-    const auto save_op = save >> 26;
-    const auto width = save_op == 43u ? 4u : save_op == 63u ? 8u : save_op == 31u ? 16u : 0u;
-    const auto offset = save & 0xffffu;
-    return width != 0 && offset % width == 0 && offset + width <= size;
+    return s_frame_save{reg, offset, width};
 }
 
 constexpr bool leaf_alu(std::uint32_t word)
@@ -65,6 +80,7 @@ constexpr bool delay_producer(e_ee_transfer kind)
 
 // Opt-in scan; results are independent of legacy ELF/symbol/JAL evidence.
 // The full section must have a unique executable file-backed mapping.
+// Frame lookahead is bounded to eight words after the allocation.
 // Leaf candidates start at the section boundary or immediately after an
 // exact JR RA with a recognized linear delay. Lookahead is fixed at 16
 // body words plus the return and delay, so total scan work remains bounded.
@@ -123,12 +139,50 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
         };
         for (std::size_t index = 0; index + 1u < count; ++index)
         {
-            if (detail::frame_pair(word(index), word(index + 1u)) &&
+            const auto frame = detail::frame_allocation(word(index));
+            if (frame != 0 &&
                 (index == 0 || !detail::delay_producer(ee_transfer(pc(index - 1u), word(index - 1u)).kind)))
             {
-                if (!append(e_entry_evidence::stack_frame, index, index + 1u))
+                // Search at most eight words after allocation. Only NOPs
+                // and distinct, disjoint callee-saved register stores may
+                // precede the RA save. No guessed stack aliases.
+                std::array<detail::s_frame_save, 8> saves{};
+                std::size_t saved = 0;
+                for (std::size_t next = index + 1u; next < count && next - index <= saves.size(); ++next)
                 {
-                    return std::unexpected(e_discovery_error::work_limit);
+                    if (word(next) == 0)
+                    {
+                        continue;
+                    }
+                    const auto save = detail::frame_save(word(next), frame);
+                    if (!save)
+                    {
+                        break;
+                    }
+                    bool conflicts = false;
+                    for (std::size_t prior = 0; prior < saved; ++prior)
+                    {
+                        const auto old = saves[prior];
+                        if (old.reg == save->reg ||
+                            (old.offset < save->offset + save->width && save->offset < old.offset + old.width))
+                        {
+                            conflicts = true;
+                            break;
+                        }
+                    }
+                    if (conflicts)
+                    {
+                        break;
+                    }
+                    if (save->reg == 31u)
+                    {
+                        if (!append(e_entry_evidence::stack_frame, index, next))
+                        {
+                            return std::unexpected(e_discovery_error::work_limit);
+                        }
+                        break;
+                    }
+                    saves[saved++] = *save;
                 }
             }
             const bool boundary = index == 0 || (index >= 2u && word(index - 2u) == jr_ra &&

@@ -54,6 +54,10 @@ def main():
             ((0x27bdffe0, 0xffbf0010, 0x03e00008, 0), "stack_frame", 0x1004),
             ((0x24820001, 0x03e00008, 0, 0), "leaf_return", 0x1004),
             ((0x67bdffe0, 0x7fbf0010, 0x03e00008, 0), "stack_frame", 0x1004),
+            ((0x27bdffc0, 0xffb00020, 0, 0x7fbf0030), "stack_frame", 0x100c),
+            ((0x27bdffc0, 0xffb00030, 0, 0x7fbf0030), None, None),
+            ((0x27bdffc0, 0xffb00020, 0xffb00010, 0x7fbf0030), None, None),
+            ((0x27bdffc0, 0xffb00020, 0x27bd0010, 0x7fbf0030), None, None),
             ((0x27bdfff0, 0xffbf0010, 0x03e00008, 0), None, None),
             ((0x10000002, 0x27bdffe0, 0xffbf0010, 0), None, None),
             ((0x2f746573, 0x742e6269, 0x0000006e, 0), None, None),
@@ -71,7 +75,8 @@ def main():
                 hint = report["hints"][0]
                 assert hint["evidence"] == evidence and hint["address"] == 0x1000
                 assert hint["size"] is None and hint["source_pc"] == source_pc
-                assert hint["source_word"] == words[1] and hint["file_offset"] == 336
+                assert hint["source_word"] == words[(source_pc - 0x1000) // 4]
+                assert hint["file_offset"] == 336
             legacy = json.loads(subprocess.check_output(
                 [str(tool.resolve()), "--entries-json", str(image)], timeout=30))
             assert legacy["kind"] == "elf_function_hints" and len(legacy["hints"]) == 1

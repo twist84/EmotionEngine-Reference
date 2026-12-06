@@ -163,7 +163,44 @@ int main(int argc, char** argv)
     {
         return 14;
     }
-    // Mismatched and overlapping sections do not supply pattern evidence.
+    // RA save after a distinct callee-saved store and an intervening NOP.
+    bytes = fixture();
+    put(bytes, 320, 0x27bdffc0u);
+    put(bytes, 324, 0xffb00020u);
+    put(bytes, 328, 0);
+    put(bytes, 332, 0x7fbf0030u);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 16;
+    }
+    const auto deferred_save = a::discover_entry_patterns(*file);
+    if (!deferred_save || deferred_save->entries.size() != 1 ||
+        deferred_save->entries[0].source_pc != 0x100cu)
+    {
+        return 17;
+    }
+    // Disallow overlapping stores, duplicate saves and arbitrary arithmetic.
+    for (const auto bad : {0xffb00030u, 0xffb00020u, 0x27bd0010u})
+    {
+        put(bytes, 324, 0xffb00020u);
+        put(bytes, 328, bad);
+        file = elf::c_file::open(bytes);
+        if (!file || !a::discover_entry_patterns(*file) ||
+            !a::discover_entry_patterns(*file)->entries.empty())
+        {
+            return 18;
+        }
+    }
+    // Also reject an overlapping store to a distinct register.
+    put(bytes, 328, 0xffb10030u);
+    file = elf::c_file::open(bytes);
+    if (!file || !a::discover_entry_patterns(*file) ||
+        !a::discover_entry_patterns(*file)->entries.empty())
+    {
+        return 19;
+    }
+    // Overlapping sections do not supply pattern evidence.
     put(bytes, 320, 0x67bdffe0u);
     put(bytes, 324, 0x7fbf0010u);
     put(bytes, 44, 2, 2); put(bytes, 84, 1); put(bytes, 88, 352);

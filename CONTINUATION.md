@@ -167,3 +167,5 @@ Discovery stage 1 batch: add opt-in intraprocedural policy and separate CLI kind
 
 
 Discovery stage 2 initial batch: parser c7fc000 and intraprocedural 207768e passed Linux and Windows (47701707605 and 47701929648). New opt-in bounded frame/leaf pattern scan and distinct CLI JSON mode; synthetic library and CLI positives/negatives, mapping/limit guards. CI pending. Next verify Linux, inspect Windows opportunistically, broaden stage 2 as justified and proceed to pointer/registration evidence. Local Git access rechecked: DNS failure; no local compilation or retail run claimed. No production modifications or proprietary data.
+
+Stage 2 extended batch: first implementation 724ce06 triggered CI 47702800186 (both building at inspection). Broaden frame candidates through at most eight post-allocation words, allowing only NOPs and disjoint distinct callee-saved stores before RA. New native/CLI tests exercise late save and conflicting slots/registers. Verify final Linux gate, then stage 3; no private retail rerun yet.
