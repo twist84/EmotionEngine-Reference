@@ -40,6 +40,72 @@ constexpr std::string_view pointer_flow_evidence_name(e_pointer_flow_evidence va
     return "unknown";
 }
 
+struct s_pointer_flow_boundaries
+{
+    std::size_t returns = 0, unresolved = 0, unknown_selector = 0,
+        recognized_stop = 0, missing = 0, missing_delay = 0,
+        complex_delay = 0, undefined_link = 0;
+    std::optional<std::uint32_t> first_incomplete_pc, first_incomplete_word;
+};
+
+inline s_pointer_flow_boundaries observe_pointer_flow_boundaries(const s_ee_flow& flow)
+{
+    s_pointer_flow_boundaries result;
+    for (const auto& node : flow.nodes)
+    {
+        bool incomplete = false;
+        switch (node.boundary)
+        {
+        case e_ee_boundary::indirect:
+            if (node.word == 0x03e00008u)
+            {
+                ++result.returns;
+            }
+            else if (!node.transfer.link)
+            {
+                ++result.unresolved;
+            }
+            else if (node.successors.empty())
+            {
+                ++result.undefined_link;
+                incomplete = true;
+            }
+            break;
+        case e_ee_boundary::stop:
+            if (node.word && decode_ee(*node.word).status == e_selector_status::recognized)
+            {
+                ++result.recognized_stop;
+            }
+            else
+            {
+                ++result.unknown_selector;
+            }
+            incomplete = true;
+            break;
+        case e_ee_boundary::missing:
+            ++result.missing;
+            incomplete = true;
+            break;
+        case e_ee_boundary::missing_delay:
+            ++result.missing_delay;
+            incomplete = true;
+            break;
+        case e_ee_boundary::complex_delay:
+            ++result.complex_delay;
+            incomplete = true;
+            break;
+        default:
+            break;
+        }
+        if (incomplete && (!result.first_incomplete_pc || node.pc < *result.first_incomplete_pc))
+        {
+            result.first_incomplete_pc = node.pc;
+            result.first_incomplete_word = node.word;
+        }
+    }
+    return result;
+}
+
 struct s_entry_audit_record
 {
     std::uint32_t address = 0;
@@ -49,6 +115,7 @@ struct s_entry_audit_record
     bool pointer_only = false;
     e_pointer_flow_evidence pointer_flow = e_pointer_flow_evidence::not_examined;
     std::size_t pointer_flow_nodes = 0;
+    s_pointer_flow_boundaries pointer_boundaries;
     std::size_t executable_sections = 0, data_sections = 0, section_conflicts = 0;
     std::optional<std::size_t> program;
     std::optional<std::uint64_t> file_offset;
@@ -308,30 +375,11 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
             else
             {
                 item.pointer_flow_nodes = flow->nodes.size();
-                bool returned = false, incomplete = false, indirect = false;
-                for (const auto& node : flow->nodes)
-                {
-                    if (node.boundary == e_ee_boundary::indirect)
-                    {
-                        if (node.word == 0x03e00008u)
-                        {
-                            returned = true;
-                        }
-                        else if (!node.transfer.link)
-                        {
-                            indirect = true;
-                        }
-                        else if (node.successors.empty())
-                        {
-                            incomplete = true;
-                        }
-                    }
-                    else if (node.boundary == e_ee_boundary::stop || node.boundary == e_ee_boundary::missing ||
-                        node.boundary == e_ee_boundary::missing_delay || node.boundary == e_ee_boundary::complex_delay)
-                    {
-                        incomplete = true;
-                    }
-                }
+                item.pointer_boundaries = observe_pointer_flow_boundaries(*flow);
+                const auto& boundaries = item.pointer_boundaries;
+                const bool incomplete = boundaries.first_incomplete_pc.has_value();
+                const bool indirect = boundaries.unresolved != 0;
+                const bool returned = boundaries.returns != 0;
                 if (incomplete)
                 {
                     item.pointer_flow = e_pointer_flow_evidence::incomplete_flow;

@@ -223,3 +223,5 @@ Stage 4 refinement: bounded mixed pointer-only intraprocedural flow evidence wit
 - [ ] Stage 7 — pinned private reproduction and full per-stage aggregate metrics.
 
 See [retail regression evidence](analysis/sdbz-discovery-regression.md#owner-reported-original-retail-regression-at-c9afe5a--2026-12-06). Phase F remains 16/16. No production integration or proprietary uploads.
+
+Stage 4 reason-specific diagnostics implemented; CI and private breakdown pending. No candidate-set change. Stage 5 follows.

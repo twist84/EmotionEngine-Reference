@@ -977,6 +977,24 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
                       << ",\"pointer_only\":" << (item.pointer_only ? "true" : "false")
                       << ",\"pointer_flow\":\"" << analysis::pointer_flow_evidence_name(item.pointer_flow) << '"'
                       << ",\"pointer_flow_nodes\":" << item.pointer_flow_nodes;
+            const auto& boundaries = item.pointer_boundaries;
+            std::cout << ",\"pointer_boundaries\":{\"returns\":" << boundaries.returns
+                      << ",\"unresolved\":" << boundaries.unresolved
+                      << ",\"unknown_selector\":" << boundaries.unknown_selector
+                      << ",\"recognized_stop\":" << boundaries.recognized_stop
+                      << ",\"missing\":" << boundaries.missing
+                      << ",\"missing_delay\":" << boundaries.missing_delay
+                      << ",\"complex_delay\":" << boundaries.complex_delay
+                      << ",\"undefined_link\":" << boundaries.undefined_link;
+            if (boundaries.first_incomplete_pc)
+            {
+                std::cout << ",\"first_incomplete_pc\":" << *boundaries.first_incomplete_pc;
+                if (boundaries.first_incomplete_word)
+                {
+                    std::cout << ",\"first_incomplete_word\":" << *boundaries.first_incomplete_word;
+                }
+            }
+            std::cout << '}';
         }
         if (item.program)
         {

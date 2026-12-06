@@ -194,6 +194,14 @@ def main():
             item = next(x for x in weak["records"] if x["address"] == 0x1004)
             assert item["pointer_flow"] == expected and weak[counter] == 1
             assert item["disposition"] == "retain_candidate"
+            boundaries = item["pointer_boundaries"]
+            if expected == "incomplete_flow":
+                assert boundaries["recognized_stop"] == 1 and boundaries["first_incomplete_pc"] == 0x1004
+                assert boundaries["first_incomplete_word"] == word
+            elif expected == "unresolved_transfer":
+                assert boundaries["unresolved"] == 1
+            else:
+                assert not any(boundaries.values())
         struct.pack_into("<I", wax, 340, 0x03e00008)
         # AX without W remains excluded even in mixed mode.
         struct.pack_into("<I", wax, 164+8, 6)

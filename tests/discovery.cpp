@@ -406,9 +406,35 @@ int main(int argc, char** argv)
     }
     const auto stopped_audit = a::audit_entry_candidates(*file, {}, a::e_pointer_scan_policy::include_mixed_wax);
     if (!stopped_audit || stopped_audit->records[1].pointer_flow !=
-        a::e_pointer_flow_evidence::incomplete_flow || stopped_audit->pointer_incomplete != 1)
+        a::e_pointer_flow_evidence::incomplete_flow || stopped_audit->pointer_incomplete != 1 ||
+        stopped_audit->records[1].pointer_boundaries.recognized_stop != 1 ||
+        stopped_audit->records[1].pointer_boundaries.first_incomplete_pc != 0x1004u)
     {
         return 42;
+    }
+    // A return can coexist with several incomplete boundary reasons.
+    a::s_ee_flow diagnostic{0x1000u, {}, {}};
+    for (const auto boundary : {a::e_ee_boundary::stop, a::e_ee_boundary::missing,
+        a::e_ee_boundary::missing_delay, a::e_ee_boundary::complex_delay, a::e_ee_boundary::indirect})
+    {
+        a::s_ee_flow_node node{};
+        node.pc = 0x1000u + static_cast<std::uint32_t>(diagnostic.nodes.size()) * 4u;
+        node.boundary = boundary;
+        if (boundary == a::e_ee_boundary::stop)
+        {
+            node.word = 0x0000000cu;
+        }
+        if (boundary == a::e_ee_boundary::indirect)
+        {
+            node.word = 0x03e00008u;
+        }
+        diagnostic.nodes.push_back(node);
+    }
+    const auto reasons = a::observe_pointer_flow_boundaries(diagnostic);
+    if (reasons.recognized_stop != 1 || reasons.missing != 1 || reasons.missing_delay != 1 ||
+        reasons.complex_delay != 1 || reasons.returns != 1 || reasons.first_incomplete_pc != 0x1000u)
+    {
+        return 43;
     }
     return 0;
 }
