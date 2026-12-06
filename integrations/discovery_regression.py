@@ -84,6 +84,17 @@ def run_reports(tool, image):
     return reports, timings
 
 
+def selector_stop_review(row):
+    """Narrow review flag; not a code/data verdict or an entry deletion."""
+    if (row["disposition"] != "retain_candidate" or not row["pointer_only"] or
+            row["pointer_flow"] != "incomplete_flow"):
+        return False
+    boundary = row["pointer_boundaries"]
+    return boundary["unknown_selector"] > 0 and not any(boundary[key] for key in (
+        "returns", "unresolved", "recognized_stop", "missing", "missing_delay",
+        "complex_delay", "undefined_link"))
+
+
 def summarise(reports, archived, include_addresses=False):
     def hints(name):
         return {address(row["address"]) for row in rows(reports[name]["hints"])}
@@ -112,6 +123,7 @@ def summarise(reports, archived, include_addresses=False):
                 if count:
                     boundaries[reason].add(pc)
     retained = groups["retain_candidate"]
+    selector_review = {pc for pc, row in audit.items() if selector_stop_review(row)}
     withheld = groups["withhold_data_hint"]
     conflicts = groups["conflicting_evidence"]
     for field, group in (("retained", retained), ("withheld", withheld), ("conflicts", conflicts)):
@@ -132,6 +144,12 @@ def summarise(reports, archived, include_addresses=False):
             "frame_leaf": len((patterns - calls) & archived),
             "mixed": len((mixed - patterns) & archived),
         },
+        "review_profiles": {
+            "selector_stop_only": {
+                "review": overlap(selector_review, archived),
+                "remaining": overlap(retained - selector_review, archived),
+            },
+        },
         "pointer_only_flow": {key: overlap(group, archived) for key, group in sorted(flow.items())},
         "pointer_boundary_candidates": {key: overlap(group, archived) for key, group in sorted(boundaries.items())},
         "relationships": {key: rel[key] for key in ("ordinary_pcs", "delay_pcs", "combined_pcs",
@@ -151,6 +169,7 @@ def summarise(reports, archived, include_addresses=False):
         # No raw instruction words or ELF bytes in this optional local report.
         result["private_residuals"] = {
             "missing_archived": sorted(archived - retained),
+            "selector_stop_review": sorted(selector_review),
             "unmatched_retained": sorted(retained - archived),
             "withheld_archived": sorted(withheld & archived),
             "conflicting_archived": sorted(conflicts & archived),

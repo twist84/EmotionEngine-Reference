@@ -7,7 +7,30 @@ import sys
 import tempfile
 
 
+def test_review_policy():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integrations"))
+    from discovery_regression import selector_stop_review
+    boundary = {key: 0 for key in ("returns", "unresolved", "recognized_stop",
+        "missing", "missing_delay", "complex_delay", "undefined_link")}
+    boundary["unknown_selector"] = 1
+    row = {"disposition": "retain_candidate", "pointer_only": True,
+           "pointer_flow": "incomplete_flow", "pointer_boundaries": boundary}
+    assert selector_stop_review(row)
+    for key in boundary:
+        if key == "unknown_selector":
+            continue
+        boundary[key] = 1
+        assert not selector_stop_review(row)
+        boundary[key] = 0
+    assert not selector_stop_review({**row, "pointer_only": False})
+    assert not selector_stop_review({**row, "pointer_flow": "node_limit"})
+    assert not selector_stop_review({**row, "disposition": "withhold_data_hint"})
+    boundary["unknown_selector"] = 0
+    assert not selector_stop_review(row)
+
+
 def main():
+    test_review_policy()
     tool, image = (Path(value).resolve() for value in sys.argv[1:])
     script = Path(__file__).resolve().parents[1] / "integrations/discovery_regression.py"
     with tempfile.TemporaryDirectory() as directory:
@@ -25,9 +48,12 @@ def main():
         assert report["stages"]["retained"]["matches"] == 2
         assert report["stages"]["retained"]["missing"] == 1
         assert "private_residuals" not in report
+        assert report["review_profiles"]["selector_stop_only"]["review"]["candidates"] == 0
+        assert report["review_profiles"]["selector_stop_only"]["remaining"] == report["stages"]["retained"]
         assert len(report["wall_ms_including_process_io"]) == 7
         private = json.loads(subprocess.check_output(args + ["--include-addresses"], timeout=120))
         assert private["private_residuals"]["missing_archived"] == [0x2000]
+        assert private["private_residuals"]["selector_stop_review"] == []
         archive.write_text("{}", encoding="utf-8")
         failed = subprocess.run(args, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout and b"SHA-256 mismatch" in failed.stderr
