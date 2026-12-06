@@ -159,4 +159,6 @@ Executable micro-pair integration tests use raw encoded IADDI/JALR aliased link 
 
 Integrated decoded effects, cursor and delayed-register timing baseline 6b0c5c3 passed both platforms in CI 47677524254; prior warning and unresolved VI WAW rejection fixtures included. Raw-word execution follow-up 7a2054bd CI 47677748171 running at handover. Initial raw-word build error was a lambda default argument referencing local NOP constant, repaired; no latest test pass claimed.
 
-Integrated upper arithmetic/ACC, conversions, CLIP, MAC/STATUS queue and eleven lower flag operations added. Raw fixtures exercise consecutive MULA/MADD forwarding, early/late flag tests, sticky clear, consecutive CLIP and simultaneous FCSET priority. Prior math candidate precision is unchanged; no new hardware proof. CI pending.
+Integrated upper arithmetic/ACC, conversions, CLIP, MAC/STATUS queue and twelve lower flag operations added. Raw fixtures exercise consecutive MULA/MADD forwarding, early/late flag tests, sticky clear, consecutive CLIP and simultaneous FCSET priority. Prior math candidate precision is unchanged; no new hardware proof. CI pending.
+
+Raw encoded RNG fixtures cover RINIT/RNEXT (discarded destination still advances), RGET publication, RXOR and malformed fixed fields. VIF fixtures cover absent snapshot rejection, VU0/VU1 ITOP truncation and VU1 TOP input. New manual fixed-field constraints preserve selector recognition. CI pending.

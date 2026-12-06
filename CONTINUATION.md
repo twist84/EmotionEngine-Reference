@@ -55,3 +55,5 @@ Phase F remains **12/16 (75%)**. Latest fully validated integrated timing baseli
 - F4: final completeness audit and explicit residual dispositions remain open.
 
 Next: verify new integrated FMAC/ACC/flag batch CI; expand raw-word integration fixtures for FDIV/EFU, memory writes, IALU and branch condition placement. Upper FMAC/ACC, fixed conversions, delayed MAC/STATUS/CLIP and lower flag operations now integrated; verify CI, then complete RNG and other special lower operations. Same-pair FSSET/FMAC remains rejected, Q/FSSET ordering provisional, hidden ACC precision open. Finish remaining primary encoding and operand constraints and preserve all numerical/hardware limitations. Then address remaining F1/F3 and final F4 audit. No other repository changes or external submissions authorized.
+
+RNG and optional T-stage VIF snapshots added to raw pair executor, plus primary fixed-field constraints for flag/R/VIF/GIF forms; XGKICK external execution still rejected. Verify combined CI. The only new user-facing execution scope is bounded reference composition, not autonomous device scheduling.

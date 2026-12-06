@@ -120,5 +120,39 @@ int main()
     {
         return 17;
     }
+    // R is forwarded independently from the delayed VF output.
+    state = {};
+    state.timed.registers.vf[1][0] = 0x3f800010u;
+    if (!issue(0x8000043eu | (1u << 11u)) || state.r != 0x10u ||
+        !issue(0x8000043cu) || state.r != 0x21u ||
+        !issue(0x8000043du | (8u << 21u) | (2u << 16u)) ||
+        state.timed.registers.read_vf(2)[0] != 0)
+    {
+        return 18;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.read_vf(2)[0] != 0x3f800021u ||
+        !issue(0x8000043fu | (1u << 11u)) || state.r != 0x31u ||
+        issue(0x8000043eu | (1u << 16u)))
+    {
+        return 19;
+    }
+    const unsigned xitop = 0x800006bdu | (7u << 16u);
+    if (issue(xitop) ||
+        !ee::execute_vu_micro_pair(state,memory,unit,xitop,nop,false,{{},0x3abu}) ||
+        state.timed.registers.read_vi(7) != 0xabu ||
+        issue(0x800006bcu | (7u << 16u)))
+    {
+        return 20;
+    }
+    std::array<ee::s_vu_vector,1024> memory1{};
+    constexpr auto vu1 = ee::e_vu_unit::vu1;
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,xitop,nop,false,{{},0x7abu}) ||
+        state.timed.registers.read_vi(7) != 0x3abu ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,0x800006bcu | (7u << 16u),nop,false,{0x123u,{}}) ||
+        state.timed.registers.read_vi(7) != 0x123u)
+    {
+        return 21;
+    }
     return 0;
 }

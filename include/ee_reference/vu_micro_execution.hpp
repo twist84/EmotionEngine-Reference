@@ -10,6 +10,15 @@ struct s_vu_micro_state
     s_vu_control_cursor cursor{};
     std::uint32_t i{};
     unsigned previous_branch_gap_writes{};
+    std::uint32_t r{};
+};
+
+// Values are externally supplied snapshots valid at the eventual T
+// stage. Absent values reject the corresponding instruction. This is
+// not an autonomous VIF/GIF scheduler.
+struct s_vu_external_inputs
+{
+    std::optional<std::uint32_t> top{}, itop{};
 };
 
 // Scoped executable micro-pair reference, not an emulator. Only the
@@ -18,7 +27,8 @@ struct s_vu_micro_state
 // control or external VIF/GIF; arithmetic remains a mathematical candidate.
 constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     s_vu_micro_state& state, std::span<s_vu_vector> memory, e_vu_unit unit,
-    std::uint32_t lower, std::uint32_t upper, bool observed_efu = false)
+    std::uint32_t lower, std::uint32_t upper, bool observed_efu = false,
+    const s_vu_external_inputs& external = {})
 {
     const bool vu1 = unit == e_vu_unit::vu1;
     if (state.cursor.stopped || (upper & 0x38000000u) != 0 ||
@@ -328,6 +338,30 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
             else if (q_op == e_vu_q_lower::waitq || waitp)
             {
                 // Synchronization handled by shared issue clock.
+            }
+            else if (lo == "rinit" || lo == "rxor")
+            {
+                const auto word = snapshot.read_vf(ls)[extract_bits(lower, {21,2})];
+                staged.r = lo == "rinit" ? specified_vu_rinit(word) : specified_vu_rxor(staged.r, word);
+            }
+            else if (lo == "rget" || lo == "rnext")
+            {
+                if (lo == "rnext")
+                {
+                    staged.r = specified_vu_rnext(staged.r);
+                }
+                const auto word = specified_vu_rget(staged.r);
+                set_vf(lt, {word,word,word,word});
+            }
+            else if (lo == "xitop" || lo == "xtop")
+            {
+                const auto input = lo == "xitop" ? external.itop : external.top;
+                if (!input || (lo == "xtop" && *input > 0x3ffu))
+                {
+                    return {};
+                }
+                set_vi(lt, static_cast<std::uint16_t>(lo == "xitop" ?
+                    specified_xitop(unit, *input) : *input));
             }
             else if (lo == "move" || lo == "mr32" || lo == "mfp" || lo == "mfir")
             {
