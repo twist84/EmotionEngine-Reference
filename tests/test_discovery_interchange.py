@@ -104,6 +104,22 @@ def main():
         report = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
         assert report["hints"] == []
+        # Extended bounded leaf: load, shift and store in the return delay.
+        leaf = bytearray(data)
+        struct.pack_into("<II", leaf, 68, 32, 32)
+        struct.pack_into("<I", leaf, 164+20, 32)
+        struct.pack_into("<8I", leaf, 336, 0x24820001, 0x03e00008, 0, 0,
+                         0x8c820010, 0x00021080, 0x03e00008, 0xaca20000)
+        image.write_bytes(leaf)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+        assert [(x["address"], x["evidence"]) for x in report["hints"]] == [
+            (0x1000, "leaf_return"), (0x1010, "leaf_return")]
+        struct.pack_into("<I", leaf, 336+16, 0x8fa20000)
+        image.write_bytes(leaf)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+        assert len(report["hints"]) == 1
         # Mapped data source inside an executable segment is not a code section.
         pointer_image = bytearray(data)
         struct.pack_into("<II", pointer_image, 68, 40, 40)

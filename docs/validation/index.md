@@ -298,3 +298,5 @@ Stage 7 runner Linux CI 47706879894 passed, Windows pending at inspection. Indep
 Pinned private full runner at ad41854 locally passed (exact committed runner and native changed blobs); 98.99% archived recovery. Non-destructive selector-only review profile locally exercised; synthetic review tests and CI pending. Stage 7 original runner 47706879894 passed Linux and Windows.
 
 Stage 7.3 local GCC 14.2 native discovery and CLI interchange tests passed; seven-mode pinned retail runner passed on original inputs (99.46% archived recovery, 84 missing). Review profile Linux CI 47708021652 passed; Windows pending at inspection. Tail-stub cross-platform CI pending.
+
+Stage 7.4 local native discovery/CLI tests and seven-mode pinned retail runner passed (99.67% recovery, 51 missing). Full CI pending; earlier selector review CI 47708021652 passed both platforms.

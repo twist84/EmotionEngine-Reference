@@ -71,6 +71,41 @@ constexpr bool leaf_alu(std::uint32_t word)
          fn == 42u || fn == 43u || fn == 45u || fn == 47u);
 }
 
+// Additional branch-free leaf evidence, with no stack accesses or writes
+// to nonvolatile GPRs. Memory accesses may trap or alias at runtime;
+// this is a syntactic candidate, not an execution or ABI guarantee.
+constexpr bool leaf_memory_alu(std::uint32_t word)
+{
+    if (leaf_alu(word))
+    {
+        return true;
+    }
+    const auto op = word >> 26;
+    const auto rs = (word >> 21) & 31u;
+    const auto rt = (word >> 16) & 31u;
+    const auto rd = (word >> 11) & 31u;
+    const auto fn = word & 63u;
+    const auto volatile_reg = [](std::uint32_t reg)
+    {
+        return (reg >= 2u && reg <= 15u) || reg == 24u || reg == 25u;
+    };
+    if (op == 10u || op == 11u)
+    {
+        return volatile_reg(rt);
+    }
+    if (op == 32u || op == 33u || op == 35u || op == 36u || op == 37u || op == 39u || op == 55u)
+    {
+        return rs != 29u && volatile_reg(rt);
+    }
+    if (op == 40u || op == 41u || op == 43u || op == 63u)
+    {
+        return (volatile_reg(rs) || rs == 28u) && (volatile_reg(rt) || rt == 0);
+    }
+    return op == 0 && rs == 0 && volatile_reg(rd) &&
+        (fn == 0u || fn == 2u || fn == 3u || fn == 56u || fn == 58u ||
+         fn == 59u || fn == 60u || fn == 62u || fn == 63u);
+}
+
 // Permit only explicit non-trapping setup operations with a known GPR
 // destination. A callee-saved destination is writable only after its save.
 // Loads may read non-stack memory; stores and changes to SP/RA are refused.
@@ -272,25 +307,56 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
             }
             const bool boundary = index == 0 || (index >= 2u && word(index - 2u) == jr_ra &&
                 ee_transfer(pc(index - 1u), word(index - 1u)).kind == e_ee_transfer::linear);
-            if (!boundary || word(index) == 0)
+            if (word(index) == 0)
+            {
+                continue;
+            }
+            bool extended_boundary = index == 0;
+            if (pc(index) % 8u == 0)
+            {
+                // First nonzero word after a terminal-looking transfer,
+                // ordinary delay and up to three NOP padding words. A
+                // direct J can also be an internal edge: no ownership proof.
+                for (std::size_t padding = 0; padding <= 3u && index >= padding + 2u; ++padding)
+                {
+                    if (padding != 0 && word(index - padding) != 0)
+                    {
+                        break;
+                    }
+                    const auto previous = index - padding - 2u;
+                    if ((word(previous) == jr_ra || (word(previous) >> 26) == 2u) &&
+                        ee_transfer(pc(previous + 1u), word(previous + 1u)).kind == e_ee_transfer::linear)
+                    {
+                        extended_boundary = true;
+                        break;
+                    }
+                }
+            }
+            if (!boundary && !extended_boundary)
             {
                 continue;
             }
             bool useful = false;
+            bool narrow = boundary;
+            bool extended = extended_boundary;
             for (std::size_t end = index; end - index <= 16u && end + 1u < count; ++end)
             {
                 const auto current = word(end);
                 if (current == jr_ra)
                 {
                     const auto delay = word(end + 1u);
-                    if (detail::leaf_alu(delay) && (useful || delay != 0) &&
+                    const bool original = narrow && detail::leaf_alu(delay) && (useful || delay != 0);
+                    const bool additional = extended && useful && detail::leaf_memory_alu(delay);
+                    if ((original || additional) &&
                         !append(e_entry_evidence::leaf_return, index, end))
                     {
                         return std::unexpected(e_discovery_error::work_limit);
                     }
                     break;
                 }
-                if (!detail::leaf_alu(current))
+                narrow = narrow && detail::leaf_alu(current);
+                extended = extended && detail::leaf_memory_alu(current);
+                if (!narrow && !extended)
                 {
                     break;
                 }

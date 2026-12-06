@@ -239,3 +239,5 @@ Stage 7 local reproduction achieved on pinned ELF/export and fb285d8 archive: al
 Full pinned Stage 7 runner locally reproduced the interleaved-frame checkpoint. Added independent selector-stop-only review profile (not an entry filter): 2412 candidates with zero archived matches, remaining hypothetical 21444/15444 (98.99% recovery, 72.02% agreement). Native retained 23856 unchanged. Continue generic residual investigation, not ground-truth-driven pruning.
 
 Stage 7.3 local pinned regression: aligned argument-setup tail stubs recover 73 additional archived entries and six unmatched, 99.46% recovery (84 missing), no previous retained loss. Native/CLI and seven-mode local runner passed; full CI pending. No registration or ownership inference.
+
+Stage 7.4 local regression: expanded bounded memory leaves at padded boundaries, 33 additional archived matches/165 unmatched, 99.67% recovery (51 missing), no earlier retained loss. Native/CLI and seven-mode local regression passed; cross-platform CI pending. Remaining precision and residuals open.

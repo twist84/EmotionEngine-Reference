@@ -622,5 +622,33 @@ int main(int argc, char** argv)
     {
         return 62;
     }
+    // Bounded memory leaf after an ordinary return and one NOP pad.
+    bytes = fixture();
+    put(bytes, 320, 0x24820001u);
+    put(bytes, 324, 0x03e00008u);
+    put(bytes, 328, 0);
+    put(bytes, 332, 0);
+    put(bytes, 336, 0x8c820010u);
+    put(bytes, 340, 0x00021080u);
+    put(bytes, 344, 0x03e00008u);
+    put(bytes, 348, 0xaca20000u);
+    file = elf::c_file::open(bytes);
+    const auto memory_leaf = file ? a::discover_entry_patterns(*file) :
+        std::expected<a::s_entry_candidates, a::e_discovery_error>{std::unexpected(a::e_discovery_error::unsupported_file)};
+    if (!memory_leaf || memory_leaf->entries.size() != 2 ||
+        memory_leaf->entries[1].evidence != a::e_entry_evidence::leaf_return ||
+        memory_leaf->entries[1].address != 0x1010u || memory_leaf->entries[1].source_pc != 0x1018u)
+    {
+        return 63;
+    }
+    for (const auto bad : {0x8fb20000u, 0x8fa20000u, 0x8c9f0000u, 0x10000001u, 0xafa20000u})
+    {
+        put(bytes, 336, bad);
+        file = elf::c_file::open(bytes);
+        if (!file || !a::discover_entry_patterns(*file) || a::discover_entry_patterns(*file)->entries.size() != 1)
+        {
+            return 64;
+        }
+    }
     return 0;
 }
