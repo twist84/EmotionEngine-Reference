@@ -471,6 +471,7 @@ inline constexpr s_mmio mmio[] =
     {"VIF1_MASK", 0x10003c70u},
     {"VIF1_CODE", 0x10003c80u},
     {"VIF1_ITOPS", 0x10003c90u},
+    {"VIF1_BASE", 0x10003ca0u},
     {"VIF1_OFST", 0x10003cb0u},
     {"VIF1_TOPS", 0x10003cc0u},
     {"VIF1_ITOP", 0x10003cd0u},

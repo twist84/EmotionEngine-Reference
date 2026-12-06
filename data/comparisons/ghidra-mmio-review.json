@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "scope": "Review of eight previously unmatched Ghidra MMIO labels; no new hardware observations.",
+  "records": [
+    {
+      "address": "0x10003ca0",
+      "name": "VIF1_BASE",
+      "status": "sdk_inventory_omission_corrected",
+      "sources": [
+        "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h#L71",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L156"
+      ],
+      "notes": "Pinned SDK explicitly defines it. Exact address comparison of SDK A_EE constants finds no further missing distinct addresses after correction."
+    },
+    {
+      "address": "0x100038e0",
+      "name": "VIF0_TOP",
+      "status": "peer_label_unit_semantics_unresolved",
+      "sources": [
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L136",
+        "https://psi-rockin.github.io/ps2tek/#vifioregisters"
+      ],
+      "notes": "PCSX2 label corroborated, but PS2SDK omits it and PS2Tek lists TOP only for VIF1. Do not claim VIF0 implementation or hardware availability."
+    },
+    {
+      "address": "0x1000b030",
+      "name": "D3_TADR",
+      "status": "channel_specific_register_unresolved",
+      "sources": [
+        "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L222-L229",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Dmac.h#L169-L176"
+      ],
+      "notes": "Both named maps omit this channel's TADR. Generic DMACh storage does not establish channel-specific hardware visibility."
+    },
+    {
+      "address": "0x1000c030",
+      "name": "D5_TADR",
+      "status": "channel_specific_register_unresolved",
+      "sources": [
+        "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L242-L249",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Dmac.h#L169-L176"
+      ],
+      "notes": "Both named maps omit this channel's TADR. Generic DMACh storage does not establish channel-specific hardware visibility."
+    },
+    {
+      "address": "0x1000c830",
+      "name": "D7_TADR",
+      "status": "channel_specific_register_unresolved",
+      "sources": [
+        "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L262-L269",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Dmac.h#L169-L176"
+      ],
+      "notes": "Both named maps omit this channel's TADR. Generic DMACh storage does not establish channel-specific hardware visibility."
+    },
+    {
+      "address": "0x1000d030",
+      "name": "D8_TADR",
+      "status": "channel_specific_register_unresolved",
+      "sources": [
+        "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L271-L280",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Dmac.h#L169-L176"
+      ],
+      "notes": "Both named maps omit this channel's TADR. Generic DMACh storage does not establish channel-specific hardware visibility."
+    },
+    {
+      "address": "0x1000f430",
+      "name": "MCH_RICM",
+      "status": "peer_handler_corroborated_outside_sdk",
+      "sources": [
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L326-L327",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/HwRead.cpp#L146-L182",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/HwWrite.cpp#L233-L239",
+        "https://psi-rockin.github.io/ps2tek/"
+      ],
+      "notes": "Ghidra and PCSX2 agree on address/name; PCSX2 has explicit handlers. PS2Tek's initial map reverses the two names, while its initialization pseudocode agrees with PCSX2. Kept outside SDK-scoped inventory; hardware semantics unresolved."
+    },
+    {
+      "address": "0x1000f440",
+      "name": "MCH_DRD",
+      "status": "peer_handler_corroborated_outside_sdk",
+      "sources": [
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Hw.h#L326-L327",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/HwRead.cpp#L146-L182",
+        "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/HwWrite.cpp#L233-L239",
+        "https://psi-rockin.github.io/ps2tek/"
+      ],
+      "notes": "Ghidra and PCSX2 agree on address/name; PCSX2 has explicit handlers. PS2Tek's initial map reverses the two names, while its initialization pseudocode agrees with PCSX2. Kept outside SDK-scoped inventory; hardware semantics unresolved."
+    }
+  ],
+  "fifo": {
+    "status": "peer_storage_width_not_transaction_width",
+    "sources": [
+      "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Vif.cpp#L129-L130",
+      "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/HwWrite.cpp#L440-L447"
+    ],
+    "notes": "PCSX2 clears two 64-bit halves of VIF0 FIFO backing and has wide FIFO write handlers. Ghidra's 8-byte labels do not specify architectural width or access policy."
+  }
+}

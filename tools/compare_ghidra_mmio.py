@@ -48,7 +48,7 @@ def main():
         else:
             print(f"review {row['address']} {row['name']} declared={row['declared_bytes']}")
     local_only = len(set(known) - addresses)
-    if (len(rows), matched, local_only) != (173, 165, 28):
+    if (len(rows), matched, local_only) != (173, 166, 28):
         raise ValueError("comparison totals changed; review retained observations")
     print(f"{matched}/{len(rows)} address matches; {local_only} reference-only addresses")
 

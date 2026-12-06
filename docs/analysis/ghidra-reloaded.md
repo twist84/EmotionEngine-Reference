@@ -125,3 +125,20 @@ writable masks or register existence from SLEIGH storage labels.
 The MCH labels, VIF entries and DMA TADR differences require independent
 source comparison. Run `python tools/compare_ghidra_mmio.py` (optionally
 `--source` with the pinned local file) to reproduce the comparison.
+
+### Follow-up MMIO resolution
+
+The SDK's A_EE_VIF1_BASE constant at line 71 was omitted during our
+initial inventory generation. Restored it, increasing SDK-scoped
+observations to 194 and the Ghidra intersection to 166/173. An exact
+address comparison against the pinned SDK's literal A_EE definitions
+finds no additional missing distinct addresses. The remaining seven
+labels have explicitly classified evidence in
+[data/comparisons/ghidra-mmio-review.json](../../data/comparisons/ghidra-mmio-review.json).
+VIF0 TOP has peer label evidence but conflicting unit scope. Four DMA
+TADR labels lack both SDK and PCSX2 named channel entries; generic
+DMA channel storage is insufficient. MCH RICM/DRD have PCSX2 handler
+evidence but are outside the SDK inventory; PS2Tek's map swaps the
+names relative to its own initialization pseudocode. No access policy
+or hardware availability is inferred. PCSX2's VIF0 FIFO backing clears
+two 64-bit halves; Ghidra's storage declarations are not bus widths.

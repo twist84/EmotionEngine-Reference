@@ -4,7 +4,7 @@ These JSON files record architecture facts observed in pinned implementation sou
 
 - R5900: 19 tables, 928 slots.
 - VU: 11 tables, 512 slots.
-- MMIO: 193 named address observations.
+- MMIO: 194 named address observations.
 - VIF: 20 named command codes plus UNPACK family.
 
 Slots are not unique instructions: dispatch selectors, aliases and unknowns are included. Shared VU tables do not imply identical VU0/VU1 availability. Access widths, reset values, operand constraints and semantics need independent verification.

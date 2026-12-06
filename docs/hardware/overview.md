@@ -24,3 +24,6 @@
 ## Research sources
 
 [DMAC](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Dmac.cpp), [VIF](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Vif_Codes.cpp), [GIF](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Gif_Unit.cpp), [IPU](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/IPU/IPU.cpp), [timers](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Counters.cpp), [SIF0](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Sif0.cpp), [SIF1](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Sif1.cpp), [GS privileged](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/gs_privileged.h), [register definitions](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h). For each register document access widths, fields, reset, W1C/toggle, ordering and IRQ effects independently.
+
+The SDK inventory now includes the previously omitted VIF1_BASE address.
+Additional peer labels remain in [MMIO review observations](../../data/comparisons/ghidra-mmio-review.json), not architectural access rules.

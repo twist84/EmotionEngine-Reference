@@ -40,3 +40,7 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
 - **EE-020:** Ghidra's unaligned pair pre-analysis uses mnemonic prefix and absolute displacement difference, without explicitly testing complementary sides or directional offsets; intervening clobbers are not comprehensively checked. Our static candidate model requires opposite sides and directional little-endian offsets, matching registers and NOP-only gaps. It does not fuse accesses or establish safety across control-flow boundaries.
 
 - **EE-021:** Eight Ghidra MMIO labels are absent from the current reference inventory (two VIF, four DMA TADR, two MCH). The peer also declares VIF FIFO storage as eight bytes, unlike its sixteen-byte GIF/IPU FIFO labels. Preserve as review candidates; label sizes are not validated hardware access widths. See [MMIO comparison](analysis/ghidra-reloaded.md#mmio-address-comparison).
+
+  **EE-021 follow-up:** Restored VIF1_BASE from the existing SDK source;
+  remaining seven labels and the FIFO width observation retain scoped
+  review dispositions. See the [MMIO resolution](analysis/ghidra-reloaded.md#follow-up-mmio-resolution).

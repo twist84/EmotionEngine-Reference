@@ -233,6 +233,10 @@
       "address": "0x10003C90"
     },
     {
+      "name": "VIF1_BASE",
+      "address": "0x10003CA0"
+    },
+    {
       "name": "VIF1_OFST",
       "address": "0x10003CB0"
     },
