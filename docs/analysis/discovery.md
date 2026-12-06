@@ -21,3 +21,8 @@ Synthetic tests cover wrap, overwrite, zero count and truncation.
 
 See [Ghidra comparison audit](ghidra-reloaded.md) for additional ABI,
 symbol recovery, constant-reference and function-pattern research.
+
+CCC's ECOFF procedure descriptors and STABS function metadata provide an
+additional candidate source when present; the raw header/PDR reader does
+not establish executable mapping, file ownership, or correct function size.
+See [CCC and vutrace audit](ccc-vutrace.md).

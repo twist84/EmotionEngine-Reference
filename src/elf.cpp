@@ -1,5 +1,6 @@
 #include <ee_reference/irx.hpp>
 #include <ee_reference/dvp.hpp>
+#include <ee_reference/mdebug.hpp>
 #include <ee_reference/sony_relocations.hpp>
 
 #include <fstream>
@@ -240,6 +241,57 @@ bool inspect_chain(const elf::c_file& file, const elf::s_section& section,
     return true;
 }
 
+bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes)
+{
+    std::size_t remaining = max_entries;
+    for (unsigned i = 0; i < file.header().shnum; ++i)
+    {
+        const auto name = file.section_name(i);
+        if (!name)
+        {
+            return report_error(name.error());
+        }
+        if (*name != ".mdebug")
+        {
+            continue;
+        }
+        const auto section = *file.section(i);
+        if (!file.section_bytes(i))
+        {
+            return report_error({elf::e_error::bad_section, i});
+        }
+        const auto debug = elf::c_mdebug::open(bytes, section.offset, section.size);
+        if (!debug)
+        {
+            return report_error(debug.error());
+        }
+        std::cout << "MDEBUG section=" << i << " version_stamp="
+                  << hex32(debug->header().version_stamp) << '\n';
+        for (const auto& table : debug->header().tables)
+        {
+            std::cout << "  table=" << table.name << " count=" << table.count
+                      << " file_offset=" << hex32(table.offset) << " bytes=" << table.bytes << '\n';
+        }
+        const auto count = debug->header().tables[static_cast<unsigned>(elf::e_mdebug_table::procedures)].count;
+        if (count > remaining)
+        {
+            std::cerr << "error: debug procedure limit exceeded\n";
+            return false;
+        }
+        remaining -= count;
+        for (unsigned j = 0; j < count; ++j)
+        {
+            const auto p = *debug->procedure(j);
+            std::cout << "  PDR[" << j << "] address_raw=" << hex32(p.address)
+                      << " symbol_index_raw=" << p.symbol_index
+                      << " frame_size_raw=" << hex32(p.frame_size_raw)
+                      << " frame_register_raw=" << p.frame_register_raw
+                      << " return_register_raw=" << p.return_register_raw << '\n';
+        }
+    }
+    return true;
+}
+
 bool inspect_dvp(const elf::c_file& file)
 {
     std::optional<std::size_t> strings_index;
@@ -448,12 +500,13 @@ int main(int argc, char** argv)
     const bool scan = argc == 3 && std::string_view(argv[1]) == "--irx-libraries";
     const bool chains = argc == 3 && std::string_view(argv[1]) == "--sony-chains";
     const bool dvp = argc == 3 && std::string_view(argv[1]) == "--dvp";
-    if (argc != 2 && !scan && !chains && !dvp)
+    const bool mdebug = argc == 3 && std::string_view(argv[1]) == "--mdebug";
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug)
     {
-        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp] FILE\n";
+        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug] FILE\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -480,5 +533,5 @@ int main(int argc, char** argv)
         report_error(file.error());
         return 1;
     }
-    return inspect(*file, chains) && (!scan || scan_irx(*file)) && (!dvp || inspect_dvp(*file)) ? 0 : 1;
+    return inspect(*file, chains) && (!scan || scan_irx(*file)) && (!dvp || inspect_dvp(*file)) && (!mdebug || inspect_mdebug(*file, bytes)) ? 0 : 1;
 }

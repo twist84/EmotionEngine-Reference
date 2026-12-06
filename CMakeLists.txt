@@ -108,6 +108,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME reference_vu_uploads COMMAND ee_vu_upload_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.mpg")
     set_tests_properties(reference_vu_uploads PROPERTIES FIXTURES_SETUP mpg_fixture)
 
+    add_executable(ee_mdebug_tests tests/mdebug.cpp)
+    ee_reference_strict(ee_mdebug_tests)
+    add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)
+
     add_executable(ee_dvp_tests tests/dvp.cpp)
     ee_reference_strict(ee_dvp_tests)
     add_test(NAME reference_dvp COMMAND ee_dvp_tests)

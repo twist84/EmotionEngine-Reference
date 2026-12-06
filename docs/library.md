@@ -294,3 +294,12 @@ payloads, apply relocations or create memory mappings. Historical DVP
 relocation labels reuse the generated ELF relocation inventory; full
 symbol-other labels are available separately.
 See [the DVP source comparison](formats/elf.md#dvp-overlay-payload-historical-emitter-and-reader-comparison).
+
+`<ee_reference/mdebug.hpp>` and `ee-elf --mdebug FILE` expose the
+little-endian MIPS symbolic header, table ranges, raw symbol fields and
+selected procedure descriptor fields. Offsets are absolute file offsets.
+The parser intentionally does not guess a correction for a moved debug
+section, resolve local file/string ownership, import STABS types, or
+treat procedure addresses as validated code entries. The optimization
+table's byte extent is not established; its offset alone is checked.
+See [CCC and vutrace audit](analysis/ccc-vutrace.md).
