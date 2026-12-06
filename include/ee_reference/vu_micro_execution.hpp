@@ -33,6 +33,31 @@ struct s_vu_micro_state
     std::optional<s_vu_debug_event> debug_after_delay{}, debug_stop{};
 };
 
+// Reject malformed public control snapshots before any elapsed time or
+// memory publication. Ordinary state remains unit-neutral until an
+// explicit unit-specific release or debug event has been recorded.
+constexpr bool valid_vu_micro_control(const s_vu_micro_state& state,e_vu_unit unit)
+{
+    const bool vu1 = unit == e_vu_unit::vu1;
+    if (!valid_vu_control_cursor(state.cursor,vu1) ||
+        (state.m_release && (vu1 || state.cursor.stopped || state.debug_after_delay ||
+            state.debug_stop)) || (state.debug_after_delay && state.debug_stop))
+    {
+        return false;
+    }
+    const auto valid_event = [&](const s_vu_debug_event& event)
+    {
+        const unsigned shift = vu1 ? 8u : 0u;
+        return event.unit == unit && (event.vpu_stat_stop_bits == (2u << shift) ||
+            event.vpu_stat_stop_bits == (4u << shift));
+    };
+    return (!state.debug_after_delay ||
+        (valid_event(*state.debug_after_delay) && state.cursor.after_delay &&
+            *state.cursor.after_delay == state.debug_after_delay->resume_pc)) &&
+        (!state.debug_stop || (valid_event(*state.debug_stop) &&
+            state.cursor.stopped && state.cursor.pc == state.debug_stop->resume_pc));
+}
+
 // External publication follows the nominal four-cycle store latency.
 // Keep mask/value rather than a whole stale destination snapshot;
 // successive disjoint stores must not overwrite one another.
@@ -87,7 +112,7 @@ constexpr void retire_vu_stores(s_vu_micro_state& state,
 constexpr bool advance_vu_micro_memory(s_vu_micro_state& state,
     std::span<s_vu_vector> memory, e_vu_unit unit, unsigned cycles)
 {
-    if (!valid_vu_store_queue(state,memory,unit))
+    if (!valid_vu_micro_control(state,unit) || !valid_vu_store_queue(state,memory,unit))
     {
         return false;
     }
@@ -126,10 +151,8 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     if (state.cursor.stopped || state.debug_stop || state.path1.waiting_predecessor ||
         !control.reserved_zero || (debug_bits && !external.fbrst) ||
         (control.macro_release && (vu1 || !external.primary_m_release)) ||
-        (state.m_release && vu1) ||
-        (state.debug_after_delay && (state.debug_after_delay->unit != unit ||
-            !state.cursor.after_delay || *state.cursor.after_delay != state.debug_after_delay->resume_pc ||
-            debug_bits || control.macro_release || control.end)) ||
+        !valid_vu_micro_control(state,unit) ||
+        (state.debug_after_delay && (debug_bits || control.macro_release || control.end)) ||
         !valid_vu_store_queue(state,memory,unit))
     {
         return {};
@@ -193,7 +216,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     if ((debug_active && (state.m_release || kick || state.path1.pending ||
             state.path1.published)) ||
         (state.debug_after_delay && kick) ||
-        (kick && end))
+        (end && (kick || state.path1.pending || state.path1.published)))
     {
         return {};
     }

@@ -605,5 +605,72 @@ int main()
     {
         return 64;
     }
+    // Delay placement, including a branch-looking I literal, is
+    // distinct from decoding the literal as a control instruction.
+    state = {};
+    if (!issue(lower_nop,nop | 0x40000000u) ||
+        issue(branch_forward) || issue(lower_nop,nop | 0x40000000u) ||
+        issue(lq) || state.cursor.pc != 8u || !state.cursor.end_pending ||
+        !issue(branch_forward,nop | 0x80000000u) ||
+        state.i != branch_forward || !state.cursor.stopped || state.cursor.pc != 16u)
+    {
+        return 65;
+    }
+    // A pending store still retires at its nominal S boundary after E.
+    state = {};
+    memory[3] = {};
+    state.timed.registers.vi[1] = 3;
+    state.timed.registers.vf[2] = {11,22,33,44};
+    if (!issue(sq) || !issue(lower_nop,nop | 0x40000000u) ||
+        !issue(lower_nop) || !state.cursor.stopped || !state.store_unit ||
+        memory[3] != ee::s_vu_vector{} ||
+        !ee::advance_vu_micro_memory(state,memory,unit,1u) ||
+        state.store_unit || memory[3] != ee::s_vu_vector{11,0,0,0})
+    {
+        return 66;
+    }
+    // Malformed public delay state cannot commit time or memory.
+    state = {};
+    state.cursor.after_delay = 4096u;
+    state.store_unit = unit;
+    state.stores[0] = ee::s_vu_pending_store{3u,8u,{99,0,0,0}};
+    if (issue(lower_nop) || ee::advance_vu_micro_memory(state,memory,unit,1u) ||
+        !state.stores[0] || state.cursor.pc != 0u || memory[3][0] != 11u)
+    {
+        return 67;
+    }
+    // A debug event carries a unit and an exact resume cursor. Wrong
+    // unit and malformed cause are rejected even for elapsed-time calls.
+    state = {};
+    state.cursor = {8u,{},false,true};
+    state.debug_stop = ee::s_vu_debug_event{vu1,8u,0x200u};
+    if (ee::advance_vu_micro_memory(state,memory,unit,1u) ||
+        !ee::advance_vu_micro_memory(state,memory1,vu1,1u))
+    {
+        return 68;
+    }
+    state.debug_stop->vpu_stat_stop_bits = 0x600u;
+    if (ee::advance_vu_micro_memory(state,memory1,vu1,1u))
+    {
+        return 69;
+    }
+    // Outstanding PATH1 ownership is not equivalent to a completed
+    // FLUSH. E with a live request is outside this bounded model.
+    state = {};
+    memory1 = {};
+    memory1[1] = {0x8001u,0x10000000u,0,0};
+    state.timed.registers.vi[1] = 1;
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,kick_input) ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop | 0x40000000u) ||
+        state.cursor.pc != 8u || !state.path1.pending ||
+        !ee::publish_vu_path1(state.path1,1,true) ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop | 0x40000000u) ||
+        !ee::consume_vu_path1(state.path1,1) ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop | 0x40000000u) ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop) ||
+        !state.cursor.stopped)
+    {
+        return 70;
+    }
     return 0;
 }

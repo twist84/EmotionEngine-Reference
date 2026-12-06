@@ -184,5 +184,32 @@ int main()
             }
         }
     }
+    // The caller explicitly forwards the primary M latch at an EE
+    // access boundary; no autonomous EE cycle or arbitration is inferred.
+    state = {};
+    context = {};
+    context.micro_active = true;
+    ee::s_vu_external_inputs m_input{};
+    m_input.primary_m_release = true;
+    if (transfer(6,2,2,true).outcome != o::wait_m_release ||
+        !ee::execute_vu_micro_pair(state,memory,unit,0x8000033cu,0x200002ffu,false,m_input))
+    {
+        return 20;
+    }
+    context.m_release = state.m_release;
+    if (!context.m_release || transfer(6,2,2,true).outcome != o::completed ||
+        transfer(2,2,2,true).outcome != o::wait_completion ||
+        !ee::execute_vu_micro_pair(state,memory,unit,0x8000033cu,0x400002ffu) ||
+        !ee::execute_vu_micro_pair(state,memory,unit,0x8000033cu,0x2ffu))
+    {
+        return 21;
+    }
+    context.micro_active = !state.cursor.stopped;
+    context.m_release = state.m_release;
+    if (context.micro_active || context.m_release ||
+        transfer(2,2,2,true).outcome != o::completed)
+    {
+        return 22;
+    }
     return 0;
 }

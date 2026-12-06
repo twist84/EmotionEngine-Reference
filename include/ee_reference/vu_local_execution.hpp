@@ -614,11 +614,21 @@ struct s_vu_control_cursor
     bool end_pending{}, stopped{};
 };
 
+// The bounded cursor carries byte coordinates, never pair indices.
+constexpr bool valid_vu_control_cursor(const s_vu_control_cursor& cursor, bool vu1)
+{
+    const unsigned size = vu1 ? 16384u : 4096u;
+    return cursor.pc < size && cursor.pc % 8u == 0 &&
+        (!cursor.after_delay || (*cursor.after_delay < size &&
+            *cursor.after_delay % 8u == 0 && !cursor.end_pending)) &&
+        (!cursor.stopped || (!cursor.after_delay && !cursor.end_pending));
+}
+
 constexpr bool retire_vu_control_pair(s_vu_control_cursor& cursor, bool vu1,
     std::optional<s_vu_branch_result> branch = {}, bool end = false)
 {
     const unsigned size = vu1 ? 16384u : 4096u;
-    if (cursor.stopped || cursor.pc >= size || cursor.pc % 8u != 0 ||
+    if (cursor.stopped || !valid_vu_control_cursor(cursor,vu1) ||
         ((cursor.after_delay || cursor.end_pending) && (branch || end)) ||
         (branch && end))
     {
@@ -674,8 +684,8 @@ constexpr std::optional<s_vu_debug_stop_projection> project_vu_debug_stop(
     const bool vu1 = unit == e_vu_unit::vu1;
     const unsigned size = vu1 ? 16384u : 4096u;
     const auto control = specified_vu_pair_control(upper);
-    if (!control.reserved_zero || cursor.stopped || cursor.pc >= size ||
-        cursor.pc % 8u != 0 || (control.literal && branch))
+    if (!control.reserved_zero || cursor.stopped || !valid_vu_control_cursor(cursor,vu1) ||
+        (control.literal && branch))
     {
         return {};
     }

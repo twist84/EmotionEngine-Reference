@@ -558,5 +558,46 @@ int main()
             return 52;
         }
     }
+    // Distinguish ordinary PC wrap from unsupported wrapped branch/E
+    // issue. Static flow may still expose wrapped candidate targets.
+    for (bool vu1_cursor : {false,true})
+    {
+        const unsigned size = vu1_cursor ? 16384u : 4096u;
+        ee::s_vu_control_cursor edge{size - 8u};
+        const ee::s_vu_branch_result wrapped{true,0u,8u,{}};
+        if (!ee::valid_vu_control_cursor(edge,vu1_cursor) ||
+            ee::retire_vu_control_pair(edge,vu1_cursor,wrapped) ||
+            ee::retire_vu_control_pair(edge,vu1_cursor,{},true) ||
+            edge.pc != size - 8u || !ee::retire_vu_control_pair(edge,vu1_cursor) ||
+            edge.pc != 0u)
+        {
+            return 53;
+        }
+        edge = {size - 16u};
+        if (!ee::retire_vu_control_pair(edge,vu1_cursor,{},true) ||
+            edge.pc != size - 8u || !edge.end_pending ||
+            !ee::retire_vu_control_pair(edge,vu1_cursor) || !edge.stopped ||
+            edge.pc != 0u)
+        {
+            return 54;
+        }
+        for (unsigned target : {1u,size,size+8u})
+        {
+            edge = {8u,target};
+            if (ee::valid_vu_control_cursor(edge,vu1_cursor) ||
+                ee::retire_vu_control_pair(edge,vu1_cursor) ||
+                edge.pc != 8u || edge.after_delay != target)
+            {
+                return 55;
+            }
+        }
+        edge = {8u,16u,true};
+        if (ee::valid_vu_control_cursor(edge,vu1_cursor) ||
+            ee::retire_vu_control_pair(edge,vu1_cursor) ||
+            !edge.end_pending || edge.after_delay != 16u)
+        {
+            return 56;
+        }
+    }
     return 0;
 }
