@@ -108,6 +108,11 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME reference_vu_uploads COMMAND ee_vu_upload_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.mpg")
     set_tests_properties(reference_vu_uploads PROPERTIES FIXTURES_SETUP mpg_fixture)
 
+    add_executable(ee_vutrace_tests tests/vutrace.cpp)
+    ee_reference_strict(ee_vutrace_tests)
+    add_test(NAME reference_vutrace COMMAND ee_vutrace_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vutr")
+    set_tests_properties(reference_vutrace PROPERTIES FIXTURES_SETUP vutrace_fixture)
+
     add_executable(ee_mdebug_tests tests/mdebug.cpp)
     ee_reference_strict(ee_mdebug_tests)
     add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)
@@ -145,6 +150,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             PASS_REGULAR_EXPRESSION "entries=3")
         add_test(NAME hw_cli_dma_cycle COMMAND ee-hw dma-chain "${CMAKE_CURRENT_BINARY_DIR}/cyclic.dma" 0x100 0x100)
         set_tests_properties(hw_cli_dma_cycle PROPERTIES FIXTURES_REQUIRED device_stream_fixtures WILL_FAIL TRUE)
+        add_test(NAME hw_cli_vutrace COMMAND ee-hw vutrace "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vutr")
+        set_tests_properties(hw_cli_vutrace PROPERTIES FIXTURES_REQUIRED vutrace_fixture
+            PASS_REGULAR_EXPRESSION "snapshots=2")
         add_test(NAME hw_cli_mpg COMMAND ee-hw mpg-stream "${CMAKE_CURRENT_BINARY_DIR}/synthetic.mpg" vu0)
         set_tests_properties(hw_cli_mpg PROPERTIES FIXTURES_REQUIRED mpg_fixture
             PASS_REGULAR_EXPRESSION "known_pairs=2 written_pairs=3 overwritten_pairs=1")

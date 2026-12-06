@@ -303,3 +303,14 @@ section, resolve local file/string ownership, import STABS types, or
 treat procedure addresses as validated code entries. The optimization
 table's byte extent is not established; its offset alone is checked.
 See [CCC and vutrace audit](analysis/ccc-vutrace.md).
+
+`<ee_reference/vutrace.hpp>` and `ee-hw vutrace FILE` inspect the
+documented VUTR v3 interchange. The streaming reader retains only the
+current reconstructed snapshot (67 raw 128-bit register slots, 16 KiB
+data, 16 KiB microcode), validates packet lengths, register indices,
+patch ranges and recorded TPC, and reports the most recent L/S markers
+per snapshot. It requires complete initial state and a final P packet.
+Legacy native-struct formats v1/v2 are rejected. Snapshot PC is a recorded
+byte address, not proof of the instruction just executed. The model
+does not simulate VU execution or infer memory accesses from instructions.
+CLI limits remain 64 MiB and one million snapshots.

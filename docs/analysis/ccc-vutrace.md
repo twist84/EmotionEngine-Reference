@@ -46,3 +46,11 @@ PCSX2 e5bc1defa293524aa1da9cfbc568d5f986884801, not current PCSX2.
 Its trace is interpreter evidence, not independent hardware proof.
 Use delta frames, bounded streaming, code identity and recorded memory
 accesses for potential comparison; keep GIF/GS ordering separate.
+
+The pinned [producer patch](https://github.com/chaoticgd/vutrace/blob/2a4125abd64bbbe7d6a84c85637c9c2f78fe435b/pcsx2_e5bc1defa293524aa1da9cfbc568d5f986884801.patch#L365-L469)
+emits aligned memory patches through 0x3ffc, confirming the reader
+boundary discrepancy. The reference parser accepts that final valid word,
+preserves raw register and memory-access values, requires initial full
+state before delta packets, and never treats snapshot TPC as a proven
+retired instruction or branch edge. The [trace register numbering](https://github.com/chaoticgd/vutrace/blob/2a4125abd64bbbe7d6a84c85637c9c2f78fe435b/pcsx2defs.h)
+places TPC at VI slot 26. Tests use only synthetic v3 files.

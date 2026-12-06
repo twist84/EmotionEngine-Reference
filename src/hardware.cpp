@@ -1,4 +1,5 @@
 #include <ee_reference/vu_uploads.hpp>
+#include <ee_reference/vutrace.hpp>
 
 #include <fstream>
 #include <vector>
@@ -60,6 +61,7 @@ int usage()
               << "       ee-hw vif-stream FILE [CL WL] | gif-stream FILE\n"
               << "       ee-hw dma-chain FILE BASE TADR [TIE]\n"
               << "       ee-hw mpg-stream FILE vu0|vu1 [CL WL]\n"
+              << "       ee-hw vutrace FILE\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
@@ -242,6 +244,62 @@ int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cyc
     return 0;
 }
 
+int inspect_vutrace(const char* path)
+{
+    const auto bytes = read_capture(path);
+    if (!bytes)
+    {
+        return 1;
+    }
+    auto reader = d::c_vutrace_reader::open(*bytes);
+    if (!reader)
+    {
+        std::cerr << "error: " << d::vutrace_error_name(reader.error().code) << '\n';
+        return 1;
+    }
+    constexpr std::size_t max_snapshots = 1000000;
+    std::size_t count = 0;
+    for (;;)
+    {
+        const auto next = reader->next();
+        if (!next)
+        {
+            std::cerr << "error: offset=" << reader->snapshot().packet_offset
+                      << " packet_error_offset=" << next.error().offset << ' '
+                      << d::vutrace_error_name(next.error().code) << '\n';
+            return 1;
+        }
+        if (!*next)
+        {
+            break;
+        }
+        if (count++ >= max_snapshots)
+        {
+            std::cerr << "error: snapshot limit exceeded\n";
+            return 1;
+        }
+        const auto& snapshot = reader->snapshot();
+        const auto pc = snapshot.pc();
+        const auto pair = ee::decode_vu_pair(d::detail::stream_u32(snapshot.code, pc),
+                                            d::detail::stream_u32(snapshot.code, pc + 4));
+        std::cout << "snapshot=" << snapshot.index << " pc=0x" << std::hex << pc
+                  << " lower=0x" << pair.lower.raw << " upper=0x" << pair.upper.raw << std::dec;
+        if (snapshot.load)
+        {
+            std::cout << " load_address=0x" << std::hex << snapshot.load->address
+                      << std::dec << " load_size=" << snapshot.load->size;
+        }
+        if (snapshot.store)
+        {
+            std::cout << " store_address=0x" << std::hex << snapshot.store->address
+                      << std::dec << " store_size=" << snapshot.store->size;
+        }
+        std::cout << '\n';
+    }
+    std::cout << "snapshots=" << count << '\n';
+    return 0;
+}
+
 int inspect_mmio(std::uint32_t address)
 {
     const auto* reg = ee::find_mmio(address);
@@ -299,6 +357,10 @@ int main(int argc, char** argv)
     }
     const std::string_view mode = argv[1];
     std::uint32_t word = 0;
+    if (mode == "vutrace")
+    {
+        return argc == 3 ? inspect_vutrace(argv[2]) : usage();
+    }
     if (mode == "mpg-stream")
     {
         if (argc != 4 && argc != 6)
