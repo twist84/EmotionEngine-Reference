@@ -421,7 +421,14 @@ constexpr std::optional<s_vu_decoded_dependencies> project_vu_pair_dependencies(
             {
                 // Inventory uses a synthetic field for implicit VI1.
                 const auto reg = operand.name == "vi1" ? 1u : extract_operand(decoded.raw, operand);
-                if (reg >= 16)
+                // The source inventory extracts only four VI bits.
+                // Refuse fifth-bit aliases in this bounded executor;
+                // this is a support restriction, not hardware legality.
+                const bool high_bit = operand.name != "vi1" &&
+                    operand.first.width == 4 &&
+                    (operand.first.lsb == 6 || operand.first.lsb == 11 || operand.first.lsb == 16) &&
+                    extract_bits(decoded.raw, {operand.first.lsb + 4u, 1}) != 0;
+                if (reg >= 16 || high_bit)
                 {
                     return false;
                 }

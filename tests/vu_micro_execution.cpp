@@ -9,7 +9,7 @@ int main()
     constexpr auto unit = ee::e_vu_unit::vu0;
     constexpr unsigned nop = 0x2ffu;
     constexpr unsigned lower_nop = 0x8000033cu;
-    const auto issue = [&](unsigned lower, unsigned upper = nop)
+    const auto issue = [&](unsigned lower, unsigned upper = 0x2ffu)
     {
         return ee::execute_vu_micro_pair(state, memory, unit, lower, upper);
     };

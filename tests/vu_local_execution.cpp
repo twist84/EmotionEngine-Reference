@@ -190,7 +190,8 @@ int main()
     const auto load_effect = ee::project_vu_pair_dependencies(ilw, addx, ee::e_vu_unit::vu0);
     if (!load_effect || load_effect->ordinary.vi_reads != (1u << 3u) ||
         load_effect->ordinary.vi_load_writes != (1u << 5u) ||
-        load_effect->vi_writes != (1u << 5u))
+        load_effect->vi_writes != (1u << 5u) ||
+        ee::project_vu_pair_dependencies(ilw | (1u << 15u), addx, ee::e_vu_unit::vu0))
     {
         return 21;
     }
