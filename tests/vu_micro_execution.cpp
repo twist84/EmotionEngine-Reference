@@ -52,12 +52,73 @@ int main()
         return 6;
     }
     const auto pc = state.cursor.pc;
-    if (issue(lower_nop, 0x28u) || state.cursor.pc != pc ||
+    if (issue(lower_nop, 0x3bu) || state.cursor.pc != pc ||
         !issue(lower_nop, nop | 0x40000000u) || !state.cursor.end_pending ||
         issue(15u << 21u) || !issue(lower_nop) || !state.cursor.stopped ||
         issue(lower_nop))
     {
         return 7;
+    }
+    // ACC forwarding and independent delayed MAC/STATUS publication.
+    state = {};
+    state.timed.registers.vf[1] = {0x40000000u,0,0,0};
+    state.timed.registers.vf[2] = {0x40400000u,0,0,0};
+    const unsigned fields = (8u << 21u) | (1u << 11u) | (2u << 16u);
+    const auto mula = issue(lower_nop, 0x2beu | fields);
+    const auto madd = issue(lower_nop, 0x29u | fields | (3u << 6u));
+    if (!mula || !madd || madd->stall != 0 || state.timed.registers.acc[0] != 0x40c00000u ||
+        state.timed.registers.read_vf(3)[0] != 0)
+    {
+        return 8;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.read_vf(3)[0] != 0x41400000u)
+    {
+        return 9;
+    }
+    // SUB.x produces zero. Flags remain unchanged until four cycles.
+    if (!issue(lower_nop, 0x2cu | (8u << 21u) | (1u << 11u) | (1u << 16u) | (4u << 6u)) ||
+        state.timed.registers.mac != 0)
+    {
+        return 10;
+    }
+    const unsigned fsand = 0x2c000000u | (5u << 16u) | 0x41u;
+    if (!issue(fsand) || state.timed.registers.read_vi(5) != 0)
+    {
+        return 11;
+    }
+    ee::advance_vu_timed(state.timed,2);
+    if (state.timed.registers.mac != 8 || state.timed.registers.status != 0x41u ||
+        !issue(fsand) || state.timed.registers.read_vi(5) != 0x41u)
+    {
+        return 12;
+    }
+    if (!issue(0x2a000000u) || state.timed.registers.status != 0x41u)
+    {
+        return 13;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.status != 1u)
+    {
+        return 14;
+    }
+    // CLIP history is accumulated at retirement, FCSET wins same pair.
+    const unsigned clip = 0x1ffu | (14u << 21u) | (1u << 11u);
+    if (!issue(lower_nop, clip) || !issue(lower_nop, clip))
+    {
+        return 15;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.clip != 65u ||
+        !issue(0x22001234u, clip))
+    {
+        return 16;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.clip != 0x1234u ||
+        !issue(0x38000000u | (6u << 16u)) || state.timed.registers.read_vi(6) != 0x234u)
+    {
+        return 17;
     }
     return 0;
 }

@@ -15,7 +15,7 @@ struct s_vu_micro_state
 // Scoped executable micro-pair reference, not an emulator. Only the
 // explicitly handled instructions are accepted. The fixed local span
 // and staged state make unsupported pairs transactional. No D/T/M
-// control, ACC/flag-dependent upper operations or external VIF/GIF.
+// control or external VIF/GIF; arithmetic remains a mathematical candidate.
 constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     s_vu_micro_state& state, std::span<s_vu_vector> memory, e_vu_unit unit,
     std::uint32_t lower, std::uint32_t upper, bool observed_efu = false)
@@ -99,43 +99,113 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     const auto issued = issue_vu_timed_values(staged.timed, *effects, q_op,
         efu ? std::optional<unsigned>{efu_latencies[efu_index]} : std::nullopt,
         waitp, vu1,
-        [&](const s_vu_register_file& snapshot, std::uint32_t, std::uint32_t p)
+        [&](const s_vu_register_file& snapshot, std::uint32_t q, std::uint32_t p)
             -> std::optional<s_vu_pair_values>
         {
             s_vu_pair_values values{};
-            if (up == "abs" || up.starts_with("max") || up.starts_with("mini"))
+            const bool outer = up == "opmula" || up == "opmsub";
+            const bool fixed = up.starts_with("itof") || up.starts_with("ftoi");
+            const bool clip = up == "clip";
+            const bool to_acc = up == "opmula" || up.starts_with("adda") ||
+                up.starts_with("suba") || up.starts_with("mula") ||
+                up.starts_with("madda") || up.starts_with("msuba");
+            if (clip)
             {
-                const bool absolute = up == "abs";
-                const auto op = absolute ? e_vu_vector_op::abs :
-                    up.starts_with("max") ? e_vu_vector_op::max : e_vu_vector_op::mini;
-                const auto dest = absolute ? ft : fd;
-                auto operand = e_vu_operand::vector;
-                if (up == "maxi" || up == "minii")
+                values.flags.clip_judgment = specified_vu_clip(0, snapshot.read_vf(fs),
+                    snapshot.read_vf(ft)[3]);
+            }
+            else if (fixed)
+            {
+                const auto suffix = up.substr(4);
+                const unsigned fractional = suffix == "0" ? 0u : suffix == "4" ? 4u :
+                    suffix == "12" ? 12u : 15u;
+                auto vector = snapshot.read_vf(ft);
+                for (unsigned lane = 0; lane < 4; ++lane)
                 {
-                    operand = e_vu_operand::scalar;
+                    if ((mask & (8u >> lane)) != 0)
+                    {
+                        const auto word = evaluate_vu_fixed_candidate(up.starts_with("itof"),
+                            snapshot.read_vf(fs)[lane], fractional);
+                        if (!word)
+                        {
+                            return {};
+                        }
+                        vector[lane] = *word;
+                    }
                 }
-                else if (up != "max" && up != "mini" && !absolute)
+                if (ft != 0 && mask != 0)
                 {
-                    const auto component = up.back();
-                    operand = component == 'x' ? e_vu_operand::x :
-                        component == 'y' ? e_vu_operand::y :
-                        component == 'z' ? e_vu_operand::z : e_vu_operand::w;
-                }
-                const auto result = evaluate_vu_vector_candidate(op, operand,
-                    snapshot.read_vf(fs), snapshot.read_vf(ft), staged.i,
-                    snapshot.acc, snapshot.read_vf(dest), mask, dest, 0, 0);
-                if (!result)
-                {
-                    return {};
-                }
-                if (dest != 0 && mask != 0)
-                {
-                    values.upper = s_vu_vf_value{dest, mask, result->value};
+                    values.upper = s_vu_vf_value{ft, mask, vector};
                 }
             }
             else if (up != "nop")
             {
-                return {};
+                const bool absolute = up == "abs";
+                const bool min = up.starts_with("mini");
+                const bool max = up.starts_with("max");
+                const auto dest = absolute ? ft : fd;
+                const auto write_mask = outer ? 14u : mask;
+                std::optional<s_vu_vector_result> result;
+                if (outer)
+                {
+                    if (mask != 14u)
+                    {
+                        return {};
+                    }
+                    result = evaluate_vu_outer_candidate(up == "opmsub", snapshot.read_vf(fs),
+                        snapshot.read_vf(ft), snapshot.acc, snapshot.read_vf(dest), mask,
+                        dest, 0, 0);
+                }
+                else
+                {
+                    auto op = e_vu_vector_op::add;
+                    if (absolute) { op = e_vu_vector_op::abs; }
+                    else if (min) { op = e_vu_vector_op::mini; }
+                    else if (max) { op = e_vu_vector_op::max; }
+                    else if (up.starts_with("madd")) { op = e_vu_vector_op::madd; }
+                    else if (up.starts_with("msub")) { op = e_vu_vector_op::msub; }
+                    else if (up.starts_with("mul")) { op = e_vu_vector_op::mul; }
+                    else if (up.starts_with("sub")) { op = e_vu_vector_op::sub; }
+                    else if (!up.starts_with("add")) { return {}; }
+                    auto operand = e_vu_operand::vector;
+                    if (effects->reads_i || effects->reads_q)
+                    {
+                        operand = e_vu_operand::scalar;
+                    }
+                    else if (!absolute)
+                    {
+                        const auto last = up.back();
+                        switch (last)
+                        {
+                        case 'x': operand = e_vu_operand::x; break;
+                        case 'y': operand = e_vu_operand::y; break;
+                        case 'z': operand = e_vu_operand::z; break;
+                        case 'w': operand = e_vu_operand::w; break;
+                        default: break;
+                        }
+                    }
+                    result = evaluate_vu_vector_candidate(op, operand,
+                        snapshot.read_vf(fs), snapshot.read_vf(ft), effects->reads_q ? q : staged.i,
+                        snapshot.acc, snapshot.read_vf(dest), write_mask, dest, 0, 0, to_acc);
+                }
+                if (!result)
+                {
+                    return {};
+                }
+                if (to_acc)
+                {
+                    // Forward the rounded candidate; hidden ACC precision
+                    // and physical accumulator writeback are not modeled.
+                    values.acc = result->value;
+                }
+                else if (dest != 0 && write_mask != 0)
+                {
+                    values.upper = s_vu_vf_value{dest, write_mask, result->value};
+                }
+                if (!absolute && !min && !max)
+                {
+                    values.flags.fmac = s_vu_arithmetic_flags{result->mac, result->status};
+                }
             }
             if (literal)
             {
@@ -155,7 +225,47 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
                     values.lower = s_vu_vf_value{reg, lm, word};
                 }
             };
-            if (branch)
+            if (lo == "fcset")
+            {
+                values.flags.clip_set = lower & 0xffffffu;
+            }
+            else if (lo == "fsset")
+            {
+                if (values.flags.fmac)
+                {
+                    return {}; // same-pair current/sticky priority needs evidence
+                }
+                values.flags.status_set = (lower & 0x7ffu) | ((lower >> 10u) & 0x800u);
+            }
+            else if (lo == "fcand" || lo == "fceq" || lo == "fcor")
+            {
+                const auto immediate = lower & 0xffffffu;
+                const bool result = lo == "fcand" ? (snapshot.clip & immediate) != 0 :
+                    lo == "fceq" ? snapshot.clip == immediate :
+                    (snapshot.clip | immediate) == 0xffffffu;
+                set_vi(1, static_cast<std::uint16_t>(result));
+            }
+            else if (lo == "fcget")
+            {
+                set_vi(lt, static_cast<std::uint16_t>(specified_vu_fcget(snapshot.clip)));
+            }
+            else if (lo == "fmand" || lo == "fmeq" || lo == "fmor")
+            {
+                const unsigned source = snapshot.read_vi(ls);
+                const auto result = lo == "fmand" ? snapshot.mac & source :
+                    lo == "fmeq" ? static_cast<unsigned>(snapshot.mac == source) :
+                    snapshot.mac | source;
+                set_vi(lt, static_cast<std::uint16_t>(result));
+            }
+            else if (lo == "fsand" || lo == "fseq" || lo == "fsor")
+            {
+                const auto immediate = (lower & 0x7ffu) | ((lower >> 10u) & 0x800u);
+                const auto result = lo == "fsand" ? snapshot.status & immediate :
+                    lo == "fseq" ? static_cast<unsigned>(snapshot.status == immediate) :
+                    snapshot.status | immediate;
+                set_vi(lt, static_cast<std::uint16_t>(result));
+            }
+            else if (branch)
             {
                 auto regs = snapshot;
                 const auto op = static_cast<e_vu_branch_op>(branch_index);

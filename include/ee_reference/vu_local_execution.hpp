@@ -12,6 +12,7 @@ struct s_vu_register_file
     std::array<s_vu_vector, 32> vf{};
     std::array<std::uint16_t, 16> vi{};
     s_vu_vector acc{};
+    unsigned mac{}, status{}, clip{};
 
     constexpr s_vu_vector read_vf(unsigned index) const
     {
@@ -536,18 +537,30 @@ struct s_vu_vi_value
     std::uint16_t value;
 };
 
+// Per-issue flag effects, not a snapshot of sticky history. FMAC
+// current bits replace the previous current bits; sticky contributions
+// merge at retirement. CLIP stores a six-bit judgment, not stale history.
+struct s_vu_flag_effects
+{
+    std::optional<s_vu_arithmetic_flags> fmac{};
+    std::optional<unsigned> clip_judgment{}, clip_set{}, status_set{};
+};
+
 struct s_vu_pair_values
 {
     std::optional<s_vu_vf_value> upper{}, lower{};
     std::optional<s_vu_vi_value> vi{};
     std::uint32_t q_a{}, q_b{};
     std::optional<s_vu_efu_result> efu{};
+    std::optional<s_vu_vector> acc{};
+    s_vu_flag_effects flags{};
 };
 
 struct s_vu_value_batch
 {
     std::optional<s_vu_vf_value> upper{}, lower{};
     std::optional<s_vu_vi_value> vi{};
+    s_vu_flag_effects flags{};
 };
 
 struct s_vu_timed_state
@@ -578,6 +591,26 @@ constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cyc
         {
             state.registers.write_vi(batch.vi->reg, batch.vi->value);
         }
+        const auto& flags = batch.flags;
+        auto& status = state.clock.external.q.status;
+        if (flags.fmac)
+        {
+            state.registers.mac = flags.fmac->mac & 0xffffu;
+            status = (status & 0xff0u) | (flags.fmac->status & 0x3cfu);
+        }
+        if (flags.status_set)
+        {
+            status = specified_vu_fsset(status, *flags.status_set);
+        }
+        if (flags.clip_set)
+        {
+            state.registers.clip = *flags.clip_set & 0xffffffu;
+        }
+        else if (flags.clip_judgment)
+        {
+            state.registers.clip = ((state.registers.clip << 6u) | (*flags.clip_judgment & 63u)) & 0xffffffu;
+        }
+        state.registers.status = status;
         for (unsigned slot = 1; slot < state.pending.size(); ++slot)
         {
             state.pending[slot - 1] = state.pending[slot];
@@ -588,8 +621,17 @@ constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cyc
 
 constexpr void advance_vu_timed(s_vu_timed_state& state, unsigned cycles)
 {
-    advance_vu_value_writebacks(state, cycles);
-    advance_vu_pair_clock(state.clock, cycles);
+    // Preserve chronological ordering of Q and FMAC/flag retirement
+    // within the bounded queue; the remainder can advance in bulk.
+    const unsigned steps = cycles < state.pending.size() ? cycles :
+        static_cast<unsigned>(state.pending.size());
+    for (unsigned i = 0; i < steps; ++i)
+    {
+        advance_vu_pair_clock(state.clock, 1);
+        advance_vu_value_writebacks(state, 1);
+    }
+    advance_vu_pair_clock(state.clock, cycles - steps);
+    state.registers.status = state.clock.external.q.status;
 }
 
 constexpr bool vu_value_matches(const std::optional<s_vu_vf_value>& value,
@@ -617,8 +659,8 @@ constexpr bool vu_value_matches(const std::optional<s_vu_vf_value>& value,
 // T-stage snapshot. The second issue schedules actual Q/P values.
 // Evaluators return no result for unsupported operations. No state is
 // committed on a mismatch. At most one VF write per half and one VI
-// write per pair are supported; ACC, flags, I and memory mutations are
-// deliberately not implicit in the callback contract.
+// write per pair are supported, plus explicit forwarded ACC and delayed
+// flag effects. I and memory mutations are not implicit in the callback.
 template<typename t_evaluate>
 constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
     s_vu_timed_state& state, const s_vu_decoded_dependencies& effects,
@@ -648,7 +690,7 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
             return {};
         }
     }
-    advance_vu_value_writebacks(staged, plan->stall);
+    advance_vu_timed(staged, plan->stall);
     const auto values = evaluate(static_cast<const s_vu_register_file&>(staged.registers),
         plan->q, plan->p);
     if (!values || !vu_value_matches(values->upper, effects.ordinary.upper_writes) ||
@@ -669,8 +711,8 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
         return {};
     }
     const auto issued = issue_vu_pair_clock(staged.clock, effects.ordinary, q_op,
-        values->q_a, values->q_b, values->efu, waitp, vu1, other_stall);
-    if (!issued || issued->stall != plan->stall || issued->q != plan->q ||
+        values->q_a, values->q_b, values->efu, waitp, vu1);
+    if (!issued || issued->stall != 0 || issued->q != plan->q ||
         issued->p != plan->p)
     {
         return {};
@@ -683,13 +725,19 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
         lower.reset();
     }
     staged.pending.back() = {values->upper, lower,
-        effects.ordinary.vi_load_writes != 0 ? values->vi : std::nullopt};
+        effects.ordinary.vi_load_writes != 0 ? values->vi : std::nullopt, values->flags};
     advance_vu_value_writebacks(staged, 1);
     if (values->vi && effects.ordinary.vi_load_writes == 0)
     {
         staged.registers.write_vi(values->vi->reg, values->vi->value);
     }
+    if (values->acc)
+    {
+        staged.registers.acc = *values->acc;
+    }
     state = staged;
-    return issued;
+    auto result = *issued;
+    result.stall = plan->stall;
+    return result;
 }
 }
