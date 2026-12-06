@@ -44,3 +44,18 @@ Added 128 selected GPR writeback records, 61 packed lane descriptions, ten offli
 ## Device stream checkpoint
 
 Added source-chain tags and channel identities, the VIF UNPACK selector/payload model, GIF packet formats and 29 MMIO write observations. Full hardware access semantics, stall/IRQ timing, VIF V3 fourth-component behaviour and remaining IPU/SIF/GS/timer coverage are outstanding. Standalone tools remain separate from production consumers.
+
+## Standalone tooling checkpoint
+
+The initial reference implementation now includes generated C++23 selectors
+and operands, structured metadata, disassembly, ELF/IRX/ERX inspection,
+device packet inspection, bounded flat DMA capture traversal and static
+contiguous VIF MPG reconstruction. R7 has a relocatable CMake package,
+independent consumer builds, versioned JSON disassembly, batch JSON Lines
+and an optional read-only IDAPython bridge tested with synthetic byte
+providers. These are reference tools, not production integrations.
+R0–R7 research goals are not all complete: primary manuals and console
+validation, reserved fields, VU timing/availability, ERX libraries and
+DVP payloads, real module/stream verification, per-launch VU snapshots,
+function ownership and dynamic discovery evidence remain open. No external
+submissions or licence decisions have been made.

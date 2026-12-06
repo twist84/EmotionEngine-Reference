@@ -272,3 +272,16 @@ An optional [read-only IDAPython bridge](../integrations/ida/README.md)
 uses the JSON Lines CLI for explicit byte ranges. It also accepts plain
 immutable bytes without IDA. CI tests the actual CLI and a synthetic
 database byte provider; no live IDA environment is asserted or required.
+
+## Static VU upload inspection
+
+`<ee_reference/vu_uploads.hpp>` reconstructs the final sparse micro-memory
+image implied by a contiguous VIF stream. Use `ee-hw mpg-stream FILE vu0`
+or `vu1`, optionally followed by CL WL for initial cycle state.
+Only framed MPG payloads are considered writes. The model expands NUM=0
+to 256 pairs, wraps at the selected micro-memory size and records last
+writer file offsets and overwrite counts per slot. Unknown initial
+memory is not zero-filled. Launch commands are counted but not executed
+or used to declare a program boundary. No DMA traversal, execution,
+dynamic upload, overlay interpretation or full per-unit command legality
+is implied. See the [discovery notes](analysis/discovery.md).

@@ -5,3 +5,16 @@
 VU extraction: follow validated ELF/DVP metadata and DMA/VIF streams, reconstruct MPG writes including partial updates, overwrites, address wrapping and hashes; distinguish file offsets from micro-memory addresses. Dynamic uploads and unknown targets remain supported. Compare [existing AOT builder](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/blob/62b273f900c841460d09d9957284ef0d2cf19728/tools_r5900/build_vu1_aot.py) with [Goatman13 VU plugin](https://github.com/Goatman13/ps2_ida_vu_micro/tree/c5f184bfdd3a762f59c65044f3cdcc7494aed9bc); do not import unlicensed source.
 
 Optional IDA metadata exchange: image identity, segment mapping, entries, transfer targets, references and evidence status; import as validated hints, not authoritative CFG replacements. No retail code redistribution.
+
+## Contiguous VIF upload candidate model
+
+The pinned [VIF handler](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vif1.cpp#L429-L442)
+expands zero NUM to 256, writes instruction pairs in memory order,
+and wraps the pair-based destination at 4 KiB (VU0) or 16 KiB (VU1).
+The standalone reconstruct_mpg model uses the same observed address
+calculation, with bounded framing, sparse unknown slots, last writer
+file offsets and overwrite counts. A static final image is not a
+snapshot at a launch: MSCAL/MSCALF/MSCNT markers are counted separately.
+No claim about execution, upload cancellation, program identities,
+DMA ordering or exact hardware availability follows from this model.
+Synthetic tests cover wrap, overwrite, zero count and truncation.

@@ -1,4 +1,4 @@
-#include <ee_reference/device_streams.hpp>
+#include <ee_reference/vu_uploads.hpp>
 
 #include <fstream>
 #include <vector>
@@ -59,6 +59,7 @@ int usage()
               << "       ee-hw layout SOURCE NAME LOW64 [HIGH64]\n"
               << "       ee-hw vif-stream FILE [CL WL] | gif-stream FILE\n"
               << "       ee-hw dma-chain FILE BASE TADR [TIE]\n"
+              << "       ee-hw mpg-stream FILE vu0|vu1 [CL WL]\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
@@ -200,6 +201,47 @@ int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cyc
     return 0;
 }
 
+int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle)
+{
+    const auto bytes = read_capture(path);
+    if (!bytes)
+    {
+        return 1;
+    }
+    const auto image = d::reconstruct_mpg(*bytes, unit, cycle);
+    if (!image)
+    {
+        std::cerr << "error: offset=" << image.error().offset << ' ';
+        if (image.error().framing_error)
+        {
+            std::cerr << d::stream_error_name(*image.error().framing_error);
+        }
+        else
+        {
+            std::cerr << "command limit exceeded";
+        }
+        std::cerr << '\n';
+        return 1;
+    }
+    std::cout << "static_mpg_image unit=" << (unit == ee::e_vu_unit::vu0 ? "vu0" : "vu1")
+              << " commands=" << image->commands << " uploads=" << image->uploads
+              << " known_pairs=" << image->known_pairs << " written_pairs=" << image->written_pairs
+              << " overwritten_pairs=" << image->overwritten_pairs
+              << " launch_markers=" << image->launch_markers << '\n';
+    for (std::size_t i = 0; i < image->slots.size(); ++i)
+    {
+        if (const auto& slot = image->slots[i])
+        {
+            std::cout << "pc=0x" << std::hex << i * 8
+                      << " lower=0x" << slot->lower << " upper=0x" << slot->upper
+                      << std::dec << " command_offset=" << slot->command_offset
+                      << " payload_offset=" << slot->payload_offset
+                      << " writes=" << slot->writes << '\n';
+        }
+    }
+    return 0;
+}
+
 int inspect_mmio(std::uint32_t address)
 {
     const auto* reg = ee::find_mmio(address);
@@ -257,6 +299,30 @@ int main(int argc, char** argv)
     }
     const std::string_view mode = argv[1];
     std::uint32_t word = 0;
+    if (mode == "mpg-stream")
+    {
+        if (argc != 4 && argc != 6)
+        {
+            return usage();
+        }
+        const std::string_view unit = argv[3];
+        if (unit != "vu0" && unit != "vu1")
+        {
+            return usage();
+        }
+        std::optional<d::s_vif_cycle> cycle;
+        if (argc == 6)
+        {
+            d::s_vif_cycle initial{};
+            if (!parse(argv[4], initial.cl) || !parse(argv[5], initial.wl) ||
+                initial.cl > 255 || initial.wl > 255)
+            {
+                return usage();
+            }
+            cycle = initial;
+        }
+        return inspect_mpg(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1, cycle);
+    }
     if (mode == "dma-chain")
     {
         std::uint32_t base = 0;
