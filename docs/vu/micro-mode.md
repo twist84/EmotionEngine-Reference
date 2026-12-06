@@ -19,3 +19,5 @@ The vector candidate composes explicit VF/ACC snapshots, vector/broadcast/scalar
 ## Bounded control execution
 
 See [control audit](../isa/vu-control-audit.md). `execute_vu_micro_pair` accepts explicit FBRST debug-enable context and opt-in primary VU0 M-release semantics. It returns a clock result and retains a caller-visible stop event in micro state. It does not deliver interrupts, perform launches or establish external completion timing. `advance_vu_micro_memory` retires outstanding modeled operations without issuing a pair, including after E or debug stop. Context-sensitive and unresolved combinations are rejected transactionally.
+
+F2 scoped acceptance is complete; see [integrated reference acceptance](../isa/vu-reference-acceptance.md). All 164 tracked micro leaves have a canonical representative issue on a supported unit. The 120 macro selectors are encoding/operand coverage, not an autonomous macro pipeline executor.
