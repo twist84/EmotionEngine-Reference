@@ -432,3 +432,10 @@ the entry only; it is not automatically selected from metadata.
 Missing or unsupported transfers and complex delay slots stop the
 walk. This is not a complete CFG, instruction execution or proof of
 reachability; embedded data and unobserved predecessors remain risks.
+
+`ee-elf --gp-json FILE` exposes independently retained GP observations
+from PT_MIPS_REGINFO, SHT_MIPS_REGINFO and defined _gp/_GP symbols.
+Duplicate equal values and conflicting values are retained; no seed
+is selected automatically. The ELF flow adapter reports whether each
+local indirect low-word candidate maps uniquely to an executable word,
+without adding it to the traversed graph.

@@ -97,3 +97,14 @@ computed from a bounded unique observed linear predecessor chain,
 before the delay slot. They are not followed, and the graph is not
 an exhaustive predecessor set. No automatic GP inference or memory
 value recovery is performed.
+
+## GP metadata candidates
+
+PT_REGINFO and SHT_REGINFO provide raw gp_value observations;
+defined _gp/_GP symbols are separate candidate sources (undefined
+and common symbols excluded). No automatic agreement or conflict
+resolution is attempted, even for equal observations. An explicit
+GP seed can be supplied to the flow CLI. Mapping an indirect candidate
+to executable bytes strengthens its range evidence only; neither
+mapping nor a constant observed in a limited predecessor set proves
+a runtime transfer.

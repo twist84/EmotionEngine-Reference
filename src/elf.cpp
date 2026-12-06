@@ -1,6 +1,7 @@
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/ee_flow.hpp>
+#include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
 #include <ee_reference/version.hpp>
@@ -491,6 +492,40 @@ bool inspect_dvp_vu(const elf::c_file& file, std::uint32_t table, std::uint32_t 
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_gp_json(const elf::c_file& file)
+{
+    namespace a = ee_reference::analysis;
+    const auto result = a::discover_gp(file);
+    if (!result)
+    {
+        std::cerr << "error: GP inspection failed (unsupported ELF, malformed metadata or work limit)\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"ee_gp_candidates\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"conflicting_values\":"
+              << (result->conflicting_values ? "true" : "false")
+              << ",\"symbols_examined\":" << result->symbols_examined << ",\"candidates\":[";
+    bool comma = false;
+    for (const auto& item : result->entries)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"source\":\"" << a::gp_source_name(item.source)
+                  << "\",\"value\":" << item.value << ",\"table_index\":" << item.table_index;
+        if (item.symbol_index)
+        {
+            std::cout << ",\"symbol_index\":" << *item.symbol_index
+                      << ",\"name\":" << ee_reference::quote_json(item.name);
+        }
+        std::cout << '}';
+    }
+    std::cout << "]}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::optional<std::uint32_t> gp)
 {
     namespace a = ee_reference::analysis;
@@ -544,6 +579,15 @@ bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::opt
         number(node.indirect_candidate);
         std::cout << ",\"defining_pc\":";
         number(node.defining_pc);
+        std::cout << ",\"indirect_executable_mapping\":";
+        if (node.indirect_executable_mapping)
+        {
+            std::cout << (*node.indirect_executable_mapping ? "true" : "false");
+        }
+        else
+        {
+            std::cout << "null";
+        }
         std::cout << ",\"successors\":[";
         bool separator = false;
         for (const auto& edge : node.successors)
@@ -754,15 +798,16 @@ int main(int argc, char** argv)
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow)
+    const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json)
     {
-        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -788,6 +833,10 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (gp_json)
+    {
+        return inspect_gp_json(*file) ? 0 : 1;
     }
     if (ee_flow)
     {

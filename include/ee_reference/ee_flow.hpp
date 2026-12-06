@@ -101,6 +101,7 @@ struct s_ee_flow_node
     // Not a traversed edge. Only low-word evidence from the observed
     // unique linear predecessor chain in this bounded graph.
     std::optional<std::uint32_t> indirect_candidate, defining_pc;
+    std::optional<bool> indirect_executable_mapping;
 };
 
 struct s_ee_flow
@@ -257,7 +258,7 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_elf_flow(
     }
     bool exhausted = false;
     const auto cost = std::size_t{file.header().phnum};
-    const auto result = inspect_ee_flow(entry, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+    auto result = inspect_ee_flow(entry, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
     {
         if (max_mapping_work < cost)
         {
@@ -271,6 +272,23 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_elf_flow(
     if (exhausted)
     {
         return std::unexpected(e_ee_flow_error::mapping_limit);
+    }
+    if (result)
+    {
+        for (auto& node : result->nodes)
+        {
+            if (!node.indirect_candidate)
+            {
+                continue;
+            }
+            if (max_mapping_work < cost)
+            {
+                return std::unexpected(e_ee_flow_error::mapping_limit);
+            }
+            max_mapping_work -= cost;
+            node.indirect_executable_mapping =
+                map_executable(file, *node.indirect_candidate, 4).has_value();
+        }
     }
     return result;
 }

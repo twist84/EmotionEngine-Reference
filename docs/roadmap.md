@@ -59,3 +59,23 @@ validation, reserved fields, VU timing/availability, ERX libraries and
 DVP payloads, real module/stream verification, per-launch VU snapshots,
 function ownership and dynamic discovery evidence remain open. No external
 submissions or licence decisions have been made.
+
+## Current implementation checkpoint
+
+| Stage | Implemented and structurally tested | Outstanding evidence / work |
+| --- | --- | --- |
+| R0 | Pinned source catalogue, comparison datasets, discrepancy ledger | Primary-document rights and provenance audit |
+| R1 | 267 R5900 and 120 COP2 leaves, typed operands, support rules, GPR/MMI/HI-LO metadata | Full semantics, reserved encodings, primary verification |
+| R2 | 164 micro leaves, sparse MPG launch images, VUTR v3 reader, bounded VU flow | Runtime identity/launch confirmation, timing, unit-specific legality |
+| R3 | ELF32, IRX library candidates, Sony chains, mdebug, DVP linked payloads and explicit placement | Real module/overlay corpus, ERX-specific formats and relocations |
+| R4 | 194 SDK addresses, device packet/stream decoders, GS/IPU/SIF/timer metadata | Hardware access behaviour, ordering, timing, unresolved MMIO labels |
+| R5 | Historical test evidence and synthetic parser/analysis tests | New independent hardware and semantic differential tests |
+| R6 | ELF entry/symbol/call hints, CCC bundle, EE/VU bounded flow and GP candidates | Jump tables, dynamic evidence, shared ownership and complete CFG |
+| R7 | Relocatable C++23 package, read-only IDA bridge, versioned disassembly/discovery JSON | Complete structured device/ELF interchange and live integration validation |
+
+All implemented entries are scoped reference features, not completion
+of the full stage or hardware correctness. Synthetic testing and
+cross-platform CI are distinct from console measurements. Current
+priority is structured hardware/ELF exchange and independently
+reproducible discrepancy reports; no production dependency or external
+submission is authorized by this checkpoint alone.

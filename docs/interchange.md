@@ -134,3 +134,14 @@ executes_delay. Null means absent or unknown. An indirect candidate
 is not a successor or verified transfer. No image hash is emitted;
 bind the exact input externally. Addresses are linked EE virtual
 byte coordinates, not physical addresses.
+
+## GP candidates and mapped indirect hints
+
+The ee_gp_candidates version-1 object contains conflicting_values,
+symbols_examined and candidates with source (program_reginfo,
+section_reginfo or symbol), value and table_index; symbol records
+also carry symbol_index and name. Zero and duplicate values are
+preserved. This is an inventory, not a selected GP. EE flow nodes
+add indirect_executable_mapping (null when no candidate, otherwise
+boolean for unique executable file backing). The candidate itself
+remains untraversed and provisional.
