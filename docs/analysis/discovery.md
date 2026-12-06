@@ -137,3 +137,10 @@ control-flow edges. The prior parent-project D4/D6 observations motivate
 these limited forms; the standalone implementation does not import the
 parent's ownership or runtime policies. Broader variants, relocation
 evidence and data/asset discrimination remain separate work.
+
+Table reports now retain raw segment flags, executable target words
+and selector status as separate observations. Scoped ordinary linked
+R_MIPS_32 records can corroborate a slot location where their explicit
+allocated PROGBITS section agrees with the segment mapping. They do not
+prove symbol resolution, code intent, immutable data or actual dispatch.
+A malformed or exhausted scan explicitly withholds partial correlations.

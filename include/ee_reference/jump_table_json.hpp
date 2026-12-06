@@ -1,13 +1,14 @@
 #pragma once
 
 #include <ee_reference/indexed_switch.hpp>
+#include <ee_reference/table_relocations.hpp>
 #include <ee_reference/version.hpp>
 
 #include <ostream>
 
 namespace ee_reference::analysis
 {
-inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, const s_indexed_switch* site = nullptr)
+inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, const s_indexed_switch* site = nullptr, const s_table_relocations* relocations = nullptr)
 {
     out << std::dec << std::noshowpos
         << "{\"kind\":\"ee_jump_table_candidates\",\"interchange_version\":" << interchange_version
@@ -15,7 +16,8 @@ inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, 
         << (site ? "indexed_guard_pattern" : "caller_selected_table") << '"'
         << ",\"encoding\":\"" << (table.encoding == e_table_encoding::absolute32 ? "absolute32" : "signed_relative32")
         << "\",\"table_address\":" << table.address << ",\"table_program\":" << table.table_program
-        << ",\"table_file_offset\":" << table.table_file_offset << ",\"relative_base\":";
+        << ",\"table_file_offset\":" << table.table_file_offset
+        << ",\"table_program_flags\":" << table.table_program_flags << ",\"relative_base\":";
     const auto number = [&out](const auto& value)
     {
         if (value)
@@ -63,8 +65,51 @@ inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, 
         number(entry.target_program);
         out << ",\"target_file_offset\":";
         number(entry.target_file_offset);
+        out << ",\"target_word\":";
+        number(entry.target_word);
+        out << ",\"target_selector_status\":";
+        if (entry.target_selector)
+        {
+            const char* status = "unknown";
+            switch (*entry.target_selector)
+            {
+            case e_selector_status::recognized: status = "recognized"; break;
+            case e_selector_status::outside_observed_support: status = "outside_observed_support"; break;
+            case e_selector_status::literal: status = "literal"; break;
+            case e_selector_status::unknown: break;
+            }
+            out << '"' << status << '"';
+        }
+        else
+        {
+            out << "null";
+        }
         out << '}';
     }
-    out << "]}\n";
+    out << ']';
+    if (relocations)
+    {
+        const char* status = relocations->status == e_table_relocation_status::complete ? "complete"
+            : relocations->status == e_table_relocation_status::malformed ? "malformed" : "work_limit";
+        out << ",\"relocation_status\":\"" << status << "\",\"relocations_examined\":"
+            << relocations->examined << ",\"relocations\":[";
+        bool separator = false;
+        for (const auto& rel : relocations->records)
+        {
+            if (separator)
+            {
+                out << ',';
+            }
+            separator = true;
+            out << "{\"slot_address\":" << rel.slot_address << ",\"relocation_section\":" << rel.relocation_section
+                << ",\"relocation_index\":" << rel.relocation_index << ",\"target_section\":" << rel.target_section
+                << ",\"symbol_table\":" << rel.symbol_table << ",\"info\":" << rel.info
+                << ",\"symbol_index\":" << rel.symbol_index << ",\"type\":2,\"explicit_addend\":";
+            number(rel.explicit_addend);
+            out << '}';
+        }
+        out << ']';
+    }
+    out << "}\n";
 }
 }

@@ -25,7 +25,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 ## Next action
 
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
-2. Continue **Phase C — jump-table discovery** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). Phase A is validated. All three Phase B batches are implemented (ELF inspection, Sony observations, MDEBUG/DVP). Verify remaining CI and repair failures. The initial explicit absolute/signed-relative table inspection is implemented. Narrow caller-selected guarded indexed-load patterns with explicit GP or LUI base and exact source instructions are implemented. Next investigate relocation-backed table evidence, broader pattern recognition, and code/data discrimination; verify CI. Keep human-readable commands.
+2. Continue **Phase C — jump-table discovery** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). Phase A is validated. All three Phase B batches are implemented (ELF inspection, Sony observations, MDEBUG/DVP). Verify remaining CI and repair failures. The initial explicit absolute/signed-relative table inspection is implemented. Narrow caller-selected guarded indexed-load patterns with explicit GP or LUI base and exact source instructions are implemented. Scoped linked R_MIPS_32 correlations, raw table flags and target selector observations are implemented. Next investigate broader pattern recognition and code/data discrimination; verify CI. Keep human-readable commands.
 3. Update interchange documentation, regression tests, roadmap and this handover as each batch lands. Continue through Phases B–F as appropriate; do not wait for CI when independent work is possible.
 
 ## Validation

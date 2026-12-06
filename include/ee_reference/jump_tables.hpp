@@ -23,6 +23,8 @@ struct s_table_target
     e_table_target_status status;
     std::optional<std::size_t> target_program;
     std::optional<std::uint64_t> target_file_offset;
+    std::optional<std::uint32_t> target_word;
+    std::optional<e_selector_status> target_selector;
 };
 
 struct s_jump_table
@@ -33,6 +35,7 @@ struct s_jump_table
     std::size_t table_program;
     std::uint64_t table_file_offset;
     std::vector<s_table_target> entries;
+    std::uint32_t table_program_flags;
 };
 
 constexpr std::string_view table_target_status_name(e_table_target_status status)
@@ -90,13 +93,14 @@ inline std::expected<s_jump_table, s_table_error> inspect_jump_table(
     {
         return std::unexpected(s_table_error{e_table_error::table_mapping, table.error()});
     }
-    s_jump_table result{address, encoding, relative_base, table->program_index, table->file_offset, {}};
+    s_jump_table result{address, encoding, relative_base, table->program_index, table->file_offset, {},
+        file.program(table->program_index)->flags};
     result.entries.reserve(count);
     for (std::uint32_t i = 0; i < count; ++i)
     {
         const auto raw = elf::detail::u32(table->bytes, std::size_t{i} * 4u);
         s_table_target entry{address + i * 4u, raw, table->file_offset + std::uint64_t{i} * 4u,
-            {}, {}, e_table_target_status::address_overflow, {}, {}};
+            {}, {}, e_table_target_status::address_overflow, {}, {}, {}, {}};
         if (relative_base)
         {
             const auto displacement = static_cast<std::int64_t>(raw) -
@@ -120,6 +124,8 @@ inline std::expected<s_jump_table, s_table_error> inspect_jump_table(
                 entry.status = e_table_target_status::executable_mapping;
                 entry.target_program = target->program_index;
                 entry.target_file_offset = target->file_offset;
+                entry.target_word = elf::detail::u32(target->bytes, 0);
+                entry.target_selector = decode_ee(*entry.target_word).status;
             }
             else
             {

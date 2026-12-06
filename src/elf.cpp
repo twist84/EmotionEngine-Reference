@@ -1060,7 +1060,8 @@ int main(int argc, char** argv)
             std::cerr << "error: indexed guard pattern or mapping not accepted\n";
             return 1;
         }
-        analysis::write_jump_table_json(std::cout, result->table, &*result);
+        const auto relocations = analysis::observe_table_relocations(*file, result->table);
+        analysis::write_jump_table_json(std::cout, result->table, &*result, &relocations);
         return std::cout ? 0 : 1;
     }
     if (jump_table)
@@ -1088,7 +1089,8 @@ int main(int argc, char** argv)
             std::cerr << '\n';
             return 1;
         }
-        analysis::write_jump_table_json(std::cout, *result);
+        const auto relocations = analysis::observe_table_relocations(*file, *result);
+        analysis::write_jump_table_json(std::cout, *result, nullptr, &relocations);
         return std::cout ? 0 : 1;
     }
     if (mdebug_json)

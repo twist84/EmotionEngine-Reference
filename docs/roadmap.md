@@ -103,8 +103,8 @@ Preserve arbitrary name bytes losslessly; distinguish ordinary ELF relocation se
 ### Phase C — Jump-table discovery
 
 - [ ] Investigate absolute pointer tables, GP-relative table addresses and relative-offset tables. Initial explicit absolute and signed-relative range inspection implemented; Explicit GP-derived and LUI-derived guarded indexed-load patterns implemented; broader scanning and relative-offset dispatch recognition remain open.
-- [ ] Investigate bounds-check patterns, indexed loads followed by JR/JALR and relocation-backed pointer evidence. Narrow caller-selected SLTIU/BEQ/SLL/LUI-or-GP/ADDU/LW/JR-or-JALR patterns implemented; relocation evidence remains open.
-- [ ] Distinguish code pointers from assets and data.
+- [ ] Investigate bounds-check patterns, indexed loads followed by JR/JALR and relocation-backed pointer evidence. Narrow caller-selected SLTIU/BEQ/SLL/LUI-or-GP/ADDU/LW/JR-or-JALR patterns implemented; Scoped linked R_MIPS_32 slot correlations implemented; additional relocation forms and broader automatic pattern discovery remain open.
+- [ ] Distinguish code pointers from assets and data. Table write flags, target words and decoder selector status now accompany mapping evidence; no asset classification or execution proof.
 
 Validate unique file mappings, table bounds and executable candidate destinations independently. Retain exact source instructions and provenance. Do not automatically accept every aligned pointer, infer ownership, merge functions or integrate into production.
 

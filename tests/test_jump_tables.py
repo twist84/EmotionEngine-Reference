@@ -42,6 +42,8 @@ with tempfile.TemporaryDirectory() as directory:
     report = run(path, "0x2000", 6, "absolute")
     assert report["table_program"] == 1 and report["table_file_offset"] == 224
     assert report["relative_base"] is None
+    assert report["table_program_flags"] == 6 and report["relocation_status"] == "complete"
+    assert report["relocations"] == []
     entries = report["entries"]
     assert [e["raw"] for e in entries] == words
     assert [e["status"] for e in entries] == [
@@ -49,6 +51,8 @@ with tempfile.TemporaryDirectory() as directory:
         "not_executable", "not_executable", "executable_mapping"]
     assert entries[0]["target_file_offset"] == 160 and entries[0]["target_program"] == 0
     assert entries[4]["target_file_offset"] is None
+    assert entries[0]["target_word"] == 0 and entries[0]["target_selector_status"] == "recognized"
+    assert entries[4]["target_word"] is None and entries[4]["target_selector_status"] is None
     assert entries[5]["slot_file_offset"] == 244
 
     path.write_bytes(fixture(words, 0x1004))
@@ -120,3 +124,33 @@ with tempfile.TemporaryDirectory() as directory:
         struct.pack_into("<I", data, 160 + (len(code) - 1) * 4, 0x24020001)
         path.write_bytes(data)
         switch(success=False)
+
+
+    # Ordinary linked R_MIPS_32 with an explicit target section.
+    data = fixture([0x1000, 0x1004, 0x2000])
+    data.extend(bytes(400))
+    struct.pack_into("<I", data, 32, 320)
+    struct.pack_into("<HHH", data, 46, 40, 5, 0)
+    def section(i, *words):
+        struct.pack_into("<10I", data, 320 + i * 40, *words)
+    section(1, 0, 1, 3, 0x2000, 224, 32, 0, 0, 4, 0)
+    section(2, 0, 3, 0, 0, 520, 1, 0, 0, 1, 0)
+    section(3, 0, 2, 0, 0, 528, 32, 2, 1, 4, 16)
+    section(4, 0, 9, 0, 0, 560, 24, 3, 1, 4, 8)
+    struct.pack_into("<6I", data, 560, 0x2000, 0x102, 0x2004, 0x104, 0x2010, 0x102)
+    path.write_bytes(data)
+    report = run(path, "0x2000", 3, "absolute")
+    assert report["relocation_status"] == "complete" and report["relocations_examined"] == 3
+    assert report["relocations"] == [{"slot_address": 0x2000, "relocation_section": 4,
+        "relocation_index": 0, "target_section": 1, "symbol_table": 3,
+        "info": 0x102, "symbol_index": 1, "type": 2, "explicit_addend": None}]
+    # Section-to-segment mapping disagreement prevents correlation.
+    struct.pack_into("<I", data, 320 + 40 + 16, 228)
+    path.write_bytes(data)
+    assert run(path, "0x2000", 3, "absolute")["relocations"] == []
+    # Malformed symbol index must not yield a misleading partial result.
+    struct.pack_into("<I", data, 320 + 40 + 16, 224)
+    struct.pack_into("<I", data, 580, 0x902)
+    path.write_bytes(data)
+    report = run(path, "0x2000", 3, "absolute")
+    assert report["relocation_status"] == "malformed" and report["relocations"] == []
