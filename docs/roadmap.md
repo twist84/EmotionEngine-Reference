@@ -24,3 +24,7 @@ For function discovery, index the [existing overhaul](https://github.com/twist84
 ## Non-goals for the foundation
 
 No source copying, emulator rewrite, production dependency, licence selection, game-specific patch catalogue or upstream submission. No claim of complete hardware accuracy.
+
+## Consolidation checkpoint (2026-12-06)
+
+R0 foundation and provenance established. R1/R2 source-observation selector inventories are present; primary-spec verification and semantics remain open. R3 Sony type constants and format audit recorded, exact module layouts/relocation corpus incomplete. R4 MMIO address and VIF command inventories recorded; fields, access semantics and hardware validation open. R5 historical evidence indexed, not rerun. R6 initial discovery requirements consolidated; no production integration. R7 versioned observation data only; no consumer dependency or normative code generation. See the [discrepancy ledger](discrepancies.md).

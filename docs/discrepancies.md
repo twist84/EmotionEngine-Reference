@@ -1,0 +1,18 @@
+# Discrepancy and open-question ledger
+
+These are evidence-backed source observations, not verified bugs in released tools or hardware. Keep each issue open until independently resolved.
+
+| ID | Observation | Next verification |
+| --- | --- | --- |
+| EE-001 | PS2SDK VU code/data aperture labels are reversed relative to PCSX2 and our runtime | Primary manual or independent hardware read/write probe |
+| EE-002 | IDA public ELF header omits Sony relocatable variants defined by PS2SDK | Test synthetic IRX/ERX variants in a supported IDA version |
+| EE-003 | Original and forked IDA COP2 plugins extract VIADDI immediate without sign extension | Compare signed immediate output against specification and hardware semantics |
+| EE-004 | Fork BC0 positive displacement truncates scaled offset to 16 bits | Synthetic branch cases across 0x3fff/0x4000 and negative boundaries |
+| EE-005 | Fork branch-likely delay-slot analysis incomplete; CACHE displacement unfinished | Directed IDA regression with delay-slot flow and signed displacement |
+| EE-006 | PCSX2 labels COP2 SPECIAL2 index 31 vclipw; IDA fork labels it vclip | Check preferred manual mnemonic and explicit W lane operand |
+| EE-007 | Static VU plugin branch mapping unreliable across wrap and interleaved VIF commands | Synthetic MPG/DMA streams and micro-memory-coordinate CFG |
+| EE-008 | Our EE ELF loader symbol parsing lacks complete bounds/stride validation | Synthetic malformed ELF corpus; fix in consumer separately |
+
+Sources and exact revisions are in [source catalogue](sources.md), [COP2 audit](isa/cop2.md), [hardware overview](hardware/overview.md), [ELF audit](formats/elf.md) and [discovery](analysis/discovery.md).
+
+A nomenclature discrepancy is not necessarily a semantic defect. No upstream issues have been opened.

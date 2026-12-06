@@ -1,0 +1,857 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "scope": "VU0 COP2 macro leaf selectors; masks identify families, not every architecturally legal operand combination",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeTables.cpp",
+    "https://github.com/Goatman13/ida-emotionengine/blob/659b0d8ce0d44244ace9bf6debf57c0069f089a2/ida-emotionengine.py",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/decoder/decoder_test.cpp"
+  ],
+  "records": [
+    {
+      "family": "special1",
+      "selector": 0,
+      "name": "vaddx",
+      "mask": "0xfe00003f",
+      "value": "0x4a000000"
+    },
+    {
+      "family": "special1",
+      "selector": 1,
+      "name": "vaddy",
+      "mask": "0xfe00003f",
+      "value": "0x4a000001"
+    },
+    {
+      "family": "special1",
+      "selector": 2,
+      "name": "vaddz",
+      "mask": "0xfe00003f",
+      "value": "0x4a000002"
+    },
+    {
+      "family": "special1",
+      "selector": 3,
+      "name": "vaddw",
+      "mask": "0xfe00003f",
+      "value": "0x4a000003"
+    },
+    {
+      "family": "special1",
+      "selector": 4,
+      "name": "vsubx",
+      "mask": "0xfe00003f",
+      "value": "0x4a000004"
+    },
+    {
+      "family": "special1",
+      "selector": 5,
+      "name": "vsuby",
+      "mask": "0xfe00003f",
+      "value": "0x4a000005"
+    },
+    {
+      "family": "special1",
+      "selector": 6,
+      "name": "vsubz",
+      "mask": "0xfe00003f",
+      "value": "0x4a000006"
+    },
+    {
+      "family": "special1",
+      "selector": 7,
+      "name": "vsubw",
+      "mask": "0xfe00003f",
+      "value": "0x4a000007"
+    },
+    {
+      "family": "special1",
+      "selector": 8,
+      "name": "vmaddx",
+      "mask": "0xfe00003f",
+      "value": "0x4a000008"
+    },
+    {
+      "family": "special1",
+      "selector": 9,
+      "name": "vmaddy",
+      "mask": "0xfe00003f",
+      "value": "0x4a000009"
+    },
+    {
+      "family": "special1",
+      "selector": 10,
+      "name": "vmaddz",
+      "mask": "0xfe00003f",
+      "value": "0x4a00000a"
+    },
+    {
+      "family": "special1",
+      "selector": 11,
+      "name": "vmaddw",
+      "mask": "0xfe00003f",
+      "value": "0x4a00000b"
+    },
+    {
+      "family": "special1",
+      "selector": 12,
+      "name": "vmsubx",
+      "mask": "0xfe00003f",
+      "value": "0x4a00000c"
+    },
+    {
+      "family": "special1",
+      "selector": 13,
+      "name": "vmsuby",
+      "mask": "0xfe00003f",
+      "value": "0x4a00000d"
+    },
+    {
+      "family": "special1",
+      "selector": 14,
+      "name": "vmsubz",
+      "mask": "0xfe00003f",
+      "value": "0x4a00000e"
+    },
+    {
+      "family": "special1",
+      "selector": 15,
+      "name": "vmsubw",
+      "mask": "0xfe00003f",
+      "value": "0x4a00000f"
+    },
+    {
+      "family": "special1",
+      "selector": 16,
+      "name": "vmaxx",
+      "mask": "0xfe00003f",
+      "value": "0x4a000010"
+    },
+    {
+      "family": "special1",
+      "selector": 17,
+      "name": "vmaxy",
+      "mask": "0xfe00003f",
+      "value": "0x4a000011"
+    },
+    {
+      "family": "special1",
+      "selector": 18,
+      "name": "vmaxz",
+      "mask": "0xfe00003f",
+      "value": "0x4a000012"
+    },
+    {
+      "family": "special1",
+      "selector": 19,
+      "name": "vmaxw",
+      "mask": "0xfe00003f",
+      "value": "0x4a000013"
+    },
+    {
+      "family": "special1",
+      "selector": 20,
+      "name": "vminix",
+      "mask": "0xfe00003f",
+      "value": "0x4a000014"
+    },
+    {
+      "family": "special1",
+      "selector": 21,
+      "name": "vminiy",
+      "mask": "0xfe00003f",
+      "value": "0x4a000015"
+    },
+    {
+      "family": "special1",
+      "selector": 22,
+      "name": "vminiz",
+      "mask": "0xfe00003f",
+      "value": "0x4a000016"
+    },
+    {
+      "family": "special1",
+      "selector": 23,
+      "name": "vminiw",
+      "mask": "0xfe00003f",
+      "value": "0x4a000017"
+    },
+    {
+      "family": "special1",
+      "selector": 24,
+      "name": "vmulx",
+      "mask": "0xfe00003f",
+      "value": "0x4a000018"
+    },
+    {
+      "family": "special1",
+      "selector": 25,
+      "name": "vmuly",
+      "mask": "0xfe00003f",
+      "value": "0x4a000019"
+    },
+    {
+      "family": "special1",
+      "selector": 26,
+      "name": "vmulz",
+      "mask": "0xfe00003f",
+      "value": "0x4a00001a"
+    },
+    {
+      "family": "special1",
+      "selector": 27,
+      "name": "vmulw",
+      "mask": "0xfe00003f",
+      "value": "0x4a00001b"
+    },
+    {
+      "family": "special1",
+      "selector": 28,
+      "name": "vmulq",
+      "mask": "0xfe00003f",
+      "value": "0x4a00001c"
+    },
+    {
+      "family": "special1",
+      "selector": 29,
+      "name": "vmaxi",
+      "mask": "0xfe00003f",
+      "value": "0x4a00001d"
+    },
+    {
+      "family": "special1",
+      "selector": 30,
+      "name": "vmuli",
+      "mask": "0xfe00003f",
+      "value": "0x4a00001e"
+    },
+    {
+      "family": "special1",
+      "selector": 31,
+      "name": "vminii",
+      "mask": "0xfe00003f",
+      "value": "0x4a00001f"
+    },
+    {
+      "family": "special1",
+      "selector": 32,
+      "name": "vaddq",
+      "mask": "0xfe00003f",
+      "value": "0x4a000020"
+    },
+    {
+      "family": "special1",
+      "selector": 33,
+      "name": "vmaddq",
+      "mask": "0xfe00003f",
+      "value": "0x4a000021"
+    },
+    {
+      "family": "special1",
+      "selector": 34,
+      "name": "vaddi",
+      "mask": "0xfe00003f",
+      "value": "0x4a000022"
+    },
+    {
+      "family": "special1",
+      "selector": 35,
+      "name": "vmaddi",
+      "mask": "0xfe00003f",
+      "value": "0x4a000023"
+    },
+    {
+      "family": "special1",
+      "selector": 36,
+      "name": "vsubq",
+      "mask": "0xfe00003f",
+      "value": "0x4a000024"
+    },
+    {
+      "family": "special1",
+      "selector": 37,
+      "name": "vmsubq",
+      "mask": "0xfe00003f",
+      "value": "0x4a000025"
+    },
+    {
+      "family": "special1",
+      "selector": 38,
+      "name": "vsubi",
+      "mask": "0xfe00003f",
+      "value": "0x4a000026"
+    },
+    {
+      "family": "special1",
+      "selector": 39,
+      "name": "vmsubi",
+      "mask": "0xfe00003f",
+      "value": "0x4a000027"
+    },
+    {
+      "family": "special1",
+      "selector": 40,
+      "name": "vadd",
+      "mask": "0xfe00003f",
+      "value": "0x4a000028"
+    },
+    {
+      "family": "special1",
+      "selector": 41,
+      "name": "vmadd",
+      "mask": "0xfe00003f",
+      "value": "0x4a000029"
+    },
+    {
+      "family": "special1",
+      "selector": 42,
+      "name": "vmul",
+      "mask": "0xfe00003f",
+      "value": "0x4a00002a"
+    },
+    {
+      "family": "special1",
+      "selector": 43,
+      "name": "vmax",
+      "mask": "0xfe00003f",
+      "value": "0x4a00002b"
+    },
+    {
+      "family": "special1",
+      "selector": 44,
+      "name": "vsub",
+      "mask": "0xfe00003f",
+      "value": "0x4a00002c"
+    },
+    {
+      "family": "special1",
+      "selector": 45,
+      "name": "vmsub",
+      "mask": "0xfe00003f",
+      "value": "0x4a00002d"
+    },
+    {
+      "family": "special1",
+      "selector": 46,
+      "name": "vopmsub",
+      "mask": "0xfe00003f",
+      "value": "0x4a00002e"
+    },
+    {
+      "family": "special1",
+      "selector": 47,
+      "name": "vmini",
+      "mask": "0xfe00003f",
+      "value": "0x4a00002f"
+    },
+    {
+      "family": "special1",
+      "selector": 48,
+      "name": "viadd",
+      "mask": "0xfe00003f",
+      "value": "0x4a000030"
+    },
+    {
+      "family": "special1",
+      "selector": 49,
+      "name": "visub",
+      "mask": "0xfe00003f",
+      "value": "0x4a000031"
+    },
+    {
+      "family": "special1",
+      "selector": 50,
+      "name": "viaddi",
+      "mask": "0xfe00003f",
+      "value": "0x4a000032"
+    },
+    {
+      "family": "special1",
+      "selector": 52,
+      "name": "viand",
+      "mask": "0xfe00003f",
+      "value": "0x4a000034"
+    },
+    {
+      "family": "special1",
+      "selector": 53,
+      "name": "vior",
+      "mask": "0xfe00003f",
+      "value": "0x4a000035"
+    },
+    {
+      "family": "special1",
+      "selector": 56,
+      "name": "vcallms",
+      "mask": "0xfe00003f",
+      "value": "0x4a000038"
+    },
+    {
+      "family": "special1",
+      "selector": 57,
+      "name": "vcallmsr",
+      "mask": "0xfe00003f",
+      "value": "0x4a000039"
+    },
+    {
+      "family": "special2",
+      "selector": 0,
+      "name": "vaddax",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00003c"
+    },
+    {
+      "family": "special2",
+      "selector": 1,
+      "name": "vadday",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00003d"
+    },
+    {
+      "family": "special2",
+      "selector": 2,
+      "name": "vaddaz",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00003e"
+    },
+    {
+      "family": "special2",
+      "selector": 3,
+      "name": "vaddaw",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00003f"
+    },
+    {
+      "family": "special2",
+      "selector": 4,
+      "name": "vsubax",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00007c"
+    },
+    {
+      "family": "special2",
+      "selector": 5,
+      "name": "vsubay",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00007d"
+    },
+    {
+      "family": "special2",
+      "selector": 6,
+      "name": "vsubaz",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00007e"
+    },
+    {
+      "family": "special2",
+      "selector": 7,
+      "name": "vsubaw",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00007f"
+    },
+    {
+      "family": "special2",
+      "selector": 8,
+      "name": "vmaddax",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000bc"
+    },
+    {
+      "family": "special2",
+      "selector": 9,
+      "name": "vmadday",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000bd"
+    },
+    {
+      "family": "special2",
+      "selector": 10,
+      "name": "vmaddaz",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000be"
+    },
+    {
+      "family": "special2",
+      "selector": 11,
+      "name": "vmaddaw",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000bf"
+    },
+    {
+      "family": "special2",
+      "selector": 12,
+      "name": "vmsubax",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000fc"
+    },
+    {
+      "family": "special2",
+      "selector": 13,
+      "name": "vmsubay",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000fd"
+    },
+    {
+      "family": "special2",
+      "selector": 14,
+      "name": "vmsubaz",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000fe"
+    },
+    {
+      "family": "special2",
+      "selector": 15,
+      "name": "vmsubaw",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0000ff"
+    },
+    {
+      "family": "special2",
+      "selector": 16,
+      "name": "vitof0",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00013c"
+    },
+    {
+      "family": "special2",
+      "selector": 17,
+      "name": "vitof4",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00013d"
+    },
+    {
+      "family": "special2",
+      "selector": 18,
+      "name": "vitof12",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00013e"
+    },
+    {
+      "family": "special2",
+      "selector": 19,
+      "name": "vitof15",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00013f"
+    },
+    {
+      "family": "special2",
+      "selector": 20,
+      "name": "vftoi0",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00017c"
+    },
+    {
+      "family": "special2",
+      "selector": 21,
+      "name": "vftoi4",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00017d"
+    },
+    {
+      "family": "special2",
+      "selector": 22,
+      "name": "vftoi12",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00017e"
+    },
+    {
+      "family": "special2",
+      "selector": 23,
+      "name": "vftoi15",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00017f"
+    },
+    {
+      "family": "special2",
+      "selector": 24,
+      "name": "vmulax",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001bc"
+    },
+    {
+      "family": "special2",
+      "selector": 25,
+      "name": "vmulay",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001bd"
+    },
+    {
+      "family": "special2",
+      "selector": 26,
+      "name": "vmulaz",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001be"
+    },
+    {
+      "family": "special2",
+      "selector": 27,
+      "name": "vmulaw",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001bf"
+    },
+    {
+      "family": "special2",
+      "selector": 28,
+      "name": "vmulaq",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001fc"
+    },
+    {
+      "family": "special2",
+      "selector": 29,
+      "name": "vabs",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001fd"
+    },
+    {
+      "family": "special2",
+      "selector": 30,
+      "name": "vmulai",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001fe"
+    },
+    {
+      "family": "special2",
+      "selector": 31,
+      "name": "vclipw",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0001ff"
+    },
+    {
+      "family": "special2",
+      "selector": 32,
+      "name": "vaddaq",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00023c"
+    },
+    {
+      "family": "special2",
+      "selector": 33,
+      "name": "vmaddaq",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00023d"
+    },
+    {
+      "family": "special2",
+      "selector": 34,
+      "name": "vaddai",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00023e"
+    },
+    {
+      "family": "special2",
+      "selector": 35,
+      "name": "vmaddai",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00023f"
+    },
+    {
+      "family": "special2",
+      "selector": 36,
+      "name": "vsubaq",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00027c"
+    },
+    {
+      "family": "special2",
+      "selector": 37,
+      "name": "vmsubaq",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00027d"
+    },
+    {
+      "family": "special2",
+      "selector": 38,
+      "name": "vsubai",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00027e"
+    },
+    {
+      "family": "special2",
+      "selector": 39,
+      "name": "vmsubai",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00027f"
+    },
+    {
+      "family": "special2",
+      "selector": 40,
+      "name": "vadda",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002bc"
+    },
+    {
+      "family": "special2",
+      "selector": 41,
+      "name": "vmadda",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002bd"
+    },
+    {
+      "family": "special2",
+      "selector": 42,
+      "name": "vmula",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002be"
+    },
+    {
+      "family": "special2",
+      "selector": 44,
+      "name": "vsuba",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002fc"
+    },
+    {
+      "family": "special2",
+      "selector": 45,
+      "name": "vmsuba",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002fd"
+    },
+    {
+      "family": "special2",
+      "selector": 46,
+      "name": "vopmula",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002fe"
+    },
+    {
+      "family": "special2",
+      "selector": 47,
+      "name": "vnop",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0002ff"
+    },
+    {
+      "family": "special2",
+      "selector": 48,
+      "name": "vmove",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00033c"
+    },
+    {
+      "family": "special2",
+      "selector": 49,
+      "name": "vmr32",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00033d"
+    },
+    {
+      "family": "special2",
+      "selector": 52,
+      "name": "vlqi",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00037c"
+    },
+    {
+      "family": "special2",
+      "selector": 53,
+      "name": "vsqi",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00037d"
+    },
+    {
+      "family": "special2",
+      "selector": 54,
+      "name": "vlqd",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00037e"
+    },
+    {
+      "family": "special2",
+      "selector": 55,
+      "name": "vsqd",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00037f"
+    },
+    {
+      "family": "special2",
+      "selector": 56,
+      "name": "vdiv",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003bc"
+    },
+    {
+      "family": "special2",
+      "selector": 57,
+      "name": "vsqrt",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003bd"
+    },
+    {
+      "family": "special2",
+      "selector": 58,
+      "name": "vrsqrt",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003be"
+    },
+    {
+      "family": "special2",
+      "selector": 59,
+      "name": "vwaitq",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003bf"
+    },
+    {
+      "family": "special2",
+      "selector": 60,
+      "name": "vmtir",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003fc"
+    },
+    {
+      "family": "special2",
+      "selector": 61,
+      "name": "vmfir",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003fd"
+    },
+    {
+      "family": "special2",
+      "selector": 62,
+      "name": "vilwr",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003fe"
+    },
+    {
+      "family": "special2",
+      "selector": 63,
+      "name": "viswr",
+      "mask": "0xfe0007ff",
+      "value": "0x4a0003ff"
+    },
+    {
+      "family": "special2",
+      "selector": 64,
+      "name": "vrnext",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00043c"
+    },
+    {
+      "family": "special2",
+      "selector": 65,
+      "name": "vrget",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00043d"
+    },
+    {
+      "family": "special2",
+      "selector": 66,
+      "name": "vrinit",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00043e"
+    },
+    {
+      "family": "special2",
+      "selector": 67,
+      "name": "vrxor",
+      "mask": "0xfe0007ff",
+      "value": "0x4a00043f"
+    }
+  ],
+  "notes": [
+    "Both compared opcode sets have 120 leaves, zero missing or extra selectors.",
+    "PCSX2 labels selector 31 in SPECIAL2 vclipw; the plugin calls it vclip. This is a naming discrepancy, not an encoding conflict.",
+    "Operands, reserved fields, interlocks, hardware semantics and micro-mode availability are not established by these masks."
+  ]
+}

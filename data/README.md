@@ -10,3 +10,12 @@ These JSON files record architecture facts observed in pinned implementation sou
 Slots are not unique instructions: dispatch selectors, aliases and unknowns are included. Shared VU tables do not imply identical VU0/VU1 availability. Access widths, reset values, operand constraints and semantics need independent verification.
 
 Extraction omissions: none from the selected tables. Do not generate production code from these observations alone.
+
+## Additional inventories
+
+- [COP2 macro selector masks](isa/cop2-macro.json): 120 leaves, pairwise non-overlap checked; source names and selector semantics only.
+- [Sony/MIPS ELF constants](formats/elf-values.json): 11 field-qualified values. Identical values in different ELF fields are not interchangeable.
+
+## Validation
+
+Run `python tools/validate_reference.py` from the repository root. It checks the internal JSON structure, table slots, distinct names, VIF command values, selector-mask overlap and field-qualified ELF values. It does not prove source fidelity, operand validity or hardware behaviour.

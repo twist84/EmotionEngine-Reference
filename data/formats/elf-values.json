@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "sources": [
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxfixup_internal.h",
+    "https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/src/ldr/elf/elfr_mips.h"
+  ],
+  "records": [
+    {
+      "field": "e_type",
+      "name": "iop_relocatable",
+      "value": "0xff80"
+    },
+    {
+      "field": "e_type",
+      "name": "iop_relocatable_v2",
+      "value": "0xff81"
+    },
+    {
+      "field": "e_type",
+      "name": "ee_relocatable",
+      "value": "0xff90"
+    },
+    {
+      "field": "e_type",
+      "name": "ee_relocatable_v2",
+      "value": "0xff91"
+    },
+    {
+      "field": "p_type",
+      "name": "iop_module",
+      "value": "0x70000080"
+    },
+    {
+      "field": "p_type",
+      "name": "ee_module",
+      "value": "0x70000090"
+    },
+    {
+      "field": "sh_type",
+      "name": "iop_module",
+      "value": "0x70000080"
+    },
+    {
+      "field": "sh_type",
+      "name": "ee_module",
+      "value": "0x70000090"
+    },
+    {
+      "field": "p_type",
+      "name": "mips_reginfo",
+      "value": "0x70000000"
+    },
+    {
+      "field": "sh_type",
+      "name": "mips_reginfo",
+      "value": "0x70000006"
+    },
+    {
+      "field": "e_flags",
+      "name": "mips_machine",
+      "mask": "0x00ff0000",
+      "value": "0x00920000",
+      "meaning": "R5900"
+    }
+  ]
+}

@@ -28,3 +28,7 @@ SPECIAL2 index is formed from the five-bit sa field and low two function bits. T
 ## Next work
 
 Produce original, specification-backed machine-readable encoding records; exhaustively test selector fields and operand formatting; link existing arithmetic and interlock evidence without importing unlicensed plugin source.
+
+## Full fork cross-check
+
+The pinned PCSX2 selector inventory contains 55 SPECIAL1 leaves and 65 SPECIAL2 leaves. Rechecking all 120 fork entries against those leaves produced zero missing and zero extra encodings. One label differs: SPECIAL2 index 31 is named vclipw by PCSX2 and vclip by the fork. The [mask/value observations](../../data/isa/cop2-macro.json) contain 120 non-overlapping selector patterns; they deliberately do not assert complete operand-field legality.
