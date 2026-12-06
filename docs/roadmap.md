@@ -165,8 +165,8 @@ Track completed **bounded** deliverables separately from residual research. A ch
 #### F4 — Evidence and closure
 
 - [x] Complete pinned ps2autotests expected-file inventory: 78 source/executable/transcript identities, structural validation (21513597, CI 47667005652).
-- [x] Independent historical differential spot checks: 320 MMI tuples, 21 explicit CVT.W.S pairs and 92 explicit COP1 comparisons; not new hardware tests.
-- [ ] Map individual test scopes to claims and discrepancies; seven priority source bodies mapped with explicit limits, including EE-011 padded single-vector evidence. Expand coverage, independent differential fixtures and essential physical hardware probes.
+- [x] Independent historical differential spot checks: 320 MMI tuples, 21 explicit CVT.W.S pairs, 92 explicit COP1 comparisons and 336 VIF STMOD words; not new hardware tests.
+- [ ] Map individual test scopes to claims and discrepancies; seven priority source bodies mapped with explicit limits, including EE-011 padded single-vector evidence. STMOD independent 336/336 word match and native 160-word projection regression added, pending CI. Expand coverage, independent differential fixtures and essential physical hardware probes.
 - [ ] Consolidated completeness audit, residual evidence dispositions and final acceptance. Do not declare Phase F complete solely because CI passes or a partial query exists.
 
 Prioritise useful, independently testable features over broad speculative implementation. R0–R7 remain research stages, not claims of full correctness.

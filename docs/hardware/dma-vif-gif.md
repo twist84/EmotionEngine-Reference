@@ -81,3 +81,5 @@ ROW/COL/protected lanes, unsigned 32-bit row addition, mode 2/3
 row updates only for data lanes, and V4-5 bypass of STMOD.
 Neither helper implements a complete unpacker, and matching peer
 source is not new console evidence.
+
+The [STMOD historical differential](../validation/index.md#vif-stmod-historical-differential) now corroborates the mode/ROW projection for both VIF units, all four modes and diagonal ROW masking (336/336 recorded values). The native regression exercises the eight distinct input configurations independently of recorded output text. Fill, COL/protect masking, packed expansion and general packet timing remain separate evidence tasks.

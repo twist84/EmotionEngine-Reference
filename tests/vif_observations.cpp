@@ -51,5 +51,61 @@ int main()
             }
         }
     }
+    // Independently express the padded V4-32, CL=WL=4 historical
+    // STMOD input sequence; no original transcript is embedded.
+    for (unsigned mode = 0; mode < 4; ++mode)
+    {
+        for (unsigned masked = 0; masked < 2; ++masked)
+        {
+            std::array<std::uint32_t, 4> current_row{0x1000u, 0x1000u, 0x1000u, 0x1000u};
+            const auto expected_prior = [&](unsigned lane, unsigned cycle)
+            {
+                std::uint32_t result = 0x1000u;
+                for (unsigned i = 0; i < cycle; ++i)
+                {
+                    if (masked != 0 && i == lane)
+                    {
+                        continue;
+                    }
+                    if (mode == 2)
+                    {
+                        result += i * 4u + lane;
+                    }
+                    else if (mode == 3)
+                    {
+                        result = i * 4u + lane;
+                    }
+                }
+                return result;
+            };
+            for (unsigned cycle = 0; cycle < 4; ++cycle)
+            {
+                for (unsigned lane = 0; lane < 4; ++lane)
+                {
+                    const auto data = cycle * 4u + lane;
+                    const auto prior = expected_prior(lane, cycle);
+                    const auto expected = masked != 0 && cycle == lane ? prior :
+                        mode == 1 || mode == 2 ? prior + data : data;
+                    const auto observed = d::observe_vif_lane(lane, cycle, 0x40100401u,
+                        masked != 0, false, mode, false, data, current_row, column);
+                    if (!observed || !observed->destination || *observed->destination != expected)
+                    {
+                        return 2;
+                    }
+                    if (observed->updated_row)
+                    {
+                        current_row[lane] = *observed->updated_row;
+                    }
+                }
+            }
+            for (unsigned lane = 0; lane < 4; ++lane)
+            {
+                if (current_row[lane] != expected_prior(lane, 4))
+                {
+                    return 3;
+                }
+            }
+        }
+    }
     return 0;
 }
