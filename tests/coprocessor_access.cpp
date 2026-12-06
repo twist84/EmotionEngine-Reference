@@ -1,5 +1,8 @@
 #include <ee_reference/coprocessor_access.hpp>
 #include <ee_reference/cop0_transfer.hpp>
+#include <ee_reference/cop0_breakpoint.hpp>
+
+#include <array>
 
 namespace ee = ee_reference;
 
@@ -104,6 +107,69 @@ int main()
             value_status::unavailable)
     {
         return 7;
+    }
+    using bp_access = ee::e_cop0_breakpoint_access;
+    using bp_status = ee::e_cop0_breakpoint_status;
+    using bed_policy = ee::e_cop0_bed_policy;
+    // All mode gates, access directions and individual condition bits.
+    constexpr std::array<std::uint32_t, 8> modes{0u,8u,16u,24u,2u,10u,4u,6u};
+    for (const auto mode_word : modes)
+    {
+        for (unsigned bit = 0u; bit < 32u; ++bit)
+        {
+            for (const auto access : {bp_access::instruction,bp_access::read,bp_access::write})
+            {
+                const bool instruction = access == bp_access::instruction;
+                const unsigned enable = instruction ? 31u : access == bp_access::read ? 30u : 29u;
+                const unsigned expected_mode = (mode_word & 2u) != 0u ? 0u :
+                    ((mode_word >> 3u) & 3u) + 1u;
+                ee::s_cop0_breakpoints bp{(1u << bit) | (1u << enable),
+                    0x12345678u,0xffffff00u,0x12345678u,0xffffff00u,0u,0u};
+                const auto observed = ee::observe_cop0_breakpoint(bp,mode_word,access,0x12345600u,0u);
+                const auto expected = (mode_word & 4u) != 0u ? bp_status::no_match :
+                    mode_word == 24u ? bp_status::invalid_context :
+                    bit == (instruction ? 23u : 18u) + expected_mode ? bp_status::matched : bp_status::no_match;
+                if (observed.status != expected || observed.trigger ||
+                    (expected == bp_status::matched && observed.debug_exception.has_value()))
+                {
+                    return 8;
+                }
+            }
+        }
+    }
+    ee::s_cop0_breakpoints bp{0xf7bf8007u,0x12345678u,0xffffff00u,
+        0x12345678u,0xffffff00u,0xabcdecafu,0xffffu};
+    const auto unknown = ee::observe_cop0_breakpoint(bp,0u,bp_access::read,0x12345604u);
+    const auto match = ee::observe_cop0_breakpoint(bp,0u,bp_access::read,0x12345604u,0xcafecafu);
+    const auto prose = ee::observe_cop0_breakpoint(bp,0u,bp_access::read,0x12345604u,0xcafecafu,bed_policy::prose_disable);
+    const auto diagram = ee::observe_cop0_breakpoint(bp,0u,bp_access::read,0x12345604u,0xcafecafu,bed_policy::diagram_enable);
+    if (unknown.status != bp_status::need_value || match.status != bp_status::matched ||
+        !match.trigger || match.debug_exception || prose.debug_exception != false ||
+        diagram.debug_exception != true ||
+        ee::observe_cop0_breakpoint(bp,0u,bp_access::read,0x12345604u,0u).status != bp_status::no_match ||
+        ee::observe_cop0_breakpoint(bp,0u,bp_access::instruction,0x12345601u).status != bp_status::invalid_context)
+    {
+        return 9;
+    }
+    bp.bpc &= ~0x8007u;
+    const auto instruction_match = ee::observe_cop0_breakpoint(bp,0u,bp_access::instruction,0x12345600u,{},bed_policy::prose_disable);
+    const auto write_match = ee::observe_cop0_breakpoint(bp,0u,bp_access::write,0x12345604u,0xcafecafu,bed_policy::diagram_enable);
+    if (instruction_match.bpc != (bp.bpc | 1u) || instruction_match.debug_exception != true ||
+        write_match.bpc != (bp.bpc | 4u) || write_match.debug_exception != false)
+    {
+        return 10;
+    }
+    for (unsigned bit = 0u; bit < 32u; ++bit)
+    {
+        const auto value = 1u << bit;
+        if (ee::specified_breakpoint_write(0u,value).has_value() != ((0xf7bf8007u & value) != 0u) ||
+            ee::specified_breakpoint_write(2u,value) != (value & ~3u) ||
+            ee::specified_breakpoint_write(3u,value) != (value & ~3u) ||
+            ee::specified_breakpoint_write(4u,value) != value ||
+            ee::specified_breakpoint_write(1u,value))
+        {
+            return 11;
+        }
     }
     return 0;
 }

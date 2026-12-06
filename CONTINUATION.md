@@ -132,3 +132,5 @@ F3 audit batch: SIF RPC CI 47695867100 passed both platforms. Codec CI 476961647
 F3 closed: ad0ebbe integrated package CI 47696336762 Linux and Windows passed; codec 47696164794 both passed. Roadmap extended F3 item accepted with explicit residual dispositions. Next F1 remaining EE/COP0/COP1 scope, then F4 closure. No physical hardware or full loader/device implementation claim.
 
 F1 first continuation batch: no concurrent F1 edits observed. COP0 specialized transfer fields and data projection separate from broad decoder; rendered EE-ISA pp.317–336 reviewed. 131072 raw-field tests, explicit undefined counter write and sync requirement. CI pending. Next primary register side effects and breakpoint recognition, then COP1/encoding audit; preserve concurrent changes.
+
+F1 breakpoint batch: transfer CI 47698334391 Linux passed. Reviewed rendered EE-CORE pp.169–173; explicit breakpoint recognition and BPC/IAB write projections, unresolved BED polarity with both candidates retained. 768 mode/bit/access cases and directed flags/value/write tests; CI pending. Next ordinary COP0 register side effects. No concurrent changes observed.

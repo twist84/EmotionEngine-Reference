@@ -266,3 +266,5 @@ F3 consolidated evidence audit and package consumer: explicit flat VIF1 END-chai
 F3 scoped acceptance: IPU codec CI 47696164794 and integrated package CI 47696336762 passed both platforms. The public package chain->VIF->explicit publication, GIF, CSC and SIF fixtures pass. See [F3 audit](../hardware/f3-reference-acceptance.md). No additional historical or physical observations counted.
 
 F1 COP0 transfer classification: rendered EE-ISA pp.317–336; 131072 synthetic raw direction/rd/low field combinations and 80 recognized forms at fixed rt, sign-extended reads, low32 write request, zero-GPR suppression, active-counter undefined, unsupported usability. CI pending; no hardware measurements.
+
+F1 COP0 transfers CI 47698334391 Linux passed, Windows pending. Breakpoint synthetic 768 mode/bit/access cases, virtual masks, missing-value and trigger/flag tests, both BED candidates, reserved write refusal. Primary manual conflict retained; new CI pending.
