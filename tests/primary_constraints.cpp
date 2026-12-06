@@ -609,5 +609,86 @@ int main()
             return 46;
         }
     }
+    using segment = ee::e_spec_segment;
+    for (unsigned ksu = 0; ksu < 4; ++ksu)
+    {
+        for (unsigned level = 0; level < 4; ++level)
+        {
+            for (unsigned region = 0; region < 8; ++region)
+            {
+                const auto address = region * 0x20000000u + 0x123456u;
+                const auto status = (ksu << 3u) | (level << 1u);
+                const unsigned effective = level != 0 ? 0u : ksu;
+                const auto expected = effective == 3 ? segment::unspecified :
+                    effective == 2 && region >= 4 ? segment::address_error :
+                    effective == 1 && region >= 4 && region != 6 ? segment::address_error :
+                    effective == 0 && region == 4 ? segment::direct_config :
+                    effective == 0 && (region == 5 || (region < 4 && (level & 2u) != 0))
+                        ? segment::direct_uncached : segment::mapped;
+                const auto result = ee::specified_ee_segment(status, address);
+                const bool direct = expected == segment::direct_config || expected == segment::direct_uncached;
+                if (result.kind != expected || result.physical.has_value() != direct ||
+                    (result.physical && *result.physical != (region < 4u ? address : 0x123456u)))
+                {
+                    return 47;
+                }
+            }
+        }
+    }
+    using lookup = ee::e_spec_tlb_result;
+    for (unsigned size = 0; size < 7; ++size)
+    {
+        const auto page = 4096u << (2u * size);
+        const auto mask = (page / 4096u) - 1u;
+        for (unsigned flags = 0; flags < 8; ++flags)
+        {
+            for (unsigned half = 0; half < 2; ++half)
+            {
+                for (unsigned write = 0; write < 2; ++write)
+                {
+                    for (unsigned aid = 0; aid < 2; ++aid)
+                    {
+                        const std::uint32_t frames[] = {0x10000000u, 0x20000000u};
+                        const ee::s_spec_tlb_entry entry{0x40000012u,
+                            (frames[0] >> 6u) | 0x18u | flags,
+                            (frames[1] >> 6u) | 0x10u | flags, mask};
+                        const auto address = 0x40000000u + half * page + page - 1u;
+                        const auto result = ee::specified_ordinary_tlb_lookup(
+                            std::span(&entry, 1), address, aid == 0 ? 0x12u : 0x13u, write != 0);
+                        const auto expected = aid != 0 && (flags & 1u) == 0 ? lookup::refill :
+                            (flags & 2u) == 0 ? lookup::invalid :
+                            write != 0 && (flags & 4u) == 0 ? lookup::modified : lookup::translated;
+                        if (result.kind != expected ||
+                            result.entry.has_value() != (expected != lookup::refill) ||
+                            result.physical.has_value() != (expected == lookup::translated) ||
+                            result.cache_mode.has_value() != (expected == lookup::translated) ||
+                            (result.physical && *result.physical != frames[half] + page - 1u) ||
+                            (result.cache_mode && *result.cache_mode != (half == 0 ? 3u : 2u)))
+                        {
+                            return 48;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    const ee::s_spec_tlb_entry entry{0x40000012u, 0x1fu, 0x1eu, 0u};
+    const std::array duplicate{entry, entry};
+    auto unsupported = entry;
+    unsupported.mask = 1;
+    auto scratch = entry;
+    scratch.entry_lo0 |= 0x80000000u;
+    auto reserved_cache = entry;
+    reserved_cache.entry_lo0 &= ~0x38u;
+    if (ee::specified_ordinary_tlb_lookup(duplicate, 0x40000000u, 0x12u, false).kind != lookup::multiple ||
+        ee::specified_ordinary_tlb_lookup(std::span(&entry, 1), 0x40000000u, 0x13u, false).kind != lookup::refill ||
+        ee::specified_ordinary_tlb_lookup(std::span(&entry, 1), 0x40002000u, 0x12u, false).kind != lookup::refill ||
+        ee::specified_ordinary_tlb_lookup(std::span(&unsupported, 1), 0, 0, false).kind != lookup::unspecified ||
+        ee::specified_ordinary_tlb_lookup(std::span(&scratch, 1), 0, 0, false).kind != lookup::unspecified ||
+        ee::specified_ordinary_tlb_lookup(std::span(&reserved_cache, 1), 0x40000000u, 0x12u, false).kind != lookup::unspecified ||
+        ee::specified_ordinary_tlb_lookup({}, 0, 0, false).kind != lookup::refill)
+    {
+        return 49;
+    }
     return 0;
 }

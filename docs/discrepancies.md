@@ -63,3 +63,5 @@ ledger entries remain individually open until justified verification.
 - **EE-024:** EE-CORE v6.0 p.109 trap operation paragraph gives ExcCode=12, but its heading table, p.75 Cause layout and p.94 Table 4-3 give 13; p.110 assigns 12 to overflow. Existing level-1 source inventory retains 13 for trap. Hardware confirmation remains independent.
 
 - **EE-025:** EE-ISA v6.0 p.351 C.LE.S prose omits equality, while its mathematical description and operation explicitly include equality. The pinned ps2autotests comparison output also includes true equal cases. Use inclusive comparison; retain the prose discrepancy as documentation evidence, not a hardware fault.
+
+- **EE-026:** EE-CORE v6.0 p.121 address-translation prose reverses the G-bit condition for ASID comparison. The detailed G/ASID description on p.120, flow chart on p.122, register description on p.65 and field description on p.124 agree that a global entry bypasses ASID comparison. The scoped ordinary TLB query follows the corroborated interpretation. No new hardware observation.

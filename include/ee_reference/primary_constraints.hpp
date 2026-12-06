@@ -648,4 +648,115 @@ constexpr std::optional<std::uint32_t> specified_vu_cmsar_address(e_vu_unit unit
     }
     return {};
 }
+// EE-CORE v6.0 pp.114–117. Classify only the privilege and segment
+// stage of translation. Alignment and instruction-specific access are
+// separate; kseg0 cache policy is supplied by Config.K0.
+enum class e_spec_segment { mapped, direct_config, direct_uncached, address_error, unspecified };
+
+struct s_spec_segment
+{
+    e_spec_segment kind;
+    std::optional<std::uint32_t> physical;
+};
+
+constexpr s_spec_segment specified_ee_segment(std::uint32_t status, std::uint32_t address)
+{
+    using s = e_spec_segment;
+    const auto mode = specified_ee_mode(status);
+    const auto region = address >> 29u;
+    if (mode == e_spec_ee_mode::reserved)
+    {
+        return {s::unspecified, {}};
+    }
+    if (mode == e_spec_ee_mode::user)
+    {
+        return {region < 4u ? s::mapped : s::address_error, {}};
+    }
+    if (mode == e_spec_ee_mode::supervisor)
+    {
+        return {region < 4u || region == 6u ? s::mapped : s::address_error, {}};
+    }
+    if (region < 4u && (status & 4u) != 0)
+    {
+        return {s::direct_uncached, address};
+    }
+    if (region == 4u || region == 5u)
+    {
+        return {region == 4u ? s::direct_config : s::direct_uncached,
+            address & 0x1fffffffu};
+    }
+    return {s::mapped, {}};
+}
+
+// EE-CORE v6.0 pp.65,67,119–124. Caller supplies a complete list
+// of ordinary entries to inspect, in COP0 register representation.
+// Scratchpad entries and unsupported masks prevent a definitive result.
+struct s_spec_tlb_entry
+{
+    std::uint32_t entry_hi, entry_lo0, entry_lo1, mask;
+};
+
+enum class e_spec_tlb_result { translated, refill, invalid, modified, multiple, unspecified };
+
+struct s_spec_tlb_lookup
+{
+    e_spec_tlb_result kind;
+    std::optional<std::size_t> entry;
+    std::optional<std::uint32_t> physical;
+    std::optional<unsigned> cache_mode;
+};
+
+constexpr s_spec_tlb_lookup specified_ordinary_tlb_lookup(
+    std::span<const s_spec_tlb_entry> entries, std::uint32_t address,
+    std::uint8_t asid, bool store)
+{
+    using r = e_spec_tlb_result;
+    if (entries.size() > 48u)
+    {
+        return {r::unspecified, {}, {}, {}};
+    }
+    std::optional<std::size_t> matched;
+    for (std::size_t i = 0; i < entries.size(); ++i)
+    {
+        const auto& entry = entries[i];
+        const auto page = specified_tlb_page_bytes(entry.mask);
+        if (page == 0 || (entry.entry_lo0 & 0x80000000u) != 0)
+        {
+            return {r::unspecified, {}, {}, {}};
+        }
+        const auto pair_mask = ~(page * 2u - 1u);
+        const bool vpn_matches = (entry.entry_hi & pair_mask) == (address & pair_mask);
+        const bool asid_matches = specified_tlb_global(entry.entry_lo0, entry.entry_lo1) ||
+            (entry.entry_hi & 255u) == asid;
+        if (vpn_matches && asid_matches)
+        {
+            if (matched)
+            {
+                return {r::multiple, {}, {}, {}};
+            }
+            matched = i;
+        }
+    }
+    if (!matched)
+    {
+        return {r::refill, {}, {}, {}};
+    }
+    const auto& entry = entries[*matched];
+    const auto page = specified_tlb_page_bytes(entry.mask);
+    const auto lo = (address & page) != 0 ? entry.entry_lo1 : entry.entry_lo0;
+    if ((lo & 2u) == 0)
+    {
+        return {r::invalid, matched, {}, {}};
+    }
+    if (store && (lo & 4u) == 0)
+    {
+        return {r::modified, matched, {}, {}};
+    }
+    const auto cache = (lo >> 3u) & 7u;
+    if (specified_tlb_cache_mode(cache) != e_spec_constraint::matches)
+    {
+        return {r::unspecified, matched, {}, {}};
+    }
+    const auto base = ((lo & 0x03ffffc0u) << 6u) & ~(page - 1u);
+    return {r::translated, matched, base | (address & (page - 1u)), cache};
 }
