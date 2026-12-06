@@ -760,3 +760,4 @@ constexpr s_spec_tlb_lookup specified_ordinary_tlb_lookup(
     const auto base = ((lo & 0x03ffffc0u) << 6u) & ~(page - 1u);
     return {r::translated, matched, base | (address & (page - 1u)), cache};
 }
+}
