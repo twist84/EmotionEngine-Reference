@@ -25,3 +25,7 @@ scheduler model follows; the clock-synchronized path at lines 199–253
 is explicitly outside this query. Test all 32 indices, invalid indices,
 and the Wired boundary independently. Primary manual claims in the
 source comments have not been newly verified here.
+
+## Independent specification checks
+
+See [primary audit](primary-manual-audit.md#cop0-interrupt-and-exception-routing) for verified interrupt gates, effective modes, vector addresses, restart and return queries. Existing generic Status/Cause layout rows retain historical provenance; their full IM/IP fields do not establish implemented interrupt lines. BEM and reserved FR handling require separate register-layout work. See the manual-internal conflicts in the [ledger](../discrepancies.md).

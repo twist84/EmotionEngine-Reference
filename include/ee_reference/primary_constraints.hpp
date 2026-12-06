@@ -25,6 +25,9 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "lui", 0xffe00000u, 0x3c000000u, 78},
     {e_domain::r5900, "phmsbh", 0xfc0007ffu, 0x70000549u, 211},
     {e_domain::r5900, "bc0tl", 0xffff0000u, 0x41030000u, 293},
+    {e_domain::r5900, "di", 0xffffffffu, 0x42000039u, 314},
+    {e_domain::r5900, "ei", 0xffffffffu, 0x42000038u, 315},
+    {e_domain::r5900, "eret", 0xffffffffu, 0x42000018u, 316},
     {e_domain::r5900, "tlbr", 0xffffffffu, 0x42000001u, 338},
     {e_domain::r5900, "abs_s", 0xffff003fu, 0x46000005u, 342},
     {e_domain::r5900, "cfc1", 0xffe007ffu, 0x44400000u, 353},
@@ -169,4 +172,95 @@ constexpr e_spec_vu_write_source specified_vu_write_source(bool lower,
 // not an instruction scheduler or measured hardware latency.
 inline constexpr unsigned specified_vu_fmac_read_spacing = 4;
 inline constexpr unsigned specified_vu_div_read_spacing = 7;
+// EE-CORE v6.0 pp.73–75, 99. These are raw register bit positions,
+// not generic MIPS software interrupts or a delivery scheduler.
+constexpr std::uint32_t specified_pending_irq(std::uint32_t status, std::uint32_t cause)
+{
+    return (status & 0x00010007u) == 0x00010001u
+        ? status & cause & 0x00008c00u : 0u;
+}
+
+enum class e_spec_ee_mode { kernel, supervisor, user, reserved };
+
+constexpr e_spec_ee_mode specified_ee_mode(std::uint32_t status)
+{
+    if ((status & 6u) != 0)
+    {
+        return e_spec_ee_mode::kernel;
+    }
+    switch ((status >> 3u) & 3u)
+    {
+    case 0: return e_spec_ee_mode::kernel;
+    case 1: return e_spec_ee_mode::supervisor;
+    case 2: return e_spec_ee_mode::user;
+    default: return e_spec_ee_mode::reserved;
+    }
+}
+
+// EE-ISA v6.0 pp.314–315. Only the EIE field is affected.
+constexpr std::uint32_t specified_ei_di(std::uint32_t status, bool enable)
+{
+    if ((status & 0x00020000u) != 0 ||
+        specified_ee_mode(status) == e_spec_ee_mode::kernel)
+    {
+        status = enable ? status | 0x00010000u : status & ~0x00010000u;
+    }
+    return status;
+}
+
+enum class e_spec_exception_vector { refill, common, interrupt, reset_nmi, counter, debug };
+
+// EE-CORE v6.0 p.90, Table 4-1. Selection after recognition, not
+// arbitration. Refill is distinct from an invalid matching TLB entry.
+constexpr std::uint32_t specified_exception_vector(e_spec_exception_vector kind,
+    std::uint32_t status)
+{
+    const bool bev = (status & 0x00400000u) != 0;
+    const bool dev = (status & 0x00800000u) != 0;
+    switch (kind)
+    {
+    case e_spec_exception_vector::reset_nmi: return 0xbfc00000u;
+    case e_spec_exception_vector::counter: return dev ? 0xbfc00280u : 0x80000080u;
+    case e_spec_exception_vector::debug: return dev ? 0xbfc00300u : 0x80000100u;
+    case e_spec_exception_vector::interrupt: return bev ? 0xbfc00400u : 0x80000200u;
+    case e_spec_exception_vector::refill:
+        if ((status & 2u) == 0)
+        {
+            return bev ? 0xbfc00200u : 0x80000000u;
+        }
+        [[fallthrough]];
+    case e_spec_exception_vector::common: return bev ? 0xbfc00380u : 0x80000180u;
+    }
+    return 0u;
+}
+
+struct s_spec_exception_restart
+{
+    std::uint32_t address;
+    bool delay;
+};
+
+// EE-CORE v6.0 pp.90–91, 101. Only EPC/BD; caller supplies the
+// cancelled instruction address, not the next dispatch address.
+constexpr s_spec_exception_restart specified_level1_restart(std::uint32_t status,
+    std::uint32_t pc, bool delay, std::uint32_t epc, bool bd)
+{
+    return (status & 2u) != 0 ? s_spec_exception_restart{epc, bd} :
+        s_spec_exception_restart{delay ? pc - 4u : pc, delay};
+}
+
+struct s_spec_eret
+{
+    std::uint32_t pc;
+    std::uint32_t status;
+};
+
+// EE-ISA v6.0 p.316: assumes an executable ERET, not in a delay slot.
+// Only the architectural PC and Status changes, not pipeline flushing.
+constexpr s_spec_eret specified_eret(std::uint32_t status, std::uint32_t epc,
+    std::uint32_t error_epc)
+{
+    return (status & 4u) != 0 ? s_spec_eret{error_epc, status & ~4u} :
+        s_spec_eret{epc, status & ~2u};
+}
 }

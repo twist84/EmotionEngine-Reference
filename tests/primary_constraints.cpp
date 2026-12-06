@@ -200,5 +200,82 @@ int main()
     {
         return 16;
     }
+    // All combinations of IE, EXL, ERL, EIE and eight IM/IP bits.
+    for (unsigned gate = 0; gate < 16; ++gate)
+    {
+        for (unsigned im = 0; im < 256; ++im)
+        {
+            for (unsigned ip = 0; ip < 256; ++ip)
+            {
+                const auto status = (gate & 7u) | ((gate & 8u) << 13u) | (im << 8u);
+                const auto expected = gate == 9u ? ((im & ip & 0x8cu) << 8u) : 0u;
+                if (ee::specified_pending_irq(status, ip << 8u) != expected)
+                {
+                    return 17;
+                }
+            }
+        }
+    }
+    using mode = ee::e_spec_ee_mode;
+    constexpr mode modes[] = {mode::kernel, mode::supervisor, mode::user, mode::reserved};
+    for (unsigned ksu = 0; ksu < 4; ++ksu)
+    {
+        for (unsigned levels = 0; levels < 4; ++levels)
+        {
+            for (unsigned edi = 0; edi < 2; ++edi)
+            {
+                const auto status = (ksu << 3u) | (levels << 1u) | (edi << 17u);
+                const bool permitted = edi != 0 || ksu == 0 || levels != 0;
+                if (ee::specified_ee_mode(status) != (levels != 0 ? mode::kernel : modes[ksu]) ||
+                    ee::specified_ei_di(status, true) != (permitted ? status | 0x10000u : status) ||
+                    ee::specified_ei_di(status | 0x10000u, false) !=
+                        (permitted ? status : status | 0x10000u))
+                {
+                    return 18;
+                }
+            }
+        }
+    }
+    using vec = ee::e_spec_exception_vector;
+    for (unsigned flags = 0; flags < 8; ++flags)
+    {
+        const bool bev = (flags & 1u) != 0;
+        const bool dev = (flags & 2u) != 0;
+        const bool exl = (flags & 4u) != 0;
+        const auto status = (bev ? 0x400000u : 0u) | (dev ? 0x800000u : 0u) | (exl ? 2u : 0u);
+        if (ee::specified_exception_vector(vec::refill, status) !=
+                (exl ? (bev ? 0xbfc00380u : 0x80000180u) : (bev ? 0xbfc00200u : 0x80000000u)) ||
+            ee::specified_exception_vector(vec::common, status) != (bev ? 0xbfc00380u : 0x80000180u) ||
+            ee::specified_exception_vector(vec::interrupt, status) != (bev ? 0xbfc00400u : 0x80000200u) ||
+            ee::specified_exception_vector(vec::counter, status) != (dev ? 0xbfc00280u : 0x80000080u) ||
+            ee::specified_exception_vector(vec::debug, status) != (dev ? 0xbfc00300u : 0x80000100u) ||
+            ee::specified_exception_vector(vec::reset_nmi, status) != 0xbfc00000u)
+        {
+            return 19;
+        }
+        for (unsigned delay = 0; delay < 2; ++delay)
+        {
+            for (unsigned old_bd = 0; old_bd < 2; ++old_bd)
+            {
+                const auto restart = ee::specified_level1_restart(status, 0, delay != 0, 0x1234u, old_bd != 0);
+                if (restart.address != (exl ? 0x1234u : (delay != 0 ? 0xfffffffcu : 0u)) ||
+                    restart.delay != (exl ? old_bd != 0 : delay != 0))
+                {
+                    return 20;
+                }
+            }
+        }
+    }
+    for (unsigned levels = 0; levels < 4; ++levels)
+    {
+        const auto status = 0x00410001u | (levels << 1u);
+        const auto result = ee::specified_eret(status, 0x1234u, 0x5678u);
+        const bool erl = (levels & 2u) != 0;
+        if (result.pc != (erl ? 0x5678u : 0x1234u) ||
+            result.status != (status & ~(erl ? 4u : 2u)))
+        {
+            return 21;
+        }
+    }
     return 0;
 }
