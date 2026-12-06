@@ -124,3 +124,16 @@ may be data or an unused value; the model does not classify the array
 as a switch, infer length or ownership, or assume an actual JR/JALR
 will consume it. Subsequent work must recover guarded indexed-load
 patterns and explicit GP provenance without relaxing these checks.
+
+### Guarded indexed tables
+
+The standalone indexed-switch inspector recognizes an explicitly selected
+contiguous SLTIU/BEQ/SLL/LUI-or-GP-ADDIU/ADDU/LW/JR-or-JALR idiom, with
+scaling in the guard delay slot or after a NOP, and a NOP jump delay.
+Its count and table address are derived from the exact words and optional
+caller GP. It retains the fallback and exact source words, independently
+maps each slot and target, and does not claim guard dominance or accepted
+control-flow edges. The prior parent-project D4/D6 observations motivate
+these limited forms; the standalone implementation does not import the
+parent's ownership or runtime policies. Broader variants, relocation
+evidence and data/asset discrimination remain separate work.

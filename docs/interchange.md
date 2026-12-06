@@ -385,3 +385,19 @@ memory ranges. Each target is independently checked as executable.
 The native API is `analysis::inspect_jump_table` in
 `ee_reference/jump_tables.hpp`; default limits are 65536 entries
 and 16000000 program-header mapping examinations.
+
+### Guarded indexed switch candidates
+
+`ee-elf --indexed-switch-json FILE ADDRESS [GP]` uses the same table
+record with evidence indexed_guard_pattern and additional site_address,
+site_file_offset, site_program, fallback, jump_pc, caller_gp (nullable),
+and source_words (contiguous raw instructions in address order).
+The narrow pattern requires SLTIU with positive signed immediate, BEQ
+to a separately mapped executable fallback outside the sequence, SLL
+by two in the delay slot or after a NOP delay slot, LUI or ADDIU from
+explicit caller GP, ADDU, LW, JR/JALR and NOP. Register dependencies must
+match, and the selected GP must not be overwritten by the guard or scale.
+The count derives from SLTIU. This is a syntactic candidate, not dominance
+or actual execution proof; individual invalid destinations remain visible.
+No inferred ownership, relocation application, automatic scan or GP
+selection is performed.
