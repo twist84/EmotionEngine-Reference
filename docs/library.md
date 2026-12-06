@@ -600,3 +600,5 @@ Mixed-section pointer/audit scans use `e_pointer_scan_policy::include_mixed_wax`
 Stage 5 independent entry relationship observations: `<ee_reference/entry_relationships.hpp>`, `inspect_entry_relationships(file, audit, ...)` or `ee-elf --entry-relationships-json FILE` (mixed audit retained candidates, 256-node default). Shared ordinary/delay memberships and provisional short-jump thunk shapes are separate from discovery defaults.
 
 Stage 6 linked indirect evidence: `<ee_reference/loaded_transfers.hpp>`, `inspect_loaded_transfer(file, start)` or `scan_indirect_evidence(file, gp, limits)`; CLI `--indirect-evidence-json FILE` (no GP seed). Static slot load and existing guarded-switch observations remain independent of entry ownership.
+
+Use `<ee_reference/indirect_target_audit.hpp>` and `audit_indirect_targets(indirect, pointers, entries, ...)`, or `--indirect-target-audit-json FILE`, to correlate loaded/guarded-table target observations with mixed pointer arrays/families and entry dispositions. Entry relationships retain separate linked-slot evidence for exact static load thunks.

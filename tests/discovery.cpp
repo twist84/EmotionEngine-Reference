@@ -4,6 +4,7 @@
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/entry_relationships.hpp>
 #include <ee_reference/loaded_transfers.hpp>
+#include <ee_reference/indirect_target_audit.hpp>
 
 #include <array>
 #include <fstream>
@@ -510,6 +511,35 @@ int main(int argc, char** argv)
         loaded->slot.entries[0].target != 0x1010u)
     {
         return 51;
+    }
+    const auto linked_stub = a::inspect_entry_relationships(*file, seeds);
+    if (!linked_stub || linked_stub->walks[0].thunk_slot != 0x1018u ||
+        linked_stub->walks[0].thunk_linked_raw != 0x1010u ||
+        linked_stub->walks[0].thunk_linked_target != 0x1010u ||
+        linked_stub->walks[0].thunk_target)
+    {
+        return 53;
+    }
+    a::s_indirect_evidence linked_evidence;
+    linked_evidence.loads.push_back(*loaded);
+    a::s_pointer_entries pointer_evidence;
+    pointer_evidence.entries.push_back({2, 0, 0x1018u, 344u, 0x1010u, 0, 336u,
+        0x03e00008u, 0x1018u, 3u, 7u});
+    const auto correlation = a::audit_indirect_targets(linked_evidence, pointer_evidence, seeds);
+    if (!correlation || correlation->records.size() != 1 || correlation->existing_entries != 1 ||
+        correlation->retained_entries != 1 || correlation->additional_targets != 0 ||
+        correlation->records[0].loaded_slots != 1 || correlation->records[0].raw_pointer_slots != 1 ||
+        correlation->records[0].array_slots != 1 ||
+        a::audit_indirect_targets(linked_evidence, pointer_evidence, seeds, 0))
+    {
+        return 54;
+    }
+    // A pointer to the same destination in another slot cannot corroborate the load.
+    pointer_evidence.entries[0].source_address = 0x101cu;
+    const auto unrelated = a::audit_indirect_targets(linked_evidence, pointer_evidence, seeds);
+    if (!unrelated || unrelated->records[0].raw_pointer_slots != 0)
+    {
+        return 55;
     }
     put(bytes, 328, 0x01200008u); // Wrong source register.
     file = elf::c_file::open(bytes);

@@ -152,6 +152,15 @@ with tempfile.TemporaryDirectory() as directory:
         assert load["start"] == 0x1000 and load["jump_pc"] == (0x100c if extended else 0x1008)
         assert load["slot"]["target"] == 0x1018 and load["slot"]["recognized_selector"]
         assert load["table_program_flags"] == 6 and not load["link"]
+        correlation = json.loads(subprocess.check_output(
+            [str(exe), "--indirect-target-audit-json", str(path)], timeout=30))
+        assert correlation["kind"] == "ee_indirect_target_audit"
+        assert correlation["mapped_slots"] == 1 and correlation["invalid_slots"] == 0
+        assert correlation["existing_entries"] == 1 and correlation["retained_entries"] == 1
+        assert correlation["additional_targets"] == 0
+        target = correlation["records"][0]
+        assert target["address"] == 0x1018 and target["loaded_slots"] == 1
+        assert target["raw_pointer_slots"] == 1 and target["entry_disposition"] == "retain_candidate"
         struct.pack_into("<I", data, 160 + (12 if extended else 8), 0x0100f809)
         path.write_bytes(data)
         assert indirect_evidence()["loads"][0]["link"]

@@ -103,3 +103,5 @@ Stage 4 follow-up: reason-specific incomplete-flow counts and lowest incomplete 
 Stage 5 initial: independent bounded entry walks with separate ordinary/delay coverage and shared membership, alternate-entry observations and short nonlinking jump thunk candidates. Synthetic direct shared-tail, unresolved indirect stub, limit and CLI cases; CI pending. No Videl shape or retail coverage remeasurement yet.
 
 Stage 4 diagnostic 59a6981 (47705220708) and Stage 5 initial 6818fe4 (47705390198) passed both platforms. Stage 6 first batch: exact static pointer-load register transfer and combined guarded switch evidence, native/CLI fixtures; CI pending. No retail rerun or confirmed Videl target; loaded values are linked bytes, not runtime memory.
+
+Stage 5/6 extension: exact linked pointer-load thunk slot/raw/mapped-target evidence and unique indirect destination correlation with mixed entry dispositions and exact source slot/target array/family corroboration. Synthetic tests include unrelated same-target slot refusal; CI pending. No retail rerun or automatic target promotion.

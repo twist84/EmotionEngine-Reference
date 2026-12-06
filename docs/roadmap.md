@@ -229,3 +229,5 @@ Stage 4 reason-specific diagnostics implemented; CI and private breakdown pendin
 Stage 5 initial implementation: independent bounded entry relationships, shared ordinary/delay coverage and structural short-jump thunk candidates. Native/CLI validation pending; no exclusive ownership or retail thunk reclassification yet.
 
 Stage 4 diagnostic and Stage 5 initial CI passed both platforms. Stage 6 first batch adds static loaded-transfer observations and combines guarded absolute/relative switch evidence (CI pending). Correlation with entry/registration evidence and private metrics remain open; no runtime-value or function-boundary proof.
+
+Stage 5/6 correlation implementation: linked-slot thunk evidence and unique indirect-target audit with exact absolute pointer-slot and array/family provenance. CI and retail regression pending. Additional mapped switch destinations are not presumed function entries.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ee_reference/entry_audit.hpp>
+#include <ee_reference/loaded_transfers.hpp>
 
 #include <set>
 
@@ -22,6 +23,7 @@ struct s_entry_walk
     std::size_t shared_ordinary = 0, shared_delays = 0;
     std::optional<std::uint32_t> thunk_transfer, thunk_target;
     bool thunk_indirect = false;
+    std::optional<std::uint32_t> thunk_slot, thunk_linked_raw, thunk_linked_target;
 };
 
 struct s_entry_relationships
@@ -171,6 +173,26 @@ inline std::expected<s_entry_relationships, e_discovery_error> inspect_entry_rel
                 {
                     walk.thunk_transfer = node.pc;
                     walk.thunk_indirect = indirect;
+                    if (indirect)
+                    {
+                        // At most four mappings for the exact load stub.
+                        if (cost != 0 && budget / cost < 4u)
+                        {
+                            return std::unexpected(e_discovery_error::work_limit);
+                        }
+                        budget -= cost * 4u;
+                        const auto loaded = inspect_loaded_transfer(file, entry);
+                        if (loaded && loaded->jump_pc == node.pc && !loaded->link)
+                        {
+                            const auto& slot = loaded->slot.entries.front();
+                            walk.thunk_slot = slot.slot_address;
+                            walk.thunk_linked_raw = slot.raw;
+                            if (slot.status == e_table_target_status::executable_mapping)
+                            {
+                                walk.thunk_linked_target = slot.target;
+                            }
+                        }
+                    }
                 }
             }
             break;
