@@ -26,3 +26,5 @@ jobs:
         run: python3 -W error tools/validate_reference.py
       - name: Check synthetic selector examples
         run: python3 -W error tools/test_selectors.py
+      - name: Check reference arithmetic cases
+        run: python3 -W error tools/test_reference_cases.py

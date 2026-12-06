@@ -1,0 +1,404 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "packed HI/LO bank semantics observations",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/MMI.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/smoke/test_mmi_hilo_ir_runtime.py",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/smoke/test_mmi_mac_ir_runtime.py",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/smoke/test_mmi_halfword_ir_runtime.py",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/smoke/mmi_hardware_vectors.py"
+  ],
+  "limitations": "Bank names denote 64-bit halves of HI and LO. Signed word MAC descriptions follow the existing model and recorded hardware vectors, not the differing PCSX2 interpreter approximation. Division edge cases and all unmeasured inputs require independent verification.",
+  "records": [
+    {
+      "name": "pmaddw",
+      "input_word_lanes": [
+        0,
+        2
+      ],
+      "signed": true,
+      "operation": "accumulate_add",
+      "accumulator_bits": 64,
+      "accumulator_word_extension": "sign_extend_32_to_64",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "bank_pairs": [
+        [
+          "lo0",
+          "hi0"
+        ],
+        [
+          "lo1",
+          "hi1"
+        ]
+      ],
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmsubw",
+      "input_word_lanes": [
+        0,
+        2
+      ],
+      "signed": true,
+      "operation": "accumulate_subtract",
+      "accumulator_bits": 64,
+      "accumulator_word_extension": "sign_extend_32_to_64",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "bank_pairs": [
+        [
+          "lo0",
+          "hi0"
+        ],
+        [
+          "lo1",
+          "hi1"
+        ]
+      ],
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmadduw",
+      "input_word_lanes": [
+        0,
+        2
+      ],
+      "signed": false,
+      "operation": "accumulate_add",
+      "accumulator_bits": 64,
+      "accumulator_word_extension": "sign_extend_32_to_64",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "bank_pairs": [
+        [
+          "lo0",
+          "hi0"
+        ],
+        [
+          "lo1",
+          "hi1"
+        ]
+      ],
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmultw",
+      "input_word_lanes": [
+        0,
+        2
+      ],
+      "signed": true,
+      "operation": "multiply",
+      "accumulator_bits": 64,
+      "accumulator_word_extension": "sign_extend_32_to_64",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "bank_pairs": [
+        [
+          "lo0",
+          "hi0"
+        ],
+        [
+          "lo1",
+          "hi1"
+        ]
+      ],
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmultuw",
+      "input_word_lanes": [
+        0,
+        2
+      ],
+      "signed": false,
+      "operation": "multiply",
+      "accumulator_bits": 64,
+      "accumulator_word_extension": "sign_extend_32_to_64",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "bank_pairs": [
+        [
+          "lo0",
+          "hi0"
+        ],
+        [
+          "lo1",
+          "hi1"
+        ]
+      ],
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmaddh",
+      "input_halfword_lanes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "signed": true,
+      "operation": "accumulate_add_each_word",
+      "accumulator_word_bits": 32,
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ],
+      "rd_word_source": "low_word_of_each_bank",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmsubh",
+      "input_halfword_lanes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "signed": true,
+      "operation": "accumulate_subtract_each_word",
+      "accumulator_word_bits": 32,
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ],
+      "rd_word_source": "low_word_of_each_bank",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pmulth",
+      "input_halfword_lanes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "signed": true,
+      "operation": "multiply_each_word",
+      "accumulator_word_bits": 32,
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ],
+      "rd_word_source": "low_word_of_each_bank",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "recorded_vectors": 32
+    },
+    {
+      "name": "phmadh",
+      "input_halfword_lanes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "signed": true,
+      "operation": "even_plus_odd_and_odd",
+      "accumulator_word_bits": 32,
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ],
+      "rd_word_source": "low_word_of_each_bank",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "recorded_vectors": 32
+    },
+    {
+      "name": "phmsbh",
+      "input_halfword_lanes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "signed": true,
+      "operation": "odd_minus_even_and_complement_odd",
+      "accumulator_word_bits": 32,
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ],
+      "rd_word_source": "low_word_of_each_bank",
+      "rd_bits": 128,
+      "rd_suppressed_when_zero": true,
+      "recorded_vectors": 32
+    },
+    {
+      "name": "pdivw",
+      "operation": "divide",
+      "signed": true,
+      "dividend_word_lanes": [
+        0,
+        2
+      ],
+      "divisor_bits": 32,
+      "divisor_lanes": [
+        0,
+        2
+      ],
+      "rd_bits": 0,
+      "quotient": "lo",
+      "remainder": "hi",
+      "bank_write": "two_sign_extended_word_results",
+      "review_required": true
+    },
+    {
+      "name": "pdivuw",
+      "operation": "divide",
+      "signed": false,
+      "dividend_word_lanes": [
+        0,
+        2
+      ],
+      "divisor_bits": 32,
+      "divisor_lanes": [
+        0,
+        2
+      ],
+      "rd_bits": 0,
+      "quotient": "lo",
+      "remainder": "hi",
+      "bank_write": "two_sign_extended_word_results",
+      "review_required": true
+    },
+    {
+      "name": "pdivbw",
+      "operation": "divide",
+      "signed": true,
+      "dividend_word_lanes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "divisor_bits": 16,
+      "divisor_lanes": [
+        0
+      ],
+      "rd_bits": 0,
+      "quotient": "lo",
+      "remainder": "hi",
+      "bank_write": "four_words",
+      "review_required": true
+    },
+    {
+      "name": "pmfhi",
+      "operation": "read_full_128",
+      "register": "hi",
+      "rd_bits": 128
+    },
+    {
+      "name": "pmflo",
+      "operation": "read_full_128",
+      "register": "lo",
+      "rd_bits": 128
+    },
+    {
+      "name": "pmthi",
+      "operation": "write_full_128",
+      "register": "hi",
+      "rd_bits": 0
+    },
+    {
+      "name": "pmtlo",
+      "operation": "write_full_128",
+      "register": "lo",
+      "rd_bits": 0
+    },
+    {
+      "name": "pmfhl",
+      "operation": "selected_bank_layout",
+      "rd_bits": 128,
+      "layouts": [
+        {
+          "sa": 0,
+          "name": "lw",
+          "operation": "low_word_each_bank"
+        },
+        {
+          "sa": 1,
+          "name": "uw",
+          "operation": "high_word_each_bank"
+        },
+        {
+          "sa": 2,
+          "name": "slw",
+          "operation": "combine_low_words_signed64_clamp_signed32_sign_extend64"
+        },
+        {
+          "sa": 3,
+          "name": "lh",
+          "operation": "low_halfword_of_each_word"
+        },
+        {
+          "sa": 4,
+          "name": "sh",
+          "operation": "signed_word_saturate_signed16"
+        }
+      ],
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ]
+    },
+    {
+      "name": "pmthl",
+      "operation": "write_low_word_each_bank",
+      "sa": 0,
+      "bank_order": [
+        "lo0",
+        "hi0",
+        "lo1",
+        "hi1"
+      ],
+      "preserve_high_word": true,
+      "rd_bits": 0
+    }
+  ],
+  "bank_order": [
+    "lo0",
+    "hi0",
+    "lo1",
+    "hi1"
+  ]
+}

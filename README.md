@@ -55,3 +55,5 @@ The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.j
 [Coprocessor state](data/isa/coprocessor-registers.json), [performance selectors](data/isa/cop0-performance-events.json), [exception metadata](data/isa/cop0-exceptions.json) and [decoder support restrictions](data/isa/r5900-support-constraints.json) preserve the distinction between architectural evidence and implementation support policy.
 
 [MMI lane and writeback reference](docs/isa/mmi.md) · [Timing and dependency evidence](docs/isa/timing.md).
+
+[Packed HI/LO semantics](data/isa/mmi-hilo.json) · [MIPS/Sony relocation types](data/formats/mips-relocations.json).

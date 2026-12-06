@@ -53,3 +53,10 @@ Run `python tools/test_selectors.py` for 20 directed synthetic examples covering
 - [VU dependency observations](isa/vu-dependency-observations.json): 13 scoped model rules.
 
 These are partial source-derived descriptions, not hardware measurements or a complete semantic oracle.
+
+## Packed accumulators and relocation types
+
+- [Packed HI/LO](isa/mmi-hilo.json): 19 instruction descriptions, with scoped evidence from 320 existing hardware-recorded vectors.
+- [MIPS/Sony relocation identifiers](formats/mips-relocations.json): 23 SDK identifiers, including two Sony extensions unsupported by the pinned module loader.
+
+Run `python tools/test_reference_cases.py` for directed synthetic lane and relocation examples. These are reference-model regressions, not production-loader tests or new hardware measurements.

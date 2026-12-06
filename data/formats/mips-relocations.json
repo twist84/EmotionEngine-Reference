@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "PS2SDK relocation identifiers and pinned IRX loader support",
+  "sources": [
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxfixup_internal.h",
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxgen.c",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/iop/irx_loader.cpp"
+  ],
+  "limitations": "Selected SDK identifiers, not exhaustive MIPS ABI list. Loader support is specific to the pinned IOP module loader, not general ELF, EE ERX or all Sony relocation conventions.",
+  "records": [
+    {
+      "name": "R_MIPS_NONE",
+      "id": 0,
+      "irx_loader_supported": true
+    },
+    {
+      "name": "R_MIPS_16",
+      "id": 1,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_32",
+      "id": 2,
+      "irx_loader_supported": true
+    },
+    {
+      "name": "R_MIPS_REL32",
+      "id": 3,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_26",
+      "id": 4,
+      "irx_loader_supported": true
+    },
+    {
+      "name": "R_MIPS_HI16",
+      "id": 5,
+      "irx_loader_supported": true
+    },
+    {
+      "name": "R_MIPS_LO16",
+      "id": 6,
+      "irx_loader_supported": true
+    },
+    {
+      "name": "R_MIPS_GPREL16",
+      "id": 7,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_LITERAL",
+      "id": 8,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_GOT16",
+      "id": 9,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_PC16",
+      "id": 10,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_CALL16",
+      "id": 11,
+      "irx_loader_supported": false
+    },
+    {
+      "name": "R_MIPS_GPREL32",
+      "id": 12,
+      "irx_loader_supported": false
+    },
+    {
+      "id": 21,
+      "name": "R_MIPS_GOTHI16",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 22,
+      "name": "R_MIPS_GOTLO16",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 30,
+      "name": "R_MIPS_CALLHI16",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 31,
+      "name": "R_MIPS_CALLLO16",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 120,
+      "name": "R_MIPS_DVP_11_PCREL",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 121,
+      "name": "R_MIPS_DVP_27_S4",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 122,
+      "name": "R_MIPS_DVP_11_S4",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 123,
+      "name": "R_MIPS_DVP_U15_S3",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 250,
+      "name": "R_MIPSSCE_MHI16",
+      "irx_loader_supported": false
+    },
+    {
+      "id": 251,
+      "name": "R_MIPSSCE_ADDEND",
+      "irx_loader_supported": false
+    }
+  ],
+  "elf32_rel_info": {
+    "symbol_bits": [
+      8,
+      24
+    ],
+    "type_bits": [
+      0,
+      8
+    ]
+  },
+  "irx_base_rules": {
+    "none": "no change after bounds validation",
+    "word32": "(old_word + base) mod 2^32",
+    "jump26": "preserve opcode, add base/4 modulo 2^26 to index (aligned base)",
+    "hi_lo": "A = ((hi & 0xffff) << 16) + sign_extend16(lo) + base modulo 2^32; hi = ((A+0x8000)>>16)&0xffff; lo=A&0xffff",
+    "v1": "pinned loader collects pending HI16 until LO16; unpaired high rejected",
+    "v2": "pinned loader requires immediate following LO16 for ordinary HI16; does not support Sony MHI16/ADDEND"
+  }
+}

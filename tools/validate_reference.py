@@ -162,6 +162,15 @@ def validate():
                for x in timing)
     dep = read("isa/vu-dependency-observations.json")["records"]
     assert unique([x["id"] for x in dep])
+    hilo = read("isa/mmi-hilo.json")
+    assert unique([x["name"] for x in hilo["records"]])
+    assert all(x["name"] in names for x in hilo["records"])
+    assert hilo["bank_order"] == ["lo0", "hi0", "lo1", "hi1"]
+    assert sum(x.get("recorded_vectors", 0) for x in hilo["records"]) == 320
+    relocations = read("formats/mips-relocations.json")["records"]
+    assert unique([x["id"] for x in relocations])
+    assert unique([x["name"] for x in relocations])
+    assert {x["id"] for x in relocations if x["irx_loader_supported"]} == {0, 2, 4, 5, 6}
     print("Reference observation structure: OK")
 
 
