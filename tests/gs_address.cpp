@@ -331,5 +331,126 @@ int main()
     {
         return 26;
     }
+    // Exact host stream across every format, with odd nibble count,
+    // split pixels and a row boundary. Inactive-side fields are ignored.
+    d::c_gs_host_transfer host{};
+    for (unsigned psm = 0; psm < 64u; ++psm)
+    {
+        const auto geometry = d::gs_pixel_geometry(psm);
+        if (!geometry)
+        {
+            continue;
+        }
+        d::s_gs_transfer_descriptor upload{{99999u,99u,99u},{32u,2u,psm},
+            9999u,9999u,1u,1u,3u,3u,3u,0u};
+        const auto extent = d::gs_host_transfer_extent(upload);
+        std::vector<std::uint8_t> payload(static_cast<std::size_t>(extent->rounded_bytes));
+        for (std::size_t n = 0; n < payload.size(); ++n)
+        {
+            payload[n] = static_cast<std::uint8_t>(0x9du + n * 37u);
+        }
+        const auto original = vram;
+        if (!host.begin(upload,vram) || host.direction() != 0u ||
+            host.remaining_bytes() != payload.size() || host.begin(upload,vram) ||
+            host.pull(1u) || host.push(vram,std::span<const std::uint8_t>{}) ||
+            !host.push(vram,std::span(payload).first(1u)) || vram != original)
+        {
+            return 27;
+        }
+        const auto remainder = std::span(payload).subspan(1u);
+        if (!host.push(vram,remainder) || host.direction() != 3u ||
+            host.remaining_bytes() != 0u || host.push(vram,payload))
+        {
+            return 28;
+        }
+        // Independent bit-indexed host unpack oracle for each pixel.
+        for (unsigned n = 0; n < 9u; ++n)
+        {
+            const auto location = d::observe_gs_surface_pixel(upload.destination,
+                1u + n % 3u,1u + n / 3u)->wrapped;
+            std::uint32_t expected = 0;
+            for (unsigned bit = 0; bit < geometry->payload_bits; ++bit)
+            {
+                const unsigned source_bit = n * geometry->payload_bits + bit;
+                expected |= std::uint32_t{(payload[source_bit / 8u] >>
+                    (source_bit % 8u)) & 1u} << bit;
+            }
+            if (d::read_gs_payload(vram,location) != expected)
+            {
+                return 29;
+            }
+        }
+        auto download = upload;
+        download.direction = 1u;
+        download.source = upload.destination;
+        download.source_x = upload.destination_x;
+        download.source_y = upload.destination_y;
+        if (!host.begin(download,vram) || host.direction() != 1u ||
+            host.push(vram,payload) || host.pull(payload.size()+1u))
+        {
+            return 30;
+        }
+        const auto first_chunk = host.pull(1u);
+        // Download is an explicit snapshot candidate: later caller
+        // mutation cannot change bytes already captured by begin.
+        const auto changed = d::observe_gs_surface_pixel(upload.destination,1u,1u)->wrapped;
+        d::write_gs_payload(vram,changed,0u);
+        const auto last_chunk = host.pull(payload.size()-1u);
+        if (!first_chunk || !last_chunk || first_chunk->size() != 1u ||
+            host.direction() != 3u || host.remaining_bytes() != 0u)
+        {
+            return 31;
+        }
+        auto actual = *first_chunk;
+        actual.insert(actual.end(),last_chunk->begin(),last_chunk->end());
+        if (geometry->payload_bits == 4u)
+        {
+            payload.back() &= 0x0fu; // logical high padding is zero on read
+        }
+        if (actual != payload)
+        {
+            return 32;
+        }
+    }
+    // A 24-bit stream has no per-pixel or row padding. Reject
+    // oversize chunks without consuming data or modifying VRAM.
+    d::s_gs_transfer_descriptor host24{{},{0u,1u,1u},0u,0u,0u,0u,0u,2u,1u,0u};
+    constexpr std::array<std::uint8_t,6> packed24{1,2,3,4,5,6};
+    const auto alpha = vram[3];
+    const auto prior = vram;
+    if (!host.begin(host24,vram) || !host.push(vram,std::span(packed24).first(2u)) ||
+        host.remaining_bytes() != 4u || host.push(vram,packed24) ||
+        host.push(std::span(vram).first(1u),std::span(packed24).subspan(2u)) ||
+        host.remaining_bytes() != 4u || vram != prior)
+    {
+        return 33;
+    }
+    host.cancel();
+    if (host.direction() != 3u || host.remaining_bytes() != 0u || vram != prior ||
+        !host.begin(host24,vram) || !host.push(vram,packed24) ||
+        vram[0] != 1u || vram[1] != 2u || vram[2] != 3u || vram[3] != alpha ||
+        vram[4] != 4u || vram[5] != 5u || vram[6] != 6u)
+    {
+        return 34;
+    }
+    // Invalid size/direction/stride and repeated normalized destination
+    // remain transactional. Direction 3 is explicit idle/cancel, not data.
+    host24.direction = 3u;
+    if (host.begin(host24,vram))
+    {
+        return 35;
+    }
+    host24.direction = 0u;
+    host24.width = 2049u;
+    if (host.begin(host24,vram) || host.direction() != 3u)
+    {
+        return 36;
+    }
+    host24.width = 2u;
+    host24.destination = {0u,1u,0x14u};
+    if (host.begin(host24,vram) || host.begin(host24,vram,0u))
+    {
+        return 37;
+    }
     return 0;
 }

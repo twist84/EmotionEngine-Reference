@@ -3,6 +3,7 @@
 #include <ee_reference/gs_address.hpp>
 
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace ee_reference::devices
@@ -207,4 +208,181 @@ inline bool execute_gs_local_copy(std::span<std::uint8_t> vram,
     }
     return true;
 }
+
+// Logical host transfers use increasing X then Y, independent of
+// local-copy DIRX/DIRY. Only active-side buffer fields matter.
+// This is a bounded normalized payload model, not a bus protocol.
+struct s_gs_host_plan
+{
+    s_gs_transfer_extent extent;
+    std::vector<s_gs_pixel_location> pixels;
+};
+
+inline std::optional<s_gs_host_plan> plan_gs_host_transfer(
+    const s_gs_transfer_descriptor& transfer,std::size_t max_pixels = 65536u)
+{
+    const auto extent = gs_host_transfer_extent(transfer);
+    const bool upload = transfer.direction == 0u;
+    const auto& buffer = upload ? transfer.destination : transfer.source;
+    const auto x = upload ? transfer.destination_x : transfer.source_x;
+    const auto y = upload ? transfer.destination_y : transfer.source_y;
+    if (!extent || extent->pixels > max_pixels || transfer.order >= 4u ||
+        x >= 2048u || y >= 2048u || !gs_transfer_detail::supported_buffer(buffer))
+    {
+        return {};
+    }
+    s_gs_host_plan plan{*extent,{}};
+    plan.pixels.reserve(static_cast<std::size_t>(extent->pixels));
+    std::vector<std::uint8_t> writes(upload ? gs_vram_bytes : 0u);
+    for (std::uint64_t i = 0; i < extent->pixels; ++i)
+    {
+        const auto px = (x + static_cast<unsigned>(i % transfer.width)) % 2048u;
+        const auto py = (y + static_cast<unsigned>(i / transfer.width)) % 2048u;
+        const auto location = observe_gs_surface_pixel(buffer,px,py);
+        if (!location || !valid_gs_payload_location(location->wrapped))
+        {
+            return {};
+        }
+        if (upload)
+        {
+            if (gs_transfer_detail::intersects(writes,location->wrapped))
+            {
+                return {};
+            }
+            gs_transfer_detail::mark(writes,location->wrapped);
+        }
+        plan.pixels.push_back(location->wrapped);
+    }
+    return plan;
+}
+
+namespace gs_transfer_detail
+{
+inline std::vector<std::uint8_t> pack_host_payload(
+    std::span<const std::uint8_t> vram,const s_gs_host_plan& plan)
+{
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(plan.extent.rounded_bytes));
+    std::uint64_t cursor = 0;
+    for (const auto location : plan.pixels)
+    {
+        const auto value = *read_gs_payload(vram,location);
+        write_bits(bytes,cursor,location.payload_bits,value);
+        cursor += location.payload_bits;
+    }
+    return bytes;
+}
+
+inline void unpack_host_payload(std::span<std::uint8_t> vram,
+    const s_gs_host_plan& plan,std::span<const std::uint8_t> bytes)
+{
+    std::uint64_t cursor = 0;
+    for (const auto location : plan.pixels)
+    {
+        const auto value = read_bits(bytes,cursor,location.payload_bits);
+        write_gs_payload(vram,location,value);
+        cursor += location.payload_bits;
+    }
+}
+}
+
+// Explicit logical byte stream. Upload commits only when all logical
+// bytes arrive; download snapshots at begin. Excess packet padding,
+// bus/FIFO publication, mid-transfer register writes and hardware
+// cancellation effects are deliberately not inferred. The caller
+// supplies the intended VRAM at upload completion.
+class c_gs_host_transfer
+{
+public:
+    unsigned direction() const
+    {
+        return m_direction;
+    }
+
+    std::size_t remaining_bytes() const
+    {
+        if (m_direction == 0u)
+        {
+            return static_cast<std::size_t>(m_plan.extent.rounded_bytes) - m_bytes.size();
+        }
+        if (m_direction == 1u)
+        {
+            return m_bytes.size() - m_read_offset;
+        }
+        return 0u;
+    }
+
+    bool begin(const s_gs_transfer_descriptor& transfer,
+        std::span<const std::uint8_t> vram,std::size_t max_pixels = 65536u)
+    {
+        if (m_direction != 3u || vram.size() != gs_vram_bytes)
+        {
+            return false;
+        }
+        auto plan = plan_gs_host_transfer(transfer,max_pixels);
+        if (!plan)
+        {
+            return false;
+        }
+        std::vector<std::uint8_t> bytes;
+        if (transfer.direction == 1u)
+        {
+            bytes = gs_transfer_detail::pack_host_payload(vram,*plan);
+        }
+        else
+        {
+            bytes.reserve(static_cast<std::size_t>(plan->extent.rounded_bytes));
+        }
+        m_plan = std::move(*plan);
+        m_bytes = std::move(bytes);
+        m_read_offset = 0u;
+        m_direction = transfer.direction;
+        return true;
+    }
+
+    bool push(std::span<std::uint8_t> vram,std::span<const std::uint8_t> bytes)
+    {
+        if (m_direction != 0u || vram.size() != gs_vram_bytes ||
+            bytes.empty() || bytes.size() > remaining_bytes())
+        {
+            return false;
+        }
+        m_bytes.insert(m_bytes.end(),bytes.begin(),bytes.end());
+        if (remaining_bytes() == 0u)
+        {
+            gs_transfer_detail::unpack_host_payload(vram,m_plan,m_bytes);
+            cancel();
+        }
+        return true;
+    }
+
+    std::optional<std::vector<std::uint8_t>> pull(std::size_t count)
+    {
+        if (m_direction != 1u || count == 0u || count > remaining_bytes())
+        {
+            return {};
+        }
+        const auto chunk = std::span<const std::uint8_t>(m_bytes).subspan(m_read_offset,count);
+        std::vector<std::uint8_t> result(chunk.begin(),chunk.end());
+        m_read_offset += count;
+        if (remaining_bytes() == 0u)
+        {
+            cancel();
+        }
+        return result;
+    }
+
+    void cancel()
+    {
+        m_direction = 3u;
+        m_plan = {};
+        m_bytes.clear();
+        m_read_offset = 0u;
+    }
+
+private:
+    unsigned m_direction{3u};
+    s_gs_host_plan m_plan{};
+    std::vector<std::uint8_t> m_bytes;
+    std::size_t m_read_offset{};
+};
 }
