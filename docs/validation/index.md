@@ -278,3 +278,5 @@ F1 ACC latch: source-inspected PCSX2 iFPUd.cpp distinguishes finite vs saturated
 COP1 encoded execution and ACC latch CI 47699445566/47699641720 passed both platforms. F1 EE encoding audit synthetic 267 scalar leaves, 1024 PMFHL field, 32 SYNC, 1024 JALR and 2097152 SA setup cases. New CI pending.
 
 F1 residual bit audit and integrated public consumer: 11 additional primary scalar patterns, specialized COP0/COP2 transfer fields, require zero unclassified metadata bits, 60 primary scalar rows, 267 scalar leaves. Package consumer covers COP0 Count/Compare acknowledgment and encoded COP1 arithmetic/compare/branch. CI pending.
+
+F1 scoped acceptance: scalar audit CI 47700337262 both platforms; integrated F1 CI 47700582800 Linux passed (146243480587), Windows pending at acceptance. See [F1 audit](../isa/f1-reference-acceptance.md). No additional hardware observations.

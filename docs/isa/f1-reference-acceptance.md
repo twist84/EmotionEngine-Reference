@@ -1,10 +1,10 @@
 # EE/COP0/COP1 scoped reference audit (F1)
 
-Acceptance subject to integrated Linux CI. Windows results are recorded independently. No new physical execution or local compilation claimed.
+Scoped acceptance at c1e33b3a6f70d79ebffcc281d484920147829cf2. [Integrated CI 47700582800](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47700582800), Linux job 146243480587 passed; Windows job 146243480701 pending at acceptance. Prior encoding CI 47700337262 passed both platforms. No new physical execution or local compilation claimed.
 
 | Domain | Validated baseline and scope | Residual evidence |
 | --- | --- | --- |
-| Scalar encodings | 267 decoder leaves with explicit selector, operand, source support, primary and peer bit accounting; 60 independent primary pattern rows and specialized transfer fields; new integrated CI pending | Independent primary review of remaining leaves, context-dependent operand restrictions, actual reserved-word exception behavior |
+| Scalar encodings | 267 decoder leaves with explicit selector, operand, source support, primary and peer bit accounting; 60 independent primary pattern rows and specialized transfer fields; integrated Linux CI passed | Independent primary review of remaining leaves, context-dependent operand restrictions, actual reserved-word exception behavior |
 | COP0 | Specified bounded translation and fault entry, TLB table validity, reset/NMI/ERET and explicit event/counter gating; transfer/debug/register side effects CI 47698334391/47698612036/47698755028 both platforms | Actual MMU/cache state, unmodeled writes, event generation, simultaneous clock/write timing, BED conflict and asynchronous breakpoint delivery |
 | COP1 | Integer-only arithmetic and flag candidate, comparisons, explicit raw transfer/branch/memory boundaries, raw maximum and optional ACC overflow candidates; CI 47699445566/47699641720 both platforms | Silicon rounding, hidden ACC representation, RSQRT mismatch, negative-zero and flag discrepancies, timing and exception delivery |
 | Integration | Existing version-1 decoder and API unchanged, package test composes COP0 Count/Compare and COP1 arithmetic/comparison/branch | No EE scheduler or mandatory production dependency |
