@@ -1,0 +1,45 @@
+name: Standalone reference library
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/isa/**'
+      - 'include/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+      - 'tools/generate_reference.py'
+      - '.github/workflows/library.yml'
+  pull_request:
+    paths:
+      - 'data/isa/**'
+      - 'include/**'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+      - 'tools/generate_reference.py'
+      - '.github/workflows/library.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  library:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check generated tables
+        run: python -W error tools/generate_reference.py --check
+      - name: Configure
+        run: cmake -S . -B build -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure

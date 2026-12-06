@@ -61,3 +61,5 @@ The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.j
 [DMA tag traversal](data/hardware/dma-chain.json) · [VIF UNPACK](data/hardware/vif-unpack.json) · [GIF packet lengths](data/hardware/gif-packets.json) · [MMIO access observations](data/hardware/mmio-access-observations.json).
 
 [IPU, SIF, timers and GS device metadata](docs/hardware/devices.md).
+
+[Standalone C++23 reference library](docs/library.md): versioned generated selector and operand metadata, with no runtime dependencies.
