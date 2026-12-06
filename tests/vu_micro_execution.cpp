@@ -475,5 +475,43 @@ int main()
     {
         return 55;
     }
+    // E stops pair issue after exactly one delay pair. Older FDIV
+    // publication continues with explicit elapsed time while stopped.
+    state = {};
+    state.timed.clock.external.q.q = 0x11223344u;
+    state.timed.registers.vf[1][0] = 0x40800000u;
+    state.timed.registers.vf[2][0] = 0x40000000u;
+    if (!issue(0x800003bcu | (1u << 11u) | (2u << 16u),nop | 0x40000000u) ||
+        !state.cursor.end_pending || !issue(lower_nop) || !state.cursor.stopped ||
+        state.cursor.pc != 16u || state.timed.clock.external.q.remaining != 5u ||
+        issue(lower_nop) || !ee::advance_vu_micro_memory(state,memory,unit,4u) ||
+        state.timed.clock.external.q.q != 0x11223344u ||
+        !ee::advance_vu_micro_memory(state,memory,unit,1u) ||
+        state.timed.clock.external.q.q != 0x40000000u || state.timed.clock.external.q.pending)
+    {
+        return 56;
+    }
+    // VU1 EFU continues independently of pair issue after E; VU0
+    // cannot issue this EFU operation. Compare against the same
+    // numerical candidate, not an independent physical precision oracle.
+    state = {};
+    state.timed.registers.vf[1] = {0x3f800000u,0x40000000u,0x40400000u,0x40800000u};
+    state.timed.clock.external.p.p = 0x11223344u;
+    const unsigned esum = 0x81e0077eu | (1u << 11u);
+    const auto expected_p = ee::evaluate_vu_efu_candidate(ee::e_vu_efu_op::esum,
+        state.timed.registers.vf[1],0u,true);
+    if (!expected_p || issue(esum,nop | 0x40000000u) ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,esum,nop | 0x40000000u) ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop) ||
+        !state.cursor.stopped || state.cursor.pc != 16u ||
+        state.timed.clock.external.p.p != 0x11223344u ||
+        !ee::advance_vu_micro_memory(state,memory1,vu1,expected_p->latency - 3u) ||
+        state.timed.clock.external.p.p != 0x11223344u ||
+        !ee::advance_vu_micro_memory(state,memory1,vu1,1u) ||
+        state.timed.clock.external.p.p != expected_p->bits ||
+        state.timed.clock.external.p.pending)
+    {
+        return 57;
+    }
     return 0;
 }

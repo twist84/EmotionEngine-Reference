@@ -508,5 +508,55 @@ int main()
     {
         return 49;
     }
+    // Independent DE/TE gating for all four control bits across
+    // both units. Other FBRST bits cannot enable either debug stop.
+    for (unsigned selected = 0; selected < 2; ++selected)
+    {
+        const auto debug_unit = selected == 0 ? unit::vu0 : unit::vu1;
+        for (unsigned enables = 0; enables < 16; ++enables)
+        {
+            const unsigned fbrst = ((enables & 3u) << 2u) |
+                ((enables & 12u) << 8u) | 0x303u;
+            for (unsigned request = 0; request < 4; ++request)
+            {
+                const unsigned upper = 0x2ffu | ((request & 1u) << 28u) |
+                    ((request & 2u) << 26u);
+                const unsigned active = (enables >> (selected * 2u)) & request;
+                const auto gate = ee::specified_vu_debug_gate(debug_unit,upper,fbrst);
+                const ee::s_vu_control_cursor debug_cursor{0x100u};
+                const auto stop = ee::project_vu_debug_stop(debug_cursor,debug_unit,upper,fbrst);
+                if (gate.d != ((active & 1u) != 0) ||
+                    gate.t != ((active & 2u) != 0) ||
+                    stop.has_value() != (active != 3u))
+                {
+                    return 50;
+                }
+                if (stop && (stop->delay_pair || stop->interrupt_request != (active != 0u) ||
+                    stop->resume_pc.has_value() != (active != 0u) ||
+                    (stop->resume_pc && *stop->resume_pc != 0x108u) ||
+                    stop->vpu_stat_stop_bits != (active << (1u + selected * 8u))))
+                {
+                    return 51;
+                }
+            }
+        }
+        const unsigned enables = selected == 0 ? 4u : 0x400u;
+        const ee::s_vu_control_cursor debug_cursor{0x100u};
+        const ee::s_vu_branch_result debug_branch{true,0x108u,0x200u,{}};
+        const auto branch_stop = ee::project_vu_debug_stop(debug_cursor,debug_unit,
+            0x100002ffu,enables,debug_branch);
+        const ee::s_vu_branch_result malformed_branch{true,0x110u,0x200u,{}};
+        const ee::s_vu_control_cursor end_slot{0x100u,{},true};
+        const ee::s_vu_control_cursor last_pair{(selected == 0 ? 4096u : 16384u) - 8u};
+        if (!branch_stop || !branch_stop->delay_pair || branch_stop->resume_pc != 0x200u ||
+            ee::project_vu_debug_stop(debug_cursor,debug_unit,0x100002ffu,enables,malformed_branch) ||
+            ee::project_vu_debug_stop(debug_cursor,debug_unit,0x900002ffu,enables,debug_branch) ||
+            ee::project_vu_debug_stop(debug_cursor,debug_unit,0x500002ffu,enables) ||
+            ee::project_vu_debug_stop(end_slot,debug_unit,0x100002ffu,enables) ||
+            ee::project_vu_debug_stop(last_pair,debug_unit,0x100002ffu,enables))
+        {
+            return 52;
+        }
+    }
     return 0;
 }

@@ -656,6 +656,51 @@ constexpr bool retire_vu_control_pair(s_vu_control_cursor& cursor, bool vu1,
     return true;
 }
 
+// Projection only: caller supplies the resolved branch (if any) and
+// the FBRST enable snapshot. No stop, pipeline drain, or INTC side
+// effect is performed by this query. TPC is expressed in byte units.
+struct s_vu_debug_stop_projection
+{
+    bool delay_pair{};
+    std::optional<unsigned> resume_pc{};
+    unsigned vpu_stat_stop_bits{};
+    bool interrupt_request{};
+};
+
+constexpr std::optional<s_vu_debug_stop_projection> project_vu_debug_stop(
+    const s_vu_control_cursor& cursor, e_vu_unit unit, std::uint32_t upper,
+    std::uint32_t fbrst, std::optional<s_vu_branch_result> branch = {})
+{
+    const bool vu1 = unit == e_vu_unit::vu1;
+    const unsigned size = vu1 ? 16384u : 4096u;
+    const auto control = specified_vu_pair_control(upper);
+    if (!control.reserved_zero || cursor.stopped || cursor.pc >= size ||
+        cursor.pc % 8u != 0 || (control.literal && branch))
+    {
+        return {};
+    }
+    const auto gate = specified_vu_debug_gate(unit,upper,fbrst);
+    if (!gate.d && !gate.t)
+    {
+        return s_vu_debug_stop_projection{};
+    }
+    // Reject combinations without established stop precedence or
+    // boundary behaviour rather than choose a priority or wrap TPC.
+    if ((gate.d && gate.t) || control.end || control.macro_release ||
+        cursor.after_delay || cursor.end_pending || cursor.pc + 8u >= size)
+    {
+        return {};
+    }
+    auto staged = cursor;
+    if (!retire_vu_control_pair(staged,vu1,branch))
+    {
+        return {};
+    }
+    const auto stop_bits = (gate.d ? 2u : 4u) << (vu1 ? 8u : 0u);
+    return s_vu_debug_stop_projection{branch.has_value(),
+        branch ? branch->next_pc : staged.pc,stop_bits,true};
+}
+
 // The register file here is the microinstruction-visible view. Ordinary
 // IALU forwarding is reflected after one cycle; separately tracked
 // S-stage publication supplies physical CCR and rounded ACC snapshots.

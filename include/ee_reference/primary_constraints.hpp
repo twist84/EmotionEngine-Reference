@@ -1089,6 +1089,24 @@ constexpr s_spec_vu_fbrst specified_vu_fbrst(std::uint32_t value)
         (value & 0x100u) != 0, (value & 0x200u) != 0, value & 0x0c0cu};
 }
 
+// EE-VU v6 pp.63–64,203,363. The enable bits gate the
+// debug stop itself as well as its interrupt request. Do not infer
+// simultaneous D/T stop priority or global interrupt delivery.
+struct s_vu_debug_gate
+{
+    bool d, t;
+};
+
+constexpr s_vu_debug_gate specified_vu_debug_gate(e_vu_unit unit,
+    std::uint32_t upper, std::uint32_t fbrst)
+{
+    const auto control = specified_vu_pair_control(upper);
+    const auto shift = unit == e_vu_unit::vu1 ? 8u : 0u;
+    return {control.debug_break && (fbrst & (4u << shift)) != 0,
+        control.debug_halt && (fbrst & (8u << shift)) != 0};
+}
+
+
 // CMSAR0 uses pair units (VCALLMSR, p.250); CMSAR1 uses byte units
 // (p.204). Only well-aligned in-range launch addresses are projected.
 // No wrapping or launch scheduling is inferred.
