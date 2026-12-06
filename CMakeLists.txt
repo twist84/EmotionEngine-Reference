@@ -86,6 +86,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_gs_address_tests)
     add_test(NAME reference_gs_address COMMAND ee_gs_address_tests)
 
+    add_executable(ee_ipu_sif_observation_tests tests/ipu_sif_observations.cpp)
+    ee_reference_strict(ee_ipu_sif_observation_tests)
+    add_test(NAME reference_ipu_sif_observations COMMAND ee_ipu_sif_observation_tests)
+
     add_executable(ee_metadata_tests tests/metadata.cpp)
     ee_reference_strict(ee_metadata_tests)
     add_test(NAME reference_metadata COMMAND ee_metadata_tests)

@@ -38,3 +38,33 @@ Report logical bits and rounded byte/quadword counts, not actual FIFO
 consumption or packet scheduling. Local copies, unknown formats and
 zero dimensions return no extent. Raw width/order are retained without
 interpreting the surface or rectangle traversal.
+
+
+## Scoped IPU fixed-input and SIF mailbox observations
+
+The independent contiguous-input projection in `ipu_observations.hpp`
+checks FDEC, SETIQ and SETVQ before reading any payload. FDEC observes
+32 MSB-first bits after FB but advances only by FB; SETIQ observes
+64 bytes in stream order and SETVQ 16 big-endian bitstream halfwords.
+The nonintra selector is retained separately; no zigzag matrix
+permutation or codec tables are copied. Insufficient input returns
+need_data without a partial result or cursor advance. The pinned
+[bit reader](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ipu/ee_ipu.cpp#L187-L225),
+[rollback](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ipu/ee_ipu.cpp#L441-L460)
+and [command handlers](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ipu/ee_ipu.cpp#L591-L624)
+are source evidence. A separate completion projection models the
+post-decode/drain gate at
+[lines 663–688](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ipu/ee_ipu.cpp#L663-L688);
+it does not schedule DMA or deliver an IRQ. BCLR, VLC, codec output,
+FIFO compaction and CTRL/BP reset semantics remain open.
+
+`sif_observations.hpp` models the four normalized mailbox IDs
+and EE software IDs, with explicit writer ownership and bitwise
+set/acknowledge transitions. Reboot projection clears the IOP
+mailbox, both flags and software ID 0x80000002, preserving the
+EE mailbox and other software values. Based on
+[ee_sif.h lines 62–119](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_sif.h#L62-L119)
+and [IOP bridge lines 50–66](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/iop/iop_sif_mmio_link.h#L50-L66).
+No implicit readiness publication, MMIO width rule, DMA/RPC
+or reboot scheduler is inferred. Directed tests distinguish
+rejected writes, selective acknowledgement and preserved state.

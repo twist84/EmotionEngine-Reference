@@ -530,3 +530,6 @@ and literal suppression. It is not a complete dependency or timing model.
 `ee_reference/gs_address.hpp` exposes page-local pixel payload locations
 and raw GS transfer descriptors with logical host payload extent. No
 surface wrapping, general base addressing or GS state machine is provided.
+
+`ee_reference/ipu_observations.hpp` and `ee_reference/sif_observations.hpp`
+provide bounded fixed-input and mailbox/reboot projections, not device emulation.
