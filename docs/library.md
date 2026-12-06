@@ -38,6 +38,8 @@ claim about execution availability or timing.
 ```sh
 python tools/generate_reference.py
 python tools/generate_reference.py --check
+python tools/generate_metadata.py
+python tools/generate_metadata.py --check
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -48,6 +50,19 @@ Include `<ee_reference/reference.hpp>`, or use CMake target
 header-only, with constexpr lookup and extraction. Tests check synthetic selector
 and bit arithmetic invariants, not hardware execution.
 
-Future work: complete support-rule metadata, writeback/lane/accumulator tables,
-register names, formatting, microbranch wrap helpers and hardware register
-lookup. No production recompiler integration is implied.
+Future work: complete support-rule metadata, packed accumulator tables,
+additional register names, formatting and microbranch wrap helpers. No production recompiler integration is implied.
+
+## Additional metadata
+
+Include `<ee_reference/metadata.hpp>` for 128 GPR writeback descriptions,
+61 MMI lane records (including explicit lane permutations),
+32 COP0 slots, 27 named VU control registers,
+193 MMIO addresses, and 81 layouts containing
+404 bitfields. Writeback and lane lookup is restricted to the R5900
+domain. Layout identity is the source path relative to data/ plus its name,
+which preserves distinct device namespaces. No writable masks or reset values
+are inferred from layouts. The 128-bit field extractor accepts explicitly
+ordered low and high words and returns an optional 64-bit value. Unnamed or
+unestablished register widths are represented explicitly. No execution
+semantics or timing are implied by metadata lookup.
