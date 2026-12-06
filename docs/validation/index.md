@@ -113,3 +113,26 @@ The pinned VU1 random transcript matches all 160 explicit output words for RINIT
 Directed native tests cover cyclic operand mapping, fixed xyz masks, VF0 suppression, flags, DIV/SQRT/RSQRT simple exact values, signed zero divisors, Q reads before/after publication, WAITQ and back-to-back FDIV with intervening flags. CI pending at submission. No new historical arithmetic matches or physical hardware evidence claimed. The pinned R5900 EFU research reports 208/208 recorded words using asymmetric multiply, guard-bit addition and manual nanocode ordering; this is evidence for that model only, not validation of the reference candidate. See [research](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/VU_EFU_ACCURACY.md).
 
 EFU batch: all thirteen operations and documented nominal latencies covered by native directed fixtures, including VU0 rejection, component bounds, exact simple arithmetic, concurrent Q/P elapsed time, early EFU issue, WAITP release and delayed P publication. The pinned production probe and parser (tools/probe_vu_efu.py, src/tools/ee_vu1_efu_probe.cpp at 5493a60a04d8483de0f90c64d47806e4b40bc755) were inspected; the existing 208 cases are not new reference matches. Exact reference differential execution remains open; CI pending.
+
+### Independent EFU candidate comparison (2026-12-06)
+
+A separate BigInt implementation of the current staged integer model was evaluated against the pinned 16 source vectors and 208 raw expected words (source blob 76e0d9c56a8e08c95f8d837fbe8c98386329e820; transcript 51bc7235260d18aa6963991f8ff9f154ac4a3a2b; revision 97469ffbed8631277b94e28d01dabd702aa97ef3). Results below are independent evaluation, not native probe execution or new console tests. All out-of-domain cases remain in the denominator; no tolerance or waivers applied.
+
+| Operation | Exact words |
+| --- | ---: |
+| EATAN | 8/16 |
+| EATANxy | 1/16 |
+| EATANxz | 0/16 |
+| EEXP | 9/16 |
+| ELENG | 15/16 |
+| ERCPR | 12/16 |
+| ERLENG | 14/16 |
+| ERSADD | 13/16 |
+| ERSQRT | 14/16 |
+| ESADD | 16/16 |
+| ESIN | 8/16 |
+| ESQRT | 15/16 |
+| ESUM | 16/16 |
+| Total | 141/208 |
+
+Retained native probe and offline exact comparator: build target `ee_vu_efu_probe`, then `python tools/verify_efu_candidate.py --probe build/ee_vu_efu_probe --reference-root /path/to/pinned/ps2autotests --report-only` (use the actual config-specific executable path on Windows). Default exits nonzero on any numerical difference; report-only preserves and prints all mismatches, but still fails on malformed input or nominal latency differences. CI synthetic interchange only, no upstream fixture redistribution. Keep these 208 comparisons distinct from the existing 1273-value offline checker. Next investigate asymmetric FMAC, guard bits, signed-zero and intermediate saturation; do not fit individual outputs.

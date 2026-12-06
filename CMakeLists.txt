@@ -110,6 +110,16 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_state_tests)
     add_test(NAME reference_vu_state COMMAND ee_vu_state_tests)
 
+    add_executable(ee_vu_efu_probe tests/vu_efu_probe.cpp)
+    ee_reference_strict(ee_vu_efu_probe)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME reference_vu_efu_probe_interchange
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_efu_candidate.py"
+                --probe $<TARGET_FILE:ee_vu_efu_probe> --self-test)
+    endif()
+
     add_executable(ee_metadata_tests tests/metadata.cpp)
     ee_reference_strict(ee_metadata_tests)
     add_test(NAME reference_metadata COMMAND ee_metadata_tests)
