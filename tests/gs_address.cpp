@@ -1,4 +1,4 @@
-#include <ee_reference/gs_address.hpp>
+#include <ee_reference/gs_transfer.hpp>
 
 namespace d = ee_reference::devices;
 
@@ -213,6 +213,123 @@ int main()
         d::observe_gs_merge_payload(0x12, storage, 0))
     {
         return 15;
+    }
+    // Exact little-endian field operations, including shared bytes.
+    std::vector<std::uint8_t> vram(d::gs_vram_bytes,0xa5u);
+    for (unsigned psm = 0; psm < 64u; ++psm)
+    {
+        const auto geometry = d::gs_pixel_geometry(psm);
+        if (!geometry)
+        {
+            continue;
+        }
+        const auto location = d::observe_gs_surface_pixel({0u,2u,psm},0u,0u)->wrapped;
+        const auto first = location.byte_offset * 8u + location.bit_offset;
+        const auto mask = static_cast<std::uint32_t>(
+            (std::uint64_t{1} << location.payload_bits) - 1u);
+        if (!d::write_gs_payload(vram,location,0x12345678u) ||
+            d::read_gs_payload(vram,location) != (0x12345678u & mask))
+        {
+            return 16;
+        }
+        const unsigned begin_byte = location.byte_offset > 0u ? location.byte_offset - 1u : 0u;
+        for (unsigned bit = begin_byte * 8u; bit < (location.byte_offset + 5u) * 8u; ++bit)
+        {
+            const bool selected = bit >= first && bit - first < location.payload_bits;
+            const unsigned expected = selected ? (0x12345678u >> (bit - first)) & 1u :
+                (0xa5u >> (bit % 8u)) & 1u;
+            if (((vram[bit / 8u] >> (bit % 8u)) & 1u) != expected)
+            {
+                return 17;
+            }
+        }
+        // Restore only changed bits before the next format.
+        if (!d::write_gs_payload(vram,location,
+            (location.bit_offset == 4u ? 0xau : 0xa5a5a5a5u)))
+        {
+            return 18;
+        }
+    }
+    if (d::write_gs_payload(vram,{0u,1u,4u},0) ||
+        d::read_gs_payload(vram,{static_cast<unsigned>(d::gs_vram_bytes - 1u),0u,32u}) ||
+        d::write_gs_payload(std::span(vram).first(1),{0u,0u,4u},0))
+    {
+        return 19;
+    }
+    using policy = d::e_gs_copy_policy;
+    d::s_gs_transfer_descriptor blit{{0u,1u,0u},{0u,1u,0u},
+        0u,0u,1u,0u,0u,3u,1u,2u};
+    const auto pixel = [&](unsigned x)
+    {
+        return d::observe_gs_surface_pixel(blit.source,x,0u)->wrapped;
+    };
+    const auto seed = [&]()
+    {
+        for (unsigned x = 0; x < 4u; ++x)
+        {
+            d::write_gs_payload(vram,pixel(x),x+1u);
+        }
+    };
+    seed();
+    const auto forward = d::plan_gs_local_copy(blit);
+    const auto before = vram;
+    if (!forward || !forward->overlap || !forward->read_after_write ||
+        forward->repeated_destination || d::execute_gs_local_copy(vram,blit) ||
+        vram != before || !d::execute_gs_local_copy(vram,blit,policy::nominal_order) ||
+        d::read_gs_payload(vram,pixel(3u)) != 1u)
+    {
+        return 20;
+    }
+    seed();
+    if (!d::execute_gs_local_copy(vram,blit,policy::source_snapshot) ||
+        d::read_gs_payload(vram,pixel(1u)) != 1u ||
+        d::read_gs_payload(vram,pixel(2u)) != 2u ||
+        d::read_gs_payload(vram,pixel(3u)) != 3u)
+    {
+        return 21;
+    }
+    seed();
+    blit.order = 2u;
+    const auto reverse = d::plan_gs_local_copy(blit);
+    if (!reverse || !reverse->overlap || reverse->read_after_write ||
+        !d::execute_gs_local_copy(vram,blit,policy::nominal_order) ||
+        d::read_gs_payload(vram,pixel(3u)) != 3u)
+    {
+        return 22;
+    }
+    // High nibbles can alias the same byte without sharing payload
+    // bits. Equal coordinate/base does not imply a transfer conflict.
+    blit = {{0u,1u,0x24u},{0u,1u,0x2cu},0u,0u,0u,0u,0u,1u,1u,2u};
+    vram[3] = 0xabu;
+    const auto nibbles = d::plan_gs_local_copy(blit);
+    if (!nibbles || nibbles->overlap ||
+        !d::execute_gs_local_copy(vram,blit) || vram[3] != 0xbbu)
+    {
+        return 23;
+    }
+    // Distinct bases/coordinates can project the same physical bits
+    // through VRAM wrap. Test the actual addresses, not rectangles.
+    blit = {{16352u,1u,0u},{0u,1u,0u},64u,0u,0u,0u,0u,1u,1u,2u};
+    const auto alias = d::plan_gs_local_copy(blit);
+    if (!alias || !alias->overlap || alias->read_after_write ||
+        d::execute_gs_local_copy(vram,blit) || d::plan_gs_local_copy(blit,0u))
+    {
+        return 24;
+    }
+    blit.destination.psm = 0x01u;
+    if (d::plan_gs_local_copy(blit))
+    {
+        return 25;
+    }
+    blit.destination = {0u,1u,0u};
+    blit.source = {0u,1u,0u};
+    blit.source_x = 0u;
+    blit.width = 2049u; // repeats normalized destination coordinate 0
+    const auto repeated = d::plan_gs_local_copy(blit);
+    if (!repeated || !repeated->repeated_destination ||
+        d::execute_gs_local_copy(vram,blit,policy::source_snapshot))
+    {
+        return 26;
     }
     return 0;
 }
