@@ -177,11 +177,56 @@ int main()
         }
     }
     if (upper_count != 95 || lower_count != 69 || macro_count != 120 ||
-        upper_reviewed != 95 || lower_reviewed != 40 || macro_reviewed != 2)
+        upper_reviewed != 95 || lower_reviewed != 69 || macro_reviewed != 2)
     {
         return 93;
     }
 
+    for (const auto& ins : ee::all_instructions())
+    {
+        if (ins.domain != ee::e_domain::vu_lower)
+        {
+            continue;
+        }
+        if (ins.name == "ilw" || ins.name == "ilwr")
+        {
+            for (unsigned mask = 0; mask < 16; ++mask)
+            {
+                const auto raw = ins.value | (mask << 21u);
+                const bool valid = mask == 1 || mask == 2 || mask == 4 || mask == 8;
+                if (ee::specified_encoding_fields(ins,raw) != constraint::matches ||
+                    ee::specified_vu_operand_fields(ins,raw) !=
+                        (valid ? constraint::matches : constraint::outside))
+                {
+                    return 96;
+                }
+            }
+        }
+        if (ins.name == "iaddiu" || ins.name == "isubiu")
+        {
+            bool found = false;
+            for (const auto& operand : ee::instruction_operands(ins))
+            {
+                if (operand.kind != ee::e_operand_kind::unsigned_immediate)
+                {
+                    continue;
+                }
+                found = true;
+                for (unsigned imm = 0; imm < 32768u; ++imm)
+                {
+                    const auto raw = ins.value | (imm & 0x7ffu) | ((imm & 0x7800u) << 10u);
+                    if (ee::immediate_value(raw,operand) != imm)
+                    {
+                        return 97;
+                    }
+                }
+            }
+            if (!found)
+            {
+                return 98;
+            }
+        }
+    }
     unsigned legal_sizes = 0;
     for (std::uint32_t mask = 0; mask <= 0xfffu; ++mask)
     {

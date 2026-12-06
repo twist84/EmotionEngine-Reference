@@ -506,6 +506,7 @@ constexpr std::optional<s_vu_decoded_dependencies> project_vu_pair_dependencies(
         }
         if (!decoded.instruction ||
             specified_encoding_fields(*decoded.instruction, decoded.raw) == e_spec_constraint::outside ||
+            specified_vu_operand_fields(*decoded.instruction, decoded.raw) == e_spec_constraint::outside ||
             specified_vu_unit(*decoded.instruction, unit) == e_spec_constraint::outside ||
             specified_vu_e_delay(*decoded.instruction, e_delay) == e_spec_constraint::outside)
         {
@@ -514,10 +515,6 @@ constexpr std::optional<s_vu_decoded_dependencies> project_vu_pair_dependencies(
         const auto& ins = *decoded.instruction;
         const auto name = ins.name;
         const auto mask = vu_destination_mask(decoded.raw, ins).value_or(15);
-        if ((name == "ilw" || name == "ilwr") && std::popcount(mask) != 1)
-        {
-            return false;
-        }
         auto& reads = is_upper ? result.ordinary.upper_reads : result.ordinary.lower_reads;
         auto& writes = is_upper ? result.ordinary.upper_writes : result.ordinary.lower_writes;
         for (const auto& operand : instruction_operands(ins))

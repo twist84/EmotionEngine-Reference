@@ -157,6 +157,35 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::vu_lower, "esin", 0xff9f07ffu, 0x800007fcu, 143},
     {e_domain::vu_lower, "esqrt", 0xff9f07ffu, 0x800007bcu, 144},
     {e_domain::vu_lower, "esum", 0xffff07ffu, 0x81e0077eu, 145},
+    {e_domain::vu_lower, "iadd", 0xffe0003fu, 0x80000030u, 158},
+    {e_domain::vu_lower, "iaddiu", 0xfe000000u, 0x10000000u, 160},
+    {e_domain::vu_lower, "iand", 0xffe0003fu, 0x80000034u, 161},
+    {e_domain::vu_lower, "ibeq", 0xffe00000u, 0x50000000u, 162},
+    {e_domain::vu_lower, "ibgez", 0xffff0000u, 0x5e000000u, 163},
+    {e_domain::vu_lower, "ibgtz", 0xffff0000u, 0x5a000000u, 164},
+    {e_domain::vu_lower, "iblez", 0xffff0000u, 0x5c000000u, 165},
+    {e_domain::vu_lower, "ibltz", 0xffff0000u, 0x58000000u, 166},
+    {e_domain::vu_lower, "ibne", 0xffe00000u, 0x52000000u, 167},
+    {e_domain::vu_lower, "ilw", 0xfe000000u, 0x08000000u, 168},
+    {e_domain::vu_lower, "ilwr", 0xfe0007ffu, 0x800003feu, 169},
+    {e_domain::vu_lower, "ior", 0xffe0003fu, 0x80000035u, 170},
+    {e_domain::vu_lower, "isub", 0xffe0003fu, 0x80000031u, 171},
+    {e_domain::vu_lower, "isubiu", 0xfe000000u, 0x12000000u, 172},
+    {e_domain::vu_lower, "isw", 0xfe000000u, 0x0a000000u, 173},
+    {e_domain::vu_lower, "iswr", 0xfe0007ffu, 0x800003ffu, 174},
+    {e_domain::vu_lower, "lq", 0xfe000000u, 0x00000000u, 177},
+    {e_domain::vu_lower, "lqd", 0xfe0007ffu, 0x8000037eu, 178},
+    {e_domain::vu_lower, "lqi", 0xfe0007ffu, 0x8000037cu, 179},
+    {e_domain::vu_lower, "mfir", 0xfe0007ffu, 0x800003fdu, 180},
+    {e_domain::vu_lower, "mfp", 0xfe00ffffu, 0x8000067cu, 181},
+    {e_domain::vu_lower, "move", 0xfe0007ffu, 0x8000033cu, 182},
+    {e_domain::vu_lower, "mr32", 0xfe0007ffu, 0x8000033du, 183},
+    {e_domain::vu_lower, "mtir", 0xff8007ffu, 0x800003fcu, 184},
+    {e_domain::vu_lower, "rsqrt", 0xfe0007ffu, 0x800003beu, 188},
+    {e_domain::vu_lower, "sq", 0xfe000000u, 0x02000000u, 190},
+    {e_domain::vu_lower, "sqd", 0xfe0007ffu, 0x8000037fu, 191},
+    {e_domain::vu_lower, "sqi", 0xfe0007ffu, 0x8000037du, 192},
+    {e_domain::vu_lower, "sqrt", 0xfe60ffffu, 0x800003bdu, 193},
     {e_domain::vu_lower, "jalr", 0xffe007ffu, 0x4a000000u, 175},
     {e_domain::vu_lower, "jr", 0xffff07ffu, 0x48000000u, 176},
     {e_domain::vu_lower, "rinit", 0xff9f07ffu, 0x8000043eu, 186},
@@ -258,6 +287,22 @@ constexpr std::optional<s_vu_encoding_coverage> vu_encoding_coverage(const s_ins
     result.unclassified_mask = ~(result.selector_mask | result.primary_mask |
         result.operand_mask | result.control_mask);
     return result;
+}
+
+// EE-VU pp.168–169: integer loads select exactly one lane.
+// A nonmatching mask is outside the specified operand subset,
+// not a prediction of hardware exception or observed alias behavior.
+constexpr e_spec_constraint specified_vu_operand_fields(const s_instruction& ins,
+    std::uint32_t word)
+{
+    if ((ins.domain == e_domain::vu_lower && (ins.name == "ilw" || ins.name == "ilwr")) ||
+        (ins.domain == e_domain::cop2_macro && ins.name == "vilwr"))
+    {
+        const auto mask = (word >> 21u) & 15u;
+        return mask == 1u || mask == 2u || mask == 4u || mask == 8u ?
+            e_spec_constraint::matches : e_spec_constraint::outside;
+    }
+    return e_spec_constraint::no_observation;
 }
 
 constexpr e_spec_constraint specified_fcr_index(bool write, unsigned index)
