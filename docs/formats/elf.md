@@ -107,5 +107,7 @@ The historical [MIPS ELF header](https://github.com/GirianSeed/ee-gcc/blob/3d6b3
 defines the following DVP relocation identifiers: 120 (11_PCREL),
 121 (27_S4), 122 (11_S4), 123 (U15_S3). The full st_other values e8,
 e9, ea and eb distinguish DMA, VIF, GIF and VU, with ec/ed reserved
-by this source. They are kept separate from the PS2SDK relocation
-inventory; recognition does not imply relocation or visibility support.
+by this source. The four relocation identifiers corroborate the existing
+PS2SDK-derived inventory rather than adding duplicate definitions. The
+symbol-other identifiers are separate from ordinary ELF visibility.
+Recognition does not imply relocation or visibility support.

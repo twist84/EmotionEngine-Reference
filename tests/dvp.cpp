@@ -27,7 +27,7 @@ int main()
     {
         return 1;
     }
-    if (!elf::find_dvp_relocation(120) || elf::find_dvp_relocation(124) ||
+    if (!elf::find_relocation_kind(120) || elf::find_relocation_kind(120)->name != "R_MIPS_DVP_11_PCREL" || elf::find_relocation_kind(124) ||
         elf::find_dvp_symbol_other(0xeb)->name != "VU" ||
         elf::find_dvp_symbol_other(0x03))
     {

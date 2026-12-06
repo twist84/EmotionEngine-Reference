@@ -412,7 +412,6 @@ bool inspect(const elf::c_file& file, bool chains)
                     return report_error(relocation.error());
                 }
                 const auto* kind = elf::find_relocation_kind(relocation->type);
-                const auto* dvp = elf::find_dvp_relocation(relocation->type);
                 const bool sony = relocation->domain == elf::e_relocation_domain::sony_module;
                 std::cout << "  REL[" << index << "]"
                           << (sony && relocation->type == elf::sony_addend ? " addend_raw=" : " offset=")
@@ -420,7 +419,7 @@ bool inspect(const elf::c_file& file, bool chains)
                           << " info=" << hex32(relocation->info)
                           << " domain=" << (sony ? "sony" : "ordinary")
                           << " type=" << static_cast<unsigned>(relocation->type)
-                          << ' ' << (kind != nullptr ? kind->name : dvp != nullptr ? dvp->name : "unknown")
+                          << ' ' << (kind != nullptr ? kind->name : "unknown")
                           << (sony ? " raw_high24=" : " symbol=") << relocation->symbol_field;
                 if (relocation->explicit_addend)
                 {

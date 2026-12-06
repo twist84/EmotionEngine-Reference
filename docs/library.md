@@ -291,5 +291,6 @@ and `ee-elf --dvp FILE`. The parser checks 12-byte record boundaries,
 resolves linked name references within a bounded string section where
 possible, and preserves raw LMA/VMA. It does not locate actual upload
 payloads, apply relocations or create memory mappings. Historical DVP
-relocation and symbol-other labels are available separately.
+relocation labels reuse the generated ELF relocation inventory; full
+symbol-other labels are available separately.
 See [the DVP source comparison](formats/elf.md#dvp-overlay-payload-historical-emitter-and-reader-comparison).
