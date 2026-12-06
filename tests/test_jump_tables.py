@@ -222,3 +222,26 @@ with tempfile.TemporaryDirectory() as directory:
             struct.pack_into(f"<{len(code)}I", data, 160, *code)
             path.write_bytes(data)
             switch(*args, success=False)
+
+
+    # Independent overlapping section evidence: never convert it to code proof.
+    data = fixture([0x1000, 0x1004, 0x2000])
+    data.extend(bytes(320))
+    struct.pack_into("<I", data, 32, 320)
+    struct.pack_into("<HHH", data, 46, 40, 6, 0)
+    struct.pack_into("<10I", data, 360, 0, 1, 2, 0x2000, 224, 32, 0, 0, 4, 0)
+    struct.pack_into("<10I", data, 400, 0, 1, 6, 0x1000, 160, 32, 0, 0, 4, 0)
+    struct.pack_into("<10I", data, 440, 0, 1, 2, 0x1000, 164, 32, 0, 0, 4, 0)
+    struct.pack_into("<10I", data, 480, 0, 8, 3, 0x1004, 0, 4, 0, 0, 4, 0)
+    struct.pack_into("<10I", data, 520, 0, 1, 2, 0x2004, 228, 4, 0, 0, 4, 0)
+    path.write_bytes(data)
+    report = run(path, "0x2000", 3, "absolute")
+    assert report["section_status"] == "complete"
+    observations = report["section_observations"]
+    assert [(x["slot_address"], x["section"], x["relation"]) for x in observations] == [
+        (None, 1, "consistent"), (None, 5, "partial_overlap"),
+        (0x2000, 2, "consistent"), (0x2000, 3, "file_disagreement"),
+        (0x2004, 2, "consistent"), (0x2004, 3, "file_disagreement"),
+        (0x2004, 4, "non_file_backed")]
+    assert observations[2]["flags"] == 6 and observations[3]["flags"] == 2
+    assert report["entries"][0]["status"] == "executable_mapping"

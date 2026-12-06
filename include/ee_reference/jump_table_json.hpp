@@ -2,13 +2,15 @@
 
 #include <ee_reference/indexed_switch.hpp>
 #include <ee_reference/table_relocations.hpp>
+#include <ee_reference/table_sections.hpp>
 #include <ee_reference/version.hpp>
 
 #include <ostream>
 
 namespace ee_reference::analysis
 {
-inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, const s_indexed_switch* site = nullptr, const s_table_relocations* relocations = nullptr)
+inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, const s_indexed_switch* site = nullptr, const s_table_relocations* relocations = nullptr,
+    const s_table_sections* sections = nullptr)
 {
     out << std::dec << std::noshowpos
         << "{\"kind\":\"ee_jump_table_candidates\",\"interchange_version\":" << interchange_version
@@ -107,6 +109,27 @@ inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, 
                 << ",\"symbol_index\":" << rel.symbol_index << ",\"type\":2,\"explicit_addend\":";
             number(rel.explicit_addend);
             out << '}';
+        }
+        out << ']';
+    }
+    if (sections)
+    {
+        out << ",\"section_status\":\"" << (sections->complete ? "complete" : "work_limit")
+            << "\",\"sections_examined\":" << sections->examined << ",\"section_observations\":[";
+        bool separator = false;
+        for (const auto& record : sections->records)
+        {
+            if (separator)
+            {
+                out << ',';
+            }
+            separator = true;
+            out << "{\"slot_address\":";
+            number(record.slot_address);
+            out << ",\"section\":" << record.section << ",\"type\":" << record.type
+                << ",\"flags\":" << record.flags << ",\"address\":" << record.address
+                << ",\"size\":" << record.size << ",\"offset\":" << record.offset
+                << ",\"relation\":\"" << section_relation_name(record.relation) << "\"}";
         }
         out << ']';
     }

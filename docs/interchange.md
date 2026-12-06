@@ -439,3 +439,18 @@ Default limits: 4 million scanned words, 4096 sites, 65536 total entries and
 16 million conservative mapping-work units. A limit failure emits no records.
 Per-site relocation correlation is deliberately omitted in the bulk scan;
 use explicit site inspection to obtain it. Caller GP is never inferred.
+
+
+### Section evidence for selected tables
+
+Explicit table and switch inspection additionally report section_status
+(complete or work_limit), sections_examined and section_observations.
+Each observation contains slot_address (null for the complete table range,
+otherwise the slot identifying a mapped destination), section index, raw
+type, flags, address, size, offset and relation. All overlapping allocated
+sections are considered, with consistent, partial_overlap,
+file_disagreement, non_file_backed and invalid_range relations. SHF_EXECINSTR
+and SHF_WRITE are raw metadata, not code or mutability proof. No section
+match is not a rejection. The default aggregate limits are one million
+section visits and 65536 observations; limit failure clears observations.
+Bulk scans omit these optional observations to bound aggregate work.
