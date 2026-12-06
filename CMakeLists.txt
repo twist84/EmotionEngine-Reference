@@ -55,6 +55,10 @@ if(BUILD_TESTING)
     ee_reference_strict(ee_device_tests)
     add_test(NAME reference_devices COMMAND ee_device_tests)
 
+    add_executable(ee_device_stream_tests tests/device_streams.cpp)
+    ee_reference_strict(ee_device_stream_tests)
+    add_test(NAME reference_device_streams COMMAND ee_device_stream_tests)
+
     add_executable(ee_disassembly_tests tests/disassembly.cpp)
     ee_reference_strict(ee_disassembly_tests)
     add_test(NAME reference_disassembly COMMAND ee_disassembly_tests)

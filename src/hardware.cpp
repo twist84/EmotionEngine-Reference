@@ -1,4 +1,7 @@
-#include <ee_reference/devices.hpp>
+#include <ee_reference/device_streams.hpp>
+
+#include <fstream>
+#include <vector>
 
 #include <charconv>
 #include <iostream>
@@ -53,8 +56,79 @@ int usage()
               << "       ee-hw ipu WORD | timer WORD | mmio ADDRESS\n"
               << "       ee-hw sif WORD0 WORD1 WORD2 WORD3\n"
               << "       ee-hw layout SOURCE NAME LOW64 [HIGH64]\n"
+              << "       ee-hw vif-stream FILE [CL WL] | gif-stream FILE\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
+}
+
+int inspect_stream(const char* path, bool vif, std::optional<d::s_vif_cycle> cycle)
+{
+    constexpr std::uint64_t max_bytes = 64ULL * 1024ULL * 1024ULL;
+    constexpr std::size_t max_entries = 1000000;
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input)
+    {
+        std::cerr << "error: cannot open stream\n";
+        return 1;
+    }
+    const auto end = input.tellg();
+    if (end < std::streampos{0} ||
+        static_cast<std::uint64_t>(static_cast<std::streamoff>(end)) > max_bytes)
+    {
+        std::cerr << "error: invalid size or stream exceeds 64 MiB\n";
+        return 1;
+    }
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(static_cast<std::streamoff>(end)));
+    input.seekg(0);
+    if (!input || (!bytes.empty() &&
+        !input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()))))
+    {
+        std::cerr << "error: cannot read stream\n";
+        return 1;
+    }
+    std::size_t count = 0;
+    for (std::size_t offset = 0; offset < bytes.size();)
+    {
+        if (count++ >= max_entries)
+        {
+            std::cerr << "error: stream entry limit exceeded\n";
+            return 1;
+        }
+        if (vif)
+        {
+            const auto entry = d::read_vif_entry(bytes, offset, cycle);
+            if (!entry)
+            {
+                std::cerr << "error: offset=" << offset << ' ' << d::stream_error_name(entry.error()) << '\n';
+                return 1;
+            }
+            const auto* kind = entry->code.kind();
+            const auto* unpack = entry->code.unpack();
+            std::cout << "offset=" << offset << " command="
+                      << (unpack ? "UNPACK" : kind ? kind->name : "unknown")
+                      << " raw=0x" << std::hex << entry->code.raw << std::dec
+                      << " payload_words=" << entry->payload.words
+                      << " next_offset=" << entry->next_offset << '\n';
+            cycle = entry->next_cycle;
+            offset = entry->next_offset;
+        }
+        else
+        {
+            const auto entry = d::read_gif_entry(bytes, offset);
+            if (!entry)
+            {
+                std::cerr << "error: offset=" << offset << ' ' << d::stream_error_name(entry.error()) << '\n';
+                return 1;
+            }
+            std::cout << "offset=" << offset << " format=" << entry->tag.kind()->name
+                      << " nloop=" << entry->tag.nloop << " eop=" << entry->tag.eop
+                      << " payload_qwords=" << entry->payload_qwords
+                      << " next_offset=" << entry->next_offset << '\n';
+            offset = entry->next_offset;
+        }
+    }
+    std::cout << "entries=" << count << '\n';
+    return 0;
 }
 
 int inspect_mmio(std::uint32_t address)
@@ -114,6 +188,25 @@ int main(int argc, char** argv)
     }
     const std::string_view mode = argv[1];
     std::uint32_t word = 0;
+    if (mode == "vif-stream" || mode == "gif-stream")
+    {
+        std::optional<d::s_vif_cycle> cycle;
+        if (mode == "vif-stream" && argc == 5)
+        {
+            d::s_vif_cycle initial{};
+            if (!parse(argv[3], initial.cl) || !parse(argv[4], initial.wl) ||
+                initial.cl > 255 || initial.wl > 255)
+            {
+                return usage();
+            }
+            cycle = initial;
+        }
+        else if (argc != 3)
+        {
+            return usage();
+        }
+        return inspect_stream(argv[2], mode == "vif-stream", cycle);
+    }
     if (mode == "dma" || mode == "gif")
     {
         ee::s_u128 raw{};

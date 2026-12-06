@@ -190,3 +190,21 @@ include optional masks and split policies. They are pinned implementation
 observations, not general writable masks. IPU PACK remains identified but
 unimplemented in the pinned runtime. Unknown commands and absent layouts
 are reported rather than synthesized.
+
+Contiguous little-endian packet framing is available from
+`<ee_reference/device_streams.hpp>`, and from the numeric inspector:
+
+```sh
+ee-hw vif-stream FILE
+ee-hw vif-stream FILE 1 1
+ee-hw gif-stream FILE
+```
+
+The VIF framer tracks STCYCL locally and requires known initial cycle state
+before an UNPACK (either a preceding STCYCL or explicit CL/WL). It stops
+at unknown command lengths or truncated payloads rather than guessing the
+next boundary. The GIF framer preserves EOP and skips the calculated payload
+including REGLIST padding, continuing at the next tag. Neither utility
+executes commands or interprets DMA tag transfer, interleaving, path
+arbitration, VIF interrupts or hardware state. Inputs are capped at 64 MiB
+and one million framed entries; library functions parse one entry at a time.
