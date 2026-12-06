@@ -314,3 +314,8 @@ Legacy native-struct formats v1/v2 are rejected. Snapshot PC is a recorded
 byte address, not proof of the instruction just executed. The model
 does not simulate VU execution or infer memory accesses from instructions.
 CLI limits remain 64 MiB and one million snapshots.
+
+A scoped [Ghidra MMI selector comparison](analysis/ghidra-reloaded.md#scoped-mmi-sleigh-comparison)
+retains 91 source-inspected mask observations and is checked by
+`tools/compare_ghidra_mmi.py`. It is independent comparison evidence,
+not a replacement decoder or semantic test.

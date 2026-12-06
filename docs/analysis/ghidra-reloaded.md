@@ -43,3 +43,25 @@ The presence of SLEIGH files or an overlay class is not evidence of
 currently functional VU microcode analysis. Further related sources:
 [ccc](https://github.com/chaoticgd/ccc) and
 [vutrace](https://github.com/chaoticgd/vutrace) (not yet audited).
+
+## Scoped MMI SLEIGH comparison
+
+The exact pinned token definition assigns prime to bits 26–31, fct to
+bits 0–5 and mmiop to bits 6–10. The macro table in eecore.sinc
+uses an enclosing prime=28 constraint. A directed extractor compares
+the 91 single-line macro declarations, using only the constant fct and
+optional mmiop fields. All 91 map uniquely to existing reference leaves;
+84 have identical selector masks, seven are narrower (five PMFHL
+layout variants, PMTHL.LW and PLZCW). Base mnemonics agree for 90.
+At word 0x70000549, Ghidra line 344 labels the operation PHMSDH;
+the reference MMI2 selector 21 is PHMSBH. No instruction was added or
+renamed on this evidence. The difference may be nomenclature only.
+This is not complete SLEIGH parsing, full R5900 coverage, operand
+validation or execution comparison. Pseudo-instruction constructors
+outside the selected macro table are intentionally excluded.
+
+Run `python tools/compare_ghidra_mmi.py` to validate retained
+observations, or pass `--source /path/eecore.sinc --tokens /path/base.sinc`
+from the pinned revision to repeat extraction after checking Git blob
+identities. No upstream code or p-code bodies are vendored. CI validates
+the retained observation comparison without fetching external repositories.
