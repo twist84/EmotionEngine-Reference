@@ -1,5 +1,6 @@
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/entry_patterns.hpp>
+#include <ee_reference/pointer_entries.hpp>
 
 #include <array>
 #include <fstream>
@@ -210,6 +211,70 @@ int main(int argc, char** argv)
     if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
     {
         return 15;
+    }
+    // Replace the symbol table with a mapped non-executable data section.
+    // The containing PT_LOAD is executable; section flags remain distinct.
+    bytes = fixture();
+    put(bytes, 68, 48);
+    put(bytes, 240, 1); put(bytes, 244, 2); put(bytes, 248, 0x1020);
+    put(bytes, 252, 352); put(bytes, 256, 16); put(bytes, 260, 0); put(bytes, 272, 0);
+    put(bytes, 320, 0x24820001u);
+    put(bytes, 324, 0x03e00008u);
+    put(bytes, 328, 0);
+    put(bytes, 352, 0x1000); put(bytes, 356, 0x1004);
+    put(bytes, 360, 0x1000); put(bytes, 364, 0x1008);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 20;
+    }
+    const auto pointers = a::discover_pointer_entries(*file);
+    if (!pointers || pointers->entries.size() != 3 || pointers->pointer_runs != 1 ||
+        pointers->selector_rejected != 1 || pointers->words_examined != 4 ||
+        pointers->entries[1].source_file_offset != 356u ||
+        pointers->entries[1].target_file_offset != 324u ||
+        pointers->entries[1].source_section != 3u ||
+        pointers->entries[1].run_address != 0x1020u || pointers->entries[1].run_words != 3u)
+    {
+        return 21;
+    }
+    a::s_discovery_limits pointer_limits{};
+    pointer_limits.words = 3;
+    if (a::discover_pointer_entries(*file, pointer_limits))
+    {
+        return 22;
+    }
+    pointer_limits.words = 4;
+    pointer_limits.entries = 2;
+    if (a::discover_pointer_entries(*file, pointer_limits))
+    {
+        return 23;
+    }
+    pointer_limits.entries = 4;
+    pointer_limits.mapping_work = 2;
+    if (a::discover_pointer_entries(*file, pointer_limits))
+    {
+        return 24;
+    }
+    put(bytes, 356, 0x1000);
+    file = elf::c_file::open(bytes);
+    const auto repeated = file ? a::discover_pointer_entries(*file) :
+        std::expected<a::s_pointer_entries, a::e_discovery_error>{std::unexpected(a::e_discovery_error::unsupported_file)};
+    if (!repeated || repeated->entries.size() != 3 || repeated->pointer_runs != 0)
+    {
+        return 25;
+    }
+    // Section/segment offset mismatch refuses the source.
+    put(bytes, 252, 356);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 26;
+    }
+    const auto mismatched = a::discover_pointer_entries(*file);
+    if (!mismatched || !mismatched->entries.empty() || mismatched->sections_rejected != 1)
+    {
+        return 27;
     }
     return 0;
 }

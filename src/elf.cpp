@@ -5,6 +5,7 @@
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/ee_flow.hpp>
 #include <ee_reference/entry_patterns.hpp>
+#include <ee_reference/pointer_entries.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
@@ -877,6 +878,48 @@ bool inspect_entries(const elf::c_file& file, bool calls, bool patterns)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_pointer_entries(const elf::c_file& file)
+{
+    const auto result = ee_reference::analysis::discover_pointer_entries(file);
+    if (!result)
+    {
+        std::cerr << "error: pointer discovery unsupported or work limit exceeded\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"ee_pointer_entry_hints\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"hints\":[";
+    bool comma = false;
+    for (const auto& entry : result->entries)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"evidence\":\"raw_pointer\",\"address\":" << entry.target
+                  << ",\"program_header\":" << entry.target_program
+                  << ",\"file_offset\":" << entry.target_file_offset
+                  << ",\"target_word\":" << entry.target_word
+                  << ",\"source_section\":" << entry.source_section
+                  << ",\"source_program\":" << entry.source_program
+                  << ",\"source_address\":" << entry.source_address
+                  << ",\"source_file_offset\":" << entry.source_file_offset;
+        if (entry.run_address)
+        {
+            std::cout << ",\"run_address\":" << *entry.run_address
+                      << ",\"run_words\":" << entry.run_words;
+        }
+        std::cout << '}';
+    }
+    std::cout << "],\"sections_examined\":" << result->sections_examined
+              << ",\"sections_rejected\":" << result->sections_rejected
+              << ",\"words_examined\":" << result->words_examined
+              << ",\"mapping_rejected\":" << result->mapping_rejected
+              << ",\"selector_rejected\":" << result->selector_rejected
+              << ",\"pointer_runs\":" << result->pointer_runs << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
@@ -1010,6 +1053,7 @@ int main(int argc, char** argv)
     const bool entries = argc == 3 && std::string_view(argv[1]) == "--entries-json";
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
+    const bool pointers = argc == 3 && std::string_view(argv[1]) == "--pointer-entries-json";
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool intra_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-intraprocedural-json";
@@ -1023,9 +1067,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1036,7 +1080,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1231,6 +1275,10 @@ int main(int argc, char** argv)
         return inspect_dvp_vu(*file, table, index,
             unit == "vu0" ? ee_reference::e_vu_unit::vu0 : ee_reference::e_vu_unit::vu1,
             base, dvp_flow ? std::optional<std::uint32_t>{entry} : std::nullopt) ? 0 : 1;
+    }
+    if (pointers)
+    {
+        return inspect_pointer_entries(*file) ? 0 : 1;
     }
     if (entries || calls || patterns)
     {

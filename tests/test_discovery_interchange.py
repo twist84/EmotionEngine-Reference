@@ -80,6 +80,30 @@ def main():
             legacy = json.loads(subprocess.check_output(
                 [str(tool.resolve()), "--entries-json", str(image)], timeout=30))
             assert legacy["kind"] == "elf_function_hints" and len(legacy["hints"]) == 1
+        # Mapped data source inside an executable segment is not a code section.
+        pointer_image = bytearray(data)
+        struct.pack_into("<II", pointer_image, 68, 40, 40)
+        struct.pack_into("<10I", pointer_image, 204, 17, 1, 2, 0x1010, 352, 24, 0, 0, 4, 0)
+        struct.pack_into("<4I", pointer_image, 336, 0x24820001, 0x03e00008, 0, 0)
+        struct.pack_into("<6I", pointer_image, 352, 0x1000, 0x1004, 0x1000, 0x1008, 0x1001, 0x2000)
+        image.write_bytes(pointer_image)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
+        assert report["kind"] == "ee_pointer_entry_hints" and report["interchange_version"] == 1
+        assert report["words_examined"] == 6 and report["pointer_runs"] == 1
+        assert report["selector_rejected"] == 1 and report["mapping_rejected"] == 1
+        assert [hint["address"] for hint in report["hints"]] == [0x1000, 0x1004, 0x1000]
+        for i, hint in enumerate(report["hints"]):
+            assert hint["source_section"] == 3 and hint["source_program"] == 0
+            assert hint["source_address"] == 0x1010 + i * 4
+            assert hint["source_file_offset"] == 352 + i * 4
+            assert hint["run_address"] == 0x1010 and hint["run_words"] == 3
+        struct.pack_into("<I", pointer_image, 356, 0x1001)
+        image.write_bytes(pointer_image)
+        split = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
+        assert len(split["hints"]) == 2 and split["pointer_runs"] == 0
+        assert all("run_address" not in hint for hint in split["hints"])
         image.write_bytes(data)
         gp = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--gp-json", str(image)], timeout=30))

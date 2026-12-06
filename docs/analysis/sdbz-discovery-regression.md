@@ -60,3 +60,5 @@ Stage 1: opt-in intraprocedural candidate walk with separate nontraversed call t
 Stage 2 initial batch: independent opt-in stack-frame and straight-line leaf entry pattern scan with exact mapping, bounded lookahead and distinct JSON evidence. See [pattern boundaries](discovery.md#opt-in-stack-frame-and-leaf-entry-patterns). Synthetic positives and negatives only; CI pending. Broader prologues, branchy leaves and retail incremental coverage remain unvalidated.
 
 Stage 2 extension: bounded RA-save lookahead through NOPs and distinct disjoint callee-saved stores; synthetic overlapping/duplicate stores and intervening arithmetic rejected. CI pending; no retail counts.
+
+Stage 2 initial 724ce06: Linux/Windows CI 47702800186 passed. Extended f2ea344 Linux CI 47702977580 passed; Windows pending at inspection. Stage 3 initial: mapped non-executable allocated section raw pointer observations and contiguous array candidates with exact source/target provenance, selector and work guards. Native and CLI fixtures; CI pending. Structured registration evidence and private retail counts remain outstanding.

@@ -590,3 +590,5 @@ correlates explicit END candidates without invoking services or dereferencing gu
 `ee_reference/ee_encoding_audit.hpp` provides scalar bit-evidence accounting and selected PMFHL, SYNC, register jump and SA setup queries.
 
 For opt-in EE entry pattern observations, include `<ee_reference/entry_patterns.hpp>` and call `discover_entry_patterns(file, limits)`, or run `ee-elf --entry-patterns-json FILE`. See [pattern boundaries](analysis/discovery.md#opt-in-stack-frame-and-leaf-entry-patterns); no change to legacy discovery defaults.
+
+Opt-in raw pointer entry observations: `<ee_reference/pointer_entries.hpp>`, `discover_pointer_entries(file, limits)`, or `ee-elf --pointer-entries-json FILE`. Source and target mappings remain separate; contiguous runs are provisional array evidence, not registration semantics.

@@ -599,3 +599,7 @@ selection between program and section metadata is made.
 ## EE entry pattern hints
 
 `ee-elf --entry-patterns-json FILE` emits the distinct kind `ee_entry_pattern_hints`, interchange version 1, using the ELF function-hint field layout. Evidence is `stack_frame` (source PC/word is bounded in-frame RA save) or `leaf_return` (source PC/word is exact JR RA). Size is null, names empty, no symbol indices. The words counter counts mapped section words; rejected_entries counts eligible sections rejected for mapping, rejected_calls and symbols_examined are zero. No legacy ELF/symbol/JAL entries are included. A successful report is a bounded syntactic observation, not a function inventory.
+
+## EE pointer entry hints
+
+`--pointer-entries-json FILE` emits `ee_pointer_entry_hints`, interchange version 1. Each raw_pointer occurrence has address (raw 32-bit slot value), target program_header, file_offset and target_word, source_section, source_program, source_address and source_file_offset. Optional run_address and run_words describe a contiguous same-section accepted run of at least three slots containing at least two distinct target values. Counters sections_examined, sections_rejected, words_examined, mapping_rejected, selector_rejected and pointer_runs are separate; zero or unaligned source words do not count as mapping attempts. No implied function size, table consumption or validated registration. Legacy modes unchanged.
