@@ -877,7 +877,7 @@ constexpr s_spec_translation specified_ee_translate(std::uint32_t status, unsign
     if (segment.physical)
     {
         const unsigned cache = segment.kind == e_spec_segment::direct_uncached ? 2u : k0;
-        if (specified_tlb_cache_mode(cache) != e_spec_constraint::matches)
+        if (cache != 0u && specified_tlb_cache_mode(cache) != e_spec_constraint::matches)
         {
             return {r::unspecified, {}, {}, {}, {}};
         }
@@ -990,5 +990,154 @@ constexpr std::optional<s_spec_address_fault> specified_translation_fault(
     default:
         return {};
     }
+}
+
+// EE-CORE pp.90–92,95–98. Inputs denote recognized events and the
+// cancelled PC, not an instruction classifier or pipeline scheduler.
+struct s_spec_exception_state
+{
+    std::uint32_t pc, status, cause, epc, error_epc;
+};
+
+constexpr std::optional<s_spec_exception_state> specified_level1_entry(
+    s_spec_exception_state previous, unsigned code, e_spec_exception_vector vector,
+    bool delay, std::optional<unsigned> coprocessor = {})
+{
+    const bool supported = code == 0 || (code >= 1 && code <= 7) ||
+        (code >= 8 && code <= 13);
+    if (!supported || (vector != e_spec_exception_vector::refill &&
+        vector != e_spec_exception_vector::interrupt && vector != e_spec_exception_vector::common) ||
+        (vector == e_spec_exception_vector::refill && code != 2 && code != 3) ||
+        ((code == 0) != (vector == e_spec_exception_vector::interrupt)) ||
+        ((code == 11) != coprocessor.has_value()) ||
+        (coprocessor && *coprocessor > 3u))
+    {
+        return {};
+    }
+    // External IRQ and bus error cannot be recognized during ERL.
+    if ((previous.status & 4u) != 0 && (code == 0 || code == 6 || code == 7))
+    {
+        return {};
+    }
+    if (code == 0 && specified_pending_irq(previous.status, previous.cause) == 0)
+    {
+        return {};
+    }
+    const auto restart = specified_level1_restart(previous.status, previous.pc,
+        delay, previous.epc, (previous.cause & 0x80000000u) != 0);
+    previous.pc = specified_exception_vector(vector, previous.status);
+    previous.status |= 2u;
+    previous.epc = restart.address;
+    previous.cause = (previous.cause & ~0x8000007cu) | (code << 2u) |
+        (restart.delay ? 0x80000000u : 0u);
+    if (coprocessor)
+    {
+        previous.cause = (previous.cause & ~0x30000000u) | (*coprocessor << 28u);
+    }
+    return previous;
+}
+
+enum class e_spec_level2_event { nmi, counter, debug };
+
+constexpr std::optional<s_spec_exception_state> specified_level2_entry(
+    s_spec_exception_state previous, e_spec_level2_event event, bool delay)
+{
+    if ((previous.status & 4u) != 0)
+    {
+        return {};
+    }
+    unsigned code = 0;
+    auto vector = e_spec_exception_vector::reset_nmi;
+    switch (event)
+    {
+    case e_spec_level2_event::nmi:
+        code = 1;
+        previous.status |= 0x00400000u;
+        break;
+    case e_spec_level2_event::counter:
+        code = 2;
+        vector = e_spec_exception_vector::counter;
+        break;
+    case e_spec_level2_event::debug:
+        code = 3;
+        vector = e_spec_exception_vector::debug;
+        break;
+    default: return {};
+    }
+    previous.error_epc = delay ? previous.pc - 4u : previous.pc;
+    previous.pc = specified_exception_vector(vector, previous.status);
+    previous.status |= 4u;
+    previous.cause = (previous.cause & ~0x40070000u) | (code << 16u) |
+        (delay ? 0x40000000u : 0u);
+    return previous;
+}
+
+// Only reset effects explicitly listed in section 4.2.1; the mask
+// identifies known fields, not all reserved-zero bits in each register.
+struct s_spec_known_bits
+{
+    std::uint32_t mask, value;
+};
+
+struct s_spec_reset_projection
+{
+    std::uint32_t pc;
+    s_spec_known_bits status, cause, config, pccr, bpc;
+    unsigned random, wired;
+};
+
+inline constexpr s_spec_reset_projection specified_reset{
+    0xbfc00000u, {0x00401004u, 0x00400004u}, {0x00070000u, 0u},
+    {0x00073000u, 0u}, {0x80000000u, 0u}, {0xe0000000u, 0u}, 47u, 0u};
+
+// EE-CORE pp.144–151. Event numbers are relative to the selected
+// counter; caller supplies the events rather than deriving pipeline timing.
+constexpr std::optional<bool> specified_pcr_event_enabled(unsigned counter,
+    std::uint32_t pccr, std::uint32_t status, unsigned event)
+{
+    if (counter > 1u || event > 16u || (counter == 0 && event == 0))
+    {
+        return {};
+    }
+    const unsigned shift = counter * 10u;
+    const unsigned selected = (pccr >> (shift + 5u)) & 31u;
+    if (selected > 16u || (counter == 0 && selected == 0))
+    {
+        return {};
+    }
+    if (selected == 16u || event == 16u || selected != event ||
+        (pccr & 0x80000000u) == 0 || (status & 4u) != 0)
+    {
+        return false;
+    }
+    const auto mode = specified_ee_mode(status);
+    if (mode == e_spec_ee_mode::reserved)
+    {
+        return {};
+    }
+    const unsigned bit = (status & 2u) != 0 ? 1u :
+        mode == e_spec_ee_mode::kernel ? 2u :
+        mode == e_spec_ee_mode::supervisor ? 3u : 4u;
+    return (pccr & (1u << (shift + bit))) != 0;
+}
+
+constexpr bool specified_pcr_exception_pending(std::uint32_t pccr,
+    std::uint32_t status, std::uint32_t pcr0, std::uint32_t pcr1)
+{
+    return (status & 4u) == 0 && (pccr & 0x80000000u) != 0 &&
+        ((pcr0 | pcr1) & 0x80000000u) != 0;
+}
+
+// One event, only until first overflow. After OVFL is already set,
+// leave further progression unspecified rather than inventing behavior.
+constexpr std::optional<std::uint32_t> specified_pcr_step(unsigned counter,
+    std::uint32_t pccr, std::uint32_t status, unsigned event, std::uint32_t previous)
+{
+    const auto enabled = specified_pcr_event_enabled(counter, pccr, status, event);
+    if (!enabled || (*enabled && (previous & 0x80000000u) != 0))
+    {
+        return {};
+    }
+    return *enabled ? previous + 1u : previous;
 }
 }

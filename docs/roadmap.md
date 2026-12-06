@@ -148,7 +148,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 - [x] COP0 interrupt gating, effective mode, EI/DI, exception vector classes, level-1 restart and ERET (bafc4271).
 - [x] COP1 FCR access observations, specified readback, CVT.W.S saturation and DIV.S zero-divisor subset (d47b30aa).
 - [x] COP0 recognized address-fault and NMI state projections (ea100ede, CI 47667347453).
-- [ ] COP1 comparison queries and four additional fixed-field patterns validated (709c4e31, CI 47667691803). Virtual segment routing and ordinary-only associative lookup validated (194b771d, CI 47670767350). Remaining EE encoding/operand legality; selected scratchpad and Random/Wired validated (803da8db, CI 47670909723); integrated mixed-entry translation, table-domain checks and fault chaining implemented, pending CI; remaining COP0 register and exception side effects; remaining level-2/reset/counter/debug and COP1 numerical/flag semantics.
+- [ ] COP1 comparison queries and four additional fixed-field patterns validated (709c4e31, CI 47667691803). Virtual segment routing and ordinary-only associative lookup validated (194b771d, CI 47670767350). Remaining EE encoding/operand legality; selected scratchpad and Random/Wired validated (803da8db, CI 47670909723); integrated mixed-entry translation, table-domain checks and fault chaining implemented, pending CI; recognized level-1/2 entry, known reset fields and performance-counter gating/first-overflow implemented, pending CI; remaining COP0 register side effects and breakpoint/event generation, EE encoding/operand legality and COP1 numerical/flag semantics.
 
 #### F2 — COP2 and VU
 

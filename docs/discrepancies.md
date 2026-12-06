@@ -65,3 +65,5 @@ ledger entries remain individually open until justified verification.
 - **EE-025:** EE-ISA v6.0 p.351 C.LE.S prose omits equality, while its mathematical description and operation explicitly include equality. The pinned ps2autotests comparison output also includes true equal cases. Use inclusive comparison; retain the prose discrepancy as documentation evidence, not a hardware fault.
 
 - **EE-026:** EE-CORE v6.0 p.121 address-translation prose reverses the G-bit condition for ASID comparison. The detailed G/ASID description on p.120, flow chart on p.122, register description on p.65 and field description on p.124 agree that a global entry bypasses ASID comparison. The scoped ordinary TLB query follows the corroborated interpretation. No new hardware observation.
+
+- **EE-027:** EE-CORE v6.0 p.150 section 7.2.4 prints a counter-exception expression with ERL asserted. Sections 4.1.3 (p.92), 7.2.1 (p.146), and 7.2.6 (p.151) explicitly inhibit counter execution/recognition during level-2 handling. Use ERL clear for pending recognition; retain the contradictory expression as evidence, not a new hardware result.

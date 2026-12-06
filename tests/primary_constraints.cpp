@@ -785,7 +785,8 @@ int main()
         ee::specified_ee_translate(0, 3, conflict, 0x10000u, 0x12u, false).kind != trans::multiple ||
         ee::specified_ee_translate(0, 3, mixed, 0x80001234u, 0, false).physical != 0x1234u ||
         ee::specified_ee_translate(0, 3, mixed, 0xa0001234u, 0, false).cache_mode != 2u ||
-        ee::specified_ee_translate(0, 0, mixed, 0x80001234u, 0, false).kind != trans::unspecified ||
+        ee::specified_ee_translate(0, 0, mixed, 0x80001234u, 0, false).cache_mode != 0u ||
+        ee::specified_ee_translate(0, 1, mixed, 0x80001234u, 0, false).kind != trans::unspecified ||
         ee::specified_ee_translate(4, 3, mixed, 0x10000u, 0, false).physical != 0x10000u)
     {
         return 57;
@@ -820,6 +821,89 @@ int main()
         {
             return 59;
         }
+    }
+    using level2 = ee::e_spec_level2_event;
+    constexpr level2 events[]{level2::nmi, level2::counter, level2::debug};
+    for (unsigned state = 0; state < 16; ++state)
+    {
+        for (unsigned delay = 0; delay < 2; ++delay)
+        {
+            const auto raw_status = ((state & 1u) << 1u) | ((state & 2u) << 1u) |
+                ((state & 4u) << 20u) | ((state & 8u) << 20u);
+            const ee::s_spec_exception_state initial{0x1004u, raw_status, 0xa5a5a5a5u, 0x2000u, 0x3000u};
+            for (unsigned event = 0; event < 3; ++event)
+            {
+                const auto actual = ee::specified_level2_entry(initial, events[event], delay != 0);
+                if (actual.has_value() != ((state & 2u) == 0))
+                {
+                    return 60;
+                }
+                if (actual)
+                {
+                    const auto expected_pc = event == 0 ? 0xbfc00000u :
+                        ((state & 8u) != 0 ? 0xbfc00200u : 0x80000000u) + event * 128u;
+                    if (actual->pc != expected_pc || actual->epc != initial.epc ||
+                        actual->error_epc != (delay != 0 ? 0x1000u : 0x1004u) ||
+                        actual->status != (raw_status | 4u | (event == 0 ? 0x00400000u : 0u)) ||
+                        actual->cause != ((initial.cause & ~0x40070000u) |
+                            ((event + 1u) << 16u) | (delay << 30u)))
+                    {
+                        return 61;
+                    }
+                }
+            }
+            const auto actual = ee::specified_level1_entry(initial, 2u,
+                ee::e_spec_exception_vector::refill, delay != 0);
+            const auto expected_pc = ((state & 4u) != 0 ? 0xbfc00200u : 0x80000000u) +
+                ((state & 1u) != 0 ? 0x180u : 0u);
+            if (!actual || actual->pc != expected_pc || actual->status != (raw_status | 2u) ||
+                actual->epc != ((state & 1u) != 0 ? initial.epc : delay != 0 ? 0x1000u : 0x1004u) ||
+                actual->error_epc != initial.error_epc)
+            {
+                return 62;
+            }
+        }
+    }
+    for (unsigned counter = 0; counter < 2; ++counter)
+    {
+        const unsigned shift = counter * 10u;
+        for (unsigned mode = 0; mode < 4; ++mode)
+        {
+            const auto raw_status = mode == 0 ? 2u : (mode - 1u) << 3u;
+            for (unsigned enables = 0; enables < 16; ++enables)
+            {
+                for (unsigned state = 0; state < 4; ++state)
+                {
+                    const auto control = ((enables << 1u) | (1u << 5u)) << shift |
+                        ((state & 1u) << 31u);
+                    const auto status = raw_status | ((state & 2u) << 1u);
+                    const bool expected = state == 1u && ((enables >> mode) & 1u) != 0;
+                    if (ee::specified_pcr_event_enabled(counter, control, status, 1u) != expected ||
+                        ee::specified_pcr_step(counter, control, status, 1u, 0x7fffffffu) !=
+                            (expected ? 0x80000000u : 0x7fffffffu))
+                    {
+                        return 63;
+                    }
+                }
+            }
+        }
+    }
+    for (unsigned bits = 0; bits < 16; ++bits)
+    {
+        if (ee::specified_pcr_exception_pending((bits & 1u) << 31u, (bits & 2u) << 1u,
+            (bits & 4u) << 29u, (bits & 8u) << 28u) !=
+            ((bits & 3u) == 1u && (bits & 12u) != 0))
+        {
+            return 64;
+        }
+    }
+    if (ee::specified_pcr_event_enabled(0, 0, 0, 0) ||
+        ee::specified_pcr_event_enabled(1, 0x80000000u | (16u << 15u), 0, 16u) != false ||
+        ee::specified_pcr_step(0, 0x80000024u, 0, 1, 0x80000000u) ||
+        ee::specified_reset.status.value != 0x00400004u ||
+        ee::specified_reset.random != 47u || ee::specified_reset.wired != 0u)
+    {
+        return 65;
     }
     return 0;
 }
