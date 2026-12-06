@@ -41,6 +41,12 @@ static_assert(ee::decode_ee(0x07f00000u).instruction->name == "bltzal");
 static_assert(ee::observed_support(*ee::decode_ee(0x04100000u).instruction, 0x07f00000u) ==
               ee::e_support_status::outside_observed_rules);
 
+static_assert(ee::numeric_register_name(ee::e_operand_kind::vf, 31) == "vf31");
+static_assert(ee::numeric_register_name(ee::e_operand_kind::vi, 16).empty());
+static_assert(ee::vu_branch_target(ee::e_vu_unit::vu0, 0xff8u, 0) == 0);
+static_assert(ee::vu_branch_target(ee::e_vu_unit::vu1, 0, 0x7feu) == 0x3ff8u);
+static_assert(ee::vu_destination_mask(0x4a800000u, *ee::decode_ee(0x4a000000u).instruction) == 4);
+
 int main()
 {
     std::array<unsigned, 4> counts{};

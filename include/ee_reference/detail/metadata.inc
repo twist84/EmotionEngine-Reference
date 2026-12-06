@@ -1101,3 +1101,35 @@ inline constexpr s_register_layout layouts[] =
     {"hardware/gs-registers.json", "synch1", 64, 397, 5, ""},
     {"hardware/gs-registers.json", "synch2", 64, 402, 2, ""},
 };
+
+inline constexpr s_accumulator_layout accumulator_layouts[] =
+{
+    {0, "lw", "low_word_each_bank"},
+    {1, "uw", "high_word_each_bank"},
+    {2, "slw", "combine_low_words_signed64_clamp_signed32_sign_extend64"},
+    {3, "lh", "low_halfword_of_each_word"},
+    {4, "sh", "signed_word_saturate_signed16"},
+};
+
+inline constexpr s_hilo hilo[] =
+{
+    {"pmaddw", "accumulate_add", e_signedness::signed_value, {{0, 2}, 2}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 64, 0, "sign_extend_32_to_64", 128, true, {{"lo0", "hi0", "lo1", "hi1"}, 4}, {{}, 0}, "", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmsubw", "accumulate_subtract", e_signedness::signed_value, {{0, 2}, 2}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 64, 0, "sign_extend_32_to_64", 128, true, {{"lo0", "hi0", "lo1", "hi1"}, 4}, {{}, 0}, "", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmadduw", "accumulate_add", e_signedness::unsigned_value, {{0, 2}, 2}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 64, 0, "sign_extend_32_to_64", 128, true, {{"lo0", "hi0", "lo1", "hi1"}, 4}, {{}, 0}, "", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmultw", "multiply", e_signedness::signed_value, {{0, 2}, 2}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 64, 0, "sign_extend_32_to_64", 128, true, {{"lo0", "hi0", "lo1", "hi1"}, 4}, {{}, 0}, "", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmultuw", "multiply", e_signedness::unsigned_value, {{0, 2}, 2}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 64, 0, "sign_extend_32_to_64", 128, true, {{"lo0", "hi0", "lo1", "hi1"}, 4}, {{}, 0}, "", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmaddh", "accumulate_add_each_word", e_signedness::signed_value, {{}, 0}, {{0, 1, 2, 3, 4, 5, 6, 7}, 8}, {{}, 0}, {{}, 0}, 0, 0, 32, "", 128, true, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "low_word_of_each_bank", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmsubh", "accumulate_subtract_each_word", e_signedness::signed_value, {{}, 0}, {{0, 1, 2, 3, 4, 5, 6, 7}, 8}, {{}, 0}, {{}, 0}, 0, 0, 32, "", 128, true, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "low_word_of_each_bank", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pmulth", "multiply_each_word", e_signedness::signed_value, {{}, 0}, {{0, 1, 2, 3, 4, 5, 6, 7}, 8}, {{}, 0}, {{}, 0}, 0, 0, 32, "", 128, true, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "low_word_of_each_bank", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"phmadh", "even_plus_odd_and_odd", e_signedness::signed_value, {{}, 0}, {{0, 1, 2, 3, 4, 5, 6, 7}, 8}, {{}, 0}, {{}, 0}, 0, 0, 32, "", 128, true, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "low_word_of_each_bank", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"phmsbh", "odd_minus_even_and_complement_odd", e_signedness::signed_value, {{}, 0}, {{0, 1, 2, 3, 4, 5, 6, 7}, 8}, {{}, 0}, {{}, 0}, 0, 0, 32, "", 128, true, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "low_word_of_each_bank", "", "", "", "", -1, std::nullopt, std::nullopt, 32, 0, 0},
+    {"pdivw", "divide", e_signedness::signed_value, {{}, 0}, {{}, 0}, {{0, 2}, 2}, {{0, 2}, 2}, 32, 0, 0, "", 0, std::nullopt, {{}, 0}, {{}, 0}, "", "lo", "hi", "two_sign_extended_word_results", "", -1, std::nullopt, true, 0, 0, 0},
+    {"pdivuw", "divide", e_signedness::unsigned_value, {{}, 0}, {{}, 0}, {{0, 2}, 2}, {{0, 2}, 2}, 32, 0, 0, "", 0, std::nullopt, {{}, 0}, {{}, 0}, "", "lo", "hi", "two_sign_extended_word_results", "", -1, std::nullopt, true, 0, 0, 0},
+    {"pdivbw", "divide", e_signedness::signed_value, {{}, 0}, {{}, 0}, {{0, 1, 2, 3}, 4}, {{0}, 1}, 16, 0, 0, "", 0, std::nullopt, {{}, 0}, {{}, 0}, "", "lo", "hi", "four_words", "", -1, std::nullopt, true, 0, 0, 0},
+    {"pmfhi", "read_full_128", e_signedness::unspecified, {{}, 0}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 0, 0, "", 128, std::nullopt, {{}, 0}, {{}, 0}, "", "", "", "", "hi", -1, std::nullopt, std::nullopt, 0, 0, 0},
+    {"pmflo", "read_full_128", e_signedness::unspecified, {{}, 0}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 0, 0, "", 128, std::nullopt, {{}, 0}, {{}, 0}, "", "", "", "", "lo", -1, std::nullopt, std::nullopt, 0, 0, 0},
+    {"pmthi", "write_full_128", e_signedness::unspecified, {{}, 0}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 0, 0, "", 0, std::nullopt, {{}, 0}, {{}, 0}, "", "", "", "", "hi", -1, std::nullopt, std::nullopt, 0, 0, 0},
+    {"pmtlo", "write_full_128", e_signedness::unspecified, {{}, 0}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 0, 0, "", 0, std::nullopt, {{}, 0}, {{}, 0}, "", "", "", "", "lo", -1, std::nullopt, std::nullopt, 0, 0, 0},
+    {"pmfhl", "selected_bank_layout", e_signedness::unspecified, {{}, 0}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 0, 0, "", 128, std::nullopt, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "", "", "", "", "", -1, std::nullopt, std::nullopt, 0, 0, 5},
+    {"pmthl", "write_low_word_each_bank", e_signedness::unspecified, {{}, 0}, {{}, 0}, {{}, 0}, {{}, 0}, 0, 0, 0, "", 0, std::nullopt, {{}, 0}, {{"lo0", "hi0", "lo1", "hi1"}, 4}, "", "", "", "", "", 0, true, std::nullopt, 0, 5, 0},
+};

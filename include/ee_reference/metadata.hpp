@@ -77,9 +77,75 @@ struct s_u128
     std::uint64_t high;
 };
 
+enum class e_signedness { unspecified, signed_value, unsigned_value };
+
+struct s_lane_list
+{
+    unsigned values[8];
+    unsigned count;
+};
+
+struct s_bank_list
+{
+    std::string_view values[4];
+    unsigned count;
+};
+
+struct s_accumulator_layout
+{
+    unsigned sa;
+    std::string_view name;
+    std::string_view operation;
+};
+
+struct s_hilo
+{
+    std::string_view name;
+    std::string_view operation;
+    e_signedness signedness;
+    s_lane_list input_word_lanes;
+    s_lane_list input_halfword_lanes;
+    s_lane_list dividend_word_lanes;
+    s_lane_list divisor_lanes;
+    unsigned divisor_bits;
+    unsigned accumulator_bits;
+    unsigned accumulator_word_bits;
+    std::string_view accumulator_word_extension;
+    unsigned rd_bits;
+    std::optional<bool> rd_suppressed_when_zero;
+    s_bank_list bank_pairs; // consecutive low/high pairs
+    s_bank_list bank_order;
+    std::string_view rd_word_source;
+    std::string_view quotient;
+    std::string_view remainder;
+    std::string_view bank_write;
+    std::string_view register_name;
+    int sa; // -1 means unspecified
+    std::optional<bool> preserve_high_word;
+    std::optional<bool> review_required;
+    unsigned recorded_vectors;
+    std::size_t layout_offset;
+    std::size_t layout_count;
+};
+
 namespace detail
 {
 #include "detail/metadata.inc"
+}
+
+constexpr std::span<const s_hilo> all_hilo()
+{
+    return detail::hilo;
+}
+
+constexpr std::span<const s_accumulator_layout> accumulator_layouts(const s_hilo& record)
+{
+    const std::span<const s_accumulator_layout> all = detail::accumulator_layouts;
+    if (record.layout_offset > all.size() || record.layout_count > all.size() - record.layout_offset)
+    {
+        return {};
+    }
+    return all.subspan(record.layout_offset, record.layout_count);
 }
 
 constexpr std::span<const s_writeback> all_writebacks()
@@ -118,6 +184,12 @@ constexpr const t_record* find_named(std::span<const t_record> records, std::str
         }
     }
     return nullptr;
+}
+
+constexpr const s_hilo* find_hilo(const s_instruction& instruction)
+{
+    return instruction.domain == e_domain::r5900
+        ? find_named(all_hilo(), instruction.name) : nullptr;
 }
 
 constexpr const s_writeback* find_writeback(const s_instruction& instruction)

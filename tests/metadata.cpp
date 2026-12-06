@@ -2,6 +2,7 @@
 
 namespace ee = ee_reference;
 
+static_assert(ee::all_hilo().size() == 19);
 static_assert(ee::all_writebacks().size() == 128);
 static_assert(ee::all_mmi_lanes().size() == 61);
 static_assert(ee::all_mmio().size() == 193);
@@ -54,6 +55,24 @@ int main()
                 return 5;
             }
         }
+    }
+    unsigned recorded_vectors = 0;
+    for (const auto& record : ee::all_hilo())
+    {
+        recorded_vectors += record.recorded_vectors;
+        if (record.bank_pairs.count % 2 != 0 || record.bank_pairs.count > 4 ||
+            record.bank_order.count > 4 || ee::accumulator_layouts(record).size() != record.layout_count)
+        {
+            return 6;
+        }
+        if (record.name == "pmfhl" && ee::accumulator_layouts(record).size() != 5)
+        {
+            return 7;
+        }
+    }
+    if (recorded_vectors != 320)
+    {
+        return 8;
     }
     return 0;
 }

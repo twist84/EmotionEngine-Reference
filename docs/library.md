@@ -54,8 +54,7 @@ Include `<ee_reference/reference.hpp>`, or use CMake target
 header-only, with constexpr lookup and extraction. Tests check synthetic selector
 and bit arithmetic invariants, not hardware execution.
 
-Future work: packed accumulator tables,
-additional register names, formatting and microbranch wrap helpers. No production recompiler integration is implied.
+Future work: complete formatting, ABI aliases and additional register namespaces. No production recompiler integration is implied.
 
 ## Additional metadata
 
@@ -70,3 +69,11 @@ are inferred from layouts. The 128-bit field extractor accepts explicitly
 ordered low and high words and returns an optional 64-bit value. Unnamed or
 unestablished register widths are represented explicitly. No execution
 semantics or timing are implied by metadata lookup.
+
+The packed HI/LO records expose all 19 source observations, including lane
+selection, bank ordering, PMFHL layouts, optional signedness/review information
+and counts of existing hardware-recorded vectors. These are descriptions, not
+an arithmetic implementation. Numeric GPR/FPR/VF/VI names, component
+selection, raw destination masks and VU0/VU1 byte-address branch wrap are
+available from the core header. The VU branch helper is source-inspected;
+no new console test was performed.

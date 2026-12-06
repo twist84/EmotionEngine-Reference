@@ -211,6 +211,55 @@ constexpr std::optional<std::int64_t> immediate_value(std::uint32_t word, const 
     return value + operand.bias;
 }
 
+// Numeric register names deliberately avoid ABI aliases.
+constexpr std::string_view numeric_register_name(e_operand_kind kind, unsigned index)
+{
+    constexpr std::string_view gpr[] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30", "r31"};
+    constexpr std::string_view fpr[] = {"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12", "f13", "f14", "f15", "f16", "f17", "f18", "f19", "f20", "f21", "f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31"};
+    constexpr std::string_view vf[] = {"vf0", "vf1", "vf2", "vf3", "vf4", "vf5", "vf6", "vf7", "vf8", "vf9", "vf10", "vf11", "vf12", "vf13", "vf14", "vf15", "vf16", "vf17", "vf18", "vf19", "vf20", "vf21", "vf22", "vf23", "vf24", "vf25", "vf26", "vf27", "vf28", "vf29", "vf30", "vf31"};
+    constexpr std::string_view vi[] = {"vi0", "vi1", "vi2", "vi3", "vi4", "vi5", "vi6", "vi7", "vi8", "vi9", "vi10", "vi11", "vi12", "vi13", "vi14", "vi15"};
+    switch (kind)
+    {
+    case e_operand_kind::gpr: return index < 32 ? gpr[index] : std::string_view{};
+    case e_operand_kind::fpr: return index < 32 ? fpr[index] : std::string_view{};
+    case e_operand_kind::vf:
+    case e_operand_kind::vf_component: return index < 32 ? vf[index] : std::string_view{};
+    case e_operand_kind::vi: return index < 16 ? vi[index] : std::string_view{};
+    default: return {};
+    }
+}
+
+constexpr std::optional<char> operand_component(std::uint32_t word, const s_operand& operand)
+{
+    if (operand.component_bits.width == 2)
+    {
+        return "xyzw"[extract_bits(word, operand.component_bits)];
+    }
+    if (operand.component.size() == 1)
+    {
+        return operand.component.front();
+    }
+    return std::nullopt;
+}
+
+constexpr std::optional<unsigned> vu_destination_mask(std::uint32_t word, const s_instruction& instruction)
+{
+    if (!instruction.destination_mask)
+    {
+        return std::nullopt;
+    }
+    return extract_bits(word, {21, 4});
+}
+
+enum class e_vu_unit { vu0, vu1 };
+
+// PC and result are micro-memory byte addresses, not file offsets.
+constexpr std::uint32_t vu_branch_target(e_vu_unit unit, std::uint32_t pc, std::uint32_t lower)
+{
+    const std::uint32_t size = unit == e_vu_unit::vu0 ? 4096u : 16384u;
+    return (pc + 8u + static_cast<std::uint32_t>(sign_extend(lower, 11) * 8)) & (size - 1u);
+}
+
 constexpr std::uint32_t ee_branch_target(std::uint32_t pc, std::uint32_t word)
 {
     return pc + 4u + static_cast<std::uint32_t>(sign_extend(word, 16) * 4);
