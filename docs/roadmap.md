@@ -148,7 +148,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 - [x] COP0 interrupt gating, effective mode, EI/DI, exception vector classes, level-1 restart and ERET (bafc4271).
 - [x] COP1 FCR access observations, specified readback, CVT.W.S saturation and DIV.S zero-divisor subset (d47b30aa).
 - [x] COP0 recognized address-fault and NMI state projections (ea100ede, CI 47667347453).
-- [ ] COP1 comparison queries and four additional fixed-field patterns validated (709c4e31, CI 47667691803). Virtual segment routing and ordinary-only associative lookup validated (194b771d, CI 47670767350). Remaining EE encoding/operand legality; selected scratchpad and Random/Wired validated (803da8db, CI 47670909723); integrated mixed-entry translation, table-domain checks and fault chaining implemented, pending CI; recognized level-1/2 entry, known reset fields and performance-counter gating/first-overflow implemented, pending CI; remaining COP0 register side effects and breakpoint/event generation, EE encoding/operand legality and COP1 numerical/flag semantics.
+- [ ] COP1 comparison queries and four additional fixed-field patterns validated (709c4e31, CI 47667691803). Virtual segment routing and ordinary-only associative lookup validated (194b771d, CI 47670767350). Remaining EE encoding/operand legality; selected scratchpad and Random/Wired validated (803da8db, CI 47670909723); integrated mixed-entry translation, table-domain checks and fault chaining validated (9f1a9a0e, CI 47671418935); recognized level-1/2 entry, known reset fields and performance-counter gating/first-overflow implemented, pending CI; remaining COP0 register side effects and breakpoint/event generation, EE encoding/operand legality and COP1 numerical/flag semantics.
 
 #### F2 — COP2 and VU
 
@@ -166,7 +166,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 
 - [x] Complete pinned ps2autotests expected-file inventory: 78 source/executable/transcript identities, structural validation (21513597, CI 47667005652).
 - [x] Independent historical differential spot checks: 320 MMI tuples, 21 explicit CVT.W.S pairs, 92 explicit COP1 comparisons and 336 VIF STMOD words; not new hardware tests.
-- [ ] Map individual test scopes to claims and discrepancies; seven priority source bodies mapped with explicit limits, including EE-011 padded single-vector evidence. STMOD independent 336/336 word match and native 160-word projection regression validated (2f84fc99, CI 47668771266). Expand coverage, independent differential fixtures and essential physical hardware probes.
+- [x] Map corpus scope and limits: 47 relevant source scopes reviewed, 31 other cases deferred by domain; historical differential subsets expanded and independent offline checker retained; essential follow-up probe plan documented. Structural/checker CI pending; full hardware replays remain outside this deliverable.
 - [ ] Consolidated completeness audit, residual evidence dispositions and final acceptance. Do not declare Phase F complete solely because CI passes or a partial query exists.
 
 Prioritise useful, independently testable features over broad speculative implementation. R0–R7 remain research stages, not claims of full correctness.

@@ -69,8 +69,31 @@ The following source bodies were inspected at the same pinned revision on 2026-1
 | [DMAC handler ordering](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/kernel/ee/interrupt/dmac_order.cpp#L89-L174) | Kernel handler insertion, removal, cancellation and return-value cases | Kernel dispatch order does not prove device IRQ arbitration or EE exception recognition. |
 | [INTC handler ordering](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/kernel/ee/interrupt/intc_order.cpp#L93-L190) | Kernel handler ordering and parameterized-handler return values | Same distinction; not a direct interrupt controller latch/line timing probe. |
 
-The pinned [UNPACK transcript](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/dma/vif/unpack.expected#L13-L44) has ten V3 lines (five per unit); all report W=0 for the listed packet construction. This corroborates only that padded one-vector configuration, not the general zero-W policy in EE-011. No upstream output is stored. The complete 78-entry inventory remains the discovery index; cases outside this table have not received individual source-scope review here.
+The pinned [UNPACK transcript](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/dma/vif/unpack.expected#L13-L44) has ten V3 lines (five per unit); all report W=0 for the listed packet construction. This corroborates only that padded one-vector configuration, not the general zero-W policy in EE-011. No upstream output is stored. The seven detailed examples are supplemented by the complete disposition map below.
 
 ### VIF STMOD historical differential
 
 The pinned [STMOD source](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/dma/vif/stmod.cpp) initializes ROW to 4096, selects CL=WL=4, sends four V4-32 vectors containing sequential words 0–15, and tests each mode with and without the diagonal ROW mask. On 2026-12-06 an independent per-component history model matched all 336 recorded hexadecimal values (256 destination words, 64 final ROW words and 16 MODE readbacks) in the [historical expected output](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/dma/vif/stmod.expected). Both units and all 16 configurations matched. MODE readback is compared to the selected input mode, not simulated register access. Added a native regression that compares the existing lane projection against independently calculated prior-row and destination values for the eight distinct mode/mask configurations (160 words); no copied transcript. This corroborates only data/ROW mask selections without fill, protection, COL, packed expansion or source alignment changes. No new hardware execution.
+
+## Phase F test disposition and reproducible evidence
+
+[Machine-readable coverage map](../../data/validation/ps2autotests-coverage.json) pairs every one of the 78 test identities with its pinned source blob, scope, disposition and limit. 47 EE architectural/device/VU, memory and interrupt scopes were reviewed from source definitions/test invocations, including the seven detailed examples above. Of those, three have independently evaluated historical subsets and 44 are source-scope-only. 23 IOP and eight EE thread-service tests are explicitly deferred by domain, not falsely marked inspected or executed. The structural validator checks every identity and disposition. An offline checker now retains the independent integer models for 21 explicit CVT.W.S, 92 COP1 comparison and 336 STMOD values; exact Git blob identities are mandatory. The checker has original synthetic self-tests in the standard validator. Historical results previously evaluated through the connector are separate from execution of the retained checker on a local checkout; no new console run is claimed.
+
+```sh
+python tools/verify_historical.py --self-test
+python tools/verify_historical.py /path/to/ps2autotests
+```
+
+Use the pinned revision above. The following essential follow-up probes address gaps not settled by the existing corpus:
+
+| Priority | Probe | Required observation |
+| --- | --- | --- |
+| P0 | EE-011 V3 UNPACK | Distinct nonzero trailing lanes, widths 32/16/8, source offsets, terminal/fill cycles, split DMA; record full VU memory and ROW/COL |
+| P0 | COP0 mixed TLB and exceptions | Non-overlapping ordinary/SPR pairs, ASID/global, invalid/clean, EXL/ERL, masked IRQs; log fault state and return PC; do not intentionally rely on undefined multiple-match behavior |
+| P0 | COP1 arithmetic | Raw result and FCR31 for normal/subnormal/overflow boundaries, cancellation, fused/ACC rounding and all sign combinations |
+| P1 | VU dependencies | VF lane vs macro register conflicts, Q/P consumers, WAITQ/WAITP, E-delay and VI producers; record unit, program identity and exact outputs plus counter context |
+| P1 | GS transfers | Odd/zero widths only where allowed, page boundaries, high-byte/nibble preservation, depth bases, overlap directions; read back destination and untouched bits |
+| P1 | VIF/DMAC/GIF | Pending masked IRQs, tag IRQ, interrupt stall/resume with split payload, PATH3/worker publication boundaries; compare event sequence and state, not only final memory |
+| P2 | IPU/SIF and ERX | IPU FIFO/completion and SIF mailbox sequences; separate lawful user-supplied module metadata for ERX records/relocation groups and loader observations |
+
+These are planned evidence requirements; do not run unsafe undefined configurations or require retail binaries for ordinary structural checks. A future full hardware replay should retain unit/revision, setup, raw input identity, output and clean termination separately.

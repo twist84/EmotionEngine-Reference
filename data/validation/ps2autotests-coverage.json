@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "revision": "97469ffbed8631277b94e28d01dabd702aa97ef3",
+  "kind": "Pinned test scope and acceptance disposition",
+  "limitations": "47 EE CPU/device/VU and interrupt/memory source scopes inspected via source definitions and test invocations; 31 IOP or EE thread tests deferred by domain. Historical subset checked does not imply full transcript replay or new hardware execution.",
+  "records": [
+    {
+      "id": "cpu/ee/alu",
+      "source_blob_sha1": "ad54c3ceabc9ccc8e684d8ca162c78fae9ce3811",
+      "disposition": "source_scope_reviewed",
+      "scope": "Nontrapping scalar word/doubleword ALU, shifts and zero-register destinations",
+      "limit": "Instruction results and preserved register portions; not all exception or pipeline behavior."
+    },
+    {
+      "id": "cpu/ee/branch",
+      "source_blob_sha1": "d0e3cb45e6c93207021b5c6d9a550c805a808216",
+      "disposition": "source_scope_reviewed",
+      "scope": "Branch conditions, likely annulment, link and delay-slot outcome",
+      "limit": "Not complete target discovery or nested delay behavior."
+    },
+    {
+      "id": "cpu/ee/branchdelay",
+      "source_blob_sha1": "c87c67a8658a257344388f0449d3b1fd862060e8",
+      "disposition": "source_scope_reviewed",
+      "scope": "BEQ in delay slot, JAL/JALR link/read ordering and aliased JALR operands; conditional link branches",
+      "limit": "Do not infer legality of nested branch sequences from one historical result."
+    },
+    {
+      "id": "cpu/ee/lsu",
+      "source_blob_sha1": "a6c802c6894d03185c870326491670d60adaddfb",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scalar and paired unaligned load/store patterns and zero-register destinations",
+      "limit": "Not a TLB, bus-error or exhaustive address-alignment test."
+    },
+    {
+      "id": "cpu/ee/lsudelay",
+      "source_blob_sha1": "1253ed3083e474e89fbca24111fc131047314b89",
+      "disposition": "source_scope_reviewed",
+      "scope": "LW followed by an immediate dependent read",
+      "limit": "Single sequence, not a general latency measurement."
+    },
+    {
+      "id": "cpu/ee/muldiv",
+      "source_blob_sha1": "31798c72a7931e1acb697b04ad53496f6dcf33c2",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scalar HI/LO and HI1/LO1 arithmetic, moves and destination effects",
+      "limit": "No exhaustive timing or exception coverage."
+    },
+    {
+      "id": "cpu/ee_cop0/performance",
+      "source_blob_sha1": "391eca84ccf2920f761b017f19d64ca3f1d02a73",
+      "disposition": "source_scope_reviewed",
+      "scope": "PCR/PCCR aliases and processor-cycle mode gates",
+      "limit": "No calibrated timing or all-event coverage; separate aliases from specified operands."
+    },
+    {
+      "id": "cpu/ee_fpu/arithmetic",
+      "source_blob_sha1": "8dab0a22fcf99610fee74ba9a2ca0d0b020b69a6",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scalar FP arithmetic, ABS and ACC operations",
+      "limit": "Exact rounding/exception semantics require separate arithmetic models."
+    },
+    {
+      "id": "cpu/ee_fpu/branch",
+      "source_blob_sha1": "b56282ec77718dcc714b6671d96b545db1a8a107",
+      "disposition": "source_scope_reviewed",
+      "scope": "BC1F/FL/T/TL conditions and annulment",
+      "limit": "No complete condition hazard timing."
+    },
+    {
+      "id": "cpu/ee_fpu/branchdelay",
+      "source_blob_sha1": "d8680966623725684c647b997941aaadd5840f92",
+      "disposition": "source_scope_reviewed",
+      "scope": "BC1T and BC1TL in branch-delay sequences",
+      "limit": "Do not generalize nested branch legality."
+    },
+    {
+      "id": "cpu/ee_fpu/compare",
+      "source_blob_sha1": "3528e2503b333ade2536b6d80cc5189b39ada4e2",
+      "disposition": "historical_subset_checked",
+      "scope": "C.EQ/F/LE/LT raw result condition",
+      "limit": "92 explicit raw pairs independently compared; symbolic inputs and timing excluded."
+    },
+    {
+      "id": "cpu/ee_fpu/convert",
+      "source_blob_sha1": "7f2bf8b6efbc463a0e0a978aabb6425e66572e32",
+      "disposition": "historical_subset_checked",
+      "scope": "CVT.W.S and CVT.S.W",
+      "limit": "21 explicit CVT.W.S pairs compared; other direction and symbolic inputs remain distinct."
+    },
+    {
+      "id": "cpu/ee_fpu/fcr",
+      "source_blob_sha1": "fbe5e4071945a0ab92a69a5f4247726cb37f4b5f",
+      "disposition": "source_scope_reviewed",
+      "scope": "FCR access, readback and arithmetic flag observations",
+      "limit": "Revision and aliasing are observed, not universal legality."
+    },
+    {
+      "id": "cpu/ee_fpu/muldiv",
+      "source_blob_sha1": "20ac1c7c8b1a5d5648e67e67d25e65254f2977f9",
+      "disposition": "source_scope_reviewed",
+      "scope": "DIV, MUL, MADD/MSUB and ACC variants",
+      "limit": "Normal division, multiplication and accumulator rounding remain unverified."
+    },
+    {
+      "id": "cpu/ee_fpu/sqrt",
+      "source_blob_sha1": "086c1eac7ff98a1b0bf64fcc18429ef071509097",
+      "disposition": "source_scope_reviewed",
+      "scope": "SQRT and RSQRT",
+      "limit": "No general arithmetic or latency proof."
+    },
+    {
+      "id": "cpu/ee_fpu/transfer",
+      "source_blob_sha1": "27a581f3d6528b70cb771030d78cb207f8f4cf1c",
+      "disposition": "source_scope_reviewed",
+      "scope": "CFC1/CTC1, MFC1/MTC1, LWC1/SWC1",
+      "limit": "Not complete enablement, fault or transfer timing."
+    },
+    {
+      "id": "cpu/ee_simd/arithmetic",
+      "source_blob_sha1": "7e3d8d03759b4df59b1cace24546521e7f6ec4d4",
+      "disposition": "source_scope_reviewed",
+      "scope": "Packed add/subtract, signed/unsigned saturation, min/max, abs",
+      "limit": "No blanket correctness from separate MMI arithmetic fixtures."
+    },
+    {
+      "id": "cpu/ee_simd/compare",
+      "source_blob_sha1": "1508186965658a49cff62e0ddfd82c97809e8696",
+      "disposition": "source_scope_reviewed",
+      "scope": "PCEQ and PCGT at byte/halfword/word widths",
+      "limit": "Not all operands or zero-register effects."
+    },
+    {
+      "id": "cpu/ee_simd/funnel",
+      "source_blob_sha1": "2ee00ef651cdf316d04d135e06d9bf376aef96dd",
+      "disposition": "source_scope_reviewed",
+      "scope": "SA access, MTSAB/MTSAH and QFSRV-style funnel (test labels QDSRV)",
+      "limit": "Review exact instruction naming and lane order separately."
+    },
+    {
+      "id": "cpu/ee_simd/logic",
+      "source_blob_sha1": "83e92ad2c4e65b8701b8b9a1963bf573ef995906",
+      "disposition": "source_scope_reviewed",
+      "scope": "Packed Boolean, PLZCW and fixed/variable shifts",
+      "limit": "Not all 128-bit writeback or pipeline semantics."
+    },
+    {
+      "id": "cpu/ee_simd/muldiv",
+      "source_blob_sha1": "b7d7efec81a0c4e72aeccc0b7c4334edee54b507",
+      "disposition": "source_scope_reviewed",
+      "scope": "Packed multiply/divide, horizontal accumulate and HI/LO transfer modes",
+      "limit": "Separate 320-tuple historical vectors are not this complete transcript."
+    },
+    {
+      "id": "cpu/ee_simd/shuffle",
+      "source_blob_sha1": "fd9fe6bd4ad96a64b6571ef0f26f98399f6ddbc8",
+      "disposition": "source_scope_reviewed",
+      "scope": "Packed copy, exchange, expand, pack, interleave, reverse and rotation",
+      "limit": "Not exhaustive lane operands."
+    },
+    {
+      "id": "cpu/iop/alu",
+      "source_blob_sha1": "70965b9c84c5ea94f8cc30e3e7de37e0274a04ce",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/iop/branch",
+      "source_blob_sha1": "c19315224a8bf0768684893bbf5569dfdf5a8477",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/iop/branchdelay",
+      "source_blob_sha1": "62628362973b490cb3aeb05a3ea42fb711563a2f",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/iop/hilodelay",
+      "source_blob_sha1": "54949b9d1194cf5ce2094c5cb0a0e90d3d7db7a4",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/iop/lsu",
+      "source_blob_sha1": "90c0eed46df44e75b2586aec01303c09209f0334",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/iop/lsudelay",
+      "source_blob_sha1": "546b10e7cb6b4c20523a0902bfa129dac00b656f",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/iop/muldiv",
+      "source_blob_sha1": "d04667532c319c7c8a9aeb7ddb14022283b313c9",
+      "disposition": "deferred_non_architectural",
+      "scope": "cpu/iop",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "cpu/vu0_macro/integer",
+      "source_blob_sha1": "5a4ee1085df251ab2c4ef5465fe2c44428de9390",
+      "disposition": "source_scope_reviewed",
+      "scope": "VIADD/VIADDI/VIAND/VIOR/VISUB",
+      "limit": "Macro context only; not micro hazards or illegal VI indices."
+    },
+    {
+      "id": "cpu/vu0_macro/transfer",
+      "source_blob_sha1": "0fc6328ff9625d4510880a5620318926ffeda26e",
+      "disposition": "source_scope_reviewed",
+      "scope": "CFC2/CTC2/TPC, QMFC2/QMTC2, LQC2/SQC2",
+      "limit": "Not full running-state transfer permission or scheduling."
+    },
+    {
+      "id": "dma/dmac/cpcond",
+      "source_blob_sha1": "14d409171432917b4ee7dbd21586549f20906121",
+      "disposition": "source_scope_reviewed",
+      "scope": "DMAC coprocessor condition readback",
+      "limit": "Not general interrupt recognition/arbitration."
+    },
+    {
+      "id": "dma/dmac/tagintr",
+      "source_blob_sha1": "67c4db7a1d4c111865099bacbf293a6bec896aec",
+      "disposition": "source_scope_reviewed",
+      "scope": "Tag IRQ flag and tag interrupt enable combinations",
+      "limit": "Not all DMA channels or deferred consumer publication."
+    },
+    {
+      "id": "dma/spr/chain",
+      "source_blob_sha1": "e29aff0a16a5cee86c3d67d82a9fdf96878085c9",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scratchpad chain SADR offsets, high bits and zero size",
+      "limit": "Not EE virtual SPRAM translation or full chain timing."
+    },
+    {
+      "id": "dma/spr/interleave",
+      "source_blob_sha1": "570fc8d81a1843c71bc05d43077157e42cd2100f",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scratchpad interleave both directions, skip/transfer counts",
+      "limit": "Not all wrapping and arbitration."
+    },
+    {
+      "id": "dma/spr/normal",
+      "source_blob_sha1": "21df9c763225618a75497c6e6f246be849903520",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scratchpad normal transfers, SADR/MADR bits and near-end cases",
+      "limit": "No general CPU TLB or bus timing."
+    },
+    {
+      "id": "dma/vif/basic",
+      "source_blob_sha1": "792996cb3cd3a4bfce2a321ffd8d650fffe31633",
+      "disposition": "source_scope_reviewed",
+      "scope": "Direct FIFO submission and S32 UNPACK",
+      "limit": "Not complete DMA split or FIFO timing."
+    },
+    {
+      "id": "dma/vif/intstall",
+      "source_blob_sha1": "7f308d39a8b1416491a8e0dfb4323a7867bbe34a",
+      "disposition": "source_scope_reviewed",
+      "scope": "IRQ-enabled NOP, MARK and STMASK stall sequences",
+      "limit": "Need split-packet/acknowledgement and resume ordering probes."
+    },
+    {
+      "id": "dma/vif/mskpath3",
+      "source_blob_sha1": "a2a5dc43f8daf15c380e07122ad429e04cde142e",
+      "disposition": "source_scope_reviewed",
+      "scope": "MSKPATH3 enable/disable",
+      "limit": "Not full PATH arbitration or concurrent GIF timing."
+    },
+    {
+      "id": "dma/vif/stcycl",
+      "source_blob_sha1": "fe67b955710cc15792629012285ad9fb71d92b38",
+      "disposition": "source_scope_reviewed",
+      "scope": "Normal and truncated V4-32 UNPACK with CL/WL and COL mask",
+      "limit": "Not complete fill/skip/packet-context semantics."
+    },
+    {
+      "id": "dma/vif/stmod",
+      "source_blob_sha1": "12daf6c611a0018d361ddc974d810891a4886774",
+      "disposition": "historical_subset_checked",
+      "scope": "Four modes, both units, with/without diagonal ROW mask",
+      "limit": "336 words checked historically; no COL/protect/fill or packed-format inference."
+    },
+    {
+      "id": "dma/vif/unpack",
+      "source_blob_sha1": "2da180b83c3e61660ec3debc9cfbf62f8898c43f",
+      "disposition": "source_scope_reviewed",
+      "scope": "S/V2/V3/V4 extension, padded single-vector V3, COL and missing-data status",
+      "limit": "EE-011: require nonzero lookahead and alignment/boundary probes."
+    },
+    {
+      "id": "gs/label",
+      "source_blob_sha1": "e5a06c74d16c4e23c097c9aad01e80d119da2a9d",
+      "disposition": "source_scope_reviewed",
+      "scope": "LABEL set/clear bit patterns",
+      "limit": "Not general pixel addressing or texture/pipeline state."
+    },
+    {
+      "id": "gs/signal",
+      "source_blob_sha1": "8f3a04f462a7b1a75abe61f5676b0110f05d8354",
+      "disposition": "source_scope_reviewed",
+      "scope": "SIGNAL set/clear bit patterns",
+      "limit": "Not full IRQ arbitration or transfer state."
+    },
+    {
+      "id": "kernel/ee/interrupt/dmac_order",
+      "source_blob_sha1": "f60af3fd2201c260d7263e355073a7705fee6891",
+      "disposition": "source_scope_reviewed",
+      "scope": "Kernel DMAC handler ordering and return values",
+      "limit": "Do not equate kernel order with device arbitration."
+    },
+    {
+      "id": "kernel/ee/interrupt/intc_order",
+      "source_blob_sha1": "e0e5fa3390b48cd634ddcf68f82e375cdf4f1bd8",
+      "disposition": "source_scope_reviewed",
+      "scope": "Kernel INTC handler ordering and return values",
+      "limit": "Not direct latch or exception recognition timing."
+    },
+    {
+      "id": "kernel/ee/thread/delete",
+      "source_blob_sha1": "36e56b95c3552b38845c0ab552329d71a2c0d2e0",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/exit",
+      "source_blob_sha1": "cd28e956bfdfc779ef24b63c8dc547dd4db325a0",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/resume",
+      "source_blob_sha1": "1331da23836c144112bbdd3e6d4647c78a7e0b3f",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/sleep",
+      "source_blob_sha1": "550d5a21d859dc1e073701f3ac2ee541dae9b38f",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/stat",
+      "source_blob_sha1": "869fa1333026b453c85124ff89969fd8cb0b3f9e",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/suspend",
+      "source_blob_sha1": "69ffd909f3ea7a66e9e8a76c0a31a7787a3d6c63",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/terminate",
+      "source_blob_sha1": "aa9551fc795840d88f95479e11f4e40c3363bd36",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/ee/thread/wakeup",
+      "source_blob_sha1": "f405e4081273870cb9b6b72328660d0ed52baa51",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/ee/thread",
+      "limit": "EE kernel thread service behavior; not a CPU/device architectural oracle."
+    },
+    {
+      "id": "kernel/iop/eventflag/delete",
+      "source_blob_sha1": "f8ae890bfdab88e674bfd20b2b14320fb094da62",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/eventflag",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/eventflag/poll",
+      "source_blob_sha1": "3a55339c1e6a6b478a8d6e83aeb78f80f133b09c",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/eventflag",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/interrupt/register",
+      "source_blob_sha1": "18e2fe546fa3de202ba33b6b6ec837f07606a133",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/interrupt",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/interrupt/release",
+      "source_blob_sha1": "3a8d6e0674de66386023b419f1aa731fc4c93129",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/interrupt",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/libc/sprintf",
+      "source_blob_sha1": "7b899e0d4bb5cf805562efcf4e34c55beb9c6bad",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/libc",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/libc/strtok",
+      "source_blob_sha1": "dbcbf6c47507ccc60093f301bb02727b2224e1c7",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/libc",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/messagebox/poll",
+      "source_blob_sha1": "ba27359d5c5cec920f1d205e75080c61e3c55f2f",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/messagebox",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/messagebox/receive",
+      "source_blob_sha1": "d61c5d54f477398f3dd272dd0475013ec3725692",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/messagebox",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/messagebox/send",
+      "source_blob_sha1": "a84b098837c3205e0397b903a4954d56533212ac",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/messagebox",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/thread/cancelwakeup",
+      "source_blob_sha1": "a75c1c7f8465cee9deabfbecc5059571bd5a9a6a",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/thread",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/thread/create",
+      "source_blob_sha1": "9d398f2417187137a77a5075b804212d7f21b15d",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/thread",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/thread/delete",
+      "source_blob_sha1": "cdf2d48337f8ead336fde141bef389503c4fb6be",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/thread",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/thread/releasewait",
+      "source_blob_sha1": "c5665e8bf586d00967dcd25fa6239cacb9b2adc4",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/thread",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/thread/stat",
+      "source_blob_sha1": "b6f8ee772d1ae4e736b5db4f6b7b64765a262ddc",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/thread",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/vpool/create",
+      "source_blob_sha1": "921ef42676639b65243a3f91dee9f09653c0346c",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/vpool",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "kernel/iop/vpool/pallocate",
+      "source_blob_sha1": "604e87c5502f1c0d6c8ea4f10ba101775884d090",
+      "disposition": "deferred_non_architectural",
+      "scope": "kernel/iop/vpool",
+      "limit": "IOP CPU or kernel service test; retained for interoperability, outside standalone EE execution acceptance."
+    },
+    {
+      "id": "memory/ee/default",
+      "source_blob_sha1": "883e341bb42c32cdbe80f5f32e66eff57df89cad",
+      "disposition": "source_scope_reviewed",
+      "scope": "Memory allocation, mirrors and scratchpad observations",
+      "limit": "Not exhaustive TLB translation/privilege behavior."
+    },
+    {
+      "id": "vu/games/triace",
+      "source_blob_sha1": "edcbcedfd796f81ca959e335eb89031ab6203643",
+      "disposition": "source_scope_reviewed",
+      "scope": "Title-derived microprogram sequence and selected output words",
+      "limit": "A narrow numerical workload, not a full VU timing model."
+    },
+    {
+      "id": "vu/lower/branch",
+      "source_blob_sha1": "71111c096f4779a92a78d62e3c5fd9de29b68581",
+      "disposition": "source_scope_reviewed",
+      "scope": "VU0 JALR target/link aliasing",
+      "limit": "Not VU1 address wrap or full branch placement."
+    },
+    {
+      "id": "vu/lower/efu",
+      "source_blob_sha1": "76e0d9c56a8e08c95f8d837fbe8c98386329e820",
+      "disposition": "source_scope_reviewed",
+      "scope": "Scalar/vector EFU operations on selected operands",
+      "limit": "Historical direct EFU results are separate; no calibrated pipeline timing."
+    },
+    {
+      "id": "vu/lower/fdivdelay",
+      "source_blob_sha1": "ff9350c5945df0dc757325b3169f996010156d5a",
+      "disposition": "source_scope_reviewed",
+      "scope": "DIV/SQRT/RSQRT, WAITQ, delayed reads and branch stalls",
+      "limit": "VU0 sequences; no general VU1 physical timing proof."
+    },
+    {
+      "id": "vu/lower/integer",
+      "source_blob_sha1": "c965835eee4dcb30dc0febf4bfe2f1adde8bbe44",
+      "disposition": "source_scope_reviewed",
+      "scope": "Micro integer register/immediate operations",
+      "limit": "Not full branch forwarding or reserved indices."
+    },
+    {
+      "id": "vu/lower/random",
+      "source_blob_sha1": "9f999fc7522ff693a0337e4cdb616d9e00686e0a",
+      "disposition": "source_scope_reviewed",
+      "scope": "Random initialization, XOR and RNEXT field cases",
+      "limit": "Not complete RNG arithmetic or timing."
+    },
+    {
+      "id": "vu/upper/clip",
+      "source_blob_sha1": "75c196042b7b0dd6aaf7834093fd8913f4f3f25f",
+      "disposition": "source_scope_reviewed",
+      "scope": "Basic and repeated CLIP sequences",
+      "limit": "Not complete flag pipeline visibility or all operands."
+    }
+  ]
+}

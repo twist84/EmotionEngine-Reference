@@ -237,6 +237,19 @@ def validate():
             assert record["path"] == "tests/" + identifier + extension
             sha = record["git_blob_sha1"]
             assert len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)
+    coverage = read("validation/ps2autotests-coverage.json")
+    assert coverage["revision"] == corpus["revision"]
+    assert [x["id"] for x in coverage["records"]] == [x["id"] for x in tests]
+    dispositions = {"source_scope_reviewed": 0, "historical_subset_checked": 0,
+                    "deferred_non_architectural": 0}
+    for record, entry in zip(coverage["records"], tests):
+        assert record["source_blob_sha1"] == entry["source"]["git_blob_sha1"]
+        assert record["scope"] and record["limit"]
+        dispositions[record["disposition"]] += 1
+    assert dispositions == {"source_scope_reviewed": 44, "historical_subset_checked": 3,
+                            "deferred_non_architectural": 31}
+    from verify_historical import self_test
+    self_test()
     print("Reference observation structure: OK")
 
 
