@@ -7,6 +7,7 @@
 #include <ee_reference/entry_patterns.hpp>
 #include <ee_reference/pointer_entries.hpp>
 #include <ee_reference/entry_audit.hpp>
+#include <ee_reference/entry_relationships.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
@@ -1025,6 +1026,66 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_entry_relationships(const elf::c_file& file)
+{
+    namespace analysis = ee_reference::analysis;
+    const auto audit = analysis::audit_entry_candidates(file, {}, analysis::e_pointer_scan_policy::include_mixed_wax);
+    if (!audit)
+    {
+        std::cerr << "error: entry audit failed\n";
+        return false;
+    }
+    const auto result = analysis::inspect_entry_relationships(file, *audit);
+    if (!result)
+    {
+        std::cerr << "error: entry relationship inspection failed or exceeded work limit\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"ee_entry_relationships\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"walks\":[";
+    bool comma = false;
+    for (const auto& walk : result->walks)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"entry\":" << walk.entry << ",\"node_limited\":" << (walk.node_limited ? "true" : "false")
+                  << ",\"ordinary\":" << walk.ordinary << ",\"delays\":" << walk.delays
+                  << ",\"shared_ordinary\":" << walk.shared_ordinary << ",\"shared_delays\":" << walk.shared_delays;
+        if (walk.thunk_transfer)
+        {
+            std::cout << ",\"thunk_transfer\":" << *walk.thunk_transfer
+                      << ",\"thunk_indirect\":" << (walk.thunk_indirect ? "true" : "false");
+            if (walk.thunk_target)
+            {
+                std::cout << ",\"thunk_target\":" << *walk.thunk_target;
+            }
+        }
+        std::cout << '}';
+    }
+    std::cout << "],\"relations\":[";
+    comma = false;
+    for (const auto& relation : result->relations)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"from\":" << relation.from << ",\"to\":" << relation.to
+                  << ",\"kind\":\"" << (relation.kind == analysis::e_entry_relation::ordinary_entry ?
+                      "ordinary_entry" : "delay_entry") << "\"}";
+    }
+    std::cout << "],\"ordinary_pcs\":" << result->ordinary_pcs << ",\"delay_pcs\":" << result->delay_pcs
+              << ",\"combined_pcs\":" << result->combined_pcs
+              << ",\"shared_ordinary_pcs\":" << result->shared_ordinary_pcs
+              << ",\"shared_delay_pcs\":" << result->shared_delay_pcs
+              << ",\"node_limited\":" << result->node_limited << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
@@ -1159,6 +1220,7 @@ int main(int argc, char** argv)
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
     const bool mixed_pointers = argc == 3 && std::string_view(argv[1]) == "--mixed-pointer-entries-json";
+    const bool relationships = argc == 3 && std::string_view(argv[1]) == "--entry-relationships-json";
     const bool mixed_audit = argc == 3 && std::string_view(argv[1]) == "--mixed-entry-audit-json";
     const bool pointers = mixed_pointers || (argc == 3 && std::string_view(argv[1]) == "--pointer-entries-json");
     const bool audit = mixed_audit || (argc == 3 && std::string_view(argv[1]) == "--entry-audit-json");
@@ -1175,9 +1237,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1188,7 +1250,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1383,6 +1445,10 @@ int main(int argc, char** argv)
         return inspect_dvp_vu(*file, table, index,
             unit == "vu0" ? ee_reference::e_vu_unit::vu0 : ee_reference::e_vu_unit::vu1,
             base, dvp_flow ? std::optional<std::uint32_t>{entry} : std::nullopt) ? 0 : 1;
+    }
+    if (relationships)
+    {
+        return inspect_entry_relationships(*file) ? 0 : 1;
     }
     if (audit)
     {

@@ -203,6 +203,14 @@ def main():
             else:
                 assert not any(boundaries.values())
         struct.pack_into("<I", wax, 340, 0x03e00008)
+        # Reuse the WAX image for independent ordinary and delay membership.
+        image.write_bytes(wax)
+        relations = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-relationships-json", str(image)], timeout=30))
+        assert relations["kind"] == "ee_entry_relationships"
+        assert relations["ordinary_pcs"] == 2 and relations["delay_pcs"] == 1
+        assert relations["shared_ordinary_pcs"] == 1 and relations["shared_delay_pcs"] == 1
+        assert relations["relations"] == [{"from": 0x1000, "to": 0x1004, "kind": "ordinary_entry"}]
         # AX without W remains excluded even in mixed mode.
         struct.pack_into("<I", wax, 164+8, 6)
         image.write_bytes(wax)

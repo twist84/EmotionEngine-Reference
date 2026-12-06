@@ -2,6 +2,7 @@
 #include <ee_reference/entry_patterns.hpp>
 #include <ee_reference/pointer_entries.hpp>
 #include <ee_reference/entry_audit.hpp>
+#include <ee_reference/entry_relationships.hpp>
 
 #include <array>
 #include <fstream>
@@ -435,6 +436,58 @@ int main(int argc, char** argv)
         reasons.complex_delay != 1 || reasons.returns != 1 || reasons.first_incomplete_pc != 0x1000u)
     {
         return 43;
+    }
+    // Three retained entries share a direct tail and a delay PC.
+    bytes = fixture();
+    put(bytes, 320, 0x08000404u); // J 0x1010
+    put(bytes, 324, 0);
+    put(bytes, 328, 0x08000404u);
+    put(bytes, 332, 0);
+    put(bytes, 336, 0x03e00008u);
+    put(bytes, 340, 0);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 44;
+    }
+    a::s_entry_audit seeds;
+    for (const auto pc : {0x1000u, 0x1008u, 0x1010u})
+    {
+        a::s_entry_audit_record item{};
+        item.address = pc;
+        seeds.records.push_back(item);
+    }
+    const auto relation = a::inspect_entry_relationships(*file, seeds);
+    if (!relation || relation->walks.size() != 3 || relation->relations.size() != 2 ||
+        relation->ordinary_pcs != 3 || relation->delay_pcs != 3 ||
+        relation->shared_ordinary_pcs != 1 || relation->shared_delay_pcs != 1 ||
+        relation->walks[0].thunk_target != 0x1010u ||
+        relation->walks[1].thunk_target != 0x1010u || relation->walks[2].thunk_transfer)
+    {
+        return 45;
+    }
+    if (a::inspect_entry_relationships(*file, seeds, 256, 16000000, 1) ||
+        a::inspect_entry_relationships(*file, seeds, 256, 0))
+    {
+        return 46;
+    }
+    const auto limited = a::inspect_entry_relationships(*file, seeds, 1);
+    if (!limited || limited->node_limited != 2 || limited->ordinary_pcs != 1)
+    {
+        return 47;
+    }
+    // Register jump remains a thunk candidate without a guessed target.
+    put(bytes, 320, 0x01000008u);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 48;
+    }
+    const auto stub = a::inspect_entry_relationships(*file, seeds);
+    if (!stub || !stub->walks[0].thunk_indirect ||
+        stub->walks[0].thunk_transfer != 0x1000u || stub->walks[0].thunk_target)
+    {
+        return 49;
     }
     return 0;
 }

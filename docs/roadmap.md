@@ -225,3 +225,5 @@ Stage 4 refinement: bounded mixed pointer-only intraprocedural flow evidence wit
 See [retail regression evidence](analysis/sdbz-discovery-regression.md#owner-reported-original-retail-regression-at-c9afe5a--2026-12-06). Phase F remains 16/16. No production integration or proprietary uploads.
 
 Stage 4 reason-specific diagnostics implemented; CI and private breakdown pending. No candidate-set change. Stage 5 follows.
+
+Stage 5 initial implementation: independent bounded entry relationships, shared ordinary/delay coverage and structural short-jump thunk candidates. Native/CLI validation pending; no exclusive ownership or retail thunk reclassification yet.

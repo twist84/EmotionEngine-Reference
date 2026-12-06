@@ -596,3 +596,5 @@ Opt-in raw pointer entry observations: `<ee_reference/pointer_entries.hpp>`, `di
 For the opt-in combined evidence audit use `<ee_reference/entry_audit.hpp>`, `audit_entry_candidates(file, limits)` or `ee-elf --entry-audit-json FILE`. It combines source counts and data/section evidence while retaining all unique addresses, including withheld and conflicting candidates. Original scan APIs remain independent.
 
 Mixed-section pointer/audit scans use `e_pointer_scan_policy::include_mixed_wax` as the third argument to `discover_pointer_entries` / `audit_entry_candidates`, or `--mixed-pointer-entries-json` / `--mixed-entry-audit-json`. The default still excludes executable sections.
+
+Stage 5 independent entry relationship observations: `<ee_reference/entry_relationships.hpp>`, `inspect_entry_relationships(file, audit, ...)` or `ee-elf --entry-relationships-json FILE` (mixed audit retained candidates, 256-node default). Shared ordinary/delay memberships and provisional short-jump thunk shapes are separate from discovery defaults.
