@@ -70,3 +70,5 @@ Common pair clock now combines VF lane/VI memory RAW readiness with Q/P publicat
 Common pair clock 257444f CI 47676668714: Linux passed; Windows built and passed 56/56 CTest, then corpus working-tree byte identity failed (efu.cpp hash 711c8d7c...). Read exact pinned Git blob bytes via git show with HEAD validation to avoid Windows checkout CRLF. Non-Git offline extracts still require exact bytes. Recheck native differential CI.
 
 Decoded ordinary register dependencies now derive from typed operand inventory, including literal handling, masks and unit/context checks. Added one-delay-pair control cursor for branch/E-stop decisions. CI pending; delayed register value publication and full decoded execution remain next. Direct primary review pp.44–45,49–50 recorded. Phase F remains 12/16.
+
+Timed register value batch adds four-cycle ordered VF/VI memory writebacks and one-cycle IALU forwarding, two-pass shared issue with evaluation after stall and transactional rejection. Scope is one VF write per half and one VI write, no implicit ACC/flags/I/memory mutation. Verify CI. Next connect decoded arithmetic/memory/control handlers and expand legality; F2 remains open.

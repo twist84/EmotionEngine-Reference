@@ -513,4 +513,163 @@ constexpr bool retire_vu_control_pair(s_vu_control_cursor& cursor, bool vu1,
     }
     return true;
 }
+
+// The register file here is the microinstruction-visible view. Ordinary
+// IALU forwarding is reflected after one cycle; physical S-stage CCR
+// transfers are deliberately outside this view.
+struct s_vu_vf_value
+{
+    unsigned reg, mask;
+    s_vu_vector value;
+};
+
+struct s_vu_vi_value
+{
+    unsigned reg;
+    std::uint16_t value;
+};
+
+struct s_vu_pair_values
+{
+    std::optional<s_vu_vf_value> upper{}, lower{};
+    std::optional<s_vu_vi_value> vi{};
+    std::uint32_t q_a{}, q_b{};
+    std::optional<s_vu_efu_result> efu{};
+};
+
+struct s_vu_value_batch
+{
+    std::optional<s_vu_vf_value> upper{}, lower{};
+    std::optional<s_vu_vi_value> vi{};
+};
+
+struct s_vu_timed_state
+{
+    s_vu_pair_clock clock{};
+    s_vu_register_file registers{};
+    // Index zero retires at the next cycle. Separate issue batches
+    // preserve older writes even when a later pair targets that lane.
+    std::array<s_vu_value_batch, 4> pending{};
+};
+
+constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cycles)
+{
+    const auto write = [&](const std::optional<s_vu_vf_value>& value)
+    {
+        if (value)
+        {
+            state.registers.vf[value->reg] = specified_vu_vector_write(
+                state.registers.read_vf(value->reg), value->value, value->mask, value->reg);
+        }
+    };
+    for (unsigned i = 0; i < cycles && i < state.pending.size(); ++i)
+    {
+        const auto& batch = state.pending[0];
+        write(batch.lower);
+        write(batch.upper);
+        if (batch.vi)
+        {
+            state.registers.write_vi(batch.vi->reg, batch.vi->value);
+        }
+        for (unsigned slot = 1; slot < state.pending.size(); ++slot)
+        {
+            state.pending[slot - 1] = state.pending[slot];
+        }
+        state.pending.back() = {};
+    }
+}
+
+constexpr void advance_vu_timed(s_vu_timed_state& state, unsigned cycles)
+{
+    advance_vu_value_writebacks(state, cycles);
+    advance_vu_pair_clock(state.clock, cycles);
+}
+
+constexpr bool vu_value_matches(const std::optional<s_vu_vf_value>& value,
+    const std::array<unsigned, 32>& writes)
+{
+    if (value && (value->reg == 0 || value->reg >= 32 ||
+        value->mask == 0 || value->mask > 15))
+    {
+        return false;
+    }
+    for (unsigned reg = 1; reg < 32; ++reg)
+    {
+        const unsigned actual = value && value->reg == reg ? value->mask : 0;
+        if (actual != writes[reg])
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Two-pass issue separates readiness from evaluation. First plan the T
+// stage with placeholder external results of the known nominal latency;
+// then publish earlier writes and invoke a pure evaluator on the common
+// T-stage snapshot. The second issue schedules actual Q/P values.
+// Evaluators return no result for unsupported operations. No state is
+// committed on a mismatch. At most one VF write per half and one VI
+// write per pair are supported; ACC, flags, I and memory mutations are
+// deliberately not implicit in the callback contract.
+template<typename t_evaluate>
+constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
+    s_vu_timed_state& state, const s_vu_decoded_dependencies& effects,
+    e_vu_q_lower q_op, std::optional<unsigned> efu_latency, bool waitp,
+    bool vu1, t_evaluate evaluate, unsigned other_stall = 0)
+{
+    auto staged = state;
+    auto planned_clock = staged.clock;
+    const auto placeholder = efu_latency ?
+        std::optional<s_vu_efu_result>{{0, *efu_latency, false}} : std::nullopt;
+    const auto plan = issue_vu_pair_clock(planned_clock, effects.ordinary, q_op,
+        0, 0, placeholder, waitp, vu1, other_stall);
+    if (!plan)
+    {
+        return {};
+    }
+    advance_vu_value_writebacks(staged, plan->stall);
+    const auto values = evaluate(static_cast<const s_vu_register_file&>(staged.registers),
+        plan->q, plan->p);
+    if (!values || !vu_value_matches(values->upper, effects.ordinary.upper_writes) ||
+        !vu_value_matches(values->lower, effects.ordinary.lower_writes) ||
+        values->efu.has_value() != efu_latency.has_value() ||
+        (values->efu && values->efu->latency != *efu_latency))
+    {
+        return {};
+    }
+    if (values->vi && (values->vi->reg == 0 || values->vi->reg >= 16))
+    {
+        return {};
+    }
+    const unsigned vi_bit = values->vi ? 1u << values->vi->reg : 0;
+    if (vi_bit != effects.vi_writes ||
+        (effects.ordinary.vi_load_writes & ~vi_bit) != 0)
+    {
+        return {};
+    }
+    const auto issued = issue_vu_pair_clock(staged.clock, effects.ordinary, q_op,
+        values->q_a, values->q_b, values->efu, waitp, vu1, other_stall);
+    if (!issued || issued->stall != plan->stall || issued->q != plan->q ||
+        issued->p != plan->p)
+    {
+        return {};
+    }
+    // Same-pair register-level priority; earlier pending writes retain
+    // their original retirement times. The issue cycle advances them.
+    auto lower = values->lower;
+    if (lower && issued->lower_discarded[lower->reg] != 0)
+    {
+        lower.reset();
+    }
+    staged.pending.back() = {values->upper, lower,
+        effects.ordinary.vi_load_writes != 0 ? values->vi : std::nullopt};
+    advance_vu_value_writebacks(staged, 1);
+    if (values->vi && effects.ordinary.vi_load_writes == 0)
+    {
+        staged.registers.write_vi(values->vi->reg, values->vi->value);
+    }
+    state = staged;
+    return issued;
+}
 }

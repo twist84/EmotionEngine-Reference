@@ -215,5 +215,74 @@ int main()
     {
         return 23;
     }
+
+    ee::s_vu_timed_state timed{};
+    timed.registers.vf[2] = previous;
+    ee::s_vu_decoded_dependencies produce{};
+    produce.ordinary.upper_writes[2] = 8;
+    produce.ordinary.lower_writes[2] = 1;
+    produce.vi_writes = 1u << 3u;
+    produce.ordinary.vi_load_writes = 1u << 3u;
+    const auto produced = ee::issue_vu_timed_values(timed, produce, qop::other, {}, false, true,
+        [&](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+            -> std::optional<ee::s_vu_pair_values>
+        {
+            return ee::s_vu_pair_values{ee::s_vu_vf_value{2,8,words},
+                ee::s_vu_vf_value{2,1,words}, ee::s_vu_vi_value{3,7}};
+        });
+    if (!produced || timed.registers.vf[2] != previous || timed.registers.vi[3] != 0)
+    {
+        return 24;
+    }
+    ee::s_vu_decoded_dependencies consume{};
+    consume.ordinary.lower_reads[2] = 8;
+    consume.ordinary.vi_reads = 1u << 3u;
+    const auto consumed = ee::issue_vu_timed_values(timed, consume, qop::div, {}, false, true,
+        [&](const ee::s_vu_register_file& snapshot, std::uint32_t, std::uint32_t)
+            -> std::optional<ee::s_vu_pair_values>
+        {
+            if (snapshot.read_vf(2)[0] != words[0] || snapshot.read_vf(2)[3] != previous[3] ||
+                snapshot.read_vi(3) != 7)
+            {
+                return {};
+            }
+            ee::s_vu_pair_values values{};
+            values.q_a = 0x40800000u;
+            values.q_b = 0x40000000u;
+            return values;
+        });
+    if (!consumed || consumed->stall != 3 || timed.registers.vf[2][0] != words[0] ||
+        timed.clock.external.q.remaining != 6)
+    {
+        return 25;
+    }
+    // An invalid evaluation cannot consume cycles or publish a result.
+    const auto remaining = timed.clock.external.q.remaining;
+    if (ee::issue_vu_timed_values(timed, consume, qop::waitq, {}, false, true,
+        [](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+            -> std::optional<ee::s_vu_pair_values> { return {}; }) ||
+        timed.clock.external.q.remaining != remaining)
+    {
+        return 26;
+    }
+    ee::s_vu_decoded_dependencies alu{};
+    alu.vi_writes = 1u << 3u;
+    const auto forwarded = ee::issue_vu_timed_values(timed, alu, qop::other, {}, false, true,
+        [](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+            -> std::optional<ee::s_vu_pair_values>
+        {
+            ee::s_vu_pair_values values{};
+            values.vi = ee::s_vu_vi_value{3,9};
+            return values;
+        });
+    if (!forwarded || timed.registers.read_vi(3) != 9)
+    {
+        return 27;
+    }
+    ee::advance_vu_timed(timed, 100);
+    if (timed.clock.external.q.q != 0x40000000u || timed.clock.external.q.pending)
+    {
+        return 28;
+    }
     return 0;
 }
