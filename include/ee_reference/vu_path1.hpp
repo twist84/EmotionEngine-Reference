@@ -38,9 +38,9 @@ constexpr std::expected<s_vu_path1_packet,e_vu_path1_error> snapshot_vu_path1(
     for (; packet.qwords < 1024u;)
     {
         const auto word = memory[(packet.start_qword + packet.qwords) & 1023u];
-        const auto tag = decode_gif({std::uint64_t{word[0]} | (std::uint64_t{word[1]} << 32u),
+        const auto tag = devices::decode_gif({std::uint64_t{word[0]} | (std::uint64_t{word[1]} << 32u),
             std::uint64_t{word[2]} | (std::uint64_t{word[3]} << 32u)});
-        const auto payload = gif_payload_qwords(tag);
+        const auto payload = devices::gif_payload_qwords(tag);
         if (!payload || *payload > 1023u - packet.qwords)
         {
             return std::unexpected(err::packet_limit);
