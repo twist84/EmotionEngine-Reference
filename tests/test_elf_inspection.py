@@ -11,14 +11,14 @@ ordinary = pathlib.Path(sys.argv[2]).read_bytes()
 sony = pathlib.Path(sys.argv[3]).read_bytes()
 
 
-def run(path, success=True):
-    result = subprocess.run([str(exe), "--jsonl", str(path)],
+def run(path, success=True, mode="--jsonl", summary="elf_inspection_summary"):
+    result = subprocess.run([str(exe), mode, str(path)],
                             capture_output=True, text=True, check=False)
     assert (result.returncode == 0) == success, result.stderr
     records = [json.loads(line) for line in result.stdout.splitlines()]
     assert all(r["interchange_version"] == 1 and
                r["association"] == "embedded_elf" for r in records)
-    assert (bool(records) and records[-1]["kind"] == "elf_inspection_summary") == success
+    assert (bool(records) and records[-1]["kind"] == summary) == success
     return records
 
 
@@ -88,4 +88,60 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_bytes(data)
     run(path, success=False)
     path.write_bytes(ordinary[:51])
+    run(path, success=False)
+
+with tempfile.TemporaryDirectory() as directory:
+    path = pathlib.Path(directory) / "sample.irx"
+    path.write_bytes(sony)
+    records = run(path, mode="--irx-libraries-jsonl", summary="irx_library_summary")
+    library, = only(records, "irx_library_candidate")
+    assert library["scope"] == "section" and library["range_index"] == 1
+    assert library["file_offset"] == 172 and library["name_hex"] == "737973"
+    assert library["magic"] == 0x41e00000 and library["entry_count"] == 1
+    assert library["entries"] == [{"index": 0, "file_offset": 192, "ordinal": 7,
+                                   "jump": 0x03e00008, "delay_word": 0x24000007}]
+    assert records[-1]["accepted"] == 1 and records[-1]["rejected"] == 0
+
+    records = run(path, mode="--sony-chains-jsonl", summary="sony_chain_summary")
+    chain, = only(records, "sony_mhi16_chain")
+    assert chain["relocation_section"] == 2 and chain["target_section"] == 1
+    assert chain["addend_index"] == 1 and chain["addend_raw"] == 0xdeadbeef
+    assert chain["links"] == [{"address": 0x1024, "word": 0x3c010001,
+                               "file_offset": 208, "step_words": 1},
+                              {"address": 0x1028, "word": 0x3c020000,
+                               "file_offset": 212, "step_words": 0}]
+    assert records[-1]["chains"] == 1 and records[-1]["links"] == 2
+    data = bytearray(sony)
+    struct.pack_into("<I", data, 212, 0x3c02ffff)
+    path.write_bytes(data)
+    run(path, success=False, mode="--sony-chains-jsonl", summary="sony_chain_summary")
+    struct.pack_into("<I", data, 196, 0xffffffff)
+    path.write_bytes(data)
+    records = run(path, mode="--irx-libraries-jsonl", summary="irx_library_summary")
+    rejected, = only(records, "irx_library_rejected")
+    assert rejected["reason"] == "bad_stub" and rejected["file_offset"] == 172
+    assert records[-1]["accepted"] == 0 and records[-1]["rejected"] == 1
+
+    # Module records retain both placement provenance and raw names.
+    data = bytearray(240)
+    data[:16] = ordinary[:16]
+    struct.pack_into("<HHIIIIIHHHHHH", data, 16, 0xff91, 8, 1, 0, 52, 84, 0,
+                     52, 32, 1, 40, 2, 0)
+    struct.pack_into("<8I", data, 52, 0x70000080, 164, 0, 0, 28, 28, 0, 4)
+    struct.pack_into("<10I", data, 124, 0, 0x70000090, 0, 0, 192, 48, 0, 0, 4, 0)
+    struct.pack_into("<6IH", data, 164, 1, 2, 3, 4, 5, 6, 0x102)
+    data[190:192] = b'I\0'
+    struct.pack_into("<10IH", data, 192, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 0x203)
+    data[234:237] = b'\xffE\0'
+    path.write_bytes(data)
+    records = run(path)
+    iop, ee = only(records, "sony_module_metadata")
+    assert iop["scope"] == "program" and iop["module_kind"] == "iop"
+    assert iop["name_hex"] == "49" and iop["erx"] is None
+    assert ee["scope"] == "section" and ee["name_hex"] == "ff45"
+    assert ee["version"] == 0x203 and ee["erx"] == {
+        "lib_addr": 70, "lib_size": 80, "stub_addr": 90, "stub_size": 100}
+    assert records[-1]["modules"] == 2
+    data[234:240] = b'XXXXXX'
+    path.write_bytes(data)
     run(path, success=False)

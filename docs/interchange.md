@@ -275,7 +275,7 @@ the 16-byte identification array are lowercase hex without a prefix.
 - elf_reginfo: scope (program or section), index, file_offset,
   gprmask, cprmask (four raw words), gp_value. No GP is selected.
 - elf_inspection_summary: programs, sections, symbols, relocations,
-  reginfos.
+  reginfos, modules.
 
 Offsets and sizes are byte quantities; virtual and physical addresses
 are kept separate. Input is bounded by the CLI's 256 MiB limit; symbols
@@ -283,5 +283,42 @@ and relocations together are limited to 1000000 entries and repeated
 section/symbol name bytes to 16 MiB before hex encoding. The reusable
 native entry point is `elf::write_elf_inspection_jsonl` in
 `ee_reference/elf_json.hpp`. Existing text and discovery/flow JSON
-modes are unchanged. Sony module, library/chain, MDEBUG and DVP
-structured extensions follow separately.
+modes are unchanged. MDEBUG and DVP structured extensions follow separately.
+
+## Sony module, IRX library and relocation-chain observations
+
+The ELF inspection JSONL includes sony_module_metadata for each
+recognized program/section module metadata record. Fields: scope,
+index, file_offset, module_kind (ee or iop), name_hex, moduleinfo,
+entry, gp_value, text_size, data_size, bss_size, version and erx.
+erx is null for IOP or contains lib_addr, lib_size, stub_addr and
+stub_size. Name bytes count toward the same inspection name budget.
+
+`ee-elf --irx-libraries-jsonl FILE` scans the existing bounded executable
+file-backed section ranges (or executable PT_LOAD ranges if no such
+sections). It emits irx_library_candidate and irx_library_rejected
+records, then irx_library_summary. This command requires IRX/IRX v2.
+Every record includes interchange_version 1 and association embedded_elf.
+A candidate has scope, range_index, file_offset, library_kind, magic,
+name_hex, next_raw, version, mode, byte_size (including terminator),
+entry_count and entries. Each entry has index, file_offset, ordinal
+and either jump/delay_word (imports) or address_raw (exports).
+Rejections preserve scope, range_index, file_offset, magic and reason.
+The summary counts candidates, accepted, rejected and entries. It
+counts each range observation separately; overlapping ranges are not
+asserted to represent separate libraries. Existing per-candidate and
+scan limits apply, plus 1000000 aggregate accepted entry records.
+Successful matches remain static candidates, not runtime resolution.
+
+`ee-elf --sony-chains-jsonl FILE` emits sony_mhi16_chain for each
+accepted Sony REL MHI16/ADDEND pair and a sony_chain_summary. A record
+retains relocation_section, relocation_index, addend_index,
+target_section, target_address, target_file_offset, first_address,
+addend_raw and links (each address, word, file_offset, step_words).
+The summary counts chains and links. Ordinary ELF produces zero chains.
+A malformed pair, missing explicit file-backed target, cycle or work
+limit fails without a final summary. No relocation is applied. Use
+the base ELF JSONL to obtain the original relocation entries.
+
+Native record serializers are in `ee_reference/sony_json.hpp`. Existing
+human-readable scan and chain modes are unchanged.

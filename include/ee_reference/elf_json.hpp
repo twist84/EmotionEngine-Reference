@@ -91,6 +91,30 @@ inline void reginfo(std::ostream& out, const s_reginfo& info, bool program,
         << info.cprmask[2] << ',' << info.cprmask[3] << "],\"gp_value\":" << info.gp_value
         << "}\n";
 }
+inline void module(std::ostream& out, const s_module& record, bool program,
+    std::size_t index, std::uint32_t offset)
+{
+    begin(out, "sony_module_metadata");
+    out << ",\"scope\":\"" << (program ? "program" : "section")
+        << "\",\"index\":" << index << ",\"file_offset\":" << offset
+        << ",\"module_kind\":\"" << (record.ee ? "ee" : "iop")
+        << "\",\"name_hex\":";
+    name_hex(out, record.name);
+    out << ",\"moduleinfo\":" << record.moduleinfo << ",\"entry\":" << record.entry
+        << ",\"gp_value\":" << record.gp_value << ",\"text_size\":" << record.text_size
+        << ",\"data_size\":" << record.data_size << ",\"bss_size\":" << record.bss_size
+        << ",\"version\":" << record.version << ",\"erx\":";
+    if (record.ee)
+    {
+        out << "{\"lib_addr\":" << record.erx_lib_addr << ",\"lib_size\":" << record.erx_lib_size
+            << ",\"stub_addr\":" << record.erx_stub_addr << ",\"stub_size\":" << record.erx_stub_size << '}';
+    }
+    else
+    {
+        out << "null";
+    }
+    out << "}\n";
+}
 }
 
 // Emits bounded JSON Lines in header/program/section order. On failure a
@@ -128,6 +152,7 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
         return output_error;
     }
     std::size_t reginfos = 0;
+    std::size_t modules = 0;
     std::size_t symbols = 0;
     std::size_t relocations = 0;
     for (unsigned i = 0; i < h.phnum; ++i)
@@ -148,6 +173,21 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
             }
             json_detail::reginfo(out, *info, true, i, p.offset);
             ++reginfos;
+        }
+        if (p.type == sony_iop_module || p.type == sony_ee_module)
+        {
+            const auto mod = parse_module(*file.program_bytes(i), p.type == sony_ee_module);
+            if (!mod)
+            {
+                return malformed(mod.error());
+            }
+            if (mod->name.size() > max_name_bytes)
+            {
+                return name_error;
+            }
+            max_name_bytes -= mod->name.size();
+            json_detail::module(out, *mod, true, i, p.offset);
+            ++modules;
         }
         if (!out)
         {
@@ -190,6 +230,26 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
             }
             json_detail::reginfo(out, *info, false, i, s.offset);
             ++reginfos;
+        }
+        if (s.type == sony_iop_module || s.type == sony_ee_module)
+        {
+            const auto bytes = file.section_bytes(i);
+            if (!bytes)
+            {
+                return malformed({e_error::bad_metadata, i});
+            }
+            const auto mod = parse_module(*bytes, s.type == sony_ee_module);
+            if (!mod)
+            {
+                return malformed(mod.error());
+            }
+            if (mod->name.size() > max_name_bytes)
+            {
+                return name_error;
+            }
+            max_name_bytes -= mod->name.size();
+            json_detail::module(out, *mod, false, i, s.offset);
+            ++modules;
         }
         if (!out)
         {
@@ -290,7 +350,7 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
     begin(out, "elf_inspection_summary");
     out << ",\"programs\":" << h.phnum << ",\"sections\":" << h.shnum
         << ",\"symbols\":" << symbols << ",\"relocations\":" << relocations
-        << ",\"reginfos\":" << reginfos << "}\n";
+        << ",\"reginfos\":" << reginfos << ",\"modules\":" << modules << "}\n";
     if (!out)
     {
         return output_error;

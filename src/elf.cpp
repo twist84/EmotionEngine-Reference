@@ -1,4 +1,4 @@
-#include <ee_reference/elf_json.hpp>
+#include <ee_reference/sony_json.hpp>
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/ee_flow.hpp>
@@ -115,7 +115,9 @@ bool metadata(std::uint32_t type, bool program, std::span<const std::uint8_t> by
 // Scan only explicitly selected executable ranges. Successful matches are
 // candidates, not proof that the runtime accepts or resolves their entries.
 bool scan_irx_range(std::span<const std::uint8_t> bytes, std::uint32_t file_offset,
-                    std::size_t& candidates, std::uint64_t& scan_budget)
+                    std::size_t& candidates, std::uint64_t& scan_budget,
+                    bool json, bool program, unsigned range_index,
+                    std::size_t& accepted, std::size_t& remaining_entries)
 {
     if (bytes.size() > scan_budget)
     {
@@ -141,7 +143,34 @@ bool scan_irx_range(std::span<const std::uint8_t> bytes, std::uint32_t file_offs
         const auto library = elf::parse_irx_library(bytes.subspan(offset));
         if (!library)
         {
+            if (json)
+            {
+                elf::write_irx_rejected_json(std::cout, library.error(), program, range_index,
+                    file_offset + static_cast<std::uint32_t>(offset), magic);
+                if (!std::cout)
+                {
+                    return false;
+                }
+            }
             offset += 4;
+            continue;
+        }
+        if (json)
+        {
+            if (library->entry_count > remaining_entries)
+            {
+                std::cerr << "error: IRX aggregate entry limit exceeded\n";
+                return false;
+            }
+            remaining_entries -= library->entry_count;
+            ++accepted;
+            elf::write_irx_candidate_json(std::cout, *library, program, range_index,
+                file_offset + static_cast<std::uint32_t>(offset));
+            if (!std::cout)
+            {
+                return false;
+            }
+            offset += library->byte_size;
             continue;
         }
         const bool import = library->kind == elf::e_irx_library_kind::import;
@@ -171,7 +200,7 @@ bool scan_irx_range(std::span<const std::uint8_t> bytes, std::uint32_t file_offs
     return true;
 }
 
-bool scan_irx(const elf::c_file& file)
+bool scan_irx(const elf::c_file& file, bool json = false)
 {
     const auto& header = file.header();
     if (header.kind() != elf::e_file_kind::irx && header.kind() != elf::e_file_kind::irx_v2)
@@ -180,6 +209,8 @@ bool scan_irx(const elf::c_file& file)
         return false;
     }
     std::size_t candidates = 0;
+    std::size_t accepted = 0;
+    std::size_t remaining_entries = max_entries;
     std::uint64_t scan_budget = max_file_bytes;
     bool used_sections = false;
     for (unsigned i = 0; i < header.shnum; ++i)
@@ -189,7 +220,7 @@ bool scan_irx(const elf::c_file& file)
         if ((section.flags & 4u) != 0 && bytes && !bytes->empty())
         {
             used_sections = true;
-            if (!scan_irx_range(*bytes, section.offset, candidates, scan_budget))
+            if (!scan_irx_range(*bytes, section.offset, candidates, scan_budget, json, false, i, accepted, remaining_entries))
             {
                 return false;
             }
@@ -201,18 +232,23 @@ bool scan_irx(const elf::c_file& file)
         {
             const auto program = *file.program(i);
             if (program.type == elf::pt_load && (program.flags & 1u) != 0 &&
-                !scan_irx_range(*file.program_bytes(i), program.offset, candidates, scan_budget))
+                !scan_irx_range(*file.program_bytes(i), program.offset, candidates, scan_budget, json, true, i, accepted, remaining_entries))
             {
                 return false;
             }
         }
+    }
+    if (json)
+    {
+        elf::write_irx_summary_json(std::cout, candidates, accepted, max_entries - remaining_entries);
+        return static_cast<bool>(std::cout);
     }
     return true;
 }
 
 bool inspect_chain(const elf::c_file& file, const elf::s_section& section,
                    unsigned section_index, std::size_t index, const elf::s_relocation& relocation,
-                   std::size_t& remaining)
+                   std::size_t& remaining, bool json = false)
 {
     const auto second = file.relocation(section_index, index + 1);
     if (!second)
@@ -240,6 +276,11 @@ bool inspect_chain(const elf::c_file& file, const elf::s_section& section,
         return false;
     }
     remaining -= chain->links.size();
+    if (json)
+    {
+        elf::write_mhi16_chain_json(std::cout, *chain, section_index, index, section.info, *target);
+        return static_cast<bool>(std::cout);
+    }
     std::cout << "  MHI16_CHAIN addend_raw=" << hex32(pair->addend_raw)
               << " links=" << chain->links.size() << '\n';
     for (const auto& link : chain->links)
@@ -248,6 +289,53 @@ bool inspect_chain(const elf::c_file& file, const elf::s_section& section,
                   << " step_words=" << link.step_words << '\n';
     }
     return true;
+}
+
+bool inspect_chains_json(const elf::c_file& file)
+{
+    std::size_t remaining = max_entries;
+    std::size_t remaining_links = max_entries;
+    std::size_t chains = 0;
+    if (elf::sony_module(file.header().kind()))
+    {
+        for (unsigned i = 0; i < file.header().shnum; ++i)
+        {
+            const auto section = *file.section(i);
+            if (section.type != elf::sht_rel && section.type != elf::sht_rela)
+            {
+                continue;
+            }
+            const auto count = file.relocation_count(i);
+            if (!count)
+            {
+                return report_error(count.error());
+            }
+            if (*count > remaining)
+            {
+                std::cerr << "error: inspection entry limit exceeded\n";
+                return false;
+            }
+            remaining -= *count;
+            for (std::size_t j = 0; j < *count; ++j)
+            {
+                const auto rel = file.relocation(i, j);
+                if (!rel)
+                {
+                    return report_error(rel.error());
+                }
+                if (rel->type == elf::sony_mhi16)
+                {
+                    if (!inspect_chain(file, section, i, j, *rel, remaining_links, true))
+                    {
+                        return false;
+                    }
+                    ++chains;
+                }
+            }
+        }
+    }
+    elf::write_chain_summary_json(std::cout, chains, max_entries - remaining_links);
+    return static_cast<bool>(std::cout);
 }
 
 bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes)
@@ -799,17 +887,19 @@ int main(int argc, char** argv)
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
+    const bool irx_json = argc == 3 && std::string_view(argv[1]) == "--irx-libraries-jsonl";
+    const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json)
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -835,6 +925,14 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (irx_json)
+    {
+        return scan_irx(*file, true) ? 0 : 1;
+    }
+    if (chains_json)
+    {
+        return inspect_chains_json(*file) ? 0 : 1;
     }
     if (inspection_json)
     {
