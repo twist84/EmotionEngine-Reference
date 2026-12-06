@@ -52,3 +52,7 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
 See [report index](reports/README.md). The Ghidra selector and register
 reports retain separate dispositions for EE-017/018/019/022; source
 reinspection does not establish a released-tool or hardware result.
+
+Additional local packets cover EE-020, EE-016 and EE-002, with original
+synthetic fixture generation and separate native verification. Other
+ledger entries remain individually open until justified verification.

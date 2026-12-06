@@ -131,7 +131,9 @@ record semantics remain governed by their individual contracts.
 ### Phase E — Reproducible upstream discrepancy reports (local only)
 
 - [x] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic pending primary verification (EE-017), VU register storage ordering (EE-022): [local reports](reports/ghidra-selectors-and-registers.md).
-- [ ] Conservative unaligned pairing criteria (EE-020), vutrace final-word boundary (EE-016), IDA SDK Sony relocation coverage (EE-002) and other verified ledger entries.
+- [x] Conservative unaligned pairing criteria (EE-020), vutrace final-word boundary (EE-016), IDA SDK Sony type coverage (EE-002): [local reports and synthetic fixtures](reports/unaligned-and-formats.md). Other ledger entries retain their own open evidence requirements.
+
+The seven named report packets are prepared; native fixture CI remains to be verified. Completion of the report-writing phase is not closure of individual discrepancies.
 
 Each report: pinned revision, file and line references, minimal synthetic reproduction when possible, expected/observed behaviour, evidence strength, limitations and justified correction. Do not revive the withdrawn BC2 delay-slot ordering claim or present unverified findings as bugs. Do not submit externally without approval.
 

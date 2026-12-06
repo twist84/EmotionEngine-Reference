@@ -14,6 +14,7 @@ on:
       - 'src/**'
       - 'CMakeLists.txt'
       - 'cmake/**'
+      - 'tools/discrepancy_fixtures.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -37,6 +38,7 @@ on:
       - 'src/**'
       - 'CMakeLists.txt'
       - 'cmake/**'
+      - 'tools/discrepancy_fixtures.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -109,6 +111,8 @@ jobs:
         run: python -W error tests/test_discovery_bundle.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" build/discovery.elf
       - name: Validate scoped discovery evidence
         run: python -W error tests/test_discovery_evidence.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" build/discovery.elf "${{ matrix.os == 'windows-latest' && 'build/Release/ee-hw.exe' || 'build/ee-hw' }}"
+      - name: Verify synthetic discrepancy fixtures
+        run: python -W error tools/discrepancy_fixtures.py --elf-tool "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" --hw-tool "${{ matrix.os == 'windows-latest' && 'build/Release/ee-hw.exe' || 'build/ee-hw' }}"
       - name: Validate optional read-only bridge
         run: python -W error tests/test_ida_bridge.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
       - name: Install to staging prefix

@@ -27,7 +27,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
 2. Phase C is implemented and validated at 2b2b8c36 (CI 47659911466, Linux/Windows success). See the documented [acceptance boundary](docs/analysis/discovery.md#phase-c-acceptance-boundary).
 3. Phase D is scoped complete and validated at 8797bd16 (CI 47661218579, Linux/Windows success). Existing native interfaces preserved; no runtime pairing or ownership proof.
-4. Phase E: local pinned Ghidra reports for EE-017/018/019/022 prepared. Next finish EE-020, EE-016 and EE-002, including reproducible synthetic inputs and evidence limitations. See [reports index](docs/reports/README.md). No external submission or licence decisions. Use meaningful periodic checkpoints.
+4. Phase E: seven named local reports prepared (EE-002/016/017/018/019/020/022), with exact pinned sources, synthetic fixture generator, native checks and explicit evidence dispositions. Verify fixture CI; review any failures. Other ledger entries remain open and can receive further reports as evidence permits. See [reports index](docs/reports/README.md). No external submission or licence decisions. Next Phase F after acceptance of report checkpoint; use meaningful periodic checkpoints.
 
 ## Validation
 
