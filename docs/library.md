@@ -16,9 +16,11 @@ come from data/isa/r5900-support-constraints.json.
 
 The recognition status is not an architectural legality verdict. In particular,
 recognized means only a matching source-inspected selector and no violation of
-an exposed zero-mask hint. Alternative support rules and additional field
-constraints are not yet exposed; absence of a zero mask does not mean all
-operands are supported. All hardware legality and execution semantics remain
+an exposed zero-mask hint. All 71 source-inspected support-rule records are now evaluated, including
+alternative rules, additional masks, allowed field values and range restrictions.
+The zero-mask field remains a partial summary. The observed_support() API
+explicitly distinguishes no observed rule, matching rules and rule violations;
+none of these statuses establish architectural legality. All hardware legality and execution semantics remain
 unverified by this API. review_required preserves source review hints, not a
 certification (COP2 records are all provisional).
 
@@ -40,6 +42,8 @@ python tools/generate_reference.py
 python tools/generate_reference.py --check
 python tools/generate_metadata.py
 python tools/generate_metadata.py --check
+python tools/generate_support.py
+python tools/generate_support.py --check
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -50,7 +54,7 @@ Include `<ee_reference/reference.hpp>`, or use CMake target
 header-only, with constexpr lookup and extraction. Tests check synthetic selector
 and bit arithmetic invariants, not hardware execution.
 
-Future work: complete support-rule metadata, packed accumulator tables,
+Future work: packed accumulator tables,
 additional register names, formatting and microbranch wrap helpers. No production recompiler integration is implied.
 
 ## Additional metadata

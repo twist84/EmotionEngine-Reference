@@ -16,6 +16,31 @@ static_assert(ee::decode_vu_pair(0xffffffffu, 0x80000000u).lower.status ==
 static_assert(ee::decode_ee(0x00210008u).status ==
               ee::e_selector_status::outside_observed_support);
 
+static_assert(ee::decode_ee(0x00210008u).instruction->name == "jr");
+static_assert(ee::observed_support(*ee::decode_ee(0x00000008u).instruction, 0x00210008u) ==
+              ee::e_support_status::outside_observed_rules);
+static_assert(ee::decode_ee(0x4000c801u).instruction->name == "mfc0");
+static_assert(ee::observed_support(*ee::decode_ee(0x40000000u).instruction, 0x4000c801u) ==
+              ee::e_support_status::matches_observed_rules);
+static_assert(ee::decode_ee(0x40000001u).instruction->name == "mfc0");
+static_assert(ee::observed_support(*ee::decode_ee(0x40000000u).instruction, 0x40000001u) ==
+              ee::e_support_status::outside_observed_rules);
+static_assert(ee::decode_ee(0x44c00800u).instruction->name == "ctc1");
+static_assert(ee::observed_support(*ee::decode_ee(0x44c00000u).instruction, 0x44c00800u) ==
+              ee::e_support_status::outside_observed_rules);
+static_assert(ee::decode_ee(0x44c0f800u).instruction->name == "ctc1");
+static_assert(ee::observed_support(*ee::decode_ee(0x44c00000u).instruction, 0x44c0f800u) ==
+              ee::e_support_status::matches_observed_rules);
+static_assert(ee::decode_ee(0x48200001u).instruction->name == "qmfc2");
+static_assert(ee::observed_support(*ee::decode_ee(0x48200000u).instruction, 0x48200001u) ==
+              ee::e_support_status::matches_observed_rules);
+static_assert(ee::decode_ee(0x48200002u).instruction->name == "qmfc2");
+static_assert(ee::observed_support(*ee::decode_ee(0x48200000u).instruction, 0x48200002u) ==
+              ee::e_support_status::outside_observed_rules);
+static_assert(ee::decode_ee(0x07f00000u).instruction->name == "bltzal");
+static_assert(ee::observed_support(*ee::decode_ee(0x04100000u).instruction, 0x07f00000u) ==
+              ee::e_support_status::outside_observed_rules);
+
 int main()
 {
     std::array<unsigned, 4> counts{};

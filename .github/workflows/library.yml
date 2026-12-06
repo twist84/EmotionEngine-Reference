@@ -12,6 +12,7 @@ on:
       - 'CMakeLists.txt'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
+      - 'tools/generate_support.py'
       - '.github/workflows/library.yml'
   pull_request:
     paths:
@@ -23,6 +24,7 @@ on:
       - 'CMakeLists.txt'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
+      - 'tools/generate_support.py'
       - '.github/workflows/library.yml'
   workflow_dispatch:
 
@@ -45,6 +47,8 @@ jobs:
         run: python -W error tools/generate_reference.py --check
       - name: Check generated metadata
         run: python -W error tools/generate_metadata.py --check
+      - name: Check generated support rules
+        run: python -W error tools/generate_support.py --check
       - name: Configure
         run: cmake -S . -B build -DBUILD_TESTING=ON
       - name: Build

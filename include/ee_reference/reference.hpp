@@ -62,6 +62,7 @@ struct s_instruction
 
 // Selector matches are source-inspected, not legality or execution claims.
 enum class e_selector_status { unknown, recognized, outside_observed_support, literal };
+enum class e_support_status { no_observed_rule, matches_observed_rules, outside_observed_rules };
 
 struct s_decoded
 {
@@ -80,6 +81,7 @@ struct s_vu_pair
 namespace detail
 {
 #include "detail/instructions.inc"
+#include "detail/support.inc"
 }
 
 constexpr std::string_view instruction_source(e_domain domain)
@@ -122,13 +124,23 @@ constexpr const s_instruction* find_instruction(std::string_view identity)
     return nullptr;
 }
 
+// Reports only the pinned decoder rules, never architectural legality.
+constexpr e_support_status observed_support(const s_instruction& instruction, std::uint32_t word)
+{
+    if (instruction.domain != e_domain::r5900)
+    {
+        return e_support_status::no_observed_rule;
+    }
+    return detail::evaluate_support(instruction.name, word);
+}
+
 constexpr s_decoded decode(e_domain domain, std::uint32_t word)
 {
     for (const auto& instruction : all_instructions())
     {
         if (instruction.domain == domain && (word & instruction.mask) == instruction.value)
         {
-            const auto status = (word & instruction.support_zero_mask) != 0
+            const auto status = observed_support(instruction, word) == e_support_status::outside_observed_rules
                 ? e_selector_status::outside_observed_support : e_selector_status::recognized;
             return {word, &instruction, status};
         }
