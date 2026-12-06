@@ -533,3 +533,7 @@ surface wrapping, general base addressing or GS state machine is provided.
 
 `ee_reference/ipu_observations.hpp` and `ee_reference/sif_observations.hpp`
 provide bounded fixed-input and mailbox/reboot projections, not device emulation.
+
+`ee_reference/irq_observations.hpp` describes scoped INTC/DMAC latch
+and line updates and deferred VIF1 publication outcomes, independently
+of scheduling and exception entry.

@@ -19,3 +19,33 @@ Sources: [source-chain audit](https://github.com/twist84/R5900-LLVM-IR/blob/5493
 [GIF packet data](../../data/hardware/gif-packets.json) covers four FLG values, NREG=0 meaning 16, odd REGLIST padding and IMAGE/IMAGE2 payload length. Parser acceptance is not hardware timing.
 
 [MMIO access observations](../../data/hardware/mmio-access-observations.json) describe 29 pinned runtime register write policies: INTC status W1C, INTC mask W1-toggle, DMAC status split W1C/toggle, selected global DMA registers and VIF command/state registers. In the observed FBRST reset path ROW/COL and resident VU code/data survive; command state is reset. STC resumes pending FIFO data without re-fetching DMA. These are implementation observations, not complete architectural reset or access semantics.
+
+
+## Scoped interrupt-latch and deferred publication observations
+
+`irq_observations.hpp` projects INTC status W1C and mask W1-toggle,
+pending status AND mask, D_STAT low-half W1C/high-half W1-toggle
+and the pinned DMAC pending expression for channels 0–9 only.
+Masked raises still latch status; changing the mask can expose an
+already pending cause. The two line projections preserve all other
+COP0 Cause bits and replace IP2/IP3 independently. Sources:
+[INTC lines 6–54 and 78–102](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_intc.cpp#L6-L102),
+[DMAC pending expression](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.h#L260-L267),
+[DMAC line/raise/write paths](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.cpp#L150-L165)
+([raise](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.cpp#L596-L606),
+[write](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.cpp#L2053-L2059)).
+Other D_STAT bits remain visible but are not treated as supported
+channel causes. No Status gating or exception entry follows.
+
+The deferred VIF1 publication observation accepts an explicit
+consumer result. Pending, rejected and cancelled do not publish
+the next channel state or latch completion. Successful completion
+publishes channel state before raising channel 1; a chain rejection
+records the sink rejection separately. See the pinned
+[submit/finish/cancel paths](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.cpp#L384-L439).
+The observation is for the deferred transaction boundary, not a
+general DMA state machine or guarantee of scheduling order outside
+that path. No host polling, arbitration, memory writes or IRQ
+delivery is implemented. Directed tests exercise all encoded INTC
+causes and physical DMA channels, simultaneous lines, masked
+completion, toggles, acknowledgements and publication outcomes.
