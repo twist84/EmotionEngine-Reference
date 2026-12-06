@@ -32,7 +32,7 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "abs_s", 0xffff003fu, 0x46000005u, 342},
     {e_domain::r5900, "cfc1", 0xffe007ffu, 0x44400000u, 353},
     {e_domain::r5900, "ctc1", 0xffe007ffu, 0x44c00000u, 354},
-    {e_domain::r5900, "cvt_w_s", 0xffff003fu, 0x46000024u, 356},
+    {e_domain::r5900, "cvt_w", 0xffff003fu, 0x46000024u, 356},
     {e_domain::r5900, "div_s", 0xffe0003fu, 0x46000003u, 357},
     {e_domain::r5900, "sqrt_s", 0xffe0f83fu, 0x46000004u, 376},
     {e_domain::vu_lower, "iaddi", 0xffe0003fu, 0x80000032u, 159},
