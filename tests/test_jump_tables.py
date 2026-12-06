@@ -245,3 +245,33 @@ with tempfile.TemporaryDirectory() as directory:
         (0x2004, 4, "non_file_backed")]
     assert observations[2]["flags"] == 6 and observations[3]["flags"] == 2
     assert report["entries"][0]["status"] == "executable_mapping"
+
+
+    # LUI/ADDIU materialization and symmetric BEQ operands.
+    for post in (False, True):
+        for relative in (False, True):
+            data, code = indexed_fixture(post=post)
+            scale_index = 3 if post else 2
+            code[1] = 0x1002000a  # beq zero,v0,+10
+            code.insert(scale_index + 2, 0x24a52000)  # addiu a1,a1,0x2000
+            code[scale_index + 4] = 0x8cc70000
+            if relative:
+                code.insert(-2, 0x00e53821)
+                struct.pack_into("<3I", data, 224, 0xfffff000, 0xfffff004, 0)
+            struct.pack_into(f"<{len(code)}I", data, 160, *code)
+            path.write_bytes(data)
+            report = switch()
+            assert report["table_address"] == 0x2000
+            assert report["source_words"] == code
+            assert report["relative_base"] == (0x2000 if relative else None)
+            assert [e["target"] for e in report["entries"]] == [0x1000, 0x1004, 0x2000]
+            data.extend(bytes(160))
+            struct.pack_into("<I", data, 32, 320)
+            struct.pack_into("<HHH", data, 46, 40, 2, 0)
+            struct.pack_into("<10I", data, 360, 0, 1, 6, 0x1000, 160, 64, 0, 0, 4, 0)
+            path.write_bytes(data)
+            assert scan_switches()[0]["source_words"] == code
+            # ADDIU from a different register cannot materialize this base.
+            struct.pack_into("<I", data, 160 + (scale_index + 2) * 4, 0x24852000)
+            path.write_bytes(data)
+            switch(success=False)

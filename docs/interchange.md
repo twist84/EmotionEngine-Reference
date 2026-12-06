@@ -393,14 +393,15 @@ record with evidence indexed_guard_pattern and additional site_address,
 site_file_offset, site_program, fallback, jump_pc, caller_gp (nullable),
 and source_words (contiguous raw instructions in address order).
 The narrow pattern requires SLTIU with positive signed immediate, BEQ
-to a separately mapped executable fallback outside the sequence, SLL
+(either register order) to a separately mapped executable fallback outside the sequence, SLL
 by two in the delay slot or after a NOP delay slot, LUI or ADDIU from
-explicit caller GP, ADDU, LW, an optional relative-target ADDU, JR/JALR and NOP. Register dependencies must
+explicit caller GP, an optional same-register ADDIU after LUI, ADDU, LW,
+an optional relative-target ADDU, JR/JALR and NOP. Register dependencies must
 match, and the selected GP must not be overwritten by the guard or scale.
 The count derives from SLTIU. This is a syntactic candidate, not dominance
 or actual execution proof; individual invalid destinations remain visible.
 The optional ADDU combines the loaded signed displacement with the original
-still-live LUI/GP-derived base (not the address of the slot or the effective
+still-live LUI/ADDIU or GP-derived base (not the address of the slot or the effective
 table address); the result register must feed JR/JALR. The base may not be
 clobbered by address calculation or load. The existing signed_relative32
 interpretation rejects address overflow rather than modelling wraparound.

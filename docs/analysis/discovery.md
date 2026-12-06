@@ -150,3 +150,8 @@ executable PROGBITS sections only, retaining raw source instructions and
 independently mapped destinations. A narrow relative-offset variant requires
 a final ADDU combining the loaded value with the original still-live base.
 Neither scan nor recognition establishes dominance, ownership, or execution.
+
+The guarded pattern also accepts symmetric BEQ register order and same-register
+LUI/ADDIU base materialization, including the relative variant. The signed
+immediate is applied to the high word before the separate LW displacement;
+no guessed GP or modular overflow repair is used.
