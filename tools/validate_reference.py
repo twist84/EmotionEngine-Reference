@@ -246,7 +246,7 @@ def validate():
         assert record["source_blob_sha1"] == entry["source"]["git_blob_sha1"]
         assert record["scope"] and record["limit"]
         dispositions[record["disposition"]] += 1
-    assert dispositions == {"source_scope_reviewed": 44, "historical_subset_checked": 3,
+    assert dispositions == {"source_scope_reviewed": 34, "historical_subset_checked": 13,
                             "deferred_non_architectural": 31}
     from verify_historical import self_test
     self_test()

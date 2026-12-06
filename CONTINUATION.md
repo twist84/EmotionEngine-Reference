@@ -146,3 +146,5 @@ F1 EE audit batch: COP1 workflows 47699445566/47699641720 both passed. All 267 s
 F1 integrated batch: residual 17 scalar metadata gaps addressed by 11 primary diagrams and six specialized transfer field scopes. Some PDF screenshots failed; extracted diagrams inspected for those pages, recorded in audit. Integrated public consumer and F1 residual evidence audit added. CI pending, close F1 only after Linux pass. Then F4 final consolidation; no hardware claim.
 
 F1 closed at c1e33b3: integrated Linux CI 47700582800 passed, Windows pending at acceptance. Prior 47700337262 both passed. F1 6/6, Phase F 15/16. F4 evidence consolidation remains; no physical accuracy claim.
+
+F4 evidence automation: reconcile 13 historical subset transcript scopes (34 source-only/31 deferred); authenticate full pinned tree expected set and 234 indexed object references, compare raw Git transcript bytes on Linux reference CI, exact 1272/1273 and RSQRT mismatch. CI pending. Next final completeness/residual matrix and acceptance following verified Linux results. F1 integrated Windows pending at last inspection; no waiting on Windows.

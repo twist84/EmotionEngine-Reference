@@ -3,7 +3,7 @@
   "evidence": "source-inspected",
   "revision": "97469ffbed8631277b94e28d01dabd702aa97ef3",
   "kind": "Pinned test scope and acceptance disposition",
-  "limitations": "47 EE CPU/device/VU and interrupt/memory source scopes inspected via source definitions and test invocations; 31 IOP or EE thread tests deferred by domain. Historical subset checked does not imply full transcript replay or new hardware execution.",
+  "limitations": "47 relevant scopes reviewed, including 13 with historical subsets compared; 31 IOP or EE thread scopes deferred. Counts identify transcripts, not full transcript replay or new hardware execution.",
   "records": [
     {
       "id": "cpu/ee/alu",
@@ -57,9 +57,9 @@
     {
       "id": "cpu/ee_fpu/arithmetic",
       "source_blob_sha1": "8dab0a22fcf99610fee74ba9a2ca0d0b020b69a6",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "Scalar FP arithmetic, ABS and ACC operations",
-      "limit": "Exact rounding/exception semantics require separate arithmetic models."
+      "limit": "141 explicit arithmetic result words; exact rounding and flags outside subset."
     },
     {
       "id": "cpu/ee_fpu/branch",
@@ -80,14 +80,14 @@
       "source_blob_sha1": "3528e2503b333ade2536b6d80cc5189b39ada4e2",
       "disposition": "historical_subset_checked",
       "scope": "C.EQ/F/LE/LT raw result condition",
-      "limit": "92 explicit raw pairs independently compared; symbolic inputs and timing excluded."
+      "limit": "92 explicit condition results; symbolic inputs and timing excluded."
     },
     {
       "id": "cpu/ee_fpu/convert",
       "source_blob_sha1": "7f2bf8b6efbc463a0e0a978aabb6425e66572e32",
       "disposition": "historical_subset_checked",
       "scope": "CVT.W.S and CVT.S.W",
-      "limit": "21 explicit CVT.W.S pairs compared; other direction and symbolic inputs remain distinct."
+      "limit": "21 CVT.W.S and 21 CVT.S.W explicit result words; not full conversion/flag replay."
     },
     {
       "id": "cpu/ee_fpu/fcr",
@@ -99,16 +99,16 @@
     {
       "id": "cpu/ee_fpu/muldiv",
       "source_blob_sha1": "20ac1c7c8b1a5d5648e67e67d25e65254f2977f9",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "DIV, MUL, MADD/MSUB and ACC variants",
-      "limit": "Normal division, multiplication and accumulator rounding remain unverified."
+      "limit": "57 explicit multiply/divide and 128 accumulation result words; hidden ACC and arbitrary rounding unresolved."
     },
     {
       "id": "cpu/ee_fpu/sqrt",
       "source_blob_sha1": "086c1eac7ff98a1b0bf64fcc18429ef071509097",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "SQRT and RSQRT",
-      "limit": "No general arithmetic or latency proof."
+      "limit": "32 explicit root words, 31 matched; exact RSQRT difference retained."
     },
     {
       "id": "cpu/ee_fpu/transfer",
@@ -211,9 +211,9 @@
     {
       "id": "cpu/vu0_macro/integer",
       "source_blob_sha1": "5a4ee1085df251ab2c4ef5465fe2c44428de9390",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "VIADD/VIADDI/VIAND/VIOR/VISUB",
-      "limit": "Macro context only; not micro hazards or illegal VI indices."
+      "limit": "106 explicit integer outcomes; no micro hazard or illegal VI verdict."
     },
     {
       "id": "cpu/vu0_macro/transfer",
@@ -505,9 +505,9 @@
     {
       "id": "vu/games/triace",
       "source_blob_sha1": "edcbcedfd796f81ca959e335eb89031ab6203643",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "Title-derived microprogram sequence and selected output words",
-      "limit": "A narrow numerical workload, not a full VU timing model."
+      "limit": "8 arithmetic words and four unchanged inputs in native probes; observed 8/8, mathematical 7/8."
     },
     {
       "id": "vu/lower/branch",
@@ -519,37 +519,37 @@
     {
       "id": "vu/lower/efu",
       "source_blob_sha1": "76e0d9c56a8e08c95f8d837fbe8c98386329e820",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "Scalar/vector EFU operations on selected operands",
-      "limit": "Historical direct EFU results are separate; no calibrated pipeline timing."
+      "limit": "208 distinct words, observed 208/208 and mathematical 141/208; standalone and integrated compare same words."
     },
     {
       "id": "vu/lower/fdivdelay",
       "source_blob_sha1": "ff9350c5945df0dc757325b3169f996010156d5a",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "DIV/SQRT/RSQRT, WAITQ, delayed reads and branch stalls",
-      "limit": "VU0 sequences; no general VU1 physical timing proof."
+      "limit": "1284 lane words across 321 vectors and 27 reconstructed sequences; prepared setup, not physical cycle timing."
     },
     {
       "id": "vu/lower/integer",
       "source_blob_sha1": "c965835eee4dcb30dc0febf4bfe2f1adde8bbe44",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "Micro integer register/immediate operations",
-      "limit": "Not full branch forwarding or reserved indices."
+      "limit": "151 explicit micro integer outcomes; not complete forwarding or reserved indices."
     },
     {
       "id": "vu/lower/random",
       "source_blob_sha1": "9f999fc7522ff693a0337e4cdb616d9e00686e0a",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "Random initialization, XOR and RNEXT field cases",
-      "limit": "Not complete RNG arithmetic or timing."
+      "limit": "160 recorded output words; not general RNG or timing proof."
     },
     {
       "id": "vu/upper/clip",
       "source_blob_sha1": "75c196042b7b0dd6aaf7834093fd8913f4f3f25f",
-      "disposition": "source_scope_reviewed",
+      "disposition": "historical_subset_checked",
       "scope": "Basic and repeated CLIP sequences",
-      "limit": "Not complete flag pipeline visibility or all operands."
+      "limit": "28 distinct historical CLIP/FCGET words; offline and native checks overlap."
     }
   ]
 }

@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 
@@ -284,8 +285,41 @@ def self_test():
     assert list(stmod_cases("normal (no mask):\n  vumem(00): 00000000 - 00000001 - 00000002 - 00000003\n")) == list(zip(range(4), range(4)))
 
 
+def verify_inventory(root, index):
+    """Authenticate every indexed object and the complete expected-file set.
+
+    Read tree metadata only; never execute or redistribute upstream binaries.
+    """
+    head = subprocess.check_output(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    if head != index["revision"]:
+        raise ValueError(f"unexpected historical revision: {head}")
+    raw = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-r", "-z", "HEAD"])
+    tree = {}
+    for entry in raw.split(b"\0"):
+        if not entry:
+            continue
+        metadata, path = entry.split(b"\t", 1)
+        _, kind, identity = metadata.decode("ascii").split()
+        if kind == "blob":
+            tree[path.decode("utf-8")] = identity
+    expected = {name for name in tree if name.startswith("tests/") and name.endswith(".expected")}
+    indexed = {entry["expected"]["path"] for entry in index["records"]}
+    if expected != indexed or len(indexed) != len(index["records"]):
+        raise ValueError(f"historical inventory mismatch: missing={sorted(expected-indexed)}, extra={sorted(indexed-expected)}")
+    for entry in index["records"]:
+        for field in ("source", "expected", "executable"):
+            item = entry[field]
+            if tree.get(item["path"]) != item["git_blob_sha1"]:
+                raise ValueError(f"historical object mismatch: {item['path']}")
+    print(f"Authenticated {len(indexed)} transcript identities and {3 * len(indexed)} indexed object references")
+
+
 def verify(root):
     index = json.loads(INDEX.read_text(encoding="utf-8"))
+    git_checkout = (root / ".git").exists()
+    if git_checkout:
+        verify_inventory(root, index)
     records = {entry["id"]: entry for entry in index["records"]}
     checks = (("cpu/ee_fpu/convert", conversion_cases, 21, 0),
               ("cpu/ee_fpu/compare", comparison_cases, 92, 0),
@@ -300,16 +334,23 @@ def verify(root):
               ("cpu/vu0_macro/integer", lambda t: vu_integer_cases(t, False), 106, 0),
               ("vu/lower/random", vu_random_cases, 160, 0),
               ("vu/upper/clip", vu_clip_cases, 28, 0))
+    total = matched = 0
     for identifier, evaluate, expected_count, known_mismatches in checks:
         entry = records[identifier]["expected"]
-        data = (root / entry["path"]).read_bytes()
+        data = (subprocess.check_output(["git", "-C", str(root), "show", f"HEAD:{entry['path']}"])
+                if git_checkout else (root / entry["path"]).read_bytes())
         if git_blob_sha1(data) != entry["git_blob_sha1"]:
             raise ValueError(f"{identifier}: pinned transcript identity mismatch")
         cases = list(evaluate(data.decode("ascii")))
         mismatches = sum(actual != recorded for actual, recorded in cases)
         if len(cases) != expected_count or mismatches != known_mismatches:
             raise ValueError(f"{identifier}: {len(cases)} cases, {mismatches} mismatches; expected {expected_count}")
+        total += len(cases)
+        matched += len(cases) - mismatches
         print(f"{identifier}: {len(cases) - mismatches}/{expected_count} historical values matched; {mismatches} known mismatches")
+    if (matched, total) != (1272, 1273):
+        raise ValueError(f"unexpected combined historical counts: {matched}/{total}")
+    print(f"Combined independent offline comparison: {matched}/{total}; exact known RSQRT discrepancy retained")
 
 
 def main():

@@ -30,3 +30,18 @@ jobs:
         run: python3 -W error tools/test_reference_cases.py
       - name: Check device metadata cases
         run: python3 -W error tools/test_device_cases.py
+      - name: Checkout pinned historical corpus
+        uses: actions/checkout@v4
+        with:
+          repository: unknownbrackets/ps2autotests
+          ref: 97469ffbed8631277b94e28d01dabd702aa97ef3
+          path: historical-corpus
+          sparse-checkout: |
+            tests/cpu/ee_fpu
+            tests/cpu/vu0_macro
+            tests/dma/vif
+            tests/vu/lower
+            tests/vu/upper
+          persist-credentials: false
+      - name: Authenticate inventory and compare historical values
+        run: python3 -W error tools/verify_historical.py historical-corpus
