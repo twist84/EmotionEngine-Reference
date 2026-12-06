@@ -1,4 +1,5 @@
 #include <ee_reference/dma_execution.hpp>
+#include <ee_reference/gif_execution.hpp>
 
 #include <array>
 #include <fstream>
@@ -181,6 +182,112 @@ int main(int argc, char** argv)
         refs || refs.error() != error::unsupported_stall)
     {
         return 17;
+    }
+    // PATH1/2/3 state is independent. A partial REGLIST cannot
+    // be interleaved, and its final high half is not another item.
+    std::array<std::uint8_t,48> reglist{};
+    put(reglist,0u,0x8003u);
+    put(reglist,4u,0x14000000u);
+    put(reglist,8u,0x5u);
+    put(reglist,16u,11u);
+    put(reglist,24u,22u);
+    put(reglist,32u,33u);
+    put(reglist,40u,0xdeadbeefu);
+    std::array<std::uint8_t,16> empty_tag{};
+    put(empty_tag,0u,0x8000u);
+    d::s_gif_context gif_context{};
+    using gif_event = d::e_gif_event;
+    using boundary = d::e_gif_boundary;
+    using gif_error = d::e_gif_batch_error;
+    const std::array<d::s_gif_segment,1> prefix{{{1u,std::span(reglist).first(32u)}}};
+    const auto partial = d::plan_gif_batch(gif_context,prefix);
+    if (!partial || partial->events.size() != 3u ||
+        partial->after.paths[0].consumed != 2u || !partial->after.paths[0].active ||
+        partial->events[1].descriptor != 5u || partial->events[2].low != 22u ||
+        d::project_gif_acceptance(*partial,gif_context,false) != gif_context)
+    {
+        return 18;
+    }
+    gif_context = *d::project_gif_acceptance(*partial,gif_context,true);
+    const std::array<d::s_gif_segment,1> other_path{{{2u,empty_tag}}};
+    const auto conflict = d::plan_gif_batch(gif_context,other_path);
+    if (conflict || conflict.error() != gif_error::path_conflict ||
+        d::project_gif_acceptance(*partial,gif_context,true))
+    {
+        return 19;
+    }
+    const std::array<d::s_gif_segment,2> finish{{
+        {1u,std::span(reglist).subspan(32u)},{2u,empty_tag}}};
+    const auto finished = d::plan_gif_batch(gif_context,finish,boundary::eop);
+    if (!finished || finished->events.size() != 4u ||
+        finished->events[0].low != 33u || finished->events[0].kind != gif_event::reglist ||
+        finished->events[1].kind != gif_event::packet_end ||
+        finished->events[2].path != 2u || finished->events[2].byte_offset != 16u ||
+        finished->after != d::s_gif_context{})
+    {
+        return 20;
+    }
+    // A zero-loop non-EOP tag releases the tag boundary, not the
+    // stricter packet boundary. Neither candidate is hardware timing.
+    std::array<std::uint8_t,16> no_eop{};
+    const std::array<d::s_gif_segment,2> switches{{{1u,no_eop},{2u,empty_tag}}};
+    const auto tag_switch = d::plan_gif_batch({},switches,boundary::tag);
+    const auto eop_switch = d::plan_gif_batch({},switches,boundary::eop);
+    if (!tag_switch || !tag_switch->after.paths[0].packet_open ||
+        eop_switch || eop_switch.error() != gif_error::path_conflict)
+    {
+        return 21;
+    }
+    // PACKED PRE and descriptor cycling across a batch boundary;
+    // IMAGE/IMAGE2 ignore NREG and produce raw qword events.
+    for (unsigned flg = 0u; flg < 4u; ++flg)
+    {
+        std::array<std::uint8_t,48> raw_gif{};
+        put(raw_gif,0u,0x8001u);
+        put(raw_gif,4u,0x20004000u | (flg << 26u) | (7u << 15u));
+        put(raw_gif,8u,0x21u);
+        put(raw_gif,16u,0x12345678u);
+        put(raw_gif,24u,0xaabbccddu);
+        put(raw_gif,32u,0x87654321u);
+        const auto length = flg == 0u ? 48u : 32u;
+        const std::array<d::s_gif_segment,1> segments{{{3u,std::span(raw_gif).first(length)}}};
+        const auto result = d::plan_gif_batch({},segments);
+        if (!result || result->after != d::s_gif_context{} ||
+            result->events.back().kind != gif_event::packet_end)
+        {
+            return 22;
+        }
+        if (flg == 0u)
+        {
+            if (result->events.size() != 5u || result->events[1].kind != gif_event::primitive ||
+                result->events[1].low != 7u || result->events[2].descriptor != 1u ||
+                result->events[3].descriptor != 2u)
+            {
+                return 23;
+            }
+        }
+        else if (flg == 1u)
+        {
+            if (result->events.size() != 4u || result->events[2].descriptor != 2u ||
+                result->events[2].byte_offset != 24u)
+            {
+                return 24;
+            }
+        }
+        else if (result->events.size() != 3u || result->events[1].kind != gif_event::image ||
+            result->events[1].high != 0xaabbccddu)
+        {
+            return 25;
+        }
+        d::s_gif_context masked{};
+        masked.path3_masked = true;
+        const auto blocked = d::plan_gif_batch(masked,segments);
+        const auto limited = d::plan_gif_batch({},segments,boundary::tag,1u);
+        if (blocked || blocked.error() != gif_error::path3_masked ||
+            limited || limited.error() != gif_error::limit)
+        {
+            return 26;
+        }
     }
     if (argc == 5)
     {

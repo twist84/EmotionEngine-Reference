@@ -566,3 +566,6 @@ explicit external frame acceptance. `ee_reference/dma_execution.hpp` plans
 complete immutable flat VIF1 source chains and candidate publication after
 caller-supplied acceptance. See [device ordering notes](hardware/dma-vif-gif.md).
 Neither implements physical FIFO, DMA scheduling or IRQ delivery.
+
+`ee_reference/gif_execution.hpp` projects ordered raw GIF events and per-path
+cursor acceptance with explicit tag/EOP boundary candidates, not an arbiter.
