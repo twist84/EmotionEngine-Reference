@@ -1,5 +1,6 @@
 """Validate structure of the provisional reference observations, not hardware accuracy."""
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "data"
@@ -248,6 +249,12 @@ def validate():
         dispositions[record["disposition"]] += 1
     assert dispositions == {"source_scope_reviewed": 34, "historical_subset_checked": 13,
                             "deferred_non_architectural": 31}
+    # Stable historical issue identities must survive later ledger edits.
+    ledger = (ROOT.parent / "docs/discrepancies.md").read_text(encoding="utf-8")
+    assert ledger.startswith("# Discrepancy and open-question ledger\n")
+    definitions = re.findall(r"^(?:\| |\- \*\*)(EE-\d{3})(?: \||:)", ledger, re.M)
+    assert unique(definitions), "duplicate discrepancy identity"
+    assert {f"EE-{n:03d}" for n in range(1, 30)} <= set(definitions), "lost discrepancy identity"
     from verify_historical import self_test
     self_test()
     print("Reference observation structure: OK")

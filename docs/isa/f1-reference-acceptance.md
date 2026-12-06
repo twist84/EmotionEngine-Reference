@@ -1,6 +1,6 @@
 # EE/COP0/COP1 scoped reference audit (F1)
 
-Scoped acceptance at c1e33b3a6f70d79ebffcc281d484920147829cf2. [Integrated CI 47700582800](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47700582800), Linux job 146243480587 passed; Windows job 146243480701 pending at acceptance. Prior encoding CI 47700337262 passed both platforms. No new physical execution or local compilation claimed.
+Scoped acceptance at c1e33b3a6f70d79ebffcc281d484920147829cf2. [Integrated CI 47700582800](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47700582800), Linux job 146243480587 passed; Windows job 146243480701 subsequently passed. Prior encoding CI 47700337262 passed both platforms. No new physical execution or local compilation claimed.
 
 | Domain | Validated baseline and scope | Residual evidence |
 | --- | --- | --- |
