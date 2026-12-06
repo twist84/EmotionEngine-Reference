@@ -132,7 +132,7 @@ struct s_object_dispatch_scan
 };
 
 inline std::expected<s_object_dispatch_scan, e_discovery_error> scan_object_dispatch(
-    const elf::c_file& file, s_switch_scan_limits limits = {})
+    const elf::c_file& file, s_switch_scan_limits limits = {4000000, 16384, 65536, 16000000})
 {
     if (file.header().kind() != elf::e_file_kind::executable)
     {
