@@ -410,4 +410,270 @@ constexpr std::optional<s_vu_q_pair_result> issue_vu_q_pair(
     }
     return s_vu_q_pair_result{stall, upper_q};
 }
+
+// EFU is VU1 micro-only. The polynomial coefficients and nominal
+// latencies are from EE-VU pp.130–145; the staged arithmetic is the
+// independent FMAC candidate, not the verified production EFU model.
+enum class e_vu_efu_op
+{
+    eatan, eatanxy, eatanxz, eexp, eleng, ercpr, erleng,
+    ersadd, ersqrt, esadd, esin, esqrt, esum
+};
+
+struct s_vu_efu_result
+{
+    std::uint32_t bits;
+    unsigned latency;
+    bool in_domain;
+};
+
+namespace vu_efu_detail
+{
+constexpr std::uint32_t mul(std::uint32_t a, std::uint32_t b)
+{
+    const auto x = fpu_candidate_detail::unpack(a);
+    const auto y = fpu_candidate_detail::unpack(b);
+    return fpu_candidate_detail::pack({x.significand * y.significand,
+        x.exponent + y.exponent, x.negative != y.negative}).bits;
+}
+
+constexpr std::uint32_t add(std::uint32_t a, std::uint32_t b)
+{
+    return fpu_candidate_detail::add(fpu_candidate_detail::unpack(a),
+        fpu_candidate_detail::unpack(b)).bits;
+}
+
+constexpr std::uint32_t div(std::uint32_t a, std::uint32_t b)
+{
+    return evaluate_vu_fdiv_candidate(e_vu_fdiv_op::div, a, b)->bits;
+}
+
+constexpr std::uint32_t root(std::uint32_t a)
+{
+    return fpu_candidate_detail::square_root(fpu_candidate_detail::unpack(a)).bits;
+}
+
+constexpr bool nonnegative(std::uint32_t a)
+{
+    return specified_fpu_zero(a) || (a >> 31u) == 0;
+}
+
+constexpr std::uint32_t atan(std::uint32_t numerator, std::uint32_t denominator)
+{
+    constexpr std::array<std::uint32_t, 8> coefficients{
+        0x3f7ffff5u, 0xbeaaa61cu, 0x3e4c40a6u, 0xbe0e6c63u,
+        0x3dc577dfu, 0xbd6501c4u, 0x3cb31652u, 0xbb84d7e7u};
+    const auto t = div(add(numerator, denominator ^ 0x80000000u),
+        add(numerator, denominator));
+    const auto squared = mul(t, t);
+    auto power = mul(squared, t);
+    auto sum = mul(coefficients[0], t);
+    // Manual p.355: accumulate the constant before the final odd term.
+    for (unsigned i = 1; i < 7; ++i)
+    {
+        sum = add(sum, mul(power, coefficients[i]));
+        power = mul(power, squared);
+    }
+    return add(add(sum, mul(0x3f800000u, 0x3f490fdbu)),
+        mul(power, coefficients[7]));
+}
+}
+
+constexpr std::optional<s_vu_efu_result> evaluate_vu_efu_candidate(
+    e_vu_efu_op op, const s_vu_vector& source, unsigned component, bool vu1)
+{
+    using namespace vu_efu_detail;
+    using o = e_vu_efu_op;
+    constexpr std::uint32_t one = 0x3f800000u;
+    if (!vu1 || component >= 4)
+    {
+        return {};
+    }
+    const auto a = source[component];
+    switch (op)
+    {
+    case o::eatan: case o::eatanxy: case o::eatanxz:
+    {
+        const auto num = op == o::eatan ? a : source[op == o::eatanxy ? 1u : 2u];
+        const auto den = op == o::eatan ? one : source[0];
+        const bool domain = nonnegative(num) && nonnegative(den) &&
+            !specified_fpu_zero(den) &&
+            (specified_fpu_zero(num) || (num & 0x7fffffffu) <= (den & 0x7fffffffu));
+        return s_vu_efu_result{atan(num, den), 54, domain};
+    }
+    case o::eexp:
+    {
+        constexpr std::array<std::uint32_t, 6> coefficients{
+            0x3e7fffa8u, 0x3d0007f4u, 0x3b29d3ffu,
+            0x3933e553u, 0x36b63510u, 0x353961acu};
+        auto sum = one;
+        auto power = a;
+        for (const auto coefficient : coefficients)
+        {
+            sum = add(sum, mul(power, coefficient));
+            power = mul(power, a);
+        }
+        const auto squared = mul(sum, sum);
+        return s_vu_efu_result{div(one, mul(squared, squared)), 44, nonnegative(a)};
+    }
+    case o::eleng: case o::erleng: case o::ersadd: case o::esadd:
+    {
+        const auto sum = add(add(mul(source[0], source[0]), mul(source[1], source[1])),
+            mul(source[2], source[2]));
+        if (op == o::esadd)
+        {
+            return s_vu_efu_result{sum, 11, true};
+        }
+        if (op == o::ersadd)
+        {
+            return s_vu_efu_result{div(one, sum), 18, !specified_fpu_zero(sum)};
+        }
+        const auto length = root(sum);
+        return op == o::eleng ? s_vu_efu_result{length, 18, true} :
+            s_vu_efu_result{div(one, length), 24, !specified_fpu_zero(length)};
+    }
+    case o::ercpr:
+        return s_vu_efu_result{div(one, a), 12, !specified_fpu_zero(a)};
+    case o::ersqrt:
+        return s_vu_efu_result{div(one, root(a)), 18,
+            nonnegative(a) && !specified_fpu_zero(a)};
+    case o::esqrt:
+        return s_vu_efu_result{root(a), 12, nonnegative(a)};
+    case o::esin:
+    {
+        constexpr std::array<std::uint32_t, 5> coefficients{
+            one, 0xbe2aaaa4u, 0x3c08873eu, 0xb94fb21fu, 0x362e9c14u};
+        const auto squared = mul(a, a);
+        auto power = a;
+        std::uint32_t sum = 0;
+        for (const auto coefficient : coefficients)
+        {
+            sum = add(sum, mul(power, coefficient));
+            power = mul(power, squared);
+        }
+        return s_vu_efu_result{sum, 29, (a & 0x7fffffffu) <= 0x3fc90fdbu};
+    }
+    case o::esum:
+        return s_vu_efu_result{add(add(add(source[0], source[1]), source[2]), source[3]), 12, true};
+    default: return {};
+    }
+}
+
+// An EFU may issue at the preceding operation's final execute stage,
+// one cycle before its P write. Retain both outstanding results.
+struct s_vu_p_pipeline
+{
+    std::uint32_t p{};
+    std::optional<std::uint32_t> retiring{};
+    std::optional<s_vu_efu_result> pending{};
+    unsigned remaining{};
+};
+
+constexpr void advance_vu_p(s_vu_p_pipeline& state, unsigned elapsed)
+{
+    if (state.retiring && elapsed != 0)
+    {
+        state.p = *state.retiring;
+        state.retiring.reset();
+    }
+    if (state.pending)
+    {
+        if (elapsed >= state.remaining)
+        {
+            state.p = state.pending->bits;
+            state.pending.reset();
+            state.remaining = 0;
+        }
+        else
+        {
+            state.remaining -= elapsed;
+        }
+    }
+}
+
+struct s_vu_p_pair_result
+{
+    unsigned stall;
+    std::uint32_t visible_p;
+};
+
+// No EFU/WAITP resource interlock for MFP. An ordinary pair is expressed
+// by neither next nor waitp. Inputs have already been sampled at issue.
+constexpr std::optional<s_vu_p_pair_result> issue_vu_p_pair(
+    s_vu_p_pipeline& state, std::optional<s_vu_efu_result> next,
+    bool waitp, bool vu1, unsigned other_stall = 0)
+{
+    if (!vu1 || (next && (waitp || next->latency < 2)))
+    {
+        return {};
+    }
+    unsigned stall = other_stall;
+    if ((next || waitp) && state.pending && state.remaining > 1 &&
+        state.remaining - 1 > stall)
+    {
+        stall = state.remaining - 1;
+    }
+    advance_vu_p(state, stall);
+    const auto visible = state.p;
+    if (next)
+    {
+        if (state.pending)
+        {
+            state.retiring = state.pending->bits;
+        }
+        state.pending = next;
+        state.remaining = next->latency;
+    }
+    return s_vu_p_pair_result{stall, visible};
+}
+
+// Shared pair clock for the two external arithmetic units. VF and VI
+// dependency delay remains caller-supplied. One lower operation per pair.
+struct s_vu_external_pipeline
+{
+    s_vu_q_pipeline q{};
+    s_vu_p_pipeline p{};
+};
+
+constexpr void advance_vu_external(s_vu_external_pipeline& state, unsigned cycles)
+{
+    advance_vu_q(state.q, cycles);
+    advance_vu_p(state.p, cycles);
+}
+
+struct s_vu_external_pair_result
+{
+    unsigned stall;
+    std::uint32_t q, p;
+};
+
+constexpr std::optional<s_vu_external_pair_result> issue_vu_external_pair(
+    s_vu_external_pipeline& state, e_vu_q_lower q_op,
+    std::uint32_t a, std::uint32_t b, std::optional<s_vu_efu_result> efu,
+    bool waitp, bool vu1, unsigned other_stall = 0)
+{
+    if (q_op != e_vu_q_lower::other && (efu || waitp))
+    {
+        return {};
+    }
+    auto staged = state;
+    const auto q = issue_vu_q_pair(staged.q, q_op, a, b, other_stall);
+    if (!q)
+    {
+        return {};
+    }
+    if (!vu1 && (efu || waitp))
+    {
+        return {};
+    }
+    const auto p = vu1 ? issue_vu_p_pair(staged.p, efu, waitp, true, q->stall) :
+        std::optional<s_vu_p_pair_result>{s_vu_p_pair_result{q->stall, staged.p.p}};
+    if (!p)
+    {
+        return {};
+    }
+    advance_vu_q(staged.q, p->stall - q->stall);
+    state = staged;
+    return s_vu_external_pair_result{p->stall, state.q.q, p->visible_p};
+}
 }

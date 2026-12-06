@@ -258,5 +258,59 @@ int main()
     {
         return 23;
     }
+
+    using ef = ee::e_vu_efu_op;
+    constexpr ee::s_vu_vector simple{0x40400000u, 0x40800000u, 0, 0x3f800000u};
+    constexpr std::array<ef, 13> ops{ef::eatan, ef::eatanxy, ef::eatanxz, ef::eexp,
+        ef::eleng, ef::ercpr, ef::erleng, ef::ersadd, ef::ersqrt, ef::esadd,
+        ef::esin, ef::esqrt, ef::esum};
+    constexpr std::array<unsigned, 13> latencies{54,54,54,44,18,12,24,18,18,11,29,12,12};
+    for (unsigned i = 0; i < ops.size(); ++i)
+    {
+        const auto v = ee::evaluate_vu_efu_candidate(ops[i], simple, 2, true);
+        if (!v || v->latency != latencies[i] ||
+            ee::evaluate_vu_efu_candidate(ops[i], simple, 2, false) ||
+            ee::evaluate_vu_efu_candidate(ops[i], simple, 4, true))
+        {
+            return 24;
+        }
+    }
+    const auto length = ee::evaluate_vu_efu_candidate(ef::eleng, simple, 0, true);
+    const auto sum = ee::evaluate_vu_efu_candidate(ef::esadd, simple, 0, true);
+    const auto all = ee::evaluate_vu_efu_candidate(ef::esum, simple, 0, true);
+    const auto exponential = ee::evaluate_vu_efu_candidate(ef::eexp, simple, 2, true);
+    const auto sine = ee::evaluate_vu_efu_candidate(ef::esin, simple, 2, true);
+    const auto arctangent = ee::evaluate_vu_efu_candidate(ef::eatan, simple, 3, true);
+    if (!length || length->bits != 0x40a00000u || !sum || sum->bits != 0x41c80000u ||
+        !all || all->bits != 0x41000000u || !exponential || exponential->bits != 0x3f800000u ||
+        !sine || sine->bits != 0 || !arctangent || arctangent->bits != 0x3f490fdbu)
+    {
+        return 25;
+    }
+    ee::s_vu_external_pipeline external{};
+    const auto issue_p = ee::issue_vu_external_pair(external, qop::other, 0, 0, sum, false, true);
+    const auto issue_q = ee::issue_vu_external_pair(external, qop::div, 0x40800000u, 0x40000000u,
+        {}, false, true, 1);
+    const auto early_p = ee::issue_vu_external_pair(external, qop::other, 0, 0, {}, false, true);
+    const auto next_p = ee::issue_vu_external_pair(external, qop::other, 0, 0, length, false, true);
+    if (!issue_p || !issue_q || !early_p || early_p->p != 0 ||
+        !next_p || next_p->stall != 9 || next_p->p != 0 ||
+        next_p->q != 0x40000000u || !external.p.retiring || external.p.remaining != 18)
+    {
+        return 26;
+    }
+    ee::advance_vu_external(external, 1);
+    const auto wait_p = ee::issue_vu_external_pair(external, qop::other, 0, 0, {}, true, true);
+    if (!wait_p || wait_p->stall != 16 || wait_p->p != sum->bits || external.p.remaining != 1)
+    {
+        return 27;
+    }
+    ee::advance_vu_external(external, 1);
+    if (external.p.p != length->bits || external.p.pending || external.p.retiring ||
+        ee::issue_vu_external_pair(external, qop::waitq, 0, 0, {}, true, true) ||
+        ee::issue_vu_external_pair(external, qop::other, 0, 0, sum, false, false))
+    {
+        return 28;
+    }
     return 0;
 }
