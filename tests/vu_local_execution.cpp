@@ -420,10 +420,10 @@ int main()
     for (unsigned q = 0x400u; q < 0x440u; ++q)
     {
         const auto address = ee::project_vu_memory_address(unit::vu0,static_cast<int>(q));
-        const bool control = q == 0x430u || q == 0x431u || q == 0x432u ||
+        const bool control_slot = q == 0x430u || q == 0x431u || q == 0x432u ||
             (q >= 0x434u && q <= 0x437u) || q == 0x43au;
         const auto expected = q < 0x420u ? region::vu1_vf : q < 0x430u ? region::vu1_vi :
-            control ? region::vu1_control : region::reserved;
+            control_slot ? region::vu1_control : region::reserved;
         if (address.region != expected || address.byte_address != q * 16u || address.alias)
         {
             return 43;
