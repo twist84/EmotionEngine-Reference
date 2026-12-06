@@ -65,3 +65,36 @@ observations, or pass `--source /path/eecore.sinc --tokens /path/base.sinc`
 from the pinned revision to repeat extraction after checking Git blob
 identities. No upstream code or p-code bodies are vendored. CI validates
 the retained observation comparison without fetching external repositories.
+
+## COP0, COP1 and COP2 selector comparison
+
+The directed extractor now covers constant conjunctions from the pinned
+cop0.sinc, cop1.sinc, cop2.sinc and vuupper.sinc. The latter is included
+in COP2 macro mode; it is not a separate VU microcode decoder. Broadcast
+constructors are expanded into four lane values. Parenthesized CFC1
+alternatives are deliberately omitted, and clear/catch-all constructors
+are excluded. The retained masks are sufficient to imply a unique
+reference selector, not a complete SLEIGH legality predicate.
+
+| Source | Observations | Normalized agreement | COP0 aliases | Mnemonic differences |
+| --- | ---: | ---: | ---: | ---: |
+| cop0 | 30 | 13 | 16 | 1 |
+| cop1 | 34 | 34 | 0 | 0 |
+| cop2 | 12 | 12 | 0 | 0 |
+| vuupper (macro) | 118 | 114 | 0 | 4 |
+| Total | 194 | 173 | 16 | 5 |
+
+The COP0 aliases select debug/performance subregisters within MFC0/ MTC0,
+not new instruction families. At 0x41030000 the peer displays BC0FL
+for the true-likely branch. The VMINIBC broadcast spelling yields
+vminibcx/y/z/w while the reference uses vminix/y/z/w. No decoder names
+or masks were changed. Separately, source inspection shows BC2FL/BC2TL
+execute their delay slot before testing the condition, unlike the
+COP0/COP1 likely model. This is an implementation discrepancy, not
+hardware testing. COP0 TLBR assigns PageMask from its EntryLo1 helper;
+do not import that p-code as a semantic reference. VF component register
+declarations also deserve a separate layout audit.
+
+Run `python tools/compare_ghidra_cop.py` for the retained comparison
+or add `--sources /path/to/data/languages` to reproduce it from
+the exact source blobs. No SLEIGH bodies are copied.
