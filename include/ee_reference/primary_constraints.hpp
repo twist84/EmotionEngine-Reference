@@ -346,13 +346,47 @@ constexpr e_spec_constraint specified_encoding_fields(const s_instruction& instr
     return e_spec_constraint::no_observation;
 }
 
+// EE-VU pp.18,32 and instruction diagrams. Five encoded bits
+// identify VI operands even though only sixteen ordinary registers
+// are specified. Do not silently erase the fifth bit when auditing.
+// A synthetic implicit VI1 is not an encoded field.
+constexpr std::uint32_t specified_vu_vi_high_mask(const s_instruction& ins)
+{
+    if (ins.domain == e_domain::r5900)
+    {
+        return 0;
+    }
+    std::uint32_t result = 0;
+    for (const auto& operand : instruction_operands(ins))
+    {
+        if (operand.kind == e_operand_kind::vi && operand.name != "vi1" &&
+            operand.first.width == 4 &&
+            (operand.first.lsb == 6 || operand.first.lsb == 11 || operand.first.lsb == 16))
+        {
+            result |= std::uint32_t{1} << (operand.first.lsb + 4u);
+        }
+    }
+    return result;
+}
+
+constexpr e_spec_constraint specified_vu_vi_range(const s_instruction& ins,
+    std::uint32_t word)
+{
+    const auto high = specified_vu_vi_high_mask(ins);
+    if (high == 0)
+    {
+        return e_spec_constraint::no_observation;
+    }
+    return (word & high) != 0 ? e_spec_constraint::outside : e_spec_constraint::matches;
+}
+
 // Coverage distinguishes the pinned selector, independently reviewed
 // fixed fields, source-described operand bits, and still unclassified
 // bit positions. Operand metadata is not primary legality evidence.
 struct s_vu_encoding_coverage
 {
     std::uint32_t selector_mask{}, primary_mask{}, primary_value{}, operand_mask{},
-        control_mask{}, unclassified_mask{};
+        control_mask{}, unclassified_mask{}, vi_high_mask{};
     unsigned printed_page{};
     bool primary_opcode_reviewed{};
 };
@@ -388,6 +422,10 @@ constexpr std::optional<s_vu_encoding_coverage> vu_encoding_coverage(const s_ins
     }
     for (const auto& operand : instruction_operands(ins))
     {
+        if (operand.kind == e_operand_kind::vi && operand.name == "vi1")
+        {
+            continue; // implicit destination has no raw field
+        }
         result.operand_mask |= vu_encoding_bit_mask(operand.first) |
             vu_encoding_bit_mask(operand.second) | vu_encoding_bit_mask(operand.component_bits);
     }
@@ -402,8 +440,9 @@ constexpr std::optional<s_vu_encoding_coverage> vu_encoding_coverage(const s_ins
             break;
         }
     }
+    result.vi_high_mask = specified_vu_vi_high_mask(ins);
     result.unclassified_mask = ~(result.selector_mask | result.primary_mask |
-        result.operand_mask | result.control_mask);
+        result.operand_mask | result.control_mask | result.vi_high_mask);
     return result;
 }
 
@@ -421,40 +460,6 @@ constexpr e_spec_constraint specified_vu_operand_fields(const s_instruction& ins
             e_spec_constraint::matches : e_spec_constraint::outside;
     }
     return e_spec_constraint::no_observation;
-}
-
-// EE-VU pp.18,32 and instruction diagrams. Five encoded bits
-// identify VI operands even though only sixteen ordinary registers
-// are specified. Do not silently erase the fifth bit when auditing.
-// A synthetic implicit VI1 is not an encoded field.
-constexpr std::uint32_t specified_vu_vi_high_mask(const s_instruction& ins)
-{
-    if (ins.domain == e_domain::r5900)
-    {
-        return 0;
-    }
-    std::uint32_t result = 0;
-    for (const auto& operand : instruction_operands(ins))
-    {
-        if (operand.kind == e_operand_kind::vi && operand.name != "vi1" &&
-            operand.first.width == 4 &&
-            (operand.first.lsb == 6 || operand.first.lsb == 11 || operand.first.lsb == 16))
-        {
-            result |= std::uint32_t{1} << (operand.first.lsb + 4u);
-        }
-    }
-    return result;
-}
-
-constexpr e_spec_constraint specified_vu_vi_range(const s_instruction& ins,
-    std::uint32_t word)
-{
-    const auto high = specified_vu_vi_high_mask(ins);
-    if (high == 0)
-    {
-        return e_spec_constraint::no_observation;
-    }
-    return (word & high) != 0 ? e_spec_constraint::outside : e_spec_constraint::matches;
 }
 
 constexpr e_spec_constraint specified_fcr_index(bool write, unsigned index)
@@ -562,6 +567,12 @@ constexpr s_vu_encoding_audit audit_vu_encoding(e_domain domain,
     result.operands = specified_vu_operand_fields(ins,word);
     result.vi_range = specified_vu_vi_range(ins,word);
     result.unit = specified_vu_unit(ins,unit);
+    // EE-VU pp.20,37–38: other listed ordinary lower operations
+    // are common to both units; the scoped helper retains its contract.
+    if (ins.domain == e_domain::vu_lower && result.unit == status::no_observation)
+    {
+        result.unit = status::matches;
+    }
     result.e_delay = specified_vu_e_delay(ins,e_delay);
     result.raw_vi_high_bits = word & specified_vu_vi_high_mask(ins);
     return result;

@@ -165,9 +165,9 @@ int main()
         if (!coverage || coverage->selector_mask != ins.mask ||
             (coverage->primary_value & ~coverage->primary_mask) != 0 ||
             (coverage->unclassified_mask | coverage->selector_mask |
-             coverage->primary_mask | coverage->operand_mask | coverage->control_mask) != 0xffffffffu ||
+             coverage->primary_mask | coverage->operand_mask | coverage->control_mask | coverage->vi_high_mask) != 0xffffffffu ||
             (coverage->unclassified_mask & (coverage->selector_mask |
-             coverage->primary_mask | coverage->operand_mask | coverage->control_mask)) != 0)
+             coverage->primary_mask | coverage->operand_mask | coverage->control_mask | coverage->vi_high_mask)) != 0)
         {
             return 91;
         }
@@ -281,7 +281,11 @@ int main()
             continue;
         }
         const auto coverage = ee::vu_encoding_coverage(ins);
-        if (!coverage || !coverage->primary_opcode_reviewed)
+        if (!coverage || !coverage->primary_opcode_reviewed || coverage->unclassified_mask != 0 ||
+            (coverage->selector_mask & ~coverage->primary_mask) != 0 ||
+            (coverage->primary_mask & (coverage->operand_mask | coverage->control_mask | coverage->vi_high_mask)) != 0 ||
+            (coverage->operand_mask & (coverage->control_mask | coverage->vi_high_mask)) != 0 ||
+            (coverage->control_mask & coverage->vi_high_mask) != 0)
         {
             return 103;
         }
@@ -293,8 +297,46 @@ int main()
         {
             return 104;
         }
+        // Exhaustively project variable destination and scalar component
+        // fields and all VF register values (including VF31).
+        if (ins.destination_mask)
+        {
+            for (unsigned lanes = 0; lanes < 16; ++lanes)
+            {
+                const auto raw = coverage->primary_value | (lanes << 21u);
+                if (ee::vu_destination_mask(raw,ins) != lanes ||
+                    ee::specified_encoding_fields(ins,raw) != constraint::matches)
+                {
+                    return 107;
+                }
+            }
+        }
         for (const auto& operand : ee::instruction_operands(ins))
         {
+            if (operand.kind == ee::e_operand_kind::vf)
+            {
+                for (unsigned reg = 0; reg < 32; ++reg)
+                {
+                    const auto raw = coverage->primary_value | (reg << operand.first.lsb);
+                    if (ee::extract_operand(raw,operand) != reg ||
+                        ee::specified_encoding_fields(ins,raw) != constraint::matches)
+                    {
+                        return 108;
+                    }
+                }
+            }
+            if (operand.component_bits.width == 2)
+            {
+                for (unsigned lane = 0; lane < 4; ++lane)
+                {
+                    const auto raw = coverage->primary_value | (lane << operand.component_bits.lsb);
+                    if (ee::operand_component(raw,operand) != "xyzw"[lane] ||
+                        ee::specified_encoding_fields(ins,raw) != constraint::matches)
+                    {
+                        return 109;
+                    }
+                }
+            }
             if (operand.kind != ee::e_operand_kind::vi || operand.name == "vi1")
             {
                 continue;

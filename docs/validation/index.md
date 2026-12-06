@@ -210,3 +210,5 @@ F2.13 macro first batch: 16 rows from pp.240–249, exhaustive contiguous VCALLM
 F2.13 lower completion 981b89c CI 47683671732 and first macro batch a425a78 CI 47683772976 passed both platforms. All 102 remaining macro fixed patterns now added (288/288 overall); primary extracted diagrams and selected rendered pages, source-selector consistency checks, extra fixed-bit mutation fixtures. Combined latest CI pending. Operand/context review still open.
 
 F2.13 macro completion b1af792 CI 47684400596 passed Linux/Windows. Operand/context batch adds five-bit VI range observation, macro unit and upper unit queries, independent audit result and named control field projection. All ordinary encoded VI operand fields exercise all 32 register values, 128 control/reserved combinations. No hardware legality claim. CI pending.
+
+F2.13 per-family coverage matrix added at docs/isa/vu-encoding-audit.md. All 284 selector bit layouts account for every bit including separate ordinary VI fifth bits; implicit VI1 excluded. Exhaustive VF index, variable mask and scalar component field fixtures plus prior range, immediate, fixed and context tests. CI pending.
