@@ -196,3 +196,5 @@ F2.12 raw transfer fixtures cover physical old/new VI, interlock wait/release, c
 F2.12 timing/priority fixtures cover nominal one/two-cycle documented successor stalls, nonhazard examples and unknown contexts, then explicit coincident S-stage COP2 VF/VI writes over retiring upper/IALU results. Physical VI/ACC batch 20bc0829 CI 47681448466 passed both platforms; raw transfer CI 47681739627 pending. Latest combined CI pending.
 
 F2.12 combined CI 47681858187 passed Linux/Windows; bounded acceptance closed. F2.13 initial 16 upper fixed-field rows plus exhaustive inventory coverage projection for 284 leaves; tests pending. Primary rows include scalar ft=0 and CLIP.xyz; no hardware exception behavior claim.
+
+F2.13 follow-up: all eight conversion leaves independently reviewed pp.77–84; 24/95 upper, 24/69 lower and 2/120 macro independently checked fixed patterns. Separate four transfer instructions verified pp.234–235,237–238 with 8192 register/I combinations and 81920 fixed-low-bit mutations. CI pending.

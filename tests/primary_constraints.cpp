@@ -104,6 +104,7 @@ int main()
     // Every current VU/COP2 selector has an auditable bit coverage
     // projection, including rows not yet independently reviewed.
     unsigned upper_count = 0, lower_count = 0, macro_count = 0;
+    unsigned upper_reviewed = 0, lower_reviewed = 0, macro_reviewed = 0;
     for (const auto& ins : ee::all_instructions())
     {
         const auto coverage = ee::vu_encoding_coverage(ins);
@@ -127,6 +128,7 @@ int main()
         if (ins.domain == ee::e_domain::vu_upper)
         {
             ++upper_count;
+            upper_reviewed += coverage->primary_opcode_reviewed ? 1u : 0u;
             if (coverage->control_mask != 0xf8000000u ||
                 (coverage->primary_mask & 0x06000000u) != 0x06000000u)
             {
@@ -136,13 +138,16 @@ int main()
         else if (ins.domain == ee::e_domain::vu_lower)
         {
             ++lower_count;
+            lower_reviewed += coverage->primary_opcode_reviewed ? 1u : 0u;
         }
         else
         {
             ++macro_count;
+            macro_reviewed += coverage->primary_opcode_reviewed ? 1u : 0u;
         }
     }
-    if (upper_count != 95 || lower_count != 69 || macro_count != 120)
+    if (upper_count != 95 || lower_count != 69 || macro_count != 120 ||
+        upper_reviewed != 24 || lower_reviewed != 24 || macro_reviewed != 2)
     {
         return 93;
     }

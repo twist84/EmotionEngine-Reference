@@ -62,6 +62,14 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::vu_upper, "addaz", 0x060007ffu, 0x0000003eu, 74},
     {e_domain::vu_upper, "addaw", 0x060007ffu, 0x0000003fu, 74},
     {e_domain::vu_upper, "clip", 0x07e007ffu, 0x01c001ffu, 75},
+    {e_domain::vu_upper, "ftoi0", 0x060007ffu, 0x0000017cu, 77},
+    {e_domain::vu_upper, "itof0", 0x060007ffu, 0x0000013cu, 81},
+    {e_domain::vu_upper, "ftoi4", 0x060007ffu, 0x0000017du, 78},
+    {e_domain::vu_upper, "itof4", 0x060007ffu, 0x0000013du, 82},
+    {e_domain::vu_upper, "ftoi12", 0x060007ffu, 0x0000017eu, 79},
+    {e_domain::vu_upper, "itof12", 0x060007ffu, 0x0000013eu, 83},
+    {e_domain::vu_upper, "ftoi15", 0x060007ffu, 0x0000017fu, 80},
+    {e_domain::vu_upper, "itof15", 0x060007ffu, 0x0000013fu, 84},
     {e_domain::vu_lower, "jalr", 0xffe007ffu, 0x4a000000u, 175},
     {e_domain::vu_lower, "jr", 0xffff07ffu, 0x48000000u, 176},
     {e_domain::vu_lower, "rinit", 0xff9f07ffu, 0x8000043eu, 186},
@@ -112,6 +120,7 @@ struct s_vu_encoding_coverage
     std::uint32_t selector_mask{}, primary_mask{}, primary_value{}, operand_mask{},
         control_mask{}, unclassified_mask{};
     unsigned printed_page{};
+    bool primary_opcode_reviewed{};
 };
 
 constexpr std::uint32_t vu_encoding_bit_mask(s_bits field)
@@ -155,6 +164,7 @@ constexpr std::optional<s_vu_encoding_coverage> vu_encoding_coverage(const s_ins
             result.primary_mask |= row.mask;
             result.primary_value = row.value;
             result.printed_page = row.printed_page;
+            result.primary_opcode_reviewed = true;
             break;
         }
     }

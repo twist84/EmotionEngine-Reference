@@ -151,5 +151,38 @@ int main()
     {
         return 17;
     }
+    // Independently reviewed type-11 diagrams, pp.234–235,237–238:
+    // exhaust all register fields, I bit, and every fixed-bit mutation.
+    constexpr std::array<unsigned,4> selectors{1,2,5,6};
+    constexpr std::array<ee::e_vu_cop2_transfer,4> operations{
+        ee::e_vu_cop2_transfer::qmfc2,ee::e_vu_cop2_transfer::cfc2,
+        ee::e_vu_cop2_transfer::qmtc2,ee::e_vu_cop2_transfer::ctc2};
+    for (unsigned index = 0; index < selectors.size(); ++index)
+    {
+        for (unsigned rt = 0; rt < 32; ++rt)
+        {
+            for (unsigned reg = 0; reg < 32; ++reg)
+            {
+                for (bool interlocked : {false,true})
+                {
+                    const auto raw = encode(selectors[index],rt,reg,interlocked);
+                    const auto decoded = ee::decode_vu_cop2_transfer(raw);
+                    if (!decoded || decoded->op != operations[index] ||
+                        decoded->gpr != rt || decoded->reg != reg ||
+                        decoded->interlocked != interlocked)
+                    {
+                        return 18;
+                    }
+                    for (unsigned bit = 1; bit <= 10; ++bit)
+                    {
+                        if (ee::decode_vu_cop2_transfer(raw | (1u << bit)))
+                        {
+                            return 19;
+                        }
+                    }
+                }
+            }
+        }
+    }
     return 0;
 }
