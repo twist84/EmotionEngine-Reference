@@ -257,17 +257,43 @@ int main()
         return 31;
     }
     auto next_kick = kick_input;
-    next_kick.path1 = ee::s_vu_path1_inputs{2,true};
-    if (ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick))
+    next_kick.path1 = ee::s_vu_path1_inputs{2,false};
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick) ||
+        !ee::publish_vu_path1(state.path1,2,true))
     {
         return 32;
     }
-    next_kick.path1->busy = false;
-    if (!ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick) ||
-        !ee::cancel_vu_path1(state.path1,2) ||
-        ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick))
+    next_kick.path1 = ee::s_vu_path1_inputs{3,true};
+    state.timed.registers.vf[4] = {0xbf800000u,0,0,0};
+    const unsigned upper_abs = 0x1fdu | (8u << 21u) | (5u << 16u) | (4u << 11u);
+    const auto second = ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,
+        upper_abs,false,next_kick);
+    const auto held_pc = state.cursor.pc;
+    if (!second || second->stall != 0 || !state.path1.waiting_predecessor ||
+        !state.path1.pending || state.path1.pending->identity != 3 ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop) ||
+        state.cursor.pc != held_pc || ee::publish_vu_path1(state.path1,3,true) ||
+        !ee::advance_vu_micro_memory(state,memory1,vu1,3) ||
+        state.timed.registers.read_vf(5)[0] != 0x3f800000u ||
+        !ee::consume_vu_path1(state.path1,2) ||
+        !ee::publish_vu_path1(state.path1,3,true) || state.path1.waiting_predecessor ||
+        !ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,nop))
     {
         return 33;
+    }
+    if (!ee::consume_vu_path1(state.path1,3))
+    {
+        return 36;
+    }
+    // External predecessor without local packet ownership: release is
+    // explicit, or a matching pending request can be cancelled.
+    next_kick.path1 = ee::s_vu_path1_inputs{4,true};
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick) ||
+        !state.path1.waiting_predecessor || !ee::cancel_vu_path1(state.path1,4) ||
+        state.path1.waiting_predecessor ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,xgkick,nop,false,next_kick))
+    {
+        return 37;
     }
     // Older stores remain unpublished; an early kick is rejected
     // transactionally. After explicit elapsed time it sees new data.

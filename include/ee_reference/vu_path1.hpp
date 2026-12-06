@@ -64,12 +64,14 @@ struct s_vu_path1_state
 {
     std::optional<s_vu_path1_packet> pending{}, published{};
     std::uint64_t last_identity{};
+    bool waiting_predecessor{};
 };
 
 struct s_vu_path1_inputs
 {
     // The caller supplies a strictly increasing transfer identity and
-    // resource availability at the eventual T stage. No inferred wait
+    // whether a preceding PATH1 transfer is active at the eventual T
+    // stage. No inferred wait
     // duration, GIF arbitration, or DMA cancellation is performed.
     std::uint64_t identity{};
     bool busy{};
@@ -79,8 +81,8 @@ constexpr bool request_vu_path1(s_vu_path1_state& state,
     std::span<const s_vu_vector> memory, std::uint16_t address,
     s_vu_path1_inputs input)
 {
-    if (input.busy || state.pending || state.published ||
-        input.identity <= state.last_identity)
+    if (state.pending || state.waiting_predecessor ||
+        (state.published && !input.busy) || input.identity <= state.last_identity)
     {
         return false;
     }
@@ -91,6 +93,9 @@ constexpr bool request_vu_path1(s_vu_path1_state& state,
     }
     state.pending = *packet;
     state.last_identity = input.identity;
+    // Manual p.52: the second pair issues, including its upper half;
+    // the following pair is held until the preceding transfer ends.
+    state.waiting_predecessor = input.busy;
     return true;
 }
 
@@ -107,6 +112,7 @@ constexpr bool publish_vu_path1(s_vu_path1_state& state,
     }
     state.published = state.pending;
     state.pending.reset();
+    state.waiting_predecessor = false;
     return true;
 }
 
@@ -117,9 +123,12 @@ constexpr bool cancel_vu_path1(s_vu_path1_state& state, std::uint64_t identity)
         return false;
     }
     state.pending.reset();
+    state.waiting_predecessor = false;
     return true;
 }
 
+// Caller acknowledges completion/ownership release of the published
+// packet. This is not a measured GIF completion event.
 constexpr std::optional<s_vu_path1_packet> consume_vu_path1(
     s_vu_path1_state& state, std::uint64_t identity)
 {

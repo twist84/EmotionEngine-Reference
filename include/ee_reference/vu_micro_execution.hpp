@@ -106,7 +106,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     const s_vu_external_inputs& external = {})
 {
     const bool vu1 = unit == e_vu_unit::vu1;
-    if (state.cursor.stopped || (upper & 0x38000000u) != 0 ||
+    if (state.cursor.stopped || state.path1.waiting_predecessor || (upper & 0x38000000u) != 0 ||
         !valid_vu_store_queue(state,memory,unit))
     {
         return {};
@@ -158,8 +158,8 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     const bool branch = branch_index < branch_names.size();
     const bool memory_op = memory_index < memory_names.size();
     const bool kick = lo == "xgkick";
-    if (kick && (!vu1 || !external.path1 || external.path1->busy ||
-        state.path1.pending || state.path1.published ||
+    if (kick && (!vu1 || !external.path1 ||
+        state.path1.pending || (state.path1.published && !external.path1->busy) ||
         external.path1->identity <= state.path1.last_identity))
     {
         return {};

@@ -182,3 +182,5 @@ Aperture transfer integration fixtures exercise LQI masked VF load and base upda
 Additional F2.10 residual/malformed fixtures preserve source-observed VU0/VU1 VI0 predecrement address distinction, enumerate all 64 canonical aperture regions, and verify invalid pending address/unit/zero-cycle rejection or no-op and long-cycle store drain. CI pending. No hardware disposition inferred for differing VI0 address behavior.
 
 F2.11 raw XGKICK fixtures cover VU0/missing context/busy rejection, wrapped EOP packet, exact payload identity and snapshot preservation, deferred permission, cancellation and duplicate identity rejection, early kick while prior store pending, drained-store payload, no EOP and oversized capture. Native CI pending.
+
+F2.11 corrected primary p.52 successor hold: second XGKICK/ABS pair issues with no extra busy stall; following NOP rejected without advancing cursor while predecessor remains published. Explicit elapsed cycles retire ABS, matching predecessor consumption and successor grant release held pair. External-predecessor cancellation and replay protection tested. CI pending; initial busy-rejection statement superseded.
