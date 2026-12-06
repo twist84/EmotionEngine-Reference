@@ -144,3 +144,9 @@ R_MIPS_32 records can corroborate a slot location where their explicit
 allocated PROGBITS section agrees with the segment mapping. They do not
 prove symbol resolution, code intent, immutable data or actual dispatch.
 A malformed or exhausted scan explicitly withholds partial correlations.
+
+Bounded automatic switch scanning now visits consistently mapped allocated
+executable PROGBITS sections only, retaining raw source instructions and
+independently mapped destinations. A narrow relative-offset variant requires
+a final ADDU combining the loaded value with the original still-live base.
+Neither scan nor recognition establishes dominance, ownership, or execution.

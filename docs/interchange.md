@@ -395,12 +395,16 @@ and source_words (contiguous raw instructions in address order).
 The narrow pattern requires SLTIU with positive signed immediate, BEQ
 to a separately mapped executable fallback outside the sequence, SLL
 by two in the delay slot or after a NOP delay slot, LUI or ADDIU from
-explicit caller GP, ADDU, LW, JR/JALR and NOP. Register dependencies must
+explicit caller GP, ADDU, LW, an optional relative-target ADDU, JR/JALR and NOP. Register dependencies must
 match, and the selected GP must not be overwritten by the guard or scale.
 The count derives from SLTIU. This is a syntactic candidate, not dominance
 or actual execution proof; individual invalid destinations remain visible.
-No inferred ownership, relocation application, automatic scan or GP
-selection is performed.
+The optional ADDU combines the loaded signed displacement with the original
+still-live LUI/GP-derived base (not the address of the slot or the effective
+table address); the result register must feed JR/JALR. The base may not be
+clobbered by address calculation or load. The existing signed_relative32
+interpretation rejects address overflow rather than modelling wraparound.
+No inferred ownership, relocation application or GP selection is performed.
 
 ### Table data and relocation observations
 

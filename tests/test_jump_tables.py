@@ -185,3 +185,40 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_bytes(data)
     assert scan_switches()[-1]["sections_rejected"] == 1
     assert scan_switches()[-1]["sites"] == 0
+
+
+    # Relative dispatch uses the still-live base register, not the slot address.
+    for post in (False, True):
+        for use_gp in (False, True):
+            data, code = indexed_fixture(gp=use_gp, post=post)
+            # addu a3,a3,a1 before jr a3
+            code.insert(-2, 0x00e53821)
+            raw = [0xfffff000, 0xfffff004, 0] if use_gp else [0x1000, 0x1004, 0x2000]
+            struct.pack_into("<3I", data, 224, *raw)
+            struct.pack_into(f"<{len(code)}I", data, 160, *code)
+            path.write_bytes(data)
+            args = (0,) if use_gp else ()
+            report = switch(*args)
+            assert report["encoding"] == "signed_relative32"
+            assert report["relative_base"] == (0x2000 if use_gp else 0)
+            assert report["source_words"] == code
+            assert report["jump_pc"] == (0x1020 if post else 0x101c)
+            assert [e["target"] for e in report["entries"]] == [0x1000, 0x1004, 0x2000]
+            data.extend(bytes(160))
+            struct.pack_into("<I", data, 32, 320)
+            struct.pack_into("<HHH", data, 46, 40, 2, 0)
+            struct.pack_into("<10I", data, 360, 0, 1, 6, 0x1000, 160, 64, 0, 0, 4, 0)
+            path.write_bytes(data)
+            assert scan_switches(*args)[0]["encoding"] == "signed_relative32"
+            # Wrong base operand in final ADDU.
+            struct.pack_into("<I", data, 160 + (len(code) - 3) * 4, 0x00e63821)
+            path.write_bytes(data)
+            switch(*args, success=False)
+            # Base clobbered by address ADDU (and used by LW).
+            code[-3] = 0x00e53821
+            scale_index = 3 if post else 2
+            code[scale_index + 2] = 0x00652821
+            code[scale_index + 3] = (code[scale_index + 3] & ~(31 << 21)) | (5 << 21)
+            struct.pack_into(f"<{len(code)}I", data, 160, *code)
+            path.write_bytes(data)
+            switch(*args, success=False)
