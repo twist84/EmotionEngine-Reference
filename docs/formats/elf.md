@@ -1,0 +1,31 @@
+# MIPS and Sony ELF formats: initial audit
+
+Evidence class: source-inspected (2026-12-06).
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| e_flags machine mask | 0x00FF0000 | MIPS machine variant |
+| e_flags R5900 machine | 0x00920000 | Emotion Engine variant |
+| e_type | 0xFF80 | IOP relocatable module |
+| e_type | 0xFF81 | IOP relocatable module variant 2 |
+| p_type | 0x70000080 | IOP module metadata |
+| p_type | 0x70000090 | EE module metadata |
+| p_type | 0x70000000 | MIPS register information |
+| sh_type | 0x70000006 | MIPS register information |
+| sh_type | 0x70000080 | IOP module section |
+
+Source: [IDA MIPS ELF definitions](https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/src/ldr/elf/elfr_mips.h) and [our IRX loader](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/iop/irx_loader.cpp). Note that identical numeric values in different ELF fields are not interchangeable.
+
+## Confirmed source observations
+
+- Public IDA header and file-type display recognise 0xFF80 but omit 0xFF81. This is not proof that a released IDA binary fails to load variant 2.
+- Our IRX loader accepts both types and distinguishes HI16/LO16 conventions; [synthetic tests](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/smoke/iop_irx_loader_test.cpp) cover both.
+- Our EE loader records relocation offsets conservatively for static reads. Its symbol parser needs additional bounds and entry-size validation; ELF endianness and machine must be checked explicitly.
+- GP can be outside the loaded image for IOP small-data addressing. Validate the effective address domain, not membership in the image alone.
+- IDA reader names DVP overlay and overlay-table sections. Investigate their layout and availability in linked EE programs before using them for VU discovery.
+
+## Open work
+
+Verify ERX types and module layouts against pinned PS2SDK source and primary format documentation; distinguish ordinary MIPS symbol-based relocation from Sony module base relocation. Establish exact HI16 pairing, relocation widths, signed addends, overflow checks and malformed input fixtures. Investigate .reginfo, _gp, .MIPS.options and DVP metadata. Metadata is evidence for discovery, never permission to treat writable memory or an indirect target as immutable.
+
+[EE loader](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/elf/elf_loader.cpp) · [IDA reader](https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/src/ldr/elf/reader.cpp)

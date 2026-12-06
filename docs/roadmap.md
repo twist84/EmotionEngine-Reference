@@ -1,0 +1,26 @@
+# Research roadmap
+
+This roadmap is independent of the runtime migration. Do not replace production logic merely because another implementation differs.
+
+| Stage | Work | Acceptance |
+| --- | --- | --- |
+| R0 | Source catalogue and evidence schema | Pinned source references, explicit rights and claim status |
+| R1 | R5900 ISA and COP0/1/2 inventories | Encoding maps, operand types, reserved encodings, exhaustive selector tests |
+| R2 | VU0/VU1 micro-mode ISA | Upper/lower decode, control bits, branch and address units, VU-specific availability |
+| R3 | ELF/IRX/ERX and DVP formats | Field layouts, GP, relocations, synthetic valid/malformed samples |
+| R4 | EE hardware interfaces | Register maps, masks, access widths, DMA/VIF/GIF/IPU/SIF/IRQ semantics |
+| R5 | Behavioural evidence | Existing hardware tests indexed, independent differential fixtures, limitations |
+| R6 | Static analysis | CFG, jump tables, function pointers, shared ownership and VU upload discovery |
+| R7 | Consumer interfaces | Versioned data and optional generated C++/JSON/IDA adapters; no mandatory IDA dependency |
+
+## Initial priority
+
+Start with COP2 encoding metadata and MIPS ELF format facts, then use the existing VIF parser and VU execution evidence to design static microprogram discovery.
+
+For VU discovery, compare DVP sections (if present), VIF MPG packets, DMA chain traversal, runtime upload records and code hashes. Keep VU0/VU1 address spaces distinct; model writes, overwrite order, wrap and program identity. File offsets and micro-memory addresses are not interchangeable. Dynamic uploads remain supported and static candidates require validation.
+
+For function discovery, index the [existing overhaul](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/blob/62b273f900c841460d09d9957284ef0d2cf19728/docs/ee-discovery-overhaul.md). Preserve ownership, delay slots, real runtime targets and fallback. Record accepted and rejected patterns without publishing retail executable contents.
+
+## Non-goals for the foundation
+
+No source copying, emulator rewrite, production dependency, licence selection, game-specific patch catalogue or upstream submission. No claim of complete hardware accuracy.
