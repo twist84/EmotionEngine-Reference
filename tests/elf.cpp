@@ -1,6 +1,7 @@
 #include <ee_reference/elf.hpp>
 
 #include <array>
+#include <fstream>
 #include <vector>
 
 namespace elf = ee_reference::elf;
@@ -66,7 +67,7 @@ t_bytes sections()
     return bytes;
 }
 
-int main()
+int main(int argc, char** argv)
 {
     static_assert(elf::all_relocation_kinds().size() == 23);
     static_assert(elf::find_relocation_kind(250)->name == "R_MIPSSCE_MHI16");
@@ -114,14 +115,14 @@ int main()
     bytes = sections();
     put(bytes, 16, 0xff91, 2);
     put(bytes, 172 + 24, 0);
-    put(bytes, 280, 0xabcdefbau);
+    put(bytes, 280, 0xabcdefFAu);
     file = elf::c_file::open(bytes);
     if (!file)
     {
         return 7;
     }
     const auto sony = file->relocation(3, 0);
-    if (!sony || sony->symbol_field != 0xabcdefu ||
+    if (!sony || sony->symbol_field != 0xabcdefu || sony->type != 250u ||
         sony->domain != elf::e_relocation_domain::sony_module ||
         file->header().kind() != elf::e_file_kind::erx_v2)
     {
@@ -160,6 +161,43 @@ int main()
     if (!elf::parse_reginfo(reginfo) || elf::parse_reginfo(std::span(reginfo).first(23)))
     {
         return 13;
+    }
+    // Program table and PT_LOAD bounds/alignment.
+    bytes = header();
+    bytes.resize(100);
+    put(bytes, 28, 52);
+    put(bytes, 42, 32, 2);
+    put(bytes, 44, 1, 2);
+    put(bytes, 52, 1);
+    put(bytes, 56, 84);
+    put(bytes, 60, 0x1004);
+    put(bytes, 68, 16);
+    put(bytes, 72, 32);
+    put(bytes, 80, 16);
+    if (!elf::c_file::open(bytes))
+    {
+        return 14;
+    }
+    put(bytes, 72, 15);
+    if (elf::c_file::open(bytes))
+    {
+        return 15;
+    }
+    bytes = sections();
+    bytes[256] = 'x';
+    if (elf::c_file::open(bytes))
+    {
+        return 16;
+    }
+    if (argc == 2)
+    {
+        bytes = sections();
+        std::ofstream output(argv[1], std::ios::binary);
+        if (!output.write(reinterpret_cast<const char*>(bytes.data()),
+                          static_cast<std::streamsize>(bytes.size())))
+        {
+            return 17;
+        }
     }
     return 0;
 }

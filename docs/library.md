@@ -114,3 +114,13 @@ inside a segment. All offsets are byte offsets; no native struct casts.
 The parser uses strict header sizes and table strides (larger strides are
 accepted as opaque extensions). Import/export tables and DVP overlays remain
 outstanding. Generate relocation names with tools/generate_formats.py.
+
+The `ee-elf FILE` CLI enumerates program and section headers, symbols,
+relocations, IOPMOD/EEMOD and REGINFO records. It prints raw Sony relocation
+high bits separately from normal symbol indices, and reports pinned IRX
+loader support only for IRX classifications. Non-printable name bytes are
+escaped; no untrusted string is used as a format string. The command has
+explicit limits of 256 MiB file size and one million combined symbol and
+relocation entries, and returns nonzero on invalid metadata. Output is
+plain text; duplicate program/section metadata is intentionally enumerated
+rather than silently reconciled. The limits are tool policy, not ELF rules.
