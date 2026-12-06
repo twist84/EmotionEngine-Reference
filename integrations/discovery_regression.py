@@ -104,6 +104,59 @@ def identifier_stop_review(row):
     return not boundary["returns"] and not boundary["unresolved"]
 
 
+def pointer_storage_context(pointer_report, audit):
+    """Join candidate mappings to actual accepted source slots, not target values."""
+    family_slots = set()
+    work = 0
+    for family in rows(pointer_report["families"]):
+        count, stride = family["rows"], family["stride_bytes"]
+        if type(count) is not int or count < 3 or stride not in range(8, 33, 4):
+            raise ValueError("invalid pointer family")
+        work += count
+        if work > 16000000:
+            raise ValueError("pointer family correlation work limit")
+        for i in range(count):
+            pc = address(family["first_slot"] + i * stride)
+            family_slots.add((family["source_section"], family["source_program"], pc,
+                              family["first_file_offset"] + i * stride))
+    storage, arrays, families = set(), set(), set()
+    for hint in rows(pointer_report["hints"]):
+        pc = address(hint["source_address"])
+        candidate = audit.get(pc)
+        if (candidate is None or candidate.get("program_header") != hint["source_program"] or
+                candidate.get("file_offset") != hint["source_file_offset"]):
+            continue
+        storage.add(pc)
+        if "run_address" in hint:
+            arrays.add(pc)
+        key = (hint["source_section"], hint["source_program"], pc, hint["source_file_offset"])
+        if key in family_slots:
+            families.add(pc)
+    return storage, arrays, families
+
+
+def pointer_storage_review(row):
+    if (row["disposition"] != "retain_candidate" or not row["pointer_only"] or
+            row["pointer_flow"] != "incomplete_flow"):
+        return False
+    boundary = row["pointer_boundaries"]
+    return not boundary["returns"] and not boundary["unresolved"]
+
+
+def incoming_entry_context(relations, audit):
+    """Observed roles from independently seeded, retained entry walks."""
+    roles = {"ordinary_entry": set(), "delay_entry": set()}
+    for relation in rows(relations):
+        source, target = address(relation["from"]), address(relation["to"])
+        kind = relation["kind"]
+        if source not in audit or target not in audit or kind not in roles or source == target:
+            raise ValueError("invalid entry relationship")
+        row = audit[source]
+        if row["disposition"] == "retain_candidate" and not row["pointer_only"]:
+            roles[kind].add(target)
+    return roles
+
+
 def summarise(reports, archived, include_addresses=False):
     def hints(name):
         return {address(row["address"]) for row in rows(reports[name]["hints"])}
@@ -135,6 +188,10 @@ def summarise(reports, archived, include_addresses=False):
     selector_review = {pc for pc, row in audit.items() if selector_stop_review(row)}
     identifier_review = {pc for pc, row in audit.items() if identifier_stop_review(row)}
     combined_review = selector_review | identifier_review
+    storage, arrays, families = pointer_storage_context(reports["mixed_pointers"], audit)
+    storage_review = {pc for pc in storage if pointer_storage_review(audit[pc])}
+    structured_review = storage_review & (arrays | families)
+    all_review = combined_review | storage_review
     withheld = groups["withhold_data_hint"]
     conflicts = groups["conflicting_evidence"]
     for field, group in (("retained", retained), ("withheld", withheld), ("conflicts", conflicts)):
@@ -144,6 +201,7 @@ def summarise(reports, archived, include_addresses=False):
     walks = keyed(rel, "walks", "entry")
     if set(walks) != retained:
         raise ValueError("relationship seeds differ from retained audit")
+    incoming = incoming_entry_context(rel["relations"], audit)
     targets = keyed(reports["targets"], "records")
     indirect = reports["indirect"]
     result = {
@@ -168,7 +226,26 @@ def summarise(reports, archived, include_addresses=False):
                 "review": overlap(combined_review, archived),
                 "remaining": overlap(retained - combined_review, archived),
             },
+            "pointer_storage_stop": {
+                "review": overlap(storage_review, archived),
+                "remaining": overlap(retained - storage_review, archived),
+            },
+            "structured_pointer_storage_stop": {
+                "review": overlap(structured_review, archived),
+                "remaining": overlap(retained - structured_review, archived),
+            },
+            "combined_stop_review": {
+                "review": overlap(all_review, archived),
+                "remaining": overlap(retained - all_review, archived),
+            },
         },
+        "pointer_storage_context": {
+            "any_slot": overlap(storage & retained, archived),
+            "array_slot": overlap(arrays & retained, archived),
+            "family_slot": overlap(families & retained, archived),
+        },
+        "independent_entry_context": {key: overlap(group & retained, archived)
+                                      for key, group in sorted(incoming.items())},
         "pointer_only_flow": {key: overlap(group, archived) for key, group in sorted(flow.items())},
         "pointer_boundary_candidates": {key: overlap(group, archived) for key, group in sorted(boundaries.items())},
         "relationships": {key: rel[key] for key in ("ordinary_pcs", "delay_pcs", "combined_pcs",
@@ -190,6 +267,8 @@ def summarise(reports, archived, include_addresses=False):
             "missing_archived": sorted(archived - retained),
             "selector_stop_review": sorted(selector_review),
             "identifier_stop_review": sorted(identifier_review),
+            "pointer_storage_stop_review": sorted(storage_review),
+            "combined_stop_review": sorted(all_review),
             "unmatched_retained": sorted(retained - archived),
             "withheld_archived": sorted(withheld & archived),
             "conflicting_archived": sorted(conflicts & archived),

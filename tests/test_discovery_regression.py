@@ -40,8 +40,36 @@ def test_review_policy():
     assert not identifier_stop_review({**row, "disposition": "withhold_data_hint"})
 
 
+def test_storage_context():
+    from discovery_regression import pointer_storage_context, pointer_storage_review, incoming_entry_context
+    boundary = {"returns": 0, "unresolved": 0}
+    candidate = {"program_header": 0, "file_offset": 0x100, "disposition": "retain_candidate",
+                 "pointer_only": True, "pointer_flow": "incomplete_flow", "pointer_boundaries": boundary}
+    audit = {0x1000: candidate, 0x1008: {**candidate, "file_offset": 0x108},
+             0x1010: {**candidate, "file_offset": 0x110},
+             0x2000: {**candidate, "pointer_only": False}}
+    report = {"hints": [{"source_address": pc, "source_program": 0, "source_section": 2,
+                         "source_file_offset": offset, "address": 0x2000}
+                        for pc, offset in ((0x1000, 0x100), (0x1008, 0x108), (0x1010, 0x114))],
+              "families": [{"source_section": 2, "source_program": 0, "first_slot": 0x1000,
+                            "first_file_offset": 0x100, "stride_bytes": 8, "rows": 3}]}
+    report["hints"][0]["run_address"] = 0x1000
+    assert pointer_storage_context(report, audit) == ({0x1000, 0x1008}, {0x1000}, {0x1000, 0x1008})
+    assert pointer_storage_review(candidate)
+    boundary["returns"] = 1
+    assert not pointer_storage_review(candidate)
+    boundary["returns"] = 0
+    assert not pointer_storage_review({**candidate, "pointer_only": False})
+    assert not pointer_storage_review({**candidate, "pointer_flow": "node_limit"})
+    assert incoming_entry_context([
+        {"from": 0x2000, "to": 0x1000, "kind": "ordinary_entry"},
+        {"from": 0x1008, "to": 0x1000, "kind": "delay_entry"}], audit) == {
+            "ordinary_entry": {0x1000}, "delay_entry": set()}
+
+
 def main():
     test_review_policy()
+    test_storage_context()
     tool, image = (Path(value).resolve() for value in sys.argv[1:])
     script = Path(__file__).resolve().parents[1] / "integrations/discovery_regression.py"
     with tempfile.TemporaryDirectory() as directory:
@@ -67,6 +95,8 @@ def main():
         assert private["private_residuals"]["missing_archived"] == [0x2000]
         assert private["private_residuals"]["selector_stop_review"] == []
         assert private["private_residuals"]["identifier_stop_review"] == []
+        assert private["private_residuals"]["pointer_storage_stop_review"] == []
+        assert private["private_residuals"]["combined_stop_review"] == []
         archive.write_text("{}", encoding="utf-8")
         failed = subprocess.run(args, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout and b"SHA-256 mismatch" in failed.stderr
