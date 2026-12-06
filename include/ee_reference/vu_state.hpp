@@ -480,7 +480,7 @@ constexpr bool nonnegative(std::uint32_t a)
 }
 
 template<bool observed>
-constexpr std::uint32_t atan<observed>(std::uint32_t numerator, std::uint32_t denominator)
+constexpr std::uint32_t atan(std::uint32_t numerator, std::uint32_t denominator)
 {
     constexpr std::array<std::uint32_t, 8> coefficients{
         0x3f7ffff5u, 0xbeaaa61cu, 0x3e4c40a6u, 0xbe0e6c63u,
