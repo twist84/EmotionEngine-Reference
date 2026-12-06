@@ -33,6 +33,116 @@ struct s_vu_register_file
     }
 };
 
+// Separate canonical primary mapping from source-observed aliases.
+// Raw effective addresses are qwords before physical address reduction.
+enum class e_vu_address_policy { canonical, observed_wrap };
+enum class e_vu_address_region { local, vu1_vf, vu1_vi, vu1_control, reserved, unresolved };
+struct s_vu_memory_address
+{
+    e_vu_address_region region;
+    unsigned index, byte_address;
+    bool alias;
+};
+
+constexpr s_vu_memory_address project_vu_memory_address(e_vu_unit unit, int qword,
+    e_vu_address_policy policy = e_vu_address_policy::canonical)
+{
+    using region = e_vu_address_region;
+    const bool vu1 = unit == e_vu_unit::vu1;
+    const unsigned size = vu1 ? 1024u : 256u;
+    if (qword >= 0 && static_cast<unsigned>(qword) < size)
+    {
+        return {region::local, static_cast<unsigned>(qword), static_cast<unsigned>(qword) * 16u, false};
+    }
+    if (!vu1 && qword >= 0x400 && qword < 0x440)
+    {
+        const auto index = static_cast<unsigned>(qword - 0x400);
+        const auto bank = index < 32 ? region::vu1_vf : index < 48 ? region::vu1_vi :
+            index == 48 || index == 49 || index == 50 || (index >= 52 && index <= 55) ||
+            index == 58 ? region::vu1_control : region::reserved;
+        return {bank, index < 32 ? index : index < 48 ? index - 32 : index - 48,
+            static_cast<unsigned>(qword) * 16u, false};
+    }
+    if (policy == e_vu_address_policy::observed_wrap)
+    {
+        const unsigned raw = static_cast<unsigned>(qword) & 0xfffu;
+        // The pinned VU0 native micro implementation rejects the
+        // entire bit-14 window; do not convert it into local memory.
+        if (vu1 || (raw & 0x400u) == 0)
+        {
+            const unsigned index = raw & (size - 1u);
+            return {region::local, index, index * 16u, true};
+        }
+    }
+    return {region::unresolved, 0, 0, false};
+}
+
+// EE-VU pp.221-222: caller supplies stopped-state evidence and
+// physical register snapshots, not forwarded microinstruction state.
+// Control words are explicit snapshots (including TPC); unknown
+// control side effects are not inferred from their memory layout.
+struct s_vu1_aperture
+{
+    s_vu_register_file registers{};
+    std::array<std::optional<std::uint32_t>, 16> control{};
+    bool vu1_stopped{}, gif_stopped{};
+};
+
+constexpr std::optional<s_vu_vector> read_vu1_aperture(
+    const s_vu1_aperture& aperture, const s_vu_memory_address& address)
+{
+    using region = e_vu_address_region;
+    if (!aperture.vu1_stopped || address.alias)
+    {
+        return {};
+    }
+    if (address.region == region::vu1_vf && address.index < 32)
+    {
+        return aperture.registers.read_vf(address.index);
+    }
+    if (address.region == region::vu1_vi && address.index < 16)
+    {
+        return s_vu_vector{aperture.registers.read_vi(address.index),0,0,0};
+    }
+    if (address.region == region::vu1_control && address.index < 16 &&
+        aperture.gif_stopped && aperture.control[address.index])
+    {
+        return s_vu_vector{*aperture.control[address.index],0,0,0};
+    }
+    return {};
+}
+
+constexpr bool write_vu1_aperture(s_vu1_aperture& aperture,
+    const s_vu_memory_address& address, const s_vu_vector& value, unsigned mask)
+{
+    using region = e_vu_address_region;
+    if (!aperture.vu1_stopped || address.alias || mask > 15)
+    {
+        return false;
+    }
+    if (address.region == region::vu1_vf && address.index < 32)
+    {
+        if (address.index != 0)
+        {
+            aperture.registers.vf[address.index] = specified_vu_vector_write(
+                aperture.registers.read_vf(address.index), value, mask, address.index);
+        }
+        return true;
+    }
+    // Only the documented low 16-bit field is supported. Reject
+    // writes selecting the padding rather than guessing bus behavior.
+    if (address.region == region::vu1_vi && address.index < 16 && (mask & 7u) == 0)
+    {
+        if ((mask & 8u) != 0)
+        {
+            aperture.registers.write_vi(address.index, static_cast<std::uint16_t>(value[0]));
+        }
+        return true;
+    }
+    // Control writes need individually established side effects.
+    return false;
+}
+
 // Explicit architectural x/y/z/w words, not host byte layout.
 enum class e_vu_memory_op { lq, lqd, lqi, sq, sqd, sqi, ilw, ilwr, isw, iswr };
 enum class e_vu_memory_error { invalid_operand, invalid_memory_size, outside_local, e_delay };
@@ -44,14 +154,15 @@ struct s_vu_memory_result
 };
 
 // The supplied span represents only the local VU data memory. Reject
-// other addresses rather than guessing aliasing, VU0's VU1 aperture,
-// or wrapping. Operands are decoded register indices and signed Imm11.
+// other addresses by default; explicit observed_wrap opts into the
+// source-derived local alias projection, not aperture access. Operands are decoded register indices and signed Imm11.
 // The upper destination, if present, suppresses the entire lower VF
 // write on register identity, including disjoint masks.
 constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_memory(
     s_vu_register_file& regs, std::span<s_vu_vector> memory, bool vu1,
     e_vu_memory_op op, unsigned base, unsigned data, unsigned mask,
-    int offset = 0, std::optional<unsigned> upper_destination = {}, bool e_delay = false)
+    int offset = 0, std::optional<unsigned> upper_destination = {}, bool e_delay = false,
+    e_vu_address_policy policy = e_vu_address_policy::canonical)
 {
     using o = e_vu_memory_op;
     using err = e_vu_memory_error;
@@ -83,11 +194,12 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
     const auto pre_base = static_cast<std::uint16_t>(
         pre && base != 0 ? old_base - 1u : old_base);
     const int address = static_cast<int>(pre_base) + offset;
-    if (address < 0 || static_cast<unsigned>(address) >= memory.size())
+    const auto mapped = project_vu_memory_address(vu1 ? e_vu_unit::vu1 : e_vu_unit::vu0, address, policy);
+    if (mapped.region != e_vu_address_region::local)
     {
         return std::unexpected(err::outside_local);
     }
-    const auto qword = static_cast<unsigned>(address);
+    const auto qword = mapped.index;
     const auto vector_input = store_vector ? regs.read_vf(data) : s_vu_vector{};
     const auto integer_input = store_integer ? regs.read_vi(data) : std::uint16_t{0};
     const bool discard = load_vector &&

@@ -298,5 +298,66 @@ int main()
     {
         return 28;
     }
+    using unit = ee::e_vu_unit;
+    using policy = ee::e_vu_address_policy;
+    using region = ee::e_vu_address_region;
+    for (unsigned raw = 0; raw < 65536u; ++raw)
+    {
+        const auto a = ee::project_vu_memory_address(unit::vu1, static_cast<int>(raw), policy::observed_wrap);
+        if (a.region != region::local || a.index != (raw & 1023u))
+        {
+            return 30;
+        }
+        const auto b = ee::project_vu_memory_address(unit::vu0, static_cast<int>(raw), policy::observed_wrap);
+        if (raw >= 0x400u && raw < 0x440u)
+        {
+            if (b.region == region::local || b.region == region::unresolved)
+            {
+                return 31;
+            }
+        }
+        else if ((raw & 0x400u) != 0 ? b.region != region::unresolved :
+            b.region != region::local || b.index != (raw & 255u))
+        {
+            return 32;
+        }
+    }
+    std::array<ee::s_vu_vector,1024> memory1{};
+    regs.vi[1] = 0;
+    memory1[1023] = words;
+    const auto wrap = ee::execute_vu_local_memory(regs,memory1,true,op::lqd,1,2,15,
+        0,{},false,policy::observed_wrap);
+    if (!wrap || wrap->qword != 1023 || regs.read_vi(1) != 65535u || regs.read_vf(2) != words ||
+        ee::project_vu_memory_address(unit::vu1,-1).region != region::unresolved)
+    {
+        return 33;
+    }
+    ee::s_vu1_aperture aperture{};
+    const auto vf = ee::project_vu_memory_address(unit::vu0,0x402);
+    const auto vi = ee::project_vu_memory_address(unit::vu0,0x421);
+    const auto control = ee::project_vu_memory_address(unit::vu0,0x436);
+    const auto reserved = ee::project_vu_memory_address(unit::vu0,0x433);
+    if (ee::read_vu1_aperture(aperture,vf) || ee::write_vu1_aperture(aperture,vf,words,15))
+    {
+        return 34;
+    }
+    aperture.vu1_stopped = true;
+    if (!ee::write_vu1_aperture(aperture,vf,words,9) ||
+        ee::read_vu1_aperture(aperture,vf) != ee::s_vu_vector{words[0],0,0,words[3]} ||
+        !ee::write_vu1_aperture(aperture,vi,words,8) ||
+        ee::read_vu1_aperture(aperture,vi) != ee::s_vu_vector{0x5678u,0,0,0} ||
+        ee::write_vu1_aperture(aperture,vi,words,15) ||
+        ee::read_vu1_aperture(aperture,control) || ee::read_vu1_aperture(aperture,reserved))
+    {
+        return 35;
+    }
+    aperture.gif_stopped = true;
+    aperture.control[6] = 0x12345678u;
+    if (ee::read_vu1_aperture(aperture,control) != ee::s_vu_vector{0x12345678u,0,0,0} ||
+        ee::write_vu1_aperture(aperture,control,words,8) ||
+        ee::read_vu1_aperture(aperture,reserved))
+    {
+        return 36;
+    }
     return 0;
 }

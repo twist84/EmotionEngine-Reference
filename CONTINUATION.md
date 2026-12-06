@@ -58,3 +58,5 @@ Phase F remains **12/16 (75%)**. Raw-word execution baseline 7a2054bd CI 4767774
 F2 is now **9/17 completed scoped substeps (52.9%)**, tracked in [the roadmap](docs/roadmap.md#f2--cop2-and-vu). The original Phase F score remains **12/16 (75%)** because the extended F2 deliverable is open.
 
 Next in order: F2.10 memory publication/wrap/apertures; F2.11 XGKICK/PATH1; F2.12 physical writeback/COP2 transfers; F2.13 encoding audit; F2.14 numerical precision; F2.15 flag timing; F2.16 microprogram/debug controls; F2.17 integrated acceptance. Use the roadmap criteria and verified CI to update each substep, then address remaining F1/F3/F4. No other repository changes or external submissions authorized.
+
+F2.10 first batch: canonical address/aperture classifier and separately opted-in source-observed local wrap, explicit stopped VU1/GIF snapshot access with conservative control/padding write rejection; exhaustive 16-bit address tests. CI pending. Next delayed stores and integrated local ordering, then acceptance review.
