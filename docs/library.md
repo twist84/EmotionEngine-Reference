@@ -98,3 +98,19 @@ control operands are shown separately. Some VU control operands, mnemonic
 aliases, special immediate syntax and reserved-field checks still need
 independent formatting/architectural review. The JSON output preserves raw
 words and operand metadata for inspection. No execution or timing is implied.
+
+## ELF32 inspection foundation
+
+Include `<ee_reference/elf.hpp>` for a non-owning, read-only ELF32 MIPS
+view. Input must remain alive and unchanged. Header and table bounds are
+checked before construction; symbol/relocation/string/metadata contents are
+checked on demand. The reader supports sectionless files, NOBITS without file
+backing, ordinary REL/RELA, Sony IRX/ERX types, module metadata and MIPS
+reginfo. Extended numbering is explicitly rejected rather than misparsed.
+The raw relocation high bits are not treated as symbol indices for Sony
+modules; MHI16 and ADDEND are identified but never executed. File classification
+and the R5900 flag do not establish loadability. GP is not required to fall
+inside a segment. All offsets are byte offsets; no native struct casts.
+The parser uses strict header sizes and table strides (larger strides are
+accepted as opaque extensions). Import/export tables and DVP overlays remain
+outstanding. Generate relocation names with tools/generate_formats.py.

@@ -31,6 +31,10 @@ if(BUILD_TESTING)
     ee_reference_strict(ee_metadata_tests)
     add_test(NAME reference_metadata COMMAND ee_metadata_tests)
 
+    add_executable(ee_elf_tests tests/elf.cpp)
+    ee_reference_strict(ee_elf_tests)
+    add_test(NAME reference_elf COMMAND ee_elf_tests)
+
     add_executable(ee_disassembly_tests tests/disassembly.cpp)
     ee_reference_strict(ee_disassembly_tests)
     add_test(NAME reference_disassembly COMMAND ee_disassembly_tests)
