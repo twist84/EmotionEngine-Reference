@@ -9,7 +9,7 @@ import tempfile
 
 def test_review_policy():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integrations"))
-    from discovery_regression import selector_stop_review, identifier_stop_review
+    from discovery_regression import selector_stop_review, identifier_stop_review, scalar_stop_review
     boundary = {key: 0 for key in ("returns", "unresolved", "recognized_stop",
         "missing", "missing_delay", "complex_delay", "undefined_link")}
     boundary["unknown_selector"] = 1
@@ -38,6 +38,10 @@ def test_review_policy():
     assert not identifier_stop_review({**row, "pointer_only": False})
     assert not identifier_stop_review({**row, "pointer_flow": "node_limit"})
     assert not identifier_stop_review({**row, "disposition": "withhold_data_hint"})
+    assert not scalar_stop_review(row)
+    assert scalar_stop_review({**row, "small_scalar_words": 8})
+    assert not scalar_stop_review({**row, "small_scalar_words": 4})
+    assert not scalar_stop_review({**row, "small_scalar_words": 8, "pointer_only": False})
 
 
 def test_storage_context():
@@ -115,6 +119,7 @@ def main():
         assert private["private_residuals"]["identifier_stop_review"] == []
         assert private["private_residuals"]["pointer_storage_stop_review"] == []
         assert private["private_residuals"]["combined_stop_review"] == []
+        assert private["private_residuals"]["combined_with_scalar_review"] == []
         archive.write_text("{}", encoding="utf-8")
         failed = subprocess.run(args, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout and b"SHA-256 mismatch" in failed.stderr

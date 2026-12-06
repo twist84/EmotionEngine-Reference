@@ -714,5 +714,33 @@ int main(int argc, char** argv)
     {
         return 69;
     }
+    // Small scalar evidence is not a disposition and requires a full mapping.
+    bytes = fixture();
+    for (std::size_t i = 0; i < 8u; ++i)
+    {
+        put(bytes, 320u + i * 4u, static_cast<std::uint32_t>(i + 1u));
+    }
+    file = elf::c_file::open(bytes);
+    const auto scalar = file ? a::audit_entry_candidates(*file) :
+        std::expected<a::s_entry_audit, a::e_discovery_error>{std::unexpected(a::e_discovery_error::unsupported_file)};
+    if (!scalar || scalar->records[0].small_scalar_words != 8u ||
+        scalar->records[0].disposition != a::e_entry_disposition::retain_candidate ||
+        a::observe_small_scalar_prefix(std::span{bytes}.subspan(320, 28)))
+    {
+        return 70;
+    }
+    put(bytes, 348, 0x10000u);
+    if (a::observe_small_scalar_prefix(std::span{bytes}.subspan(320, 32)))
+    {
+        return 71;
+    }
+    for (std::size_t i = 0; i < 8u; ++i)
+    {
+        put(bytes, 320u + i * 4u, 1u);
+    }
+    if (a::observe_small_scalar_prefix(std::span{bytes}.subspan(320, 32)))
+    {
+        return 72;
+    }
     return 0;
 }

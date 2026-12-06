@@ -1024,6 +1024,10 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
         {
             std::cout << ",\"identifier_bytes\":" << *item.identifier_bytes;
         }
+        if (item.small_scalar_words)
+        {
+            std::cout << ",\"small_scalar_words\":" << *item.small_scalar_words;
+        }
         std::cout << '}';
     }
     std::cout << "],\"retained\":" << result->retained << ",\"withheld\":" << result->withheld

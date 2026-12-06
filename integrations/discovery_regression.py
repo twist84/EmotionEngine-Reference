@@ -143,6 +143,10 @@ def pointer_storage_review(row):
     return not boundary["returns"] and not boundary["unresolved"]
 
 
+def scalar_stop_review(row):
+    return row.get("small_scalar_words") == 8 and pointer_storage_review(row)
+
+
 def incoming_entry_context(relations, audit):
     """Observed roles from independently seeded, retained entry walks."""
     roles = {"ordinary_entry": set(), "delay_entry": set()}
@@ -213,6 +217,8 @@ def summarise(reports, archived, include_addresses=False):
     storage_review = {pc for pc in storage if pointer_storage_review(audit[pc])}
     structured_review = storage_review & (arrays | families)
     all_review = combined_review | storage_review
+    scalar_review = {pc for pc, row in audit.items() if scalar_stop_review(row)}
+    extended_review = all_review | scalar_review
     tiers = collections.defaultdict(set)
     for pc in retained:
         tiers[candidate_evidence_tier(audit[pc], pc in all_review)].add(pc)
@@ -264,6 +270,12 @@ def summarise(reports, archived, include_addresses=False):
                 "remaining": overlap(retained - all_review, archived),
             },
         },
+        "extended_review_profiles": {
+            "scalar_stop": {"review": overlap(scalar_review, archived),
+                            "remaining": overlap(retained - scalar_review, archived)},
+            "combined_with_scalar": {"review": overlap(extended_review, archived),
+                                     "remaining": overlap(retained - extended_review, archived)},
+        },
         "pointer_storage_context": {
             "any_slot": overlap(storage & retained, archived),
             "array_slot": overlap(arrays & retained, archived),
@@ -297,6 +309,8 @@ def summarise(reports, archived, include_addresses=False):
             "identifier_stop_review": sorted(identifier_review),
             "pointer_storage_stop_review": sorted(storage_review),
             "combined_stop_review": sorted(all_review),
+            "scalar_stop_review": sorted(scalar_review),
+            "combined_with_scalar_review": sorted(extended_review),
             "unmatched_retained": sorted(retained - archived),
             "withheld_archived": sorted(withheld & archived),
             "conflicting_archived": sorted(conflicts & archived),

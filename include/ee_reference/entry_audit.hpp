@@ -163,7 +163,7 @@ struct s_entry_audit_record
     std::optional<std::uint64_t> file_offset;
     std::optional<std::uint32_t> first_word;
     std::optional<e_selector_status> selector;
-    std::optional<std::size_t> path_bytes, text_bytes, identifier_bytes;
+    std::optional<std::size_t> path_bytes, text_bytes, identifier_bytes, small_scalar_words;
     e_entry_disposition disposition = e_entry_disposition::retain_candidate;
 };
 
@@ -229,6 +229,36 @@ inline std::optional<std::size_t> observe_identifier_prefix(std::span<const std:
         letters += letter(ch) ? 1u : 0u;
     }
     return {};
+}
+
+// Eight consecutive zero-extended 16-bit values with a nontrivial
+// distribution. Small instruction words can also match; no data verdict.
+inline bool observe_small_scalar_prefix(std::span<const std::uint8_t> bytes)
+{
+    constexpr std::size_t count = 8;
+    if (bytes.size() < count * 4u)
+    {
+        return false;
+    }
+    std::array<std::uint32_t, count> values{};
+    std::size_t nonzero = 0, distinct = 0;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const auto value = elf::detail::u32(bytes, i * 4u);
+        if (value > 0xffffu)
+        {
+            return false;
+        }
+        nonzero += value != 0 ? 1u : 0u;
+        bool seen = false;
+        for (std::size_t j = 0; j < i; ++j)
+        {
+            seen = seen || values[j] == value;
+        }
+        distinct += !seen ? 1u : 0u;
+        values[i] = value;
+    }
+    return nonzero >= 4u && distinct >= 3u;
 }
 
 // Independent source scans each receive the caller's limits. The union
@@ -361,6 +391,20 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
                     item.path_bytes = path;
                     item.text_bytes = text;
                     item.identifier_bytes = identifier;
+                }
+            }
+            if (observe_small_scalar_prefix(bytes))
+            {
+                if (budget < flow_cost)
+                {
+                    return std::unexpected(e_discovery_error::work_limit);
+                }
+                budget -= flow_cost;
+                const auto whole = map_executable(file, address, 32);
+                if (whole && whole->program_index == mapping->program_index &&
+                    whole->file_offset == mapping->file_offset)
+                {
+                    item.small_scalar_words = 8;
                 }
             }
             const auto end = std::uint64_t{address} + 4u;

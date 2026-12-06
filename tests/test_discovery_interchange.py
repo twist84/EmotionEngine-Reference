@@ -136,6 +136,20 @@ def main():
         report = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
         assert report["hints"] == []
+        scalar = bytearray(data)
+        struct.pack_into("<II", scalar, 68, 32, 32)
+        struct.pack_into("<I", scalar, 164+20, 32)
+        struct.pack_into("<8I", scalar, 336, *range(1, 9))
+        image.write_bytes(scalar)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        item = next(x for x in report["records"] if x["address"] == 0x1000)
+        assert item["small_scalar_words"] == 8 and item["disposition"] == "retain_candidate"
+        struct.pack_into("<I", scalar, 364, 0x10000)
+        image.write_bytes(scalar)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        assert "small_scalar_words" not in next(x for x in report["records"] if x["address"] == 0x1000)
         # Mapped data source inside an executable segment is not a code section.
         pointer_image = bytearray(data)
         struct.pack_into("<II", pointer_image, 68, 40, 40)
