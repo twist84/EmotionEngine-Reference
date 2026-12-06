@@ -420,3 +420,18 @@ failure clears partial observations, leaving the base table result intact.
 Complete means the scoped scan finished, not that every possible
 relocation or pointer was examined. Raw symbol indices remain unresolved;
 no relocation is applied and no linked REL word is treated as an addend.
+
+
+### Bounded switch scanning
+
+`ee-elf --scan-switches-jsonl FILE [GP]` emits existing guarded indexed
+switch candidate records followed by one `ee_switch_scan_summary` (version 1).
+The scan visits only allocated executable PROGBITS sections with a consistent,
+unique file-backed executable mapping; sectionless files yield no sites.
+Duplicate site addresses are suppressed. The summary reports sections_examined,
+sections_rejected, words_examined, sites, entries and complete. Complete means
+the scoped scan finished, not that every switch or code region was recovered.
+Default limits: 4 million scanned words, 4096 sites, 65536 total entries and
+16 million conservative mapping-work units. A limit failure emits no records.
+Per-site relocation correlation is deliberately omitted in the bulk scan;
+use explicit site inspection to obtain it. Caller GP is never inferred.

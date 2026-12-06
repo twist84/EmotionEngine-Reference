@@ -2,6 +2,8 @@
 
 #include <ee_reference/jump_tables.hpp>
 
+#include <set>
+
 namespace ee_reference::analysis
 {
 struct s_indexed_switch
@@ -104,5 +106,108 @@ inline std::optional<s_indexed_switch> inspect_indexed_switch(
     return s_indexed_switch{start, static_cast<std::uint32_t>(fallback),
         start + static_cast<std::uint32_t>(s + 4) * 4, code->file_offset, code->program_index,
         used_gp, std::move(words), std::move(*table)};
+}
+
+struct s_switch_scan_limits
+{
+    std::size_t words = 4000000;
+    std::size_t sites = 4096;
+    std::size_t entries = 65536;
+    std::size_t mapping_work = 16000000;
+};
+
+struct s_switch_scan
+{
+    std::vector<s_indexed_switch> sites;
+    std::size_t sections_examined = 0;
+    std::size_t sections_rejected = 0;
+    std::size_t words_examined = 0;
+    std::size_t entries = 0;
+};
+
+// Scan only allocated executable PROGBITS with a consistent, unique
+// linked mapping. No fallback to arbitrary data or sectionless segments.
+inline std::expected<s_switch_scan, e_discovery_error> scan_indexed_switches(
+    const elf::c_file& file, std::optional<std::uint32_t> gp = {},
+    s_switch_scan_limits limits = {})
+{
+    if (file.header().kind() != elf::e_file_kind::executable)
+    {
+        return std::unexpected(e_discovery_error::unsupported_file);
+    }
+    s_switch_scan result;
+    std::set<std::uint32_t> accepted;
+    auto budget = limits.mapping_work;
+    const auto cost = std::size_t{file.header().phnum};
+    const auto charge = [&](std::size_t mappings)
+    {
+        if (cost != 0 && mappings > budget / cost)
+        {
+            return false;
+        }
+        budget -= mappings * cost;
+        return true;
+    };
+    for (std::size_t i = 0; i < file.header().shnum; ++i)
+    {
+        const auto section = *file.section(i);
+        if (section.type != elf::sht_progbits || (section.flags & 6u) != 6u || section.size == 0)
+        {
+            continue;
+        }
+        ++result.sections_examined;
+        if (!charge(1))
+        {
+            return std::unexpected(e_discovery_error::work_limit);
+        }
+        const auto mapping = map_executable(file, section.addr, section.size);
+        if (!mapping || mapping->file_offset != section.offset)
+        {
+            ++result.sections_rejected;
+            continue;
+        }
+        const auto words = std::size_t{section.size} / 4;
+        if (words > limits.words - result.words_examined)
+        {
+            return std::unexpected(e_discovery_error::work_limit);
+        }
+        result.words_examined += words;
+        for (std::size_t w = 0; w + 8 <= words; ++w)
+        {
+            const auto guard = elf::detail::u32(mapping->bytes, w * 4);
+            const auto branch = elf::detail::u32(mapping->bytes, (w + 1) * 4);
+            const auto count = guard & 0xffffu;
+            if ((guard >> 26) != 11 || count == 0 || count >= 0x8000 ||
+                (branch >> 26) != 4 || ((branch >> 21) & 31u) != ((guard >> 16) & 31u) ||
+                ((branch >> 16) & 31u) != 0)
+            {
+                continue;
+            }
+            const auto address = section.addr + static_cast<std::uint32_t>(w * 4);
+            if (accepted.contains(address))
+            {
+                continue;
+            }
+            // Upper bound: prefix, body, fallback, table, and each slot.
+            if (!charge(std::size_t{count} + 4))
+            {
+                return std::unexpected(e_discovery_error::work_limit);
+            }
+            auto site = inspect_indexed_switch(file, address, gp);
+            if (!site || site->words.size() > words - w)
+            {
+                continue;
+            }
+            if (result.sites.size() >= limits.sites ||
+                site->table.entries.size() > limits.entries - result.entries)
+            {
+                return std::unexpected(e_discovery_error::work_limit);
+            }
+            result.entries += site->table.entries.size();
+            accepted.insert(address);
+            result.sites.push_back(std::move(*site));
+        }
+    }
+    return result;
 }
 }

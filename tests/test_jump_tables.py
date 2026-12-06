@@ -154,3 +154,34 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_bytes(data)
     report = run(path, "0x2000", 3, "absolute")
     assert report["relocation_status"] == "malformed" and report["relocations"] == []
+
+
+    def scan_switches(*args):
+        result = subprocess.run([str(exe), "--scan-switches-jsonl", str(path),
+                                 *map(str, args)], capture_output=True, text=True, check=True)
+        records = [json.loads(line) for line in result.stdout.splitlines()]
+        assert records[-1]["kind"] == "ee_switch_scan_summary"
+        assert records[-1]["complete"] is True
+        return records
+
+    data, code = indexed_fixture()
+    # No section table: intentionally no speculative segment scan.
+    path.write_bytes(data)
+    assert scan_switches()[-1]["sites"] == 0
+    data.extend(bytes(160))
+    struct.pack_into("<I", data, 32, 320)
+    struct.pack_into("<HHH", data, 46, 40, 3, 0)
+    struct.pack_into("<10I", data, 360, 0, 1, 6, 0x1000, 160, 64, 0, 0, 4, 0)
+    struct.pack_into("<10I", data, 400, 0, 1, 6, 0x1000, 160, 64, 0, 0, 4, 0)
+    path.write_bytes(data)
+    records = scan_switches()
+    assert len(records) == 2 and records[0]["source_words"] == code
+    assert records[-1]["sites"] == 1 and records[-1]["entries"] == 3
+    assert records[-1]["words_examined"] == 32
+    assert "relocations" not in records[0]
+    # Conflicting section-to-segment offset and non-executable section.
+    struct.pack_into("<I", data, 360 + 16, 164)
+    struct.pack_into("<I", data, 400 + 8, 2)
+    path.write_bytes(data)
+    assert scan_switches()[-1]["sections_rejected"] == 1
+    assert scan_switches()[-1]["sites"] == 0

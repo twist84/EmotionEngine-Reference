@@ -1000,6 +1000,7 @@ int main(int argc, char** argv)
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
+    const bool scan_switches = (argc == 3 || argc == 4) && std::string_view(argv[1]) == "--scan-switches-jsonl";
     const bool indexed_switch = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--indexed-switch-json";
     const bool jump_table = (argc == 6 || argc == 7) && std::string_view(argv[1]) == "--jump-table-json";
     const bool mdebug_json = argc == 3 && std::string_view(argv[1]) == "--mdebug-jsonl";
@@ -1008,17 +1009,18 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch)
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
         std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
                   << "       ee-elf --jump-table-json FILE ADDRESS COUNT absolute|relative [BASE]\n"
-                  << "       ee-elf --indexed-switch-json FILE ADDRESS [GP]\n";
+                  << "       ee-elf --indexed-switch-json FILE ADDRESS [GP]\n"
+                  << "       ee-elf --scan-switches-jsonl FILE [GP]\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1044,6 +1046,33 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (scan_switches)
+    {
+        namespace analysis = ee_reference::analysis;
+        std::uint32_t gp = 0;
+        if (argc == 4 && !parse_number(argv[3], gp))
+        {
+            return 2;
+        }
+        const auto result = analysis::scan_indexed_switches(*file,
+            argc == 4 ? std::optional<std::uint32_t>{gp} : std::nullopt);
+        if (!result)
+        {
+            std::cerr << "error: switch scan unsupported or work limit exceeded\n";
+            return 1;
+        }
+        for (const auto& site : result->sites)
+        {
+            analysis::write_jump_table_json(std::cout, site.table, &site);
+        }
+        std::cout << "{\"kind\":\"ee_switch_scan_summary\",\"interchange_version\":"
+            << ee_reference::interchange_version << ",\"sections_examined\":" << result->sections_examined
+            << ",\"sections_rejected\":" << result->sections_rejected
+            << ",\"words_examined\":" << result->words_examined
+            << ",\"sites\":" << result->sites.size() << ",\"entries\":" << result->entries
+            << ",\"complete\":true}\n";
+        return std::cout ? 0 : 1;
     }
     if (indexed_switch)
     {
