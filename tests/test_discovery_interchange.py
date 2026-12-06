@@ -2,6 +2,8 @@
 import json
 import subprocess
 import sys
+import struct
+import tempfile
 from pathlib import Path
 
 
@@ -20,6 +22,43 @@ def main():
                 assert hint["address"] == 0x1008 and hint["file_offset"] == 328
             if hint["evidence"] == "direct_jal":
                 assert hint["source_pc"] == 0x1000 and hint["source_word"] == 0x0c000402
+    # Independent linked synthetic image: distinct section-name and
+    # empty symbol-name tables, with a mapped call and return.
+    data = bytearray(512)
+    data[:7] = b"\x7fELF\x01\x01\x01"
+    struct.pack_into("<HHIIIIIHHHHHH", data, 16, 2, 8, 1, 0x1000, 52, 84,
+                     0x00920000, 52, 32, 1, 40, 5, 1)
+    struct.pack_into("<8I", data, 52, 1, 320, 0x1000, 0, 16, 16, 5, 4)
+    names = b"\0.shstrtab\0.text\0.symtab\0.strtab\0"
+    data[288:288+len(names)] = names
+    struct.pack_into("<10I", data, 124, 1, 3, 0, 0, 288, len(names), 0, 0, 1, 0)
+    struct.pack_into("<10I", data, 164, 11, 1, 6, 0x1000, 336, 16, 0, 0, 4, 0)
+    struct.pack_into("<I", data, 56, 336)
+    struct.pack_into("<10I", data, 204, 17, 2, 0, 0, 352, 0, 4, 0, 4, 16)
+    struct.pack_into("<10I", data, 244, 25, 3, 0, 0, 352, 0, 0, 0, 1, 0)
+    struct.pack_into("<4I", data, 336, 0x0c000402, 0, 0x03e00008, 0)
+    with tempfile.TemporaryDirectory() as directory:
+        image = Path(directory) / "empty-symbols.elf"
+        image.write_bytes(data)
+        for mode, count in (("--entries-json", 1), ("--calls-json", 2)):
+            report = json.loads(subprocess.check_output(
+                [str(tool.resolve()), mode, str(image)], timeout=30))
+            assert len(report["hints"]) == count
+            assert report["hints"][0]["evidence"] == "elf_entry"
+            assert report["rejected_entries"] == 0
+            if count == 2:
+                assert report["hints"][1]["address"] == 0x1008
+                assert report["hints"][1]["evidence"] == "direct_jal"
+        gp = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--gp-json", str(image)], timeout=30))
+        assert gp["candidates"] == []
+        for offset, value in ((204+20, 16), (204+24, 5), (204+36, 0)):
+            malformed = bytearray(data)
+            struct.pack_into("<I", malformed, offset, value)
+            image.write_bytes(malformed)
+            for mode in ("--entries-json", "--calls-json", "--gp-json"):
+                assert subprocess.run([str(tool.resolve()), mode, str(image)],
+                                      capture_output=True, timeout=30).returncode != 0
     print("Native discovery interchange: OK")
 
 

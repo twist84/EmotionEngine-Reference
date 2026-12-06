@@ -50,3 +50,7 @@ Do not interrupt current Phase F or convert the reference into a production reco
 
 Use the private SDBZ ELF and archived export as an optional regression target, with generic synthetic fixtures for CI. Keep the independent architecture, exact input identities and reproducible evidence. No arbitrary target count, no production changes, no upload of retail content, no claim that historical inventory equals ground truth. The owner does not need to supply the ELF again if the existing private Library copy is available.
 
+
+## Post-Phase-F implementation — empty table correction
+
+Independent synthetic fixtures now cover empty SHT_SYMTAB/SHT_DYNSYM with empty linked SHT_STRTAB, distinct valid section names, mapped ELF entry/JAL and empty GP candidates. Correct only symbol-count validation; invalid link/type/range/stride, nonempty malformed strings, nonempty symbols with empty strings and empty section-name table remain rejected. Ordinary relocation symbol lookup cannot invent an index. CI pending; earlier retail metrics have not been rerun.

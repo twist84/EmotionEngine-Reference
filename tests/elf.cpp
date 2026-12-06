@@ -239,6 +239,70 @@ int main(int argc, char** argv)
     {
         return 16;
     }
+    // Empty linked symbol/string tables are meaningful zero-count
+    // observations, not an excuse to skip malformed table validation.
+    for (const auto type : {elf::sht_symtab, elf::sht_dynsym})
+    {
+        bytes = sections();
+        put(bytes, 50, 0, 2); // no section-name table
+        put(bytes, 92 + 20, 0);
+        put(bytes, 132 + 4, type);
+        put(bytes, 132 + 20, 0);
+        file = elf::c_file::open(bytes);
+        if (!file || file->symbol_count(2) != std::size_t{0} ||
+            file->symbol(2, 0) || file->relocation(3, 0))
+        {
+            return 19;
+        }
+        const auto empty = bytes;
+        put(bytes, 132 + 20, 16); // nonempty symbols cannot name an empty table
+        file = elf::c_file::open(bytes);
+        if (!file || file->symbol_count(2))
+        {
+            return 20;
+        }
+        bytes = empty;
+        put(bytes, 132 + 24, 4); // NOBITS is not a string table
+        file = elf::c_file::open(bytes);
+        if (!file || file->symbol_count(2))
+        {
+            return 21;
+        }
+        bytes = empty;
+        put(bytes, 132 + 24, 5); // out-of-range link
+        file = elf::c_file::open(bytes);
+        if (!file || file->symbol_count(2))
+        {
+            return 22;
+        }
+        bytes = empty;
+        put(bytes, 132 + 36, 0); // still require a valid stride
+        file = elf::c_file::open(bytes);
+        if (!file || file->symbol_count(2))
+        {
+            return 23;
+        }
+        bytes = empty;
+        put(bytes, 92 + 20, 5);
+        bytes[256] = 'x'; // nonempty malformed linked strings
+        file = elf::c_file::open(bytes);
+        if (!file || file->symbol_count(2))
+        {
+            return 24;
+        }
+        bytes = empty;
+        put(bytes, 92 + 16, 321); // even zero-sized ranges must fit
+        if (elf::c_file::open(bytes))
+        {
+            return 25;
+        }
+        bytes = empty;
+        put(bytes, 50, 1, 2); // do not relax section-name validation
+        if (elf::c_file::open(bytes))
+        {
+            return 26;
+        }
+    }
     if (argc == 4)
     {
         if (!write_fixture(argv[1], sections()) ||

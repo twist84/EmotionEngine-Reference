@@ -489,7 +489,14 @@ public:
         {
             return std::unexpected(s_error{e_error::bad_entry, index});
         }
-        if (!valid_strings(s->link))
+        // Some linked EE images retain empty symbol and string
+        // sections. No symbol name can be read in that case. Validate
+        // the linked section type and file range even when empty;
+        // keep the strict nonempty string-table check elsewhere.
+        const auto strings = section(s->link);
+        const auto data = section_bytes(s->link);
+        if (!strings || strings->type != sht_strtab || !data ||
+            (!valid_strings(s->link) && !(s->size == 0 && data->empty())))
         {
             return std::unexpected(s_error{e_error::bad_link, index});
         }
