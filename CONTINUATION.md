@@ -64,3 +64,5 @@ Local execution batch adds all ten VU local memory forms and branch/link project
 Linux native repair CI 47676205851 completed: 55/55 native CTest, mathematical EFU 141/208, source-observed EFU 208/208, both zero nominal-latency differences. Windows /WX rejected unreachable branches in template specialization; add explicit else branches to discard the alternative model at instantiation, no warnings disabled. Recheck combined CI.
 
 Local execution CI 47676385233 Linux build identified missing direct <expected> include; corrected without changing behaviour. Verify latest combined CI.
+
+Common pair clock now combines VF lane/VI memory RAW readiness with Q/P publication and resource delays; tests cover overlap, suppressed lower writes, one-cycle issue, zero registers and malformed effects. Actual decoded effect derivation, delayed register values and branch delay execution remain incomplete. Verify latest CI. Phase F remains 12/16.

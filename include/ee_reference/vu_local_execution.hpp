@@ -187,4 +187,136 @@ constexpr std::optional<s_vu_branch_result> execute_vu_local_branch(
     return s_vu_branch_result{taken, pc + 8u, taken ? static_cast<unsigned>(target) : pc + 16u,
         link ? std::optional<std::uint16_t>{saved} : std::nullopt};
 }
+
+// Explicit operand effects: these are architectural lane masks, not
+// a claim that the partial selector observations cover every opcode.
+struct s_vu_pair_dependencies
+{
+    std::array<unsigned, 32> upper_reads{}, lower_reads{};
+    std::array<unsigned, 32> upper_writes{}, lower_writes{};
+    unsigned vi_reads{}, vi_load_writes{};
+};
+
+struct s_vu_pair_clock
+{
+    s_vu_external_pipeline external{};
+    std::array<std::array<unsigned, 4>, 32> vf_remaining{};
+    std::array<unsigned, 16> vi_remaining{};
+};
+
+constexpr void advance_vu_register_dependencies(s_vu_pair_clock& clock, unsigned cycles)
+{
+    const auto elapse = [cycles](unsigned& remaining)
+    {
+        remaining = remaining > cycles ? remaining - cycles : 0;
+    };
+    for (auto& reg : clock.vf_remaining)
+    {
+        for (auto& lane : reg)
+        {
+            elapse(lane);
+        }
+    }
+    for (auto& reg : clock.vi_remaining)
+    {
+        elapse(reg);
+    }
+}
+
+constexpr void advance_vu_pair_clock(s_vu_pair_clock& clock, unsigned cycles)
+{
+    advance_vu_register_dependencies(clock, cycles);
+    advance_vu_external(clock.external, cycles);
+}
+
+struct s_vu_pair_clock_result
+{
+    unsigned stall;
+    std::uint32_t q, p;
+    std::array<unsigned, 32> lower_discarded{};
+};
+
+// Integrate the documented ordinary-register RAW interlock with Q/P.
+// Inputs describe actual decoded effects and arithmetic operands sampled
+// at the eventual T stage; callers must resolve values independently.
+// A successful issue consumes one cycle after the common stalled T
+// stage. Results report visibility AT issue, not after that cycle.
+// Only four-cycle ordinary VF and VI memory write readiness is modeled.
+constexpr std::optional<s_vu_pair_clock_result> issue_vu_pair_clock(
+    s_vu_pair_clock& clock, const s_vu_pair_dependencies& effects,
+    e_vu_q_lower q_op, std::uint32_t a, std::uint32_t b,
+    std::optional<s_vu_efu_result> efu, bool waitp, bool vu1,
+    unsigned other_stall = 0)
+{
+    if ((effects.vi_reads | effects.vi_load_writes) > 0xffffu)
+    {
+        return {};
+    }
+    unsigned stall = other_stall;
+    for (unsigned reg = 0; reg < 32; ++reg)
+    {
+        const auto read = effects.upper_reads[reg] | effects.lower_reads[reg];
+        if ((read | effects.upper_writes[reg] | effects.lower_writes[reg]) > 15u)
+        {
+            return {};
+        }
+        if (reg == 0)
+        {
+            continue;
+        }
+        for (unsigned lane = 0; lane < 4; ++lane)
+        {
+            const auto remaining = clock.vf_remaining[reg][lane];
+            if ((read & (8u >> lane)) != 0 && remaining > stall)
+            {
+                stall = remaining;
+            }
+        }
+    }
+    for (unsigned reg = 1; reg < 16; ++reg)
+    {
+        if ((effects.vi_reads & (1u << reg)) != 0 && clock.vi_remaining[reg] > stall)
+        {
+            stall = clock.vi_remaining[reg];
+        }
+    }
+    // External resource stalls and ordinary RAW stalls are concurrent,
+    // not added together. No mutation on invalid external operation.
+    auto staged = clock;
+    const auto external = issue_vu_external_pair(staged.external, q_op, a, b, efu, waitp, vu1, stall);
+    if (!external)
+    {
+        return {};
+    }
+    advance_vu_register_dependencies(staged, external->stall);
+    s_vu_pair_clock_result result{external->stall, external->q, external->p, {}};
+    for (unsigned reg = 1; reg < 32; ++reg)
+    {
+        const auto upper = effects.upper_writes[reg];
+        const auto lower = effects.lower_writes[reg];
+        // Same-pair upper priority is whole-register, not lane overlap.
+        if (upper != 0)
+        {
+            result.lower_discarded[reg] = lower;
+        }
+        const auto winner = upper != 0 ? upper : lower;
+        for (unsigned lane = 0; lane < 4; ++lane)
+        {
+            if ((winner & (8u >> lane)) != 0)
+            {
+                staged.vf_remaining[reg][lane] = specified_vu_fmac_read_spacing;
+            }
+        }
+    }
+    for (unsigned reg = 1; reg < 16; ++reg)
+    {
+        if ((effects.vi_load_writes & (1u << reg)) != 0)
+        {
+            staged.vi_remaining[reg] = 4;
+        }
+    }
+    advance_vu_pair_clock(staged, 1);
+    clock = staged;
+    return result;
+}
 }

@@ -112,5 +112,62 @@ int main()
     {
         return 12;
     }
+
+    using qop = ee::e_vu_q_lower;
+    ee::s_vu_pair_clock clock{};
+    ee::s_vu_pair_dependencies producer{};
+    producer.upper_writes[2] = 8;
+    producer.lower_writes[2] = 1;
+    producer.lower_reads[2] = 8; // same-pair read does not interlock
+    producer.vi_load_writes = 1u << 4u;
+    const auto issued = ee::issue_vu_pair_clock(clock, producer, qop::div,
+        0x40800000u, 0x40000000u, {}, false, true);
+    if (!issued || issued->stall != 0 || issued->lower_discarded[2] != 1 ||
+        clock.vf_remaining[2][0] != 3 || clock.vf_remaining[2][3] != 0 ||
+        clock.vi_remaining[4] != 3 || clock.external.q.remaining != 6)
+    {
+        return 13;
+    }
+    ee::s_vu_pair_dependencies disjoint{};
+    disjoint.upper_reads[2] = 1;
+    const auto disjoint_issue = ee::issue_vu_pair_clock(clock, disjoint, qop::other, 0, 0, {}, false, true);
+    if (!disjoint_issue || disjoint_issue->stall != 0 || clock.vf_remaining[2][0] != 2)
+    {
+        return 14;
+    }
+    ee::s_vu_pair_dependencies consumer{};
+    consumer.lower_reads[2] = 8;
+    consumer.vi_reads = 1u << 4u;
+    const auto waited = ee::issue_vu_pair_clock(clock, consumer, qop::waitq, 0, 0, {}, false, true);
+    if (!waited || waited->stall != 5 || waited->q != 0x40000000u ||
+        clock.vf_remaining[2][0] != 0 || clock.vi_remaining[4] != 0)
+    {
+        return 15;
+    }
+    ee::s_vu_pair_dependencies zeros{};
+    zeros.upper_writes[0] = 15;
+    zeros.lower_reads[0] = 15;
+    zeros.vi_reads = 1;
+    zeros.vi_load_writes = 1;
+    const auto zero_issue = ee::issue_vu_pair_clock(clock, zeros, qop::other, 0, 0, {}, false, true);
+    if (!zero_issue || zero_issue->stall != 0 || clock.vf_remaining[0][0] != 0 ||
+        clock.vi_remaining[0] != 0)
+    {
+        return 16;
+    }
+    zeros.upper_reads[1] = 16;
+    if (ee::issue_vu_pair_clock(clock, zeros, qop::other, 0, 0, {}, false, true))
+    {
+        return 17;
+    }
+    // Independent VF and VI RAW delays, without any external stall.
+    ee::s_vu_pair_clock raw_clock{};
+    const auto raw_producer = ee::issue_vu_pair_clock(raw_clock, producer, qop::other, 0, 0, {}, false, false);
+    const auto raw_consumer = ee::issue_vu_pair_clock(raw_clock, consumer, qop::other, 0, 0, {}, false, false);
+    if (!raw_producer || !raw_consumer || raw_consumer->stall != 3 ||
+        raw_clock.vf_remaining[2][0] != 0 || raw_clock.vi_remaining[4] != 0)
+    {
+        return 18;
+    }
     return 0;
 }
