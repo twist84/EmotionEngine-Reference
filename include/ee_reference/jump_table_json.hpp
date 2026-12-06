@@ -95,22 +95,29 @@ inline void write_jump_table_json(std::ostream& out, const s_jump_table& table, 
             : relocations->status == e_table_relocation_status::malformed ? "malformed" : "work_limit";
         out << ",\"relocation_status\":\"" << status << "\",\"relocations_examined\":"
             << relocations->examined << ",\"relocations\":[";
-        bool separator = false;
-        for (const auto& rel : relocations->records)
+        const auto write_records = [&](const auto& records)
         {
-            if (separator)
+            bool separator = false;
+            for (const auto& rel : records)
             {
-                out << ',';
+                if (separator)
+                {
+                    out << ',';
+                }
+                separator = true;
+                out << "{\"slot_address\":" << rel.slot_address << ",\"relocation_section\":" << rel.relocation_section
+                    << ",\"relocation_index\":" << rel.relocation_index << ",\"target_section\":" << rel.target_section
+                    << ",\"symbol_table\":" << rel.symbol_table << ",\"info\":" << rel.info
+                    << ",\"symbol_index\":" << rel.symbol_index << ",\"type\":" << (rel.info & 0xffu)
+                    << ",\"explicit_addend\":";
+                number(rel.explicit_addend);
+                out << '}';
             }
-            separator = true;
-            out << "{\"slot_address\":" << rel.slot_address << ",\"relocation_section\":" << rel.relocation_section
-                << ",\"relocation_index\":" << rel.relocation_index << ",\"target_section\":" << rel.target_section
-                << ",\"symbol_table\":" << rel.symbol_table << ",\"info\":" << rel.info
-                << ",\"symbol_index\":" << rel.symbol_index << ",\"type\":2,\"explicit_addend\":";
-            number(rel.explicit_addend);
-            out << '}';
-        }
-        out << ']';
+            out << ']';
+        };
+        write_records(relocations->records);
+        out << ",\"other_relocations\":[";
+        write_records(relocations->other_records);
     }
     if (sections)
     {

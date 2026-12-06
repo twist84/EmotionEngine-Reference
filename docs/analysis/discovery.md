@@ -155,3 +155,8 @@ The guarded pattern also accepts symmetric BEQ register order and same-register
 LUI/ADDIU base materialization, including the relative variant. The signed
 immediate is applied to the high word before the separate LW displacement;
 no guessed GP or modular overflow repair is used.
+
+Scoped nonzero ordinary relocation types other than R_MIPS_32 are now
+retained in a separate raw correlation list, including REL32 and GPREL32.
+The linked raw slot is not recomputed from an addend. The type may not
+represent a full-word data reference; unsupported types remain raw only.

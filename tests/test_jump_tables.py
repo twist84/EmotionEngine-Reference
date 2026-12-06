@@ -144,16 +144,19 @@ with tempfile.TemporaryDirectory() as directory:
     assert report["relocations"] == [{"slot_address": 0x2000, "relocation_section": 4,
         "relocation_index": 0, "target_section": 1, "symbol_table": 3,
         "info": 0x102, "symbol_index": 1, "type": 2, "explicit_addend": None}]
+    assert [(x["slot_address"], x["type"]) for x in report["other_relocations"]] == [(0x2004, 4)]
     # Section-to-segment mapping disagreement prevents correlation.
     struct.pack_into("<I", data, 320 + 40 + 16, 228)
     path.write_bytes(data)
-    assert run(path, "0x2000", 3, "absolute")["relocations"] == []
+    report = run(path, "0x2000", 3, "absolute")
+    assert report["relocations"] == [] and report["other_relocations"] == []
     # Malformed symbol index must not yield a misleading partial result.
     struct.pack_into("<I", data, 320 + 40 + 16, 224)
     struct.pack_into("<I", data, 580, 0x902)
     path.write_bytes(data)
     report = run(path, "0x2000", 3, "absolute")
     assert report["relocation_status"] == "malformed" and report["relocations"] == []
+    assert report["other_relocations"] == []
 
 
     def scan_switches(*args):
@@ -275,3 +278,26 @@ with tempfile.TemporaryDirectory() as directory:
             struct.pack_into("<I", data, 160 + (scale_index + 2) * 4, 0x24852000)
             path.write_bytes(data)
             switch(success=False)
+
+
+    # RELA: preserve raw non-R_MIPS_32 types and signed explicit addends.
+    data = fixture([0x1000, 0x1004, 0x2000])
+    data.extend(bytes(400))
+    struct.pack_into("<I", data, 32, 320)
+    struct.pack_into("<HHH", data, 46, 40, 5, 0)
+    section(1, 0, 1, 3, 0x2000, 224, 32, 0, 0, 4, 0)
+    section(2, 0, 3, 0, 0, 520, 1, 0, 0, 1, 0)
+    section(3, 0, 2, 0, 0, 528, 32, 2, 1, 4, 16)
+    section(4, 0, 4, 0, 0, 560, 48, 3, 1, 4, 12)
+    struct.pack_into("<12I", data, 560, 0x2000, 0x103, 0xfffffffc,
+                     0x2004, 0x10c, 8, 0x2008, 0x102, 16, 0x2000, 0x100, 0)
+    path.write_bytes(data)
+    report = run(path, "0x2000", 3, "absolute")
+    assert [(x["type"], x["explicit_addend"]) for x in report["relocations"]] == [(2, 16)]
+    assert [(x["type"], x["explicit_addend"]) for x in report["other_relocations"]] == [(3, -4), (12, 8)]
+    assert [x["raw"] for x in report["entries"]] == [0x1000, 0x1004, 0x2000]
+    # Unscoped relocation sections are not silently associated with a table.
+    struct.pack_into("<I", data, 480 + 28, 0)
+    path.write_bytes(data)
+    report = run(path, "0x2000", 3, "absolute")
+    assert report["relocations"] == [] and report["other_relocations"] == []

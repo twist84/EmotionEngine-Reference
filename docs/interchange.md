@@ -412,14 +412,19 @@ No inferred ownership, relocation application or GP selection is performed.
 Table reports additionally retain table_program_flags (raw ELF p_flags),
 target_word and target_selector_status (nullable; selector status follows
 instruction interchange). A decoded word is not proof that data is code.
-Both CLI table modes include relocation_status (complete, malformed,
+Both explicit CLI table modes include relocation_status (complete, malformed,
 work_limit), relocations_examined and relocations. Each observation
 contains slot_address, relocation_section, relocation_index,
 target_section, symbol_table, info, symbol_index, type (2, R_MIPS_32)
 and explicit_addend (nullable). Only ordinary linked executable records
 whose explicit allocated PROGBITS target section agrees with the
-slot's file offset are correlated. Dynamic records without sh_info,
-other relocation types and out-of-range slots are not correlations.
+slot's file offset are correlated. Dynamic records without sh_info and out-of-range slots are not correlations.
+The separate additive other_relocations array records all nonzero non-2
+ordinary relocation types satisfying the same slot-address checks, including
+REL32, GPREL32 and unknown selectors. It is a raw location correlation only:
+no assumed field width, symbol resolution, pointer interpretation or
+relocation application. Both arrays share the same limits and are cleared
+on incomplete scans. R_MIPS_NONE is omitted.
 The scan is bounded to one million examined records and 65536 matches;
 failure clears partial observations, leaving the base table result intact.
 Complete means the scoped scan finished, not that every possible
