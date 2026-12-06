@@ -118,11 +118,15 @@ See [discovery](analysis/discovery.md#phase-c-acceptance-boundary) and
 
 ### Phase D — Static discovery interchange
 
-- [ ] Consolidate entry, flow, GP, DVP and VU observations into compatible structures. New optional scoped ELF/CCC and MPG/VU flow envelope implemented; placed DVP sparse-image linkage implemented.
-- [ ] Represent exact image identities, sparse VU identity, source scopes, coordinate spaces, multiple independent evidence sources and ordinary versus delay entries. Input SHA-256 and canonical sparse MPG identity implemented; graph word association and independent launch scopes implemented.
-- [ ] Represent unresolved/conflicting candidates, dynamic trace adapters, shared-body ownership observations and stable schema validation. VUTR recorded VU code identities and state observations implemented; normalized EE transfer input and selected-graph shared-body observations implemented; stable schema validation remains open.
+- [x] Consolidated entry, flow, GP, switch, DVP, MPG and VUTR observations in a separate version-1 evidence envelope; legacy interfaces preserved.
+- [x] Exact input SHA-256, canonical sparse VU identities, explicit caller placement, independent source scopes and ordinary/delay observations.
+- [x] Independent unresolved/conflicting evidence, recorded VUTR and normalized EE transfer input, shared-body graph-overlap observations and standalone envelope/reference validator.
 
-Do not collapse evidence into a single confidence score without justification. Maintain version-1 compatibility or explicitly document/version a required change.
+Scoped implementation complete, pending final cross-platform CI. No
+runtime-image pairing or actual function ownership is inferred. Normalized
+EE transfer input is not a production log adapter; live integration and
+retail/hardware validation remain outside this phase. Original native
+record semantics remain governed by their individual contracts.
 
 ### Phase E — Reproducible upstream discrepancy reports (local only)
 

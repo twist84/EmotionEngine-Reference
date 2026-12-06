@@ -567,3 +567,18 @@ entries, ordinary_delay_overlap and conflicting_words. Duplicate
 observations remain visible; repeated analysis of one entry is not
 evidence of multiple owners. Neither graph overlap nor the trace
 adapter assigns ownership or promotes hints to accepted edges.
+
+
+### Discovery envelope validation
+
+The standard-library validator integrations/validate_discovery_evidence.py
+checks the version-1 envelope, bounded image/source tables, source kinds,
+association and coordinate spaces, native report kinds/versions and
+summary counts, source/image references, retained MPG and VUTR sparse
+identities, MPG flow association, DVP placement ranges, and shared-body
+node references. Generation invokes the same validator before output.
+Pass --elf FILE to verify the primary SHA-256 and recompute placed DVP
+sparse identities and check flow words against the original ELF.
+Without original input bytes, raw input digests remain claims. This is
+envelope and selected cross-record validation, not a full validator of
+every nested native format or proof of runtime identity/ownership.

@@ -512,3 +512,7 @@ Optional `--ee-transfers observations.json` attaches normalized indirect
 transfer evidence; `--shared-bodies` derives overlap observations from
 selected EE flow graphs. See the interchange contract for input fields
 and limitations. Neither changes or infers actual ownership.
+
+Validate a saved envelope with `python integrations/validate_discovery_evidence.py bundle.json --elf game.elf`.
+Omit --elf for envelope-only validation; original input bytes are needed
+for exact DVP payload revalidation.

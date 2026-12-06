@@ -1,5 +1,6 @@
 """Exercise exact input identity and independently scoped native reports."""
 import hashlib
+import copy
 import json
 from pathlib import Path
 import subprocess
@@ -60,6 +61,7 @@ def main():
         assert second == third == final
         assert first["known_pairs"] == second["known_pairs"] == 2
         assert flows["records"][-1]["reason"] == "mscnt_requires_tpc"
+        mpg_bundle = result
         sys.path.insert(0, str(script.parent))
         from discovery_evidence import sparse_identity
         from test_dvp_vu import fixture as dvp_fixture
@@ -94,6 +96,9 @@ def main():
         assert placed["sources"][0]["input"] == 0 and placed["sources"][0]["image"] == 1
         assert placed["sources"][0]["scope"]["file_offset"] == 400
         assert placed["sources"][0]["association"] == "caller_supplied_placement"
+        placed.update(kind="discovery_evidence", interchange_version=1)
+        from discovery_evidence import validate_bundle
+        assert validate_bundle(placed, raw)
 
         trace = Path(temp) / "state.vutr"
         code = bytearray(16384)
@@ -157,6 +162,25 @@ def main():
         assert observations[1]["ordinary_delay_overlap"] is True
         assert not observations[1]["conflicting_words"]
         assert len(observations[1]["observations"]) == 4
+
+        validator = script.parent / "validate_discovery_evidence.py"
+        bundle_file = Path(temp) / "bundle.json"
+        bundle_file.write_text(json.dumps(mpg_bundle), encoding="utf-8")
+        assert subprocess.run([sys.executable, str(validator), str(bundle_file),
+                               "--elf", str(image)], check=False, capture_output=True).returncode == 0
+        for mutation in ("version", "source", "digest", "launch"):
+            bad_bundle = copy.deepcopy(mpg_bundle)
+            if mutation == "version":
+                bad_bundle["interchange_version"] = True
+            elif mutation == "source":
+                bad_bundle["sources"][0]["input"] = 99999
+            elif mutation == "digest":
+                bad_bundle["images"][bad_bundle["sources"][-2]["scope"]["image_records"][0]["image"]]["sha256"] = "0" * 64
+            else:
+                bad_bundle["sources"][-1]["scope"]["image_records"][0]["launch_offset"] = 0
+            bundle_file.write_text(json.dumps(bad_bundle), encoding="utf-8")
+            assert subprocess.run([sys.executable, str(validator), str(bundle_file)],
+                                  check=False, capture_output=True).returncode != 0
     print("Scoped discovery evidence: OK")
 
 

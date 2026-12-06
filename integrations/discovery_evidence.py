@@ -403,6 +403,186 @@ def append_shared_body_observations(bundle):
                     "records": records}], "derived_static_observations")
 
 
+
+def validate_bundle(bundle, elf_bytes=None):
+    """Validate version-1 envelope, source references and retained sparse identities.
+
+    Raw input hashes are claims unless the original input is supplied. Native
+    payload semantics remain governed by their individual interchange contracts.
+    """
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    def integer(value, upper):
+        return type(value) is int and 0 <= value < upper
+
+    require(isinstance(bundle, dict) and bundle.get("kind") == "discovery_evidence" and
+            type(bundle.get("interchange_version")) is int and bundle["interchange_version"] == 1,
+            "invalid discovery envelope version")
+    images, sources = bundle["images"], bundle["sources"]
+    require(isinstance(images, list) and 1 <= len(images) <= 16384 and
+            isinstance(sources, list) and len(sources) <= MAX_SOURCES, "invalid envelope counts")
+    for image in images:
+        digest = image["sha256"]
+        require(isinstance(digest, str) and len(digest) == 64 and
+                all(ch in "0123456789abcdef" for ch in digest), "invalid image SHA-256")
+        if image["kind"] == "sparse_vu_image":
+            count = {"vu0": 512, "vu1": 2048}.get(image["unit"])
+            require(count is not None and image["slot_count"] == count and
+                    integer(image["known_pairs"], count + 1), "invalid sparse image metadata")
+        else:
+            require(image["kind"] in ("elf", "ccc_database", "vif_stream", "vutrace_v3", "ee_transfer_input")
+                    and integer(image["size"], MAX_REPORT + 1), "invalid input image metadata")
+    require(images[0]["kind"] == "elf", "missing primary ELF identity")
+    if elf_bytes is not None:
+        require(images[0] == image_identity(elf_bytes, "elf"), "supplied ELF identity mismatch")
+
+    single = {"elf_entries": "elf_function_hints", "gp_candidates": "ee_gp_candidates",
+              "ee_flow": "ee_flow_candidates", "ccc_entries": "ccc_function_hints",
+              "dvp_flow": "dvp_vu_candidate", "ee_transfers": "ee_transfer_evidence",
+              "shared_body_candidates": "ee_shared_body_observations"}
+    streams = {"switch_scan": ({"ee_jump_table_candidates"}, "ee_switch_scan_summary"),
+               "dvp_overlays": ({"dvp_overlay_table", "dvp_overlay_record"}, "dvp_overlay_summary"),
+               "mpg_launches": ({"static_mpg_launch", "static_mpg_image"}, "device_stream_summary"),
+               "vutrace": ({"vutrace_code_image", "vutrace_snapshot_summary"}, "device_stream_summary")}
+    for sid, source in enumerate(sources):
+        require(type(source["id"]) is int and source["id"] == sid and
+                integer(source["image"], len(images)) and integer(source["input"], len(images)),
+                "invalid source reference")
+        kind, scope, rows = source["kind"], source["scope"], source["records"]
+        require(isinstance(scope, dict) and isinstance(rows, list) and
+                all(isinstance(row, dict) and type(row.get("interchange_version")) is int and
+                    row["interchange_version"] == 1 for row in rows), "invalid source records")
+        if kind in single:
+            require(len(rows) == 1 and rows[0]["kind"] == single[kind], "invalid single report")
+        elif kind in streams:
+            allowed, summary = streams[kind]
+            require(bool(rows) and rows[-1]["kind"] == summary and
+                    all(row["kind"] in allowed for row in rows[:-1]), "invalid stream report")
+        else:
+            require(kind == "mpg_flow" and all(row["kind"] in (
+                "vu_flow_candidates", "vu_flow_unresolved_launch") for row in rows), "invalid source kind")
+        subject, origin = images[source["image"]], images[source["input"]]
+        expected_association = {"ccc_entries": "caller_supplied_unverified",
+                                "ee_transfers": "caller_supplied_unverified",
+                                "dvp_flow": "caller_supplied_placement",
+                                "vutrace": "recorded_trace",
+                                "shared_body_candidates": "derived_static_observations"}.get(kind, "embedded_input")
+        require(source["association"] == expected_association, "invalid source association")
+        if kind not in ("dvp_flow", "mpg_flow", "mpg_launches", "vutrace"):
+            require(source["image"] == 0 and source["address_space"] ==
+                    ("elf_file_and_raw_dvp_fields" if kind == "dvp_overlays" else "ee_linked_virtual_byte"),
+                    "invalid EE source scope")
+            expected_input = {"ccc_entries": "ccc_database", "ee_transfers": "ee_transfer_input"}.get(kind, "elf")
+            require(origin["kind"] == expected_input and
+                    (expected_input != "elf" or source["input"] == 0), "invalid EE source input")
+        if kind == "ee_flow":
+            require(rows[0]["entry"] == scope["entry"] and rows[0]["gp_seed"] == scope["gp_seed"],
+                    "EE flow scope mismatch")
+        if kind == "ee_transfers":
+            require(scope["declared_elf_sha256"] == images[0]["sha256"] and
+                    scope["runtime_image_identity"] == "unverified", "invalid transfer provenance")
+        if kind == "switch_scan":
+            require(rows[-1]["complete"] is True and rows[-1]["sites"] == len(rows) - 1,
+                    "incomplete switch summary")
+        if kind == "dvp_overlays":
+            require(rows[-1]["tables"] == sum(row["kind"] == "dvp_overlay_table" for row in rows[:-1]) and
+                    rows[-1]["records"] == sum(row["kind"] == "dvp_overlay_record" for row in rows[:-1]),
+                    "inconsistent DVP summary")
+        if kind == "dvp_flow":
+            row = rows[0]
+            unit, base, entry = scope["unit"], scope["base"], scope["entry"]
+            require(subject["kind"] == "sparse_vu_image" and subject["unit"] == unit and
+                    source["input"] == 0 and source["address_space"] == unit + "_micro_byte" and
+                    scope["placement"] == "caller_supplied_byte_base" and
+                    all(row[key] == scope[key] for key in ("table_section", "record_index", "unit",
+                                                           "base", "placement", "file_offset", "size")),
+                    "invalid placed DVP scope")
+            size, offset = uint32(scope["size"]), uint32(scope["file_offset"])
+            require(type(base) is int and type(entry) is int and 0 <= base <= entry < base + size and
+                    size > 0 and size % 8 == 0 and base % 8 == 0 and entry % 8 == 0 and
+                    base + size <= subject["slot_count"] * 8 and offset + size <= origin["size"] and
+                    subject["known_pairs"] == size // 8 and row["flow"]["entry"] == entry and
+                    row["flow"]["unit"] == unit, "invalid placed DVP range")
+            if elf_bytes is not None:
+                slots = [{"pc": base + i * 8, "lower": lower, "upper": upper}
+                         for i, (lower, upper) in enumerate(struct.iter_unpack("<II", elf_bytes[offset:offset + size]))]
+                require(subject == sparse_identity(unit, slots), "DVP sparse identity mismatch")
+                check_vu_words(row["flow"], slots)
+        if kind in ("mpg_flow", "mpg_launches", "vutrace"):
+            unit = "vu1" if kind == "vutrace" else scope["unit"]
+            require(source["image"] == source["input"] and
+                    origin["kind"] == ("vutrace_v3" if kind == "vutrace" else "vif_stream") and
+                    source["address_space"] == unit + "_micro_byte", "invalid VU input scope")
+            refs = scope["image_records"]
+            require(isinstance(refs, list) and len(refs) <= 4097, "invalid VU image references")
+            for ref in refs:
+                require(integer(ref["image"], len(images)) and integer(ref["record"], len(rows)),
+                        "invalid VU image reference")
+                referenced = images[ref["image"]]
+                require(referenced["kind"] == "sparse_vu_image" and referenced["unit"] == unit,
+                        "invalid referenced VU image")
+                row = rows[ref["record"]]
+                if kind == "mpg_launches":
+                    require(row["kind"] in ("static_mpg_launch", "static_mpg_image") and
+                            row["unit"] == unit and row.get("command_offset") == ref["launch_offset"] and
+                            referenced == sparse_identity(unit, row["slots"]), "MPG sparse identity mismatch")
+                elif kind == "mpg_flow":
+                    require(row["launch_offset"] == ref["launch_offset"], "MPG launch reference mismatch")
+                else:
+                    require(row["kind"] == "vutrace_code_image" and
+                            row["snapshot_index"] == ref["snapshot_index"] and
+                            row["image_index"] == ref["code_image_index"], "VUTR image reference mismatch")
+                    code = bytes.fromhex(row["code_hex"])
+                    require(len(code) == 16384, "invalid VUTR image length")
+                    slots = [{"pc": i * 8, "lower": lower, "upper": upper}
+                             for i, (lower, upper) in enumerate(struct.iter_unpack("<II", code))]
+                    require(referenced == sparse_identity(unit, slots), "VUTR sparse identity mismatch")
+            if kind == "mpg_launches":
+                require(len(rows) >= 2 and rows[-2]["kind"] == "static_mpg_image" and
+                        rows[-1]["entries"] == len(rows) - 2 and
+                        [ref["record"] for ref in refs] == list(range(len(rows) - 1)),
+                        "invalid MPG summary/reference coverage")
+            elif kind == "mpg_flow":
+                require([ref["record"] for ref in refs] == list(range(len(rows))), "invalid MPG flow coverage")
+                peers = [peer for peer in sources[:sid] if peer["kind"] == "mpg_launches" and
+                         peer["input"] == source["input"] and peer["scope"]["unit"] == unit and
+                         peer["scope"]["initial_cycle"] == scope["initial_cycle"]]
+                require(len(peers) == 1 and peers[0]["scope"]["image_records"][:-1] == refs,
+                        "MPG flow has no matching launch evidence")
+                for ref, row in zip(refs, rows):
+                    launch = peers[0]["records"][ref["record"]]
+                    if row["kind"] == "vu_flow_candidates":
+                        require(row["entry"] == launch["candidate_pc"] and row["unit"] == unit,
+                                "MPG flow entry mismatch")
+                        check_vu_words(row, launch["slots"])
+                    else:
+                        require(launch["candidate_pc"] is None and row["reason"] == "mscnt_requires_tpc",
+                                "invalid unresolved MPG launch")
+            else:
+                require(rows[-1]["entries"] == sum(row["kind"] == "vutrace_snapshot_summary" for row in rows[:-1])
+                        and [ref["record"] for ref in refs] ==
+                        [i for i, row in enumerate(rows[:-1]) if row["kind"] == "vutrace_code_image"],
+                        "invalid VUTR summary/reference coverage")
+        if kind == "shared_body_candidates":
+            require(scope["ownership"] == "not_inferred", "invalid ownership scope")
+            for record in rows[0]["records"]:
+                for ref in record["observations"]:
+                    require(integer(ref["source"], sid), "invalid shared-body source reference")
+                    peer = sources[ref["source"]]
+                    require(peer["kind"] == "ee_flow" and peer["image"] == record["image"] and
+                            ref["entry"] == peer["scope"]["entry"], "invalid shared-body graph reference")
+                    nodes = peer["records"][0]["nodes"]
+                    require(integer(ref["node"], len(nodes)) and ref["role"] in ("ordinary", "delay"),
+                            "invalid shared-body node reference")
+                    node = nodes[ref["node"]]
+                    pc, word = (("pc", "word") if ref["role"] == "ordinary" else ("delay_pc", "delay_word"))
+                    require(node[pc] == record["pc"] and node[word] == ref["word"],
+                            "shared-body observation mismatch")
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--elf-tool", type=Path, required=True)
@@ -448,11 +628,12 @@ def main():
             attach_ee_transfers(result, image, read_bounded(args.ee_transfers))
         if args.shared_bodies:
             append_shared_body_observations(result)
+        validate_bundle(result, image)
         encoded = json.dumps(result, ensure_ascii=True, separators=(",", ":"))
         if len(encoded) > MAX_REPORT:
             raise ValueError("aggregate evidence bundle exceeds limit")
         print(encoded)
-    except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError, subprocess.SubprocessError) as error:
         parser.exit(1, f"error: {error}\n")
 
 
