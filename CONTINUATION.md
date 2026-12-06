@@ -68,3 +68,5 @@ Local execution CI 47676385233 Linux build identified missing direct <expected> 
 Common pair clock now combines VF lane/VI memory RAW readiness with Q/P publication and resource delays; tests cover overlap, suppressed lower writes, one-cycle issue, zero registers and malformed effects. Actual decoded effect derivation, delayed register values and branch delay execution remain incomplete. Verify latest CI. Phase F remains 12/16.
 
 Common pair clock 257444f CI 47676668714: Linux passed; Windows built and passed 56/56 CTest, then corpus working-tree byte identity failed (efu.cpp hash 711c8d7c...). Read exact pinned Git blob bytes via git show with HEAD validation to avoid Windows checkout CRLF. Non-Git offline extracts still require exact bytes. Recheck native differential CI.
+
+Decoded ordinary register dependencies now derive from typed operand inventory, including literal handling, masks and unit/context checks. Added one-delay-pair control cursor for branch/E-stop decisions. CI pending; delayed register value publication and full decoded execution remain next. Direct primary review pp.44–45,49–50 recorded. Phase F remains 12/16.

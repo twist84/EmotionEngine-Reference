@@ -169,5 +169,51 @@ int main()
     {
         return 18;
     }
+
+    // Test actual encoded register fields, not only explicit effects.
+    constexpr std::uint32_t addx = 0x00000000u | (8u << 21u) | (3u << 16u) |
+        (2u << 11u) | (1u << 6u);
+    constexpr std::uint32_t move = 0x8000033cu | (1u << 21u) | (1u << 16u) | (4u << 11u);
+    const auto decoded = ee::project_vu_pair_dependencies(move, addx, ee::e_vu_unit::vu1);
+    if (!decoded || decoded->ordinary.upper_reads[2] != 8 ||
+        decoded->ordinary.upper_reads[3] != 8 || decoded->ordinary.upper_writes[1] != 8 ||
+        decoded->ordinary.lower_reads[4] != 1 || decoded->ordinary.lower_writes[1] != 1)
+    {
+        return 19;
+    }
+    const auto literal = ee::project_vu_pair_dependencies(move, addx | 0x80000000u, ee::e_vu_unit::vu0);
+    if (!literal || !literal->writes_i || literal->ordinary.lower_reads[4] != 0)
+    {
+        return 20;
+    }
+    constexpr std::uint32_t ilw = 0x08000000u | (4u << 21u) | (5u << 16u) | (3u << 11u);
+    const auto load_effect = ee::project_vu_pair_dependencies(ilw, addx, ee::e_vu_unit::vu0);
+    if (!load_effect || load_effect->ordinary.vi_reads != (1u << 3u) ||
+        load_effect->ordinary.vi_load_writes != (1u << 5u) ||
+        load_effect->vi_writes != (1u << 5u))
+    {
+        return 21;
+    }
+    constexpr std::uint32_t eatanxy = 0x8000077cu | (6u << 11u);
+    const auto efu_effect = ee::project_vu_pair_dependencies(eatanxy, addx, ee::e_vu_unit::vu1);
+    if (!efu_effect || efu_effect->ordinary.lower_reads[6] != 12 ||
+        ee::project_vu_pair_dependencies(eatanxy, addx, ee::e_vu_unit::vu0) ||
+        ee::project_vu_pair_dependencies(ilw, addx, ee::e_vu_unit::vu1, true))
+    {
+        return 22;
+    }
+    ee::s_vu_control_cursor cursor{16, {}, false, false};
+    if (!ee::retire_vu_control_pair(cursor, false, bal) || cursor.pc != 24 ||
+        cursor.after_delay != 48 ||
+        ee::retire_vu_control_pair(cursor, false, bal) ||
+        !ee::retire_vu_control_pair(cursor, false) || cursor.pc != 48 ||
+        cursor.after_delay ||
+        !ee::retire_vu_control_pair(cursor, false, {}, true) || cursor.pc != 56 ||
+        !cursor.end_pending || !ee::retire_vu_control_pair(cursor, false) ||
+        !cursor.stopped || cursor.pc != 64 ||
+        ee::retire_vu_control_pair(cursor, false))
+    {
+        return 23;
+    }
     return 0;
 }

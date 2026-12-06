@@ -319,4 +319,198 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_pair_clock(
     clock = staged;
     return result;
 }
+
+// Ordinary register effects projected from the pinned operand inventory.
+// This is a source-described projection; fixed-field and unit constraints
+// are enforced only where independently documented. No completeness claim
+// about special registers, flags, external units or physical legality.
+struct s_vu_decoded_dependencies
+{
+    s_vu_pair_dependencies ordinary{};
+    unsigned vi_writes{};
+    unsigned branch_gap_writes{};
+    bool reads_q{}, reads_p{}, reads_i{}, writes_i{};
+};
+
+constexpr std::optional<s_vu_decoded_dependencies> project_vu_pair_dependencies(
+    std::uint32_t lower, std::uint32_t upper, e_vu_unit unit, bool e_delay = false)
+{
+    const auto pair = decode_vu_pair(lower, upper);
+    s_vu_decoded_dependencies result{};
+    const auto lane_mask = [](std::string_view components)
+    {
+        unsigned mask = 0;
+        for (const auto component : components)
+        {
+            switch (component)
+            {
+            case 'x': mask |= 8; break;
+            case 'y': mask |= 4; break;
+            case 'z': mask |= 2; break;
+            case 'w': mask |= 1; break;
+            default: break;
+            }
+        }
+        return mask;
+    };
+    const auto project = [&](s_decoded decoded, bool is_upper)
+    {
+        if (decoded.status == e_selector_status::literal && !is_upper)
+        {
+            result.writes_i = true;
+            return true;
+        }
+        if (!decoded.instruction ||
+            specified_encoding_fields(*decoded.instruction, decoded.raw) == e_spec_constraint::outside ||
+            specified_vu_unit(*decoded.instruction, unit) == e_spec_constraint::outside ||
+            specified_vu_e_delay(*decoded.instruction, e_delay) == e_spec_constraint::outside)
+        {
+            return false;
+        }
+        const auto& ins = *decoded.instruction;
+        const auto name = ins.name;
+        const auto mask = vu_destination_mask(decoded.raw, ins).value_or(15);
+        if ((name == "ilw" || name == "ilwr") && std::popcount(mask) != 1)
+        {
+            return false;
+        }
+        auto& reads = is_upper ? result.ordinary.upper_reads : result.ordinary.lower_reads;
+        auto& writes = is_upper ? result.ordinary.upper_writes : result.ordinary.lower_writes;
+        for (const auto& operand : instruction_operands(ins))
+        {
+            const bool read = operand.access == e_access::read || operand.access == e_access::read_write;
+            const bool write = operand.access == e_access::write || operand.access == e_access::read_write ||
+                operand.access == e_access::masked_write || operand.access == e_access::write_xyz;
+            if (operand.kind == e_operand_kind::vf || operand.kind == e_operand_kind::vf_component)
+            {
+                const auto reg = extract_operand(decoded.raw, operand);
+                if (reg >= 32)
+                {
+                    return false;
+                }
+                unsigned lanes = mask;
+                if (const auto component = operand_component(decoded.raw, operand))
+                {
+                    lanes = lane_mask(std::string_view(&*component, 1));
+                }
+                else if (!operand.components.empty())
+                {
+                    lanes = lane_mask(operand.components);
+                }
+                else if (name == "opmula" || name == "opmsub" || name == "clip")
+                {
+                    lanes = 14;
+                }
+                if (name == "mr32" && read)
+                {
+                    lanes = ((lanes >> 1u) | (lanes << 3u)) & 15u;
+                }
+                if (reg != 0)
+                {
+                    if (read)
+                    {
+                        reads[reg] |= lanes;
+                    }
+                    if (write)
+                    {
+                        writes[reg] |= operand.access == e_access::write_xyz ? 14u : lanes;
+                    }
+                }
+            }
+            else if (operand.kind == e_operand_kind::vi)
+            {
+                // Inventory uses a synthetic field for implicit VI1.
+                const auto reg = operand.name == "vi1" ? 1u : extract_operand(decoded.raw, operand);
+                if (reg >= 16)
+                {
+                    return false;
+                }
+                if (reg != 0)
+                {
+                    const auto bit = 1u << reg;
+                    if (read)
+                    {
+                        result.ordinary.vi_reads |= bit;
+                    }
+                    if (write)
+                    {
+                        result.vi_writes |= bit;
+                        if (name == "ilw" || name == "ilwr")
+                        {
+                            result.ordinary.vi_load_writes |= bit;
+                        }
+                        if (specified_vu_branch_operand_gap(ins) != 0)
+                        {
+                            result.branch_gap_writes |= bit;
+                        }
+                    }
+                }
+            }
+            else if (operand.kind == e_operand_kind::control && read)
+            {
+                result.reads_q |= operand.name == "q";
+                result.reads_p |= operand.name == "p";
+                result.reads_i |= operand.name == "i";
+            }
+        }
+        return true;
+    };
+    if ((e_delay && (upper & 0x40000000u) != 0) ||
+        !project(pair.upper, true) || !project(pair.lower, false))
+    {
+        return {};
+    }
+    return result;
+}
+
+// Scoped one-delay-pair sequencer. It consumes control decisions, not
+// instruction words, and never guesses nested branch/debug semantics.
+struct s_vu_control_cursor
+{
+    unsigned pc{};
+    std::optional<unsigned> after_delay{};
+    bool end_pending{}, stopped{};
+};
+
+constexpr bool retire_vu_control_pair(s_vu_control_cursor& cursor, bool vu1,
+    std::optional<s_vu_branch_result> branch = {}, bool end = false)
+{
+    const unsigned size = vu1 ? 16384u : 4096u;
+    if (cursor.stopped || cursor.pc >= size || cursor.pc % 8u != 0 ||
+        ((cursor.after_delay || cursor.end_pending) && (branch || end)) ||
+        (branch && end))
+    {
+        return false;
+    }
+    if (branch && (branch->delay_pc != cursor.pc + 8u ||
+        branch->delay_pc >= size || branch->next_pc >= size || branch->next_pc % 8u != 0))
+    {
+        return false;
+    }
+    if (cursor.after_delay)
+    {
+        cursor.pc = *cursor.after_delay;
+        cursor.after_delay.reset();
+    }
+    else if (cursor.end_pending)
+    {
+        cursor.pc = (cursor.pc + 8u) % size;
+        cursor.end_pending = false;
+        cursor.stopped = true;
+    }
+    else
+    {
+        if (cursor.pc + 8u >= size && (branch || end))
+        {
+            return false;
+        }
+        cursor.pc = (cursor.pc + 8u) % size;
+        if (branch)
+        {
+            cursor.after_delay = branch->next_pc;
+        }
+        cursor.end_pending = end;
+    }
+    return true;
+}
 }

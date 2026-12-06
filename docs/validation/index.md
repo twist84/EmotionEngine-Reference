@@ -148,3 +148,5 @@ Native Linux CI [47676205851](https://github.com/twist84/EmotionEngine-Reference
 Common pair clock fixtures cover same-pair reads, disjoint VF reads, suppressed lower write readiness, VI memory RAW, Q resource delay overlapping register hazards, issue cycle consumption, zero-register exclusion and invalid masks. Native CI pending. The clock models readiness only, not physical hardware or all instruction effects.
 
 Combined pair-clock CI 47676668714: Linux passed; Windows 56/56 CTest passed, corpus comparison stopped before arithmetic at a working-tree byte hash mismatch. Comparator now authenticates HEAD and reads the Git object instead of checkout bytes; pinned blob checks remain mandatory. No Windows arithmetic result claimed before rerun.
+
+Decoded dependency and control cursor fixtures use actual encoded ADDx/MOVE, literal I, ILW and EATANxy words; test VU0 EFU rejection, E-delay memory rejection and branch/E cursor transitions. Native CI pending. Ordinary dependency metadata remains a source projection; all special effects and unreviewed field legality are separate.
