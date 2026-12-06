@@ -195,7 +195,7 @@ int main()
     {
         return 21;
     }
-    constexpr std::uint32_t eatanxy = 0x8000077cu | (6u << 11u);
+    constexpr std::uint32_t eatanxy = 0x8180077cu | (6u << 11u);
     const auto efu_effect = ee::project_vu_pair_dependencies(eatanxy, addx, ee::e_vu_unit::vu1);
     if (!efu_effect || efu_effect->ordinary.lower_reads[6] != 12 ||
         ee::project_vu_pair_dependencies(eatanxy, addx, ee::e_vu_unit::vu0) ||
@@ -468,6 +468,15 @@ int main()
         ee::read_vu_physical_vi(timed,0) != 0)
     {
         return 46;
+    }
+    // Recognized but noncanonical EFU fixed component field must
+    // not reach the bounded micro dependency/execution path.
+    if (ee::project_vu_pair_dependencies(0x8000077cu | (6u<<11u),
+        0x2ffu,ee::e_vu_unit::vu1) ||
+        !ee::project_vu_pair_dependencies(0x8180077cu | (6u<<11u),
+            0x2ffu,ee::e_vu_unit::vu1))
+    {
+        return 47;
     }
     return 0;
 }

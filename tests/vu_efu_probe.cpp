@@ -26,9 +26,9 @@ std::optional<ee::s_vu_efu_result> integrated_result(unsigned op,
     const ee::s_vu_vector& lanes, unsigned component)
 {
     constexpr std::array<unsigned, 13> encoding{
-        0x800007fdu, 0x8000077cu, 0x8000077du, 0x800007feu,
-        0x8000073eu, 0x800007beu, 0x8000073fu, 0x8000073du,
-        0x800007bdu, 0x8000073cu, 0x800007fcu, 0x800007bcu, 0x8000077eu};
+        0x800007fdu, 0x8180077cu, 0x8140077du, 0x800007feu,
+        0x81c0073eu, 0x800007beu, 0x81c0073fu, 0x81c0073du,
+        0x800007bdu, 0x81c0073cu, 0x800007fcu, 0x800007bcu, 0x81e0077eu};
     constexpr std::array<bool, 13> scalar{
         true,false,false,true,false,true,false,false,true,false,true,true,false};
     ee::s_vu_micro_state state{};

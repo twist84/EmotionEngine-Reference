@@ -177,7 +177,7 @@ int main()
         }
     }
     if (upper_count != 95 || lower_count != 69 || macro_count != 120 ||
-        upper_reviewed != 95 || lower_reviewed != 24 || macro_reviewed != 2)
+        upper_reviewed != 95 || lower_reviewed != 40 || macro_reviewed != 2)
     {
         return 93;
     }
