@@ -270,3 +270,5 @@ F1 COP0 transfer classification: rendered EE-ISA pp.317–336; 131072 synthetic 
 F1 COP0 transfers CI 47698334391 Linux passed, Windows pending. Breakpoint synthetic 768 mode/bit/access cases, virtual masks, missing-value and trigger/flag tests, both BED candidates, reserved write refusal. Primary manual conflict retained; new CI pending.
 
 F1 selected COP0 register effects: synthetic one-hot Context/Config field writes, all eight K0 and 64 Wired encodings, Compare IP7 clear, 8192 repeated-step Count/Compare wrap comparisons and large-cycle boundary fixtures. Source-specification model only; CI pending.
+
+F1 COP0 transfers, breakpoints and register effects CI 47698334391/47698612036/47698755028 passed both platforms. Encoded COP1 local retirement fixture: 24 arithmetic/compare leaves, 512 FCR31 flag combinations, 524288 branch cases, raw transfers, invalid fields/usability and memory boundary refusal. CI pending; existing historical results not counted again.

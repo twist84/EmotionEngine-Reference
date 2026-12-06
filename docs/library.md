@@ -584,3 +584,5 @@ correlates explicit END candidates without invoking services or dereferencing gu
 `ee_reference/cop0_breakpoint.hpp` projects bounded breakpoint recognition and disputed BED exception candidates separately from physical exception delivery.
 
 `ee_reference/cop0_register_effects.hpp` provides selected specified register write and Count/Compare latch projections without a clock scheduler.
+
+`ee_reference/cop1_execution.hpp` composes raw COP1 local retirement with the existing numerical candidate and explicit GPR/branch/memory boundaries.

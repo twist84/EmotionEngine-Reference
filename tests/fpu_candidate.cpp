@@ -1,4 +1,4 @@
-#include <ee_reference/fpu_candidate.hpp>
+#include <ee_reference/cop1_execution.hpp>
 
 #include <array>
 
@@ -106,6 +106,161 @@ int main()
         ee::evaluate_fpu_acc_candidate(static_cast<acc_op>(255), 0, 0, 0, 0))
     {
         return 7;
+    }
+    using local_status = ee::e_cop1_local_status;
+    // Every arithmetic/comparison selector, using explicit independent
+    // expected words and the actual encoded register positions.
+    struct s_case
+    {
+        std::uint32_t word, expected;
+        unsigned destination; // 0 FPR, 1 ACC, 2 condition
+    };
+    constexpr std::array cases{
+        s_case{0x460208c0u,0x40c00000u,0u}, // ADD 4+2
+        s_case{0x460208c1u,0x40000000u,0u},
+        s_case{0x460208c2u,0x41000000u,0u},
+        s_case{0x460208c3u,0x40000000u,0u},
+        s_case{0x460100c4u,0x40000000u,0u}, // SQRT uses FT
+        s_case{0x460020c5u,0x40800000u,0u},
+        s_case{0x460020c6u,0xc0800000u,0u},
+        s_case{0x460020c7u,0x40800000u,0u},
+        s_case{0x460108d6u,0x40000000u,0u},
+        s_case{0x46020818u,0x40c00000u,1u},
+        s_case{0x46020819u,0x40000000u,1u},
+        s_case{0x4602081au,0x41000000u,1u},
+        s_case{0x460208dcu,0x41800000u,0u},
+        s_case{0x460208ddu,0u,0u},
+        s_case{0x4602081eu,0x41800000u,1u},
+        s_case{0x4602081fu,0u,1u},
+        s_case{0x460008e4u,4u,0u},
+        s_case{0x460208e8u,0x40800000u,0u},
+        s_case{0x460208e9u,0x40000000u,0u},
+        s_case{0x46020830u,0u,2u},
+        s_case{0x46010832u,0x00800000u,2u},
+        s_case{0x46011034u,0x00800000u,2u},
+        s_case{0x46020836u,0u,2u},
+        s_case{0x468028e0u,0x40800000u,0u}};
+    for (const auto& item : cases)
+    {
+        ee::s_cop1_local_state state{};
+        state.fpr[0] = 0xdeadbeefu;
+        state.fpr[1] = 0x40800000u;
+        state.fpr[2] = 0x40000000u;
+        state.fpr[3] = 0x12345678u;
+        state.fpr[4] = 0xc0800000u;
+        state.fpr[5] = 4u;
+        state.acc = 0x41000000u;
+        auto expected = state;
+        if (item.destination == 0u)
+        {
+            expected.fpr[3] = item.expected;
+        }
+        else if (item.destination == 1u)
+        {
+            expected.acc = item.expected;
+        }
+        else
+        {
+            expected.fcr31 |= item.expected;
+        }
+        if (ee::retire_cop1_candidate(state,item.word,true).status != local_status::completed ||
+            state != expected)
+        {
+            return 8;
+        }
+        const auto before = state;
+        if (ee::retire_cop1_candidate(state,item.word,false).status != local_status::unusable ||
+            state != before)
+        {
+            return 9;
+        }
+    }
+    // All nine architecturally meaningful FCR31 flags, independent
+    // masks for direct arithmetic, division, comparisons and MOV.
+    for (unsigned raw = 0u; raw < 512u; ++raw)
+    {
+        ee::s_cop1_local_state state{};
+        const auto prior = 0x01000001u | ((raw & 15u) << 3u) |
+            ((raw & 0xf0u) << 10u) | ((raw & 0x100u) << 15u);
+        state.fcr31 = prior;
+        state.fpr[1] = 0x7fffffffu;
+        state.fpr[2] = 0x40000000u;
+        if (ee::retire_cop1_candidate(state,0x460208c2u,true).status != local_status::completed ||
+            state.fcr31 != ((prior & ~0xc000u) | 0x8010u))
+        {
+            return 10;
+        }
+        state.fpr[2] = 0u;
+        const auto overflow_flags = state.fcr31;
+        if (ee::retire_cop1_candidate(state,0x460208c3u,true).status != local_status::completed ||
+            state.fcr31 != ((overflow_flags & ~0x30000u) | 0x10020u))
+        {
+            return 11;
+        }
+        const auto div_flags = state.fcr31;
+        if (ee::retire_cop1_candidate(state,0x46020830u,true).status != local_status::completed ||
+            state.fcr31 != (div_flags & ~0x800000u) ||
+            ee::retire_cop1_candidate(state,0x460008c6u,true).status != local_status::completed ||
+            state.fcr31 != (div_flags & ~0x800000u))
+        {
+            return 12;
+        }
+    }
+    ee::s_cop1_local_state state{};
+    state.revision = 0x34u;
+    state.fpr[1] = 0x87654321u;
+    const auto read = ee::retire_cop1_candidate(state,0x44020800u,true);
+    const auto control = ee::retire_cop1_candidate(state,0x44420000u,true);
+    const auto suppressed = ee::retire_cop1_candidate(state,0x44000800u,true);
+    if (!read.gpr || read.gpr->index != 2u || read.gpr->low64 != 0xffffffff87654321ull ||
+        !control.gpr || control.gpr->low64 != 0x2e34u || suppressed.gpr ||
+        ee::retire_cop1_candidate(state,0x44820800u,true).status != local_status::need_gpr ||
+        ee::retire_cop1_candidate(state,0x44820800u,true,0x1234567801020304ull).status != local_status::completed ||
+        state.fpr[1] != 0x01020304u ||
+        ee::retire_cop1_candidate(state,0x44800000u,true).status != local_status::completed ||
+        ee::retire_cop1_candidate(state,0x44c2f800u,true,0xffffffffull).status != local_status::completed ||
+        state.fcr31 != 0x0183c079u)
+    {
+        return 13;
+    }
+    const auto before = state;
+    for (const auto word : {0x460208c4u,0x460208c5u,0x460208d8u,0x46020870u,
+        0x468128e0u,0x44420800u,0x44c20000u,0x44020801u})
+    {
+        if (ee::retire_cop1_candidate(state,word,true).status != local_status::invalid_fields ||
+            state != before)
+        {
+            return 14;
+        }
+    }
+    for (unsigned selector = 0u; selector < 4u; ++selector)
+    {
+        for (unsigned condition = 0u; condition < 2u; ++condition)
+        {
+            state.fcr31 = 0x01000001u | (condition << 23u);
+            for (unsigned immediate = 0u; immediate < 65536u; ++immediate)
+            {
+                const auto word = 0x45000000u | (selector << 16u) | immediate;
+                const auto branch = ee::retire_cop1_candidate(state,word,true,{},0xfffffffcu);
+                const bool taken = condition == (selector % 2u);
+                const auto signed_offset = static_cast<int>(immediate) -
+                    (immediate >= 32768u ? 65536 : 0);
+                if (branch.status != local_status::branch_boundary || !branch.branch ||
+                    branch.branch->taken != taken ||
+                    branch.branch->execute_delay != (taken || selector < 2u) ||
+                    branch.branch->successor != (taken ? static_cast<std::uint32_t>(signed_offset * 4) : 4u))
+                {
+                    return 15;
+                }
+            }
+        }
+    }
+    if (ee::retire_cop1_candidate(state,0x45040000u,true).status != local_status::invalid_fields ||
+        ee::retire_cop1_candidate(state,0x45000000u,true,{},0u,true).status != local_status::invalid_fields ||
+        ee::retire_cop1_candidate(state,0xc4000000u,true).status != local_status::external_memory ||
+        ee::retire_cop1_candidate(state,0xe4000000u,true).status != local_status::external_memory)
+    {
+        return 16;
     }
     return 0;
 }
