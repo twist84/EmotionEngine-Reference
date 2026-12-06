@@ -35,3 +35,5 @@ The [address-fault and NMI audit](primary-manual-audit.md#cop0-address-fault-and
 The [virtual segment and ordinary lookup audit](primary-manual-audit.md#cop0-virtual-segment-and-ordinary-tlb-lookup) adds independent privilege/segment routing and an ordinary-entry-only associative lookup. Multiple matches and unsupported configuration are explicit; this is not a complete MMU or memory-access implementation.
 
 The [scratchpad/Random audit](primary-manual-audit.md#cop0-selected-scratchpad-projection-and-randomwired) now includes local offsets and valid/dirty outcomes for a selected mapping, plus bounded Random progression. Mixed scratchpad/ordinary matching and table-wide restrictions are still outside the API.
+
+The integrated `specified_ee_translate` query composes segment routing and mixed-entry lookup; `specified_tlb_table_status` checks overlapping match domains, and `specified_translation_fault` connects recognized faults to the existing register/vector projection. See [integrated audit](primary-manual-audit.md#integrated-bounded-ee-address-translation). This closes the bounded address-routing workstream, subject to CI, not the complete COP0 architecture.

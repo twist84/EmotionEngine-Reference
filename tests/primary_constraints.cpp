@@ -745,5 +745,81 @@ int main()
             }
         }
     }
+    using trans = ee::e_spec_translation;
+    using table_status = ee::e_spec_tlb_table_status;
+    // A full 32 KiB region: scratchpad first half, two ordinary
+    // 4 KiB pairs in the neighbouring half, as in section 5.2.5.
+    constexpr ee::s_spec_tlb_entry spr_entry{0x10012u, 0x8000001fu, 0x1fu, 0};
+    constexpr ee::s_spec_tlb_entry pair1{0x14012u, 0x4001fu, 0x4401fu, 0};
+    constexpr ee::s_spec_tlb_entry pair2{0x16012u, 0x4801fu, 0x4c01fu, 0};
+    constexpr std::array mixed{spr_entry, pair1, pair2};
+    if (ee::specified_tlb_table_status(mixed) != table_status::supported)
+    {
+        return 55;
+    }
+    for (unsigned offset = 0; offset < 32768u; ++offset)
+    {
+        for (unsigned store = 0; store < 2; ++store)
+        {
+            const auto result = ee::specified_ee_translate(0x10u, 3u, mixed, 0x10000u + offset, 0x77u, store != 0);
+            const bool is_spr = offset < 16384u;
+            const unsigned page_index = offset / 4096u;
+            // PFNs in this fixture start at 0x01000000, with 1 MiB spacing.
+            const auto expected_frame = 0x01000000u + (page_index - 4u) * 0x100000u + offset % 4096u;
+            if (result.kind != (is_spr ? trans::scratchpad : trans::main_memory) ||
+                result.entry != (is_spr ? 0u : 1u + (offset - 16384u) / 8192u) ||
+                result.physical.has_value() == is_spr ||
+                result.scratch_offset.has_value() != is_spr ||
+                (result.physical && *result.physical != expected_frame) ||
+                (result.scratch_offset && *result.scratch_offset != offset) ||
+                result.cache_mode != (is_spr ? 2u : 3u) ||
+                ee::specified_translation_fault(result, store != 0, 0x10000u + offset, 0, 0x77u))
+            {
+                return 56;
+            }
+        }
+    }
+    constexpr ee::s_spec_tlb_entry large{0x10012u, 0x1eu, 0x1eu, 3};
+    constexpr std::array conflict{spr_entry, large};
+    if (ee::specified_tlb_table_status(conflict) != table_status::overlapping ||
+        ee::specified_ee_translate(0, 3, conflict, 0x10000u, 0x12u, false).kind != trans::multiple ||
+        ee::specified_ee_translate(0, 3, mixed, 0x80001234u, 0, false).physical != 0x1234u ||
+        ee::specified_ee_translate(0, 3, mixed, 0xa0001234u, 0, false).cache_mode != 2u ||
+        ee::specified_ee_translate(0, 0, mixed, 0x80001234u, 0, false).kind != trans::unspecified ||
+        ee::specified_ee_translate(4, 3, mixed, 0x10000u, 0, false).physical != 0x10000u)
+    {
+        return 57;
+    }
+    auto non_global = spr_entry;
+    non_global.entry_lo0 &= ~1u;
+    auto other = large;
+    other.entry_hi = 0x10034u;
+    const std::array separate_asids{non_global, other};
+    if (ee::specified_tlb_table_status(separate_asids) != table_status::supported ||
+        ee::specified_ee_translate(0, 3, separate_asids, 0x10000u, 0x12u, false).kind != trans::scratchpad ||
+        ee::specified_ee_translate(0, 3, separate_asids, 0x10000u, 0x34u, false).kind != trans::main_memory)
+    {
+        return 58;
+    }
+    auto invalid_entry = pair1;
+    invalid_entry.entry_lo0 &= ~2u;
+    auto clean_entry = pair1;
+    clean_entry.entry_lo0 &= ~4u;
+    const auto invalid_translation = ee::specified_ee_translate(0, 3, std::span(&invalid_entry, 1), 0x14000u, 0, true);
+    const auto modified_translation = ee::specified_ee_translate(0, 3, std::span(&clean_entry, 1), 0x14000u, 0, true);
+    const auto refill_translation = ee::specified_ee_translate(0, 3, mixed, 0x20000u, 0, true);
+    const auto privilege_translation = ee::specified_ee_translate(0x10u, 3, mixed, 0x80000000u, 0, true);
+    const std::array faults{invalid_translation, modified_translation, refill_translation, privilege_translation};
+    constexpr unsigned codes[]{3, 1, 3, 5};
+    constexpr trans fault_kinds[]{trans::invalid, trans::modified, trans::refill, trans::address_error};
+    for (unsigned i = 0; i < faults.size(); ++i)
+    {
+        const auto fault = ee::specified_translation_fault(faults[i], true, 0x14000u, 0x80000000u, 0);
+        if (faults[i].kind != fault_kinds[i] || !fault || fault->exception_code != codes[i] ||
+            fault->vector != (i == 2 ? ee::e_spec_exception_vector::refill : ee::e_spec_exception_vector::common))
+        {
+            return 59;
+        }
+    }
     return 0;
 }

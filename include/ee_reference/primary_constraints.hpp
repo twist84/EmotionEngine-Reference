@@ -816,4 +816,179 @@ constexpr std::optional<unsigned> specified_tlb_random_after_wired_write(unsigne
 {
     return wired <= 47u ? std::optional<unsigned>{47u} : std::nullopt;
 }
+
+// Complete bounded address-routing query: no memory access or exception
+// delivery. Caller supplies the active TLB entries and Config.K0.
+enum class e_spec_translation
+{
+    main_memory, scratchpad, address_error, refill, invalid, modified,
+    multiple, unspecified
+};
+
+struct s_spec_translation
+{
+    e_spec_translation kind;
+    std::optional<std::size_t> entry;
+    std::optional<std::uint32_t> physical;
+    std::optional<unsigned> scratch_offset;
+    std::optional<unsigned> cache_mode;
+};
+
+struct s_spec_tlb_region
+{
+    std::uint32_t base;
+    unsigned bytes;
+    bool scratchpad;
+};
+
+constexpr std::optional<s_spec_tlb_region> specified_tlb_region(const s_spec_tlb_entry& entry)
+{
+    if ((entry.entry_lo0 & 0x80000000u) != 0)
+    {
+        const auto base = entry.entry_hi & 0xffffe000u;
+        if (specified_spram_mapping(base, entry.mask, entry.entry_lo0, entry.entry_lo1) !=
+            e_spec_constraint::matches)
+        {
+            return {};
+        }
+        return s_spec_tlb_region{base, 16384u, true};
+    }
+    const auto page = specified_tlb_page_bytes(entry.mask);
+    if (page == 0)
+    {
+        return {};
+    }
+    return s_spec_tlb_region{entry.entry_hi & ~(page * 2u - 1u), page * 2u, false};
+}
+
+// Check matching coverage independent of V/D and cache policy. Invalid
+// entries still participate in matching. Unsupported configurations
+// are not silently ignored.
+constexpr s_spec_translation specified_ee_translate(std::uint32_t status, unsigned k0,
+    std::span<const s_spec_tlb_entry> entries, std::uint32_t address,
+    std::uint8_t asid, bool store)
+{
+    using r = e_spec_translation;
+    const auto segment = specified_ee_segment(status, address);
+    if (segment.kind == e_spec_segment::address_error)
+    {
+        return {r::address_error, {}, {}, {}, {}};
+    }
+    if (segment.physical)
+    {
+        const unsigned cache = segment.kind == e_spec_segment::direct_uncached ? 2u : k0;
+        if (specified_tlb_cache_mode(cache) != e_spec_constraint::matches)
+        {
+            return {r::unspecified, {}, {}, {}, {}};
+        }
+        return {r::main_memory, {}, segment.physical, {}, cache};
+    }
+    if (segment.kind != e_spec_segment::mapped || entries.size() > 48u)
+    {
+        return {r::unspecified, {}, {}, {}, {}};
+    }
+    std::optional<std::size_t> selected;
+    bool multiple = false;
+    for (std::size_t i = 0; i < entries.size(); ++i)
+    {
+        const auto& entry = entries[i];
+        const auto region = specified_tlb_region(entry);
+        if (!region)
+        {
+            return {r::unspecified, {}, {}, {}, {}};
+        }
+        if (address >= region->base && address - region->base < region->bytes &&
+            (specified_tlb_global(entry.entry_lo0, entry.entry_lo1) ||
+             (entry.entry_hi & 255u) == asid))
+        {
+            multiple = multiple || selected.has_value();
+            selected = i;
+        }
+    }
+    if (multiple)
+    {
+        return {r::multiple, {}, {}, {}, {}};
+    }
+    if (!selected)
+    {
+        return {r::refill, {}, {}, {}, {}};
+    }
+    const auto& entry = entries[*selected];
+    if ((entry.entry_lo0 & 0x80000000u) != 0)
+    {
+        const auto result = specified_spram_lookup(entry, address, asid, store);
+        const auto kind = result.kind == e_spec_spram_result::translated ? r::scratchpad :
+            result.kind == e_spec_spram_result::invalid ? r::invalid :
+            result.kind == e_spec_spram_result::modified ? r::modified : r::unspecified;
+        return {kind, selected, {}, result.offset,
+            result.offset ? std::optional<unsigned>{2u} : std::nullopt};
+    }
+    const auto result = specified_ordinary_tlb_lookup(std::span(&entry, 1), address, asid, store);
+    const auto kind = result.kind == e_spec_tlb_result::translated ? r::main_memory :
+        result.kind == e_spec_tlb_result::invalid ? r::invalid :
+        result.kind == e_spec_tlb_result::modified ? r::modified : r::unspecified;
+    return {kind, selected, result.physical, {}, result.cache_mode};
+}
+
+// Classify table-wide overlapping virtual match domains, including
+// the neighbouring 16 KiB page-pair restriction in section 5.2.5.
+// Distinct non-global ASIDs do not intersect in the lookup domain.
+enum class e_spec_tlb_table_status { supported, overlapping, unspecified };
+
+constexpr e_spec_tlb_table_status specified_tlb_table_status(std::span<const s_spec_tlb_entry> entries)
+{
+    using s = e_spec_tlb_table_status;
+    if (entries.size() > 48u)
+    {
+        return s::unspecified;
+    }
+    for (const auto& entry : entries)
+    {
+        if (!specified_tlb_region(entry))
+        {
+            return s::unspecified;
+        }
+    }
+    for (std::size_t i = 0; i < entries.size(); ++i)
+    {
+        const auto a = *specified_tlb_region(entries[i]);
+        for (std::size_t j = i + 1; j < entries.size(); ++j)
+        {
+            const auto b = *specified_tlb_region(entries[j]);
+            if (!specified_tlb_global(entries[i].entry_lo0, entries[i].entry_lo1) &&
+                !specified_tlb_global(entries[j].entry_lo0, entries[j].entry_lo1) &&
+                (entries[i].entry_hi & 255u) != (entries[j].entry_hi & 255u))
+            {
+                continue;
+            }
+            if (std::uint64_t{a.base} < std::uint64_t{b.base} + b.bytes &&
+                std::uint64_t{b.base} < std::uint64_t{a.base} + a.bytes)
+            {
+                return s::overlapping;
+            }
+        }
+    }
+    return s::supported;
+}
+
+// Map recognized translation faults to the existing level-1 register
+// projection. Multiple/undefined and successful results are not faults.
+constexpr std::optional<s_spec_address_fault> specified_translation_fault(
+    const s_spec_translation& translation, bool store, std::uint32_t address,
+    std::uint32_t prior_context, std::uint8_t asid)
+{
+    switch (translation.kind)
+    {
+    case e_spec_translation::address_error:
+        return specified_address_fault(e_spec_address_fault::address_error, store, address, prior_context, asid);
+    case e_spec_translation::refill:
+        return specified_address_fault(e_spec_address_fault::refill, store, address, prior_context, asid);
+    case e_spec_translation::invalid:
+        return specified_address_fault(e_spec_address_fault::invalid, store, address, prior_context, asid);
+    case e_spec_translation::modified:
+        return specified_address_fault(e_spec_address_fault::modified, store, address, prior_context, asid);
+    default:
+        return {};
+    }
+}
 }
