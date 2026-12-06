@@ -526,3 +526,7 @@ write effects and PCSX2 FCR access observations; not architectural masks.
 `ee_reference/vu_observations.hpp` exposes scoped unit-wrapper and
 selected VU1 scoreboard lane observations, including per-half masks
 and literal suppression. It is not a complete dependency or timing model.
+
+`ee_reference/gs_address.hpp` exposes page-local pixel payload locations
+and raw GS transfer descriptors with logical host payload extent. No
+surface wrapping, general base addressing or GS state machine is provided.
