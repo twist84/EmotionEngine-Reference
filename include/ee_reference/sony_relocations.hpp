@@ -153,3 +153,4 @@ constexpr std::optional<s_erx_mhi16_group> observe_erx_mhi16_group(
     }
     return s_erx_mhi16_group{*pair, first_index, count};
 }
+}
