@@ -64,12 +64,12 @@ def overlap(candidates, archived):
             "agreement": matches / len(candidates) if candidates else None}
 
 
-def run_reports(tool, image):
+def run_reports(tool, image, modes=MODES):
     reports, timings = {}, {}
     with tempfile.TemporaryDirectory(prefix="ee-private-regression-") as directory:
         snapshot = Path(directory) / "image.elf"
         snapshot.write_bytes(image)
-        for name, mode, kind, field in MODES:
+        for name, mode, kind, field in modes:
             output = Path(directory) / "report.json"
             start = time.perf_counter()
             with output.open("wb") as stream:
@@ -182,6 +182,20 @@ def candidate_evidence_tier(row, reviewed):
     return "other_retained"
 
 
+def candidate_review_sets(pointer_report, audit):
+    """Archive-independent observations shared by review and regression."""
+    storage, arrays, families = pointer_storage_context(pointer_report, audit)
+    selector = {pc for pc, row in audit.items() if selector_stop_review(row)}
+    identifier = {pc for pc, row in audit.items() if identifier_stop_review(row)}
+    storage_stop = {pc for pc in storage if pointer_storage_review(audit[pc])}
+    scalar = {pc for pc, row in audit.items() if scalar_stop_review(row)}
+    combined = selector | identifier | storage_stop
+    return {"selector": selector, "identifier": identifier, "storage": storage_stop,
+            "structured_storage": storage_stop & (arrays | families), "scalar": scalar,
+            "combined": combined, "extended": combined | scalar,
+            "storage_context": storage, "array_context": arrays, "family_context": families}
+
+
 def summarise(reports, archived, include_addresses=False):
     def hints(name):
         return {address(row["address"]) for row in rows(reports[name]["hints"])}
@@ -210,15 +224,12 @@ def summarise(reports, archived, include_addresses=False):
                 if count:
                     boundaries[reason].add(pc)
     retained = groups["retain_candidate"]
-    selector_review = {pc for pc, row in audit.items() if selector_stop_review(row)}
-    identifier_review = {pc for pc, row in audit.items() if identifier_stop_review(row)}
+    review = candidate_review_sets(reports["mixed_pointers"], audit)
+    selector_review, identifier_review = review["selector"], review["identifier"]
     combined_review = selector_review | identifier_review
-    storage, arrays, families = pointer_storage_context(reports["mixed_pointers"], audit)
-    storage_review = {pc for pc in storage if pointer_storage_review(audit[pc])}
-    structured_review = storage_review & (arrays | families)
-    all_review = combined_review | storage_review
-    scalar_review = {pc for pc, row in audit.items() if scalar_stop_review(row)}
-    extended_review = all_review | scalar_review
+    storage, arrays, families = (review[key] for key in ("storage_context", "array_context", "family_context"))
+    storage_review, structured_review = review["storage"], review["structured_storage"]
+    all_review, scalar_review, extended_review = review["combined"], review["scalar"], review["extended"]
     tiers = collections.defaultdict(set)
     for pc in retained:
         tiers[candidate_evidence_tier(audit[pc], pc in all_review)].add(pc)

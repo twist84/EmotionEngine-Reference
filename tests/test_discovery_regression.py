@@ -120,6 +120,20 @@ def main():
         assert private["private_residuals"]["pointer_storage_stop_review"] == []
         assert private["private_residuals"]["combined_stop_review"] == []
         assert private["private_residuals"]["combined_with_scalar_review"] == []
+        review_script = script.with_name("discovery_review.py")
+        review_args = [sys.executable, str(review_script), "--elf-tool", str(tool), "--elf", str(image),
+                       "--elf-sha256", hashlib.sha256(image.read_bytes()).hexdigest(),
+                       "--reference-revision", "1" * 40]
+        review = json.loads(subprocess.check_output(review_args, timeout=120))
+        assert review["kind"] == "ee_candidate_review" and "archive_sha256" not in review
+        assert review["tiers"] == {key: value["candidates"] for key, value in tiers.items()}
+        assert review["dispositions"]["retain_candidate"] == report["stages"]["retained"]["candidates"]
+        assert len(review["records"]) == report["stages"]["mixed"]["candidates"]
+        assert review["extended_review"] == report["extended_review_profiles"]["combined_with_scalar"]["review"]["candidates"]
+        assert all("first_word" not in item for item in review["records"])
+        bad_review = subprocess.run(review_args[:-3] + ["0" * 64, "--reference-revision", "1" * 40],
+                                    capture_output=True, timeout=30)
+        assert bad_review.returncode != 0 and not bad_review.stdout and b"SHA-256 mismatch" in bad_review.stderr
         archive.write_text("{}", encoding="utf-8")
         failed = subprocess.run(args, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout and b"SHA-256 mismatch" in failed.stderr
