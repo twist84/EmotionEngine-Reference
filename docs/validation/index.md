@@ -204,3 +204,5 @@ F2.13 conversion/transfer batch e71b251 CI 47682679904 passed both platforms. Re
 F2.13 lower branch/EFU batch adds 16 fixed rows (B/BAL/DIV and all 13 EFU), corrects synthetic integrated EFU and dependency words to canonical vector masks; historical expected words unchanged. Explicit noncanonical pair rejection regression. Fixed-field coverage 95/95 upper, 40/69 lower, 2/120 macro, 4/4 transfer (141/288), CI pending.
 
 F2.13 upper audit f2d1264 CI 47683092647 and canonical EFU batch 581b65f CI 47683205251 passed both platforms. Remaining lower 29 patterns reviewed, full 69/69 lower fixed-field coverage; directed operand subset tests and 65536 split Imm15 checks. Combined latest CI pending. Overall 170/288 fixed patterns (95 upper,69 lower,2 macro,4 transfers).
+
+F2.13 macro first batch: 16 rows from pp.240–249, exhaustive contiguous VCALLMS Imm15 (32768 words). Macro 18/120, overall 186/288; lower completion CI 47683671732 running at inspection; latest CI pending.

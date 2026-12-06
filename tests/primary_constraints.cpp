@@ -177,7 +177,7 @@ int main()
         }
     }
     if (upper_count != 95 || lower_count != 69 || macro_count != 120 ||
-        upper_reviewed != 95 || lower_reviewed != 69 || macro_reviewed != 2)
+        upper_reviewed != 95 || lower_reviewed != 69 || macro_reviewed != 18)
     {
         return 93;
     }
@@ -226,6 +226,35 @@ int main()
                 return 98;
             }
         }
+    }
+    // VCALLMS carries all 15 contiguous encoded immediate bits;
+    // actual local microprogram address legality is separate.
+    const auto call = ee::decode(ee::e_domain::cop2_macro,0x4a000038u);
+    if (!call.instruction)
+    {
+        return 99;
+    }
+    bool call_imm = false;
+    for (const auto& operand : ee::instruction_operands(*call.instruction))
+    {
+        if (operand.kind != ee::e_operand_kind::unsigned_immediate)
+        {
+            continue;
+        }
+        call_imm = true;
+        for (unsigned imm = 0; imm < 32768u; ++imm)
+        {
+            const auto raw = 0x4a000038u | (imm << 6u);
+            if (ee::immediate_value(raw,operand) != imm ||
+                ee::specified_encoding_fields(*call.instruction,raw) != constraint::matches)
+            {
+                return 100;
+            }
+        }
+    }
+    if (!call_imm)
+    {
+        return 101;
     }
     unsigned legal_sizes = 0;
     for (std::uint32_t mask = 0; mask <= 0xfffu; ++mask)
