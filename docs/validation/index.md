@@ -146,3 +146,5 @@ Bounded VU local execution fixtures cover all lane masks, signed offsets, pre/po
 Native Linux CI [47676205851](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47676205851) at d90d4aab confirms 141/208 mathematical and 208/208 source-observed raw words, zero nominal latency mismatches in both comparisons and 55/55 CTest. Windows build failed C4702 under /WX in model selection and is being repaired with discarded constexpr branches; Windows native results remain pending.
 
 Common pair clock fixtures cover same-pair reads, disjoint VF reads, suppressed lower write readiness, VI memory RAW, Q resource delay overlapping register hazards, issue cycle consumption, zero-register exclusion and invalid masks. Native CI pending. The clock models readiness only, not physical hardware or all instruction effects.
+
+Combined pair-clock CI 47676668714: Linux passed; Windows 56/56 CTest passed, corpus comparison stopped before arithmetic at a working-tree byte hash mismatch. Comparator now authenticates HEAD and reads the Git object instead of checkout bytes; pinned blob checks remain mandatory. No Windows arithmetic result claimed before rerun.

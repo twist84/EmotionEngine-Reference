@@ -19,7 +19,18 @@ LATENCIES = {
 
 
 def pinned_text(root, name):
-    data = (root / "tests/vu/lower" / name).read_bytes()
+    relative = "tests/vu/lower/" + name
+    if (root / ".git").exists():
+        # Use repository objects rather than checkout bytes, which can
+        # undergo Windows CRLF conversion. Authenticate the actual HEAD.
+        revision = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if revision != REVISION:
+            raise ValueError(f"Unexpected historical revision: {revision}")
+        data = subprocess.check_output(
+            ["git", "-C", str(root), "show", f"HEAD:{relative}"])
+    else:
+        data = (root / relative).read_bytes()
     identity = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
     if identity != BLOBS[name]:
         raise ValueError(f"{name}: unexpected Git blob {identity}")
