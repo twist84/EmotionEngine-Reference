@@ -59,3 +59,5 @@ Next: verify new integrated FMAC/ACC/flag batch CI; expand raw-word integration 
 RNG and optional T-stage VIF snapshots added to raw pair executor, plus primary fixed-field constraints for flag/R/VIF/GIF forms; XGKICK external execution still rejected. Verify combined CI. The only new user-facing execution scope is bounded reference composition, not autonomous device scheduling.
 
 Integrated FMAC/ACC/flag implementation 543e0dc CI 47678461793 passed Linux/Windows. RNG/VIF fixed fields 943ab88 CI 47678631009 pending. New native FDIV sequence probe reconstructs 27 pinned historical operation patterns with prepared exact Q/VF values, checks 321 vectors/1284 words via strict pinned comparator in both-platform CI. Verify results before counting; no setup literal or physical timing claim.
+
+Integrated EFU probe mode now compares the same historical 208 words through actual raw EFU/early-MFP/WAITP/late-MFP, checking old/new P and derived nominal timing before final VF publication. CI pending; do not count duplicate historical observations as new corpus words.
