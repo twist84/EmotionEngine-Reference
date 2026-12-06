@@ -26,3 +26,7 @@ writeback model. Keep the separate recompiler decoder support rules
 The [primary audit](primary-manual-audit.md#cop1-raw-numeric-format-and-control-flags) confirms the FCR31 field and readback layout, FCR0 implementation byte, raw exponent classification, CVT.W.S truncation/clamping and DIV.S zero-divisor result cases. The primary queries accept revision and prior flags explicitly; they are not a host-float implementation or a complete FPU. The original peer alias and raw CTC1 storage policies remain source-inspected.
 
 All four comparison operations now have a specified raw-bit condition update, including signed-zero equality and finite exponent-255 ordering. See [comparison audit](primary-manual-audit.md#cop1-comparison-instructions); no arithmetic flags or branch timing are inferred.
+
+## Integer-only numerical candidate
+
+`fpu_candidate.hpp` exposes a portable, host-float-free mathematical baseline for ABS/MOV/NEG, MIN/MAX, both conversions, ADD/SUB/MUL/DIV and the three direct ACC destinations, plus SQRT. It returns raw bits, candidate FCR31 and explicit FPR/ACC destination. Truncation, signed-zero flushing and saturation are modeled separately from the exact hardware rounding problem. No MADD/MSUB or normal RSQRT is asserted yet; MIN/MAX raw ordering is a candidate for noncanonical zero words. The negative-zero SQRT result follows the pinned historical transcript rather than the conflicting manual (EE-028). See the [audit](primary-manual-audit.md#integer-only-cop1-arithmetic-candidate).
