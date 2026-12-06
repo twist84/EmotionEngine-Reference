@@ -5,6 +5,13 @@
 #include <ee_reference/sony_relocations.hpp>
 #include <ee_reference/vu_micro_execution.hpp>
 #include <ee_reference/vu_cop2_transfer.hpp>
+#include <ee_reference/dma_execution.hpp>
+#include <ee_reference/vif_transport.hpp>
+#include <ee_reference/gif_execution.hpp>
+#include <ee_reference/gs_transfer.hpp>
+#include <ee_reference/ipu_codec.hpp>
+#include <ee_reference/ipu_stream.hpp>
+#include <ee_reference/sif_rpc.hpp>
 
 namespace ee = ee_reference;
 static_assert(ee::version_string == "0.1.0");
@@ -39,6 +46,63 @@ int main()
     }
     const auto transfer = ee::execute_vu_cop2_transfer(state,unit,
         0x48221800u,{});
-    return transfer.outcome == ee::e_vu_cop2_outcome::completed &&
-        transfer.gpr && (*transfer.gpr)[0] == 0x40a00000u ? 0 : 3;
+    if (transfer.outcome != ee::e_vu_cop2_outcome::completed ||
+        !transfer.gpr || (*transfer.gpr)[0] != 0x40a00000u)
+    {
+        return 3;
+    }
+    namespace d = ee::devices;
+    // Flat END tag with a single inline VIF qword: STCYCL, signed
+    // S-8 UNPACK, one padded payload word, then NOP.
+    constexpr std::array<std::uint8_t,32> capture{
+        1u,0u,0u,0x70u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,
+        1u,1u,0u,1u,0u,0u,1u,0x62u,0x80u,0u,0u,0u,0u,0u,0u,0u};
+    const d::s_vif1_chain_state channel{0x105u,0u,0u,0x100u,{}};
+    const auto plan = d::plan_vif1_chain(capture,0x100u,channel,
+        d::e_vif1_tte_policy::disabled);
+    if (!plan || plan->bytes.size() != 16u)
+    {
+        return 4;
+    }
+    d::c_vif_transport transport(d::e_vif_unit::vif1);
+    d::s_vif_packet_state context{};
+    std::array<d::t_vif_vector,1024> data{};
+    std::array<d::t_vif_micro_pair,2048> micro{};
+    if (!transport.append(plan->bytes))
+    {
+        return 5;
+    }
+    for (unsigned i = 0u; i < 3u; ++i)
+    {
+        if (!transport.retire_local(context,data,micro))
+        {
+            return 6;
+        }
+    }
+    const auto published = d::project_vif1_chain_publication(*plan,channel,0u,
+        d::e_deferred_dma_result::completed);
+    if (!transport.pending_bytes().empty() ||
+        data[0] != d::t_vif_vector{0xffffff80u,0xffffff80u,0xffffff80u,0xffffff80u} ||
+        !published || published->channel.tadr != 0x120u || published->dstat != 2u)
+    {
+        return 7;
+    }
+    constexpr std::array<std::uint8_t,16> gif_tag{0u,0x80u};
+    const std::array<d::s_gif_segment,1> segments{{{1u,gif_tag}}};
+    const auto gif_plan = d::plan_gif_batch({},segments);
+    if (!gif_plan || gif_plan->events.size() != 2u ||
+        gif_plan->events.back().kind != d::e_gif_event::packet_end)
+    {
+        return 8;
+    }
+    const auto rgb = d::observe_ipu_csc_pixel(16u,128u,128u,0u,0u);
+    constexpr std::array<std::uint8_t,64> bind{
+        64u,0u,0u,0u,0u,0u,0u,0u,9u,0u,0u,0x80u};
+    const auto rpc = d::read_sif_rpc(bind);
+    if (!rgb || *rgb != d::s_ipu_rgb{0u,0u,0u,128u} ||
+        !rpc || rpc->kind != d::e_sif_rpc_kind::bind)
+    {
+        return 9;
+    }
+    return 0;
 }
