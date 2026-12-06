@@ -142,3 +142,34 @@ evidence but are outside the SDK inventory; PS2Tek's map swaps the
 names relative to its own initialization pseudocode. No access policy
 or hardware availability is inferred. PCSX2's VIF0 FIFO backing clears
 two 64-bit halves; Ghidra's storage declarations are not bus widths.
+
+## COP0 and VU register-storage comparison
+
+[Retained observations](../../data/comparisons/ghidra-registers.json)
+compare all 32 COP0 slots, all 32 VU control slots, 32 VF aliases and
+ACC. Ghidra uses architectural-looking COP0 names BadPAddr at 23
+and Debug at 24; PCSX2's CP0 storage union instead names these Debug
+and DEPC. The existing reference explicitly classifies those names as
+peer storage labels. Do not silently reinterpret the union as an EE
+architectural map. PS2Tek's COP0 list agrees with the Ghidra naming
+of these two slots; primary/console verification is still needed.
+
+Ghidra's COP2 operand register file at 0x4000 names vi0–vi15
+and vc0–vc15, while its separately declared 0x4300 block uses
+control-specific names; their offsets are distinct in Ghidra's
+register space. These offsets are not architectural register addresses.
+The source declares each VF alias from low to high storage as w,y,z,x
+where PCSX2's VECTOR union lays out x,y,z,w. ACC in Ghidra uses w,z,y,x.
+Record this as storage-layout disagreement, not proven hardware lane
+semantics or a working p-code equivalence.
+
+The pinned own runtime's COP2 control handling returns 0x2e30
+at index 19, zero at 23, and uses mask 0xc0c at 24. PCSX2 calls 19
+and 24 dependency flags unrelated to the VI registers; Ghidra's
+separate control declaration names 24 vf0_flag. Keep runtime readback
+observations separate from dependency-analysis metadata. P at 23
+is a micro-mode observation in PCSX2, not exposed COP2 macro support.
+
+Run `python tools/compare_ghidra_registers.py` or pass
+`--sources` pointing to the exact pinned language files. No
+architectural register names or writable masks changed in this batch.

@@ -1,0 +1,949 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "sources": {
+    "ghidra_revision": "4c787f8adcfa426031bd892c76ffc68368d3894e",
+    "ghidra_cop0_blob": "6a74457a28cfff79a9a70dd497f4d84f175c2f99",
+    "ghidra_cop2_blob": "551fceffd01498ac053fb141466fb85c9259598b",
+    "pcsx2_vector": "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VU.h#L35-L48",
+    "runtime_control": "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vu0.cpp#L2472-L2484"
+  },
+  "scope": "Ghidra storage names and offsets, PCSX2 union ordering and local metadata; not hardware register definitions or an execution model.",
+  "cop0": [
+    {
+      "index": 0,
+      "peer": "Index",
+      "reference": "index",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 1,
+      "peer": "Random",
+      "reference": "random",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 2,
+      "peer": "EntryLo0",
+      "reference": "entrylo0",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 3,
+      "peer": "EntryLo1",
+      "reference": "entrylo1",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 4,
+      "peer": "Context",
+      "reference": "context",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 5,
+      "peer": "PageMask",
+      "reference": "pagemask",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 6,
+      "peer": "Wired",
+      "reference": "wired",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 7,
+      "peer": "cop0reg.7",
+      "reference": null,
+      "classification": "unnamed_peer_slot"
+    },
+    {
+      "index": 8,
+      "peer": "BadVAddr",
+      "reference": "badvaddr",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 9,
+      "peer": "Count",
+      "reference": "count",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 10,
+      "peer": "EntryHi",
+      "reference": "entryhi",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 11,
+      "peer": "Compare",
+      "reference": "compare",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 12,
+      "peer": "Status",
+      "reference": "status",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 13,
+      "peer": "Cause",
+      "reference": "cause",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 14,
+      "peer": "EPC",
+      "reference": "epc",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 15,
+      "peer": "PRId",
+      "reference": "prid",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 16,
+      "peer": "Config",
+      "reference": "config",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 17,
+      "peer": "cop0reg.17",
+      "reference": "lladdr",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 18,
+      "peer": "cop0reg.18",
+      "reference": "watchlo",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 19,
+      "peer": "cop0reg.19",
+      "reference": "watchhi",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 20,
+      "peer": "cop0reg.20",
+      "reference": "xcontext",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 21,
+      "peer": "cop0reg.21",
+      "reference": null,
+      "classification": "unnamed_peer_slot"
+    },
+    {
+      "index": 22,
+      "peer": "cop0reg.22",
+      "reference": null,
+      "classification": "unnamed_peer_slot"
+    },
+    {
+      "index": 23,
+      "peer": "BadPAddr",
+      "reference": "debug",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 24,
+      "peer": "Debug",
+      "reference": "depc",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 25,
+      "peer": "Perf",
+      "reference": "perfcnt",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 26,
+      "peer": "cop0reg.26",
+      "reference": "errctl",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 27,
+      "peer": "cop0reg.27",
+      "reference": "cacheerr",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 28,
+      "peer": "TagLo",
+      "reference": "taglo",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 29,
+      "peer": "TagHi",
+      "reference": "taghi",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 30,
+      "peer": "ErrorPC",
+      "reference": "errorepc",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 31,
+      "peer": "cop0reg.31",
+      "reference": "desave",
+      "classification": "peer_storage_label"
+    }
+  ],
+  "vu_control": [
+    {
+      "index": 0,
+      "peer_operand_storage": "vi0",
+      "peer_control_storage": "vucr0",
+      "reference": "vi0",
+      "reference_width": 16
+    },
+    {
+      "index": 1,
+      "peer_operand_storage": "vi1",
+      "peer_control_storage": "vucr1",
+      "reference": "vi1",
+      "reference_width": 16
+    },
+    {
+      "index": 2,
+      "peer_operand_storage": "vi2",
+      "peer_control_storage": "vucr2",
+      "reference": "vi2",
+      "reference_width": 16
+    },
+    {
+      "index": 3,
+      "peer_operand_storage": "vi3",
+      "peer_control_storage": "vucr3",
+      "reference": "vi3",
+      "reference_width": 16
+    },
+    {
+      "index": 4,
+      "peer_operand_storage": "vi4",
+      "peer_control_storage": "vucr4",
+      "reference": "vi4",
+      "reference_width": 16
+    },
+    {
+      "index": 5,
+      "peer_operand_storage": "vi5",
+      "peer_control_storage": "vucr5",
+      "reference": "vi5",
+      "reference_width": 16
+    },
+    {
+      "index": 6,
+      "peer_operand_storage": "vi6",
+      "peer_control_storage": "vucr6",
+      "reference": "vi6",
+      "reference_width": 16
+    },
+    {
+      "index": 7,
+      "peer_operand_storage": "vi7",
+      "peer_control_storage": "vucr7",
+      "reference": "vi7",
+      "reference_width": 16
+    },
+    {
+      "index": 8,
+      "peer_operand_storage": "vi8",
+      "peer_control_storage": "vucr8",
+      "reference": "vi8",
+      "reference_width": 16
+    },
+    {
+      "index": 9,
+      "peer_operand_storage": "vi9",
+      "peer_control_storage": "vucr9",
+      "reference": "vi9",
+      "reference_width": 16
+    },
+    {
+      "index": 10,
+      "peer_operand_storage": "vi10",
+      "peer_control_storage": "vucr10",
+      "reference": "vi10",
+      "reference_width": 16
+    },
+    {
+      "index": 11,
+      "peer_operand_storage": "vi11",
+      "peer_control_storage": "vucr11",
+      "reference": "vi11",
+      "reference_width": 16
+    },
+    {
+      "index": 12,
+      "peer_operand_storage": "vi12",
+      "peer_control_storage": "vucr12",
+      "reference": "vi12",
+      "reference_width": 16
+    },
+    {
+      "index": 13,
+      "peer_operand_storage": "vi13",
+      "peer_control_storage": "vucr13",
+      "reference": "vi13",
+      "reference_width": 16
+    },
+    {
+      "index": 14,
+      "peer_operand_storage": "vi14",
+      "peer_control_storage": "vucr14",
+      "reference": "vi14",
+      "reference_width": 16
+    },
+    {
+      "index": 15,
+      "peer_operand_storage": "vi15",
+      "peer_control_storage": "vucr15",
+      "reference": "vi15",
+      "reference_width": 16
+    },
+    {
+      "index": 16,
+      "peer_operand_storage": "vc0",
+      "peer_control_storage": "vuStatus_32",
+      "reference": "status",
+      "reference_width": null
+    },
+    {
+      "index": 17,
+      "peer_operand_storage": "vc1",
+      "peer_control_storage": "vuMAC",
+      "reference": "mac",
+      "reference_width": null
+    },
+    {
+      "index": 18,
+      "peer_operand_storage": "vc2",
+      "peer_control_storage": "vuCF",
+      "reference": "clip",
+      "reference_width": null
+    },
+    {
+      "index": 19,
+      "peer_operand_storage": "vc3",
+      "peer_control_storage": "_",
+      "reference": null,
+      "reference_width": null
+    },
+    {
+      "index": 20,
+      "peer_operand_storage": "vc4",
+      "peer_control_storage": "vuR",
+      "reference": "r",
+      "reference_width": null
+    },
+    {
+      "index": 21,
+      "peer_operand_storage": "vc5",
+      "peer_control_storage": "vuI",
+      "reference": "i",
+      "reference_width": null
+    },
+    {
+      "index": 22,
+      "peer_operand_storage": "vc6",
+      "peer_control_storage": "vuQ",
+      "reference": "q",
+      "reference_width": null
+    },
+    {
+      "index": 23,
+      "peer_operand_storage": "vc7",
+      "peer_control_storage": "P",
+      "reference": null,
+      "reference_width": null
+    },
+    {
+      "index": 24,
+      "peer_operand_storage": "vc8",
+      "peer_control_storage": "vf0_flag",
+      "reference": null,
+      "reference_width": null
+    },
+    {
+      "index": 25,
+      "peer_operand_storage": "vc9",
+      "peer_control_storage": "_",
+      "reference": null,
+      "reference_width": null
+    },
+    {
+      "index": 26,
+      "peer_operand_storage": "vc10",
+      "peer_control_storage": "vuTCP_32",
+      "reference": "tpc",
+      "reference_width": null
+    },
+    {
+      "index": 27,
+      "peer_operand_storage": "vc11",
+      "peer_control_storage": "vuCMSAR0_32",
+      "reference": "cmsar0",
+      "reference_width": null
+    },
+    {
+      "index": 28,
+      "peer_operand_storage": "vc12",
+      "peer_control_storage": "vuFBRST",
+      "reference": "fbrst",
+      "reference_width": null
+    },
+    {
+      "index": 29,
+      "peer_operand_storage": "vc13",
+      "peer_control_storage": "vpu_STAT",
+      "reference": "vpu_stat",
+      "reference_width": null
+    },
+    {
+      "index": 30,
+      "peer_operand_storage": "vc14",
+      "peer_control_storage": "_",
+      "reference": null,
+      "reference_width": null
+    },
+    {
+      "index": 31,
+      "peer_operand_storage": "vc15",
+      "peer_control_storage": "vuCMSAR1_32",
+      "reference": "cmsar1",
+      "reference_width": null
+    }
+  ],
+  "vf_lanes": [
+    {
+      "index": 0,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 1,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 2,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 3,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 4,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 5,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 6,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 7,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 8,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 9,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 10,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 11,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 12,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 13,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 14,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 15,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 16,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 17,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 18,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 19,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 20,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 21,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 22,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 23,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 24,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 25,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 26,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 27,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 28,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 29,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 30,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "index": 31,
+      "peer_low_to_high": [
+        "w",
+        "y",
+        "z",
+        "x"
+      ],
+      "pcsx2_union_low_to_high": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    }
+  ],
+  "acc_peer_low_to_high": [
+    "w",
+    "z",
+    "y",
+    "x"
+  ],
+  "acc_reference_low_to_high": [
+    "x",
+    "y",
+    "z",
+    "w"
+  ],
+  "control_observations": [
+    {
+      "index": 19,
+      "own_runtime_read": "0x00002e30",
+      "own_runtime_write": "ignored",
+      "pcsx2_dependency_flag": "ACC",
+      "ghidra": "_"
+    },
+    {
+      "index": 23,
+      "own_runtime_read": "0",
+      "own_runtime_write": "ignored",
+      "pcsx2_name": "P (micro only)",
+      "ghidra": "P"
+    },
+    {
+      "index": 24,
+      "own_runtime_read_mask": "0x00000c0c",
+      "own_runtime_write_mask": "0x00000c0c",
+      "pcsx2_dependency_flag": "VF0",
+      "ghidra": "vf0_flag"
+    }
+  ]
+}

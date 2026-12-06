@@ -22,6 +22,7 @@ on:
       - 'tools/compare_ghidra_mmi.py'
       - 'tools/compare_ghidra_cop.py'
       - 'tools/compare_ghidra_mmio.py'
+      - 'tools/compare_ghidra_registers.py'
       - 'data/comparisons/**'
       - '.github/workflows/library.yml'
   pull_request:
@@ -44,6 +45,7 @@ on:
       - 'tools/compare_ghidra_mmi.py'
       - 'tools/compare_ghidra_cop.py'
       - 'tools/compare_ghidra_mmio.py'
+      - 'tools/compare_ghidra_registers.py'
       - 'data/comparisons/**'
       - '.github/workflows/library.yml'
   workflow_dispatch:
@@ -81,6 +83,8 @@ jobs:
         run: python -W error tests/test_ccc_hints.py
       - name: Check Ghidra MMIO comparison
         run: python -W error tools/compare_ghidra_mmio.py
+      - name: Check Ghidra register comparison
+        run: python -W error tools/compare_ghidra_registers.py
       - name: Configure
         run: cmake -S . -B build -DBUILD_TESTING=ON
       - name: Build
