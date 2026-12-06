@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "fixed on-disk ELF32 field layouts",
+  "sources": [
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxfixup_internal.h"
+  ],
+  "limitations": "Provisional source observations; architectural legality, access semantics and timing require independent verification.",
+  "records": [
+    {
+      "name": "elf32_ehdr",
+      "fixed_size": 52,
+      "fields": [
+        {
+          "name": "ident",
+          "offset": 0,
+          "size": 16
+        },
+        {
+          "name": "type",
+          "offset": 16,
+          "size": 2
+        },
+        {
+          "name": "machine",
+          "offset": 18,
+          "size": 2
+        },
+        {
+          "name": "version",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "entry",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "phoff",
+          "offset": 28,
+          "size": 4
+        },
+        {
+          "name": "shoff",
+          "offset": 32,
+          "size": 4
+        },
+        {
+          "name": "flags",
+          "offset": 36,
+          "size": 4
+        },
+        {
+          "name": "ehsize",
+          "offset": 40,
+          "size": 2
+        },
+        {
+          "name": "phentsize",
+          "offset": 42,
+          "size": 2
+        },
+        {
+          "name": "phnum",
+          "offset": 44,
+          "size": 2
+        },
+        {
+          "name": "shentsize",
+          "offset": 46,
+          "size": 2
+        },
+        {
+          "name": "shnum",
+          "offset": 48,
+          "size": 2
+        },
+        {
+          "name": "shstrndx",
+          "offset": 50,
+          "size": 2
+        }
+      ]
+    },
+    {
+      "name": "elf32_phdr",
+      "fixed_size": 32,
+      "fields": [
+        {
+          "name": "type",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "offset",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "vaddr",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "paddr",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "filesz",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "memsz",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "flags",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "align",
+          "offset": 28,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "elf32_shdr",
+      "fixed_size": 40,
+      "fields": [
+        {
+          "name": "name",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "type",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "flags",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "addr",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "offset",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "size",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "link",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "info",
+          "offset": 28,
+          "size": 4
+        },
+        {
+          "name": "addralign",
+          "offset": 32,
+          "size": 4
+        },
+        {
+          "name": "entsize",
+          "offset": 36,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "elf32_sym",
+      "fixed_size": 16,
+      "fields": [
+        {
+          "name": "name",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "value",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "size",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "info",
+          "offset": 12,
+          "size": 1
+        },
+        {
+          "name": "other",
+          "offset": 13,
+          "size": 1
+        },
+        {
+          "name": "shndx",
+          "offset": 14,
+          "size": 2
+        }
+      ]
+    },
+    {
+      "name": "elf32_rel",
+      "fixed_size": 8,
+      "fields": [
+        {
+          "name": "offset",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "info",
+          "offset": 4,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "elf32_reginfo",
+      "fixed_size": 24,
+      "fields": [
+        {
+          "name": "gprmask",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "cprmask",
+          "offset": 4,
+          "size": 16
+        },
+        {
+          "name": "gp_value",
+          "offset": 20,
+          "size": 4
+        }
+      ]
+    },
+    {
+      "name": "iopmod",
+      "fixed_size": 26,
+      "fields": [
+        {
+          "name": "moduleinfo",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "entry",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "gp_value",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "text_size",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "data_size",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "bss_size",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "moduleversion",
+          "offset": 24,
+          "size": 2
+        }
+      ],
+      "tail": {
+        "offset": 26,
+        "kind": "nul_terminated_name"
+      }
+    },
+    {
+      "name": "eemod",
+      "fixed_size": 42,
+      "fields": [
+        {
+          "name": "moduleinfo",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "entry",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "gp_value",
+          "offset": 8,
+          "size": 4
+        },
+        {
+          "name": "text_size",
+          "offset": 12,
+          "size": 4
+        },
+        {
+          "name": "data_size",
+          "offset": 16,
+          "size": 4
+        },
+        {
+          "name": "bss_size",
+          "offset": 20,
+          "size": 4
+        },
+        {
+          "name": "erx_lib_addr",
+          "offset": 24,
+          "size": 4
+        },
+        {
+          "name": "erx_lib_size",
+          "offset": 28,
+          "size": 4
+        },
+        {
+          "name": "erx_stub_addr",
+          "offset": 32,
+          "size": 4
+        },
+        {
+          "name": "erx_stub_size",
+          "offset": 36,
+          "size": 4
+        },
+        {
+          "name": "moduleversion",
+          "offset": 40,
+          "size": 2
+        }
+      ],
+      "tail": {
+        "offset": 42,
+        "kind": "nul_terminated_name"
+      }
+    }
+  ]
+}

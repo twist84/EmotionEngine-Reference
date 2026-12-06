@@ -47,3 +47,5 @@ Record sources and revision identities for technical claims. Prefer primary docu
 First-pass observations and research summaries, not normative specifications or production code generators.
 
 [Source discrepancy ledger](docs/discrepancies.md) · [Reference data validation](data/README.md#validation).
+
+The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.json), [VU registers](data/isa/vu-registers.json), [hardware bitfields](data/hardware/bitfields.json) and [ELF32 layouts](data/formats/elf-layouts.json). These are independently structured reference observations, not code to be linked into an emulator.

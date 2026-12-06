@@ -1,0 +1,3271 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "macro operand and dependency hints",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vu0.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VUops.cpp"
+  ],
+  "limitations": "First-pass implementation-derived operand descriptions. Not complete read/write sets, legality rules, hazard model or hardware semantics. Masked writes may preserve old destination lanes; effect hints are not exhaustive.",
+  "records": [
+    {
+      "name": "vaddx",
+      "family": "special1",
+      "selector": 0,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddy",
+      "family": "special1",
+      "selector": 1,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddz",
+      "family": "special1",
+      "selector": 2,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddw",
+      "family": "special1",
+      "selector": 3,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubx",
+      "family": "special1",
+      "selector": 4,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsuby",
+      "family": "special1",
+      "selector": 5,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubz",
+      "family": "special1",
+      "selector": 6,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubw",
+      "family": "special1",
+      "selector": 7,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddx",
+      "family": "special1",
+      "selector": 8,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddy",
+      "family": "special1",
+      "selector": 9,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddz",
+      "family": "special1",
+      "selector": 10,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddw",
+      "family": "special1",
+      "selector": 11,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubx",
+      "family": "special1",
+      "selector": 12,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsuby",
+      "family": "special1",
+      "selector": 13,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubz",
+      "family": "special1",
+      "selector": 14,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubw",
+      "family": "special1",
+      "selector": 15,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaxx",
+      "family": "special1",
+      "selector": 16,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmaxy",
+      "family": "special1",
+      "selector": 17,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmaxz",
+      "family": "special1",
+      "selector": 18,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmaxw",
+      "family": "special1",
+      "selector": 19,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vminix",
+      "family": "special1",
+      "selector": 20,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vminiy",
+      "family": "special1",
+      "selector": 21,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vminiz",
+      "family": "special1",
+      "selector": 22,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vminiw",
+      "family": "special1",
+      "selector": 23,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmulx",
+      "family": "special1",
+      "selector": 24,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmuly",
+      "family": "special1",
+      "selector": 25,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulz",
+      "family": "special1",
+      "selector": 26,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulw",
+      "family": "special1",
+      "selector": 27,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulq",
+      "family": "special1",
+      "selector": 28,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaxi",
+      "family": "special1",
+      "selector": 29,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmuli",
+      "family": "special1",
+      "selector": 30,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vminii",
+      "family": "special1",
+      "selector": 31,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vaddq",
+      "family": "special1",
+      "selector": 32,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddq",
+      "family": "special1",
+      "selector": 33,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddi",
+      "family": "special1",
+      "selector": 34,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddi",
+      "family": "special1",
+      "selector": 35,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubq",
+      "family": "special1",
+      "selector": 36,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubq",
+      "family": "special1",
+      "selector": 37,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubi",
+      "family": "special1",
+      "selector": 38,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubi",
+      "family": "special1",
+      "selector": 39,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vadd",
+      "family": "special1",
+      "selector": 40,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmadd",
+      "family": "special1",
+      "selector": 41,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmul",
+      "family": "special1",
+      "selector": 42,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmax",
+      "family": "special1",
+      "selector": 43,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vsub",
+      "family": "special1",
+      "selector": 44,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsub",
+      "family": "special1",
+      "selector": 45,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vopmsub",
+      "family": "special1",
+      "selector": 46,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "write_xyz",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "outer_product",
+        "mac_status_update",
+        "acc_read"
+      ]
+    },
+    {
+      "name": "vmini",
+      "family": "special1",
+      "selector": 47,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fd",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "fd"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "viadd",
+      "family": "special1",
+      "selector": 48,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "id",
+          "kind": "vi",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "visub",
+      "family": "special1",
+      "selector": 49,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "id",
+          "kind": "vi",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "viaddi",
+      "family": "special1",
+      "selector": 50,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "write",
+          "field": "ft"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "immediate",
+          "kind": "signed_immediate",
+          "access": "read",
+          "field": "fd",
+          "width": 5
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "viand",
+      "family": "special1",
+      "selector": 52,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "id",
+          "kind": "vi",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vior",
+      "family": "special1",
+      "selector": 53,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "id",
+          "kind": "vi",
+          "access": "write",
+          "field": "fd"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vcallms",
+      "family": "special1",
+      "selector": 56,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "micro_address",
+          "kind": "unsigned_immediate",
+          "access": "read",
+          "field": "bits_20_6",
+          "width": 15,
+          "unit": "8-byte instruction pair"
+        }
+      ],
+      "effect_hints": [
+        "microprogram_launch"
+      ]
+    },
+    {
+      "name": "vcallmsr",
+      "family": "special1",
+      "selector": 57,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "cmsar0",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "microprogram_launch"
+      ]
+    },
+    {
+      "name": "vaddax",
+      "family": "special2",
+      "selector": 0,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vadday",
+      "family": "special2",
+      "selector": 1,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddaz",
+      "family": "special2",
+      "selector": 2,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddaw",
+      "family": "special2",
+      "selector": 3,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubax",
+      "family": "special2",
+      "selector": 4,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubay",
+      "family": "special2",
+      "selector": 5,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubaz",
+      "family": "special2",
+      "selector": 6,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubaw",
+      "family": "special2",
+      "selector": 7,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddax",
+      "family": "special2",
+      "selector": 8,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmadday",
+      "family": "special2",
+      "selector": 9,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddaz",
+      "family": "special2",
+      "selector": 10,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddaw",
+      "family": "special2",
+      "selector": 11,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubax",
+      "family": "special2",
+      "selector": 12,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubay",
+      "family": "special2",
+      "selector": 13,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubaz",
+      "family": "special2",
+      "selector": 14,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubaw",
+      "family": "special2",
+      "selector": 15,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vitof0",
+      "family": "special2",
+      "selector": 16,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vitof4",
+      "family": "special2",
+      "selector": 17,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vitof12",
+      "family": "special2",
+      "selector": 18,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vitof15",
+      "family": "special2",
+      "selector": 19,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vftoi0",
+      "family": "special2",
+      "selector": 20,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vftoi4",
+      "family": "special2",
+      "selector": 21,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vftoi12",
+      "family": "special2",
+      "selector": 22,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vftoi15",
+      "family": "special2",
+      "selector": 23,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmulax",
+      "family": "special2",
+      "selector": 24,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "x"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulay",
+      "family": "special2",
+      "selector": 25,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "y"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulaz",
+      "family": "special2",
+      "selector": 26,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "z"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulaw",
+      "family": "special2",
+      "selector": 27,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmulaq",
+      "family": "special2",
+      "selector": 28,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vabs",
+      "family": "special2",
+      "selector": 29,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmulai",
+      "family": "special2",
+      "selector": 30,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vclipw",
+      "family": "special2",
+      "selector": 31,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft",
+          "component": "w"
+        }
+      ],
+      "effect_hints": [
+        "clip_history_update"
+      ]
+    },
+    {
+      "name": "vaddaq",
+      "family": "special2",
+      "selector": 32,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddaq",
+      "family": "special2",
+      "selector": 33,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vaddai",
+      "family": "special2",
+      "selector": 34,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmaddai",
+      "family": "special2",
+      "selector": 35,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubaq",
+      "family": "special2",
+      "selector": 36,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubaq",
+      "family": "special2",
+      "selector": 37,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsubai",
+      "family": "special2",
+      "selector": 38,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsubai",
+      "family": "special2",
+      "selector": 39,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "i",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vadda",
+      "family": "special2",
+      "selector": 40,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmadda",
+      "family": "special2",
+      "selector": 41,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmula",
+      "family": "special2",
+      "selector": 42,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vsuba",
+      "family": "special2",
+      "selector": 44,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vmsuba",
+      "family": "special2",
+      "selector": 45,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "masked_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "acc_read",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vopmula",
+      "family": "special2",
+      "selector": 46,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "acc",
+          "kind": "control",
+          "access": "write_xyz"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "read",
+          "field": "ft"
+        }
+      ],
+      "effect_hints": [
+        "outer_product",
+        "mac_status_update"
+      ]
+    },
+    {
+      "name": "vnop",
+      "family": "special2",
+      "selector": 47,
+      "destination_mask": false,
+      "operands": [],
+      "effect_hints": []
+    },
+    {
+      "name": "vmove",
+      "family": "special2",
+      "selector": 48,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmr32",
+      "family": "special2",
+      "selector": 49,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vlqi",
+      "family": "special2",
+      "selector": 52,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read_write",
+          "field": "fs",
+          "address_update": "post_increment"
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ]
+    },
+    {
+      "name": "vsqi",
+      "family": "special2",
+      "selector": 53,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read_write",
+          "field": "ft",
+          "address_update": "post_increment"
+        }
+      ],
+      "effect_hints": [
+        "masked_memory_write"
+      ]
+    },
+    {
+      "name": "vlqd",
+      "family": "special2",
+      "selector": 54,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read_write",
+          "field": "fs",
+          "address_update": "pre_decrement"
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ]
+    },
+    {
+      "name": "vsqd",
+      "family": "special2",
+      "selector": 55,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "fs",
+          "kind": "vf",
+          "access": "read",
+          "field": "fs"
+        },
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read_write",
+          "field": "ft",
+          "address_update": "pre_decrement"
+        }
+      ],
+      "effect_hints": [
+        "masked_memory_write"
+      ]
+    },
+    {
+      "name": "vdiv",
+      "family": "special2",
+      "selector": 56,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "pending_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "fs/fsf"
+        },
+        {
+          "name": "ft",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "ft/ftf"
+        }
+      ],
+      "effect_hints": [
+        "scalar_status_update",
+        "q_pending"
+      ]
+    },
+    {
+      "name": "vsqrt",
+      "family": "special2",
+      "selector": 57,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "pending_write"
+        },
+        {
+          "name": "ft",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "ft/ftf"
+        }
+      ],
+      "effect_hints": [
+        "scalar_status_update",
+        "q_pending"
+      ]
+    },
+    {
+      "name": "vrsqrt",
+      "family": "special2",
+      "selector": 58,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "q",
+          "kind": "control",
+          "access": "pending_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "fs/fsf"
+        },
+        {
+          "name": "ft",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "ft/ftf"
+        }
+      ],
+      "effect_hints": [
+        "scalar_status_update",
+        "q_pending"
+      ]
+    },
+    {
+      "name": "vwaitq",
+      "family": "special2",
+      "selector": 59,
+      "destination_mask": false,
+      "operands": [],
+      "effect_hints": [
+        "q_wait"
+      ]
+    },
+    {
+      "name": "vmtir",
+      "family": "special2",
+      "selector": 60,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "write",
+          "field": "ft"
+        },
+        {
+          "name": "fs",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "fs/fsf"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vmfir",
+      "family": "special2",
+      "selector": 61,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vilwr",
+      "family": "special2",
+      "selector": 62,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "write",
+          "field": "ft"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "memory_read"
+      ],
+      "notes": "Lane-selection constraints require primary verification."
+    },
+    {
+      "name": "viswr",
+      "family": "special2",
+      "selector": 63,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "it",
+          "kind": "vi",
+          "access": "read",
+          "field": "ft"
+        },
+        {
+          "name": "is",
+          "kind": "vi",
+          "access": "read",
+          "field": "fs"
+        }
+      ],
+      "effect_hints": [
+        "masked_memory_write"
+      ],
+      "notes": "Lane-selection constraints require primary verification."
+    },
+    {
+      "name": "vrnext",
+      "family": "special2",
+      "selector": 64,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "r",
+          "kind": "control",
+          "access": "read_write"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vrget",
+      "family": "special2",
+      "selector": 65,
+      "destination_mask": true,
+      "operands": [
+        {
+          "name": "ft",
+          "kind": "vf",
+          "access": "masked_write",
+          "field": "ft"
+        },
+        {
+          "name": "r",
+          "kind": "control",
+          "access": "read"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vrinit",
+      "family": "special2",
+      "selector": 66,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "r",
+          "kind": "control",
+          "access": "write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "fs/fsf"
+        }
+      ],
+      "effect_hints": []
+    },
+    {
+      "name": "vrxor",
+      "family": "special2",
+      "selector": 67,
+      "destination_mask": false,
+      "operands": [
+        {
+          "name": "r",
+          "kind": "control",
+          "access": "read_write"
+        },
+        {
+          "name": "fs",
+          "kind": "vf_component",
+          "access": "read",
+          "field": "fs/fsf"
+        }
+      ],
+      "effect_hints": []
+    }
+  ],
+  "fields": {
+    "fs": [
+      11,
+      5
+    ],
+    "ft": [
+      16,
+      5
+    ],
+    "fd": [
+      6,
+      5
+    ],
+    "destination_mask": [
+      21,
+      4
+    ],
+    "fsf": [
+      21,
+      2
+    ],
+    "ftf": [
+      23,
+      2
+    ],
+    "broadcast": [
+      0,
+      2
+    ],
+    "bits_20_6": [
+      6,
+      15
+    ]
+  }
+}

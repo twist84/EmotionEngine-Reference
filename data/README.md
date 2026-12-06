@@ -19,3 +19,10 @@ Extraction omissions: none from the selected tables. Do not generate production 
 ## Validation
 
 Run `python tools/validate_reference.py` from the repository root. It checks the internal JSON structure, table slots, distinct names, VIF command values, selector-mask overlap and field-qualified ELF values. It does not prove source fidelity, operand validity or hardware behaviour.
+
+## Operand and layout observations
+
+- [COP2 operands](isa/cop2-operands.json): 120 selector-associated operand descriptions and effect hints, not exhaustive dependencies.
+- [VU register indices](isa/vu-registers.json): known integer/control names, unspecified widths left null.
+- [Hardware bitfields](hardware/bitfields.json): 19 non-overlapping field layouts.
+- [ELF layouts](formats/elf-layouts.json): 8 fixed prefixes with variable-name offsets where applicable.

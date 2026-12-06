@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "VU integer/control index names",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VU.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vu0.cpp"
+  ],
+  "limitations": "Provisional source observations; architectural legality, access semantics and timing require independent verification.",
+  "records": [
+    {
+      "index": 0,
+      "name": "vi0",
+      "width": 16
+    },
+    {
+      "index": 1,
+      "name": "vi1",
+      "width": 16
+    },
+    {
+      "index": 2,
+      "name": "vi2",
+      "width": 16
+    },
+    {
+      "index": 3,
+      "name": "vi3",
+      "width": 16
+    },
+    {
+      "index": 4,
+      "name": "vi4",
+      "width": 16
+    },
+    {
+      "index": 5,
+      "name": "vi5",
+      "width": 16
+    },
+    {
+      "index": 6,
+      "name": "vi6",
+      "width": 16
+    },
+    {
+      "index": 7,
+      "name": "vi7",
+      "width": 16
+    },
+    {
+      "index": 8,
+      "name": "vi8",
+      "width": 16
+    },
+    {
+      "index": 9,
+      "name": "vi9",
+      "width": 16
+    },
+    {
+      "index": 10,
+      "name": "vi10",
+      "width": 16
+    },
+    {
+      "index": 11,
+      "name": "vi11",
+      "width": 16
+    },
+    {
+      "index": 12,
+      "name": "vi12",
+      "width": 16
+    },
+    {
+      "index": 13,
+      "name": "vi13",
+      "width": 16
+    },
+    {
+      "index": 14,
+      "name": "vi14",
+      "width": 16
+    },
+    {
+      "index": 15,
+      "name": "vi15",
+      "width": 16
+    },
+    {
+      "index": 16,
+      "name": "status",
+      "width": null
+    },
+    {
+      "index": 17,
+      "name": "mac",
+      "width": null
+    },
+    {
+      "index": 18,
+      "name": "clip",
+      "width": null
+    },
+    {
+      "index": 20,
+      "name": "r",
+      "width": null
+    },
+    {
+      "index": 21,
+      "name": "i",
+      "width": null
+    },
+    {
+      "index": 22,
+      "name": "q",
+      "width": null
+    },
+    {
+      "index": 26,
+      "name": "tpc",
+      "width": null
+    },
+    {
+      "index": 27,
+      "name": "cmsar0",
+      "width": null
+    },
+    {
+      "index": 28,
+      "name": "fbrst",
+      "width": null
+    },
+    {
+      "index": 29,
+      "name": "vpu_stat",
+      "width": null
+    },
+    {
+      "index": 31,
+      "name": "cmsar1",
+      "width": null
+    }
+  ],
+  "notes": "Unknown width is null; omitted control indices are not asserted reserved. ACC and internal PCSX2 dependency pseudo-registers 19/24 are not VI registers. P is separately modeled; its exposed control mapping needs independent verification."
+}

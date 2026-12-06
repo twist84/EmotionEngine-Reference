@@ -45,6 +45,34 @@ def validate():
     elf = read("formats/elf-values.json")["records"]
     assert unique([(entry["field"], entry["value"]) for entry in elf])
     assert all(0 <= int(entry["value"], 16) <= 0xffffffff for entry in elf)
+    layouts = read("hardware/bitfields.json")["records"]
+    assert unique([layout["name"] for layout in layouts])
+    for layout in layouts:
+        used = 0
+        for field in layout["fields"]:
+            lsb, width = field["lsb"], field["width"]
+            assert lsb >= 0 and width > 0 and lsb + width <= layout["width"]
+            mask = ((1 << width) - 1) << lsb
+            assert not used & mask, layout["name"]
+            used |= mask
+    structures = read("formats/elf-layouts.json")["records"]
+    assert unique([structure["name"] for structure in structures])
+    for structure in structures:
+        end = 0
+        for field in structure["fields"]:
+            assert field["offset"] == end and field["size"] > 0
+            end += field["size"]
+        assert end == structure["fixed_size"]
+        if "tail" in structure:
+            assert structure["tail"]["offset"] == end
+    operands = read("isa/cop2-operands.json")["records"]
+    assert len(operands) == len(cop2)
+    assert {(x["family"], x["selector"], x["name"]) for x in operands} == {
+        (x["family"], x["selector"], x["name"]) for x in cop2
+    }
+    regs = read("isa/vu-registers.json")["records"]
+    assert unique([reg["index"] for reg in regs])
+    assert all(0 <= reg["index"] < 32 for reg in regs)
     print("Reference observation structure: OK")
 
 
