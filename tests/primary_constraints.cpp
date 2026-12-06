@@ -104,6 +104,22 @@ int main()
                 }
             }
         }
+        if (row.domain == ee::e_domain::cop2_macro)
+        {
+            for (unsigned bit = 0; bit < 32; ++bit)
+            {
+                const auto mask = std::uint32_t{1} << bit;
+                if ((row.mask & ~decoded.instruction->mask & mask) != 0)
+                {
+                    const auto raw = row.value ^ mask;
+                    if (ee::decode(row.domain,raw).instruction != decoded.instruction ||
+                        ee::specified_encoding_fields(*decoded.instruction,raw) != constraint::outside)
+                    {
+                        return 102;
+                    }
+                }
+            }
+        }
         if (row.name == "iaddi" || row.name == "viaddi")
         {
             const auto operands = ee::instruction_operands(*decoded.instruction);
@@ -177,7 +193,7 @@ int main()
         }
     }
     if (upper_count != 95 || lower_count != 69 || macro_count != 120 ||
-        upper_reviewed != 95 || lower_reviewed != 69 || macro_reviewed != 18)
+        upper_reviewed != 95 || lower_reviewed != 69 || macro_reviewed != 120)
     {
         return 93;
     }

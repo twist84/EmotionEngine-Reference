@@ -206,3 +206,5 @@ F2.13 lower branch/EFU batch adds 16 fixed rows (B/BAL/DIV and all 13 EFU), corr
 F2.13 upper audit f2d1264 CI 47683092647 and canonical EFU batch 581b65f CI 47683205251 passed both platforms. Remaining lower 29 patterns reviewed, full 69/69 lower fixed-field coverage; directed operand subset tests and 65536 split Imm15 checks. Combined latest CI pending. Overall 170/288 fixed patterns (95 upper,69 lower,2 macro,4 transfers).
 
 F2.13 macro first batch: 16 rows from pp.240–249, exhaustive contiguous VCALLMS Imm15 (32768 words). Macro 18/120, overall 186/288; lower completion CI 47683671732 running at inspection; latest CI pending.
+
+F2.13 lower completion 981b89c CI 47683671732 and first macro batch a425a78 CI 47683772976 passed both platforms. All 102 remaining macro fixed patterns now added (288/288 overall); primary extracted diagrams and selected rendered pages, source-selector consistency checks, extra fixed-bit mutation fixtures. Combined latest CI pending. Operand/context review still open.

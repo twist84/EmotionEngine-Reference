@@ -83,3 +83,5 @@ Source-observed EFU candidate separately matches 208/208 in an independently exp
 - **VU local execution scope:** EE-VU pp.191–192 SQD/SQI operation pseudo-code uses is rather than it in the update line; mnemonic, surrounding prose and examples consistently identify it. The local implementation uses it. JALR's pair-address units and alias read-before-write are supported by the historical VU0 branch fixture; out-of-range targets/links, aperture routing and undefined branch placement remain separate research.
 
 - **IAND operand prose (EE-VU v6.0 p.161):** operation expression names VF[it], unlike the encoding's integer it field, mnemonic, description and example. Interpret the operand as VI[it] as already implemented. SQD/SQI is/it prose inconsistency is recorded above; no new hardware discrepancy asserted.
+
+- **VSUBq operand prose (EE-VU v6.0 p.317):** description identifies VF[ft] as destination although ft is fixed zero and the diagram/mnemonic specify fd. Use fd, consistent with SUBq. This is a manual prose inconsistency, not hardware evidence.
