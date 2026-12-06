@@ -560,3 +560,9 @@ patterns without changing the existing decoder or support predicates.
 `ee_reference/vu_state.hpp` provides the mathematical vector, conversion, outer product and FDIV candidates. `ee_reference/vu_observed_fp.hpp` and `ee_reference/vu_observed_arithmetic.hpp` expose separate pinned source-model primitives, including explicit overflow/underflow and ACC overflow history and raw-sign FDIV flags. Neither is a physical ACC or silicon oracle. The default bounded micro executor uses the mathematical FMAC/FDIV model; observed EFU is separately selectable. `ee_vu_numeric_differential` (built with BUILD_TESTING) emits reproducible exact-word and selected flag differences, including raw operand tuples; run `ctest --test-dir build -C Release -V -R '^reference_vu_numeric_differential$'`. No dependency on the production runtime, no model agreement inferred to be hardware validation.
 
 The numerical model differential and residual hardware-probe matrix is documented in [VU numerical audit](isa/vu-numerical-audit.md). The `ee_vu_clip_probe` test executable replays the historical CLIP/FCGET instruction order from prepared registers, with a separate exact pinned-transcript verifier. It is not an autonomous VU runtime.
+
+`ee_reference/vif_transport.hpp` retains bounded fragmented logical bytes with
+explicit external frame acceptance. `ee_reference/dma_execution.hpp` plans
+complete immutable flat VIF1 source chains and candidate publication after
+caller-supplied acceptance. See [device ordering notes](hardware/dma-vif-gif.md).
+Neither implements physical FIFO, DMA scheduling or IRQ delivery.
