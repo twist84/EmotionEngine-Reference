@@ -26,3 +26,8 @@ CCC's ECOFF procedure descriptors and STABS function metadata provide an
 additional candidate source when present; the raw header/PDR reader does
 not establish executable mapping, file ownership, or correct function size.
 See [CCC and vutrace audit](ccc-vutrace.md).
+
+The CCC v15 adapter now exposes candidate addresses and optional sizes
+with unique executable file-backed PT_LOAD checks. Aliases are retained,
+not merged; a caller-supplied ELF/JSON pair is not a verified identity
+match. See [ABI and GP observations](abi.md).

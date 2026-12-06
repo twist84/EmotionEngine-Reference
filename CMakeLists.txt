@@ -113,6 +113,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME reference_vutrace COMMAND ee_vutrace_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vutr")
     set_tests_properties(reference_vutrace PROPERTIES FIXTURES_SETUP vutrace_fixture)
 
+    add_executable(ee_abi_tests tests/abi.cpp)
+    ee_reference_strict(ee_abi_tests)
+    add_test(NAME reference_abi COMMAND ee_abi_tests)
+
     add_executable(ee_mdebug_tests tests/mdebug.cpp)
     ee_reference_strict(ee_mdebug_tests)
     add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)

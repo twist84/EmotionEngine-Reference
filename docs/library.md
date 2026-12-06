@@ -319,3 +319,21 @@ A scoped [Ghidra MMI selector comparison](analysis/ghidra-reloaded.md#scoped-mmi
 retains 91 source-inspected mask observations and is checked by
 `tools/compare_ghidra_mmi.py`. It is independent comparison evidence,
 not a replacement decoder or semantic test.
+
+## ABI observations and CCC discovery hints
+
+`<ee_reference/abi.hpp>` exposes scoped decompiler data-model and
+register observations plus CCC's supported DBX numbering subset.
+See [ABI comparison](analysis/abi.md); it is not a universal EE ABI.
+
+```sh
+python integrations/ccc/function_hints.py --elf game.elf --ccc symbols.json
+```
+
+The optional standard-library adapter consumes CCC v15 JSON and a
+caller-paired linked little-endian MIPS ELF. It accepts only aligned
+candidate entries/ranges contained in a unique executable file-backed
+PT_LOAD mapping, preserves aliases and raw module indices, and emits
+input SHA-256 identities and rejected counts. Pairing is explicitly
+unverified; no function ownership, STABS type recovery, or execution
+claim is made. No external executable is invoked.
