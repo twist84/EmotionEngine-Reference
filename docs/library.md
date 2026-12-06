@@ -516,3 +516,6 @@ and limitations. Neither changes or infers actual ownership.
 Validate a saved envelope with `python integrations/validate_discovery_evidence.py bundle.json --elf game.elf`.
 Omit --elf for envelope-only validation; original input bytes are needed
 for exact DVP payload revalidation.
+
+`ee_reference/encoding_observations.hpp` exposes source-pinned fixed-field
+constraints separately from selector recognition and decoder support.

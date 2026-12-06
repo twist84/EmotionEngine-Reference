@@ -133,13 +133,13 @@ record semantics remain governed by their individual contracts.
 - [x] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic pending primary verification (EE-017), VU register storage ordering (EE-022): [local reports](reports/ghidra-selectors-and-registers.md).
 - [x] Conservative unaligned pairing criteria (EE-020), vutrace final-word boundary (EE-016), IDA SDK Sony type coverage (EE-002): [local reports and synthetic fixtures](reports/unaligned-and-formats.md). Other ledger entries retain their own open evidence requirements.
 
-The seven named report packets are prepared; native fixture CI remains to be verified. Completion of the report-writing phase is not closure of individual discrepancies.
+The seven named report packets and native fixture checks passed CI at 59463f6f (47661905201, 47661905296). Completion of the report-writing phase is not closure of individual discrepancies.
 
 Each report: pinned revision, file and line references, minimal synthetic reproduction when possible, expected/observed behaviour, evidence strength, limitations and justified correction. Do not revive the withdrawn BC2 delay-slot ordering claim or present unverified findings as bugs. Do not submit externally without approval.
 
 ### Phase F — Reference completeness
 
-- [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence.
+- [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence. Initial independent fixed-field observations implemented for selected EE and COP1 constructors; primary legality remains open.
 - [ ] ERX libraries/relocations; GS transfers and swizzling; IPU/SIF behaviour; DMA/IRQ ordering; VIF alignment and V3 fourth-component behaviour.
 - [ ] Hardware test indexing and independent differential fixtures.
 
