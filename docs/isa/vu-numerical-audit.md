@@ -50,6 +50,6 @@ These are proposed experiments, not new observations. Record console revision, u
 | ACC overflow history | Reach identical 7fffffff ACC words by ordinary value and overflow paths; MAC with canceling product | Source model distinguishes latch; need sequence and physical outcomes, not just saturated input |
 | Conversion boundaries | All fractional widths, saturation, truncation, masks and flags | Integer oracle is a mathematical check; direct VU-specific hardware corpus missing at pin |
 | EFU nanocode | 67 mathematical residuals and untested arguments | Source-observed 208/208 only on pinned corpus; full internal rounding and out-of-domain outcomes unresolved |
-| Flag conflicts | F2.15 same/adjacent retirement and read visibility | Numerical final/product flags are not a timing oracle |
+| Flag conflicts | [F2.15 flag timing audit](vu-flag-audit.md): same/adjacent retirement and read visibility | Numerical final/product flags are not a timing oracle |
 
 No new production dependency or emulator scope. Future hardware data can refine these residuals without reopening unrelated reference acceptance.

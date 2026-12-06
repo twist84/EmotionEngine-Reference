@@ -1,6 +1,6 @@
 # VU flag timing audit (F2.15)
 
-Scope: nominal reference retirement and explicit evidence limits, not a physical timing oracle. Primary source: Sony VU User's Manual v6.0 April 2002, rendered pp.39–43,45,150,157 reviewed at 02dcb68; historical CLIP source and expected identities are enforced by the existing checker. No new hardware runs.
+Scope: nominal reference retirement and explicit evidence limits, not a physical timing oracle. Primary source: Sony VU User's Manual v6.0 April 2002, rendered pp.39–43,45,150,157 reviewed at 02dcb68; historical CLIP source and expected identities are enforced by the existing checker. Combined F2.15 CI 47688470995 at 304fc65 passed both platforms (63/63 CTest and both package consumers). No new hardware runs.
 
 | Case | Reference disposition | Evidence |
 |---|---|---|
