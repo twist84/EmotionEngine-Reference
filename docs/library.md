@@ -285,3 +285,11 @@ memory is not zero-filled. Launch commands are counted but not executed
 or used to declare a program boundary. No DMA traversal, execution,
 dynamic upload, overlay interpretation or full per-unit command legality
 is implied. See the [discovery notes](analysis/discovery.md).
+
+The historical DVP format is now available in `<ee_reference/dvp.hpp>`
+and `ee-elf --dvp FILE`. The parser checks 12-byte record boundaries,
+resolves linked name references within a bounded string section where
+possible, and preserves raw LMA/VMA. It does not locate actual upload
+payloads, apply relocations or create memory mappings. Historical DVP
+relocation and symbol-other labels are available separately.
+See [the DVP source comparison](formats/elf.md#dvp-overlay-payload-historical-emitter-and-reader-comparison).

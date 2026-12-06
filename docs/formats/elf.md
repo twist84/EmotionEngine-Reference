@@ -85,3 +85,27 @@ identify section types 0x7ffff420 (DVP overlay table) and 0x7ffff421
 (DVP overlay). These are now exposed in the generated format inventory.
 No payload layout, overlay-to-VU address mapping or loader semantics
 are inferred from names alone.
+
+## DVP overlay payload: historical emitter and reader comparison
+
+The historical [assembler emitter](https://github.com/GirianSeed/ee-gcc/blob/3d6b34a8b812a350cf0837df78060253b67dd748/gas/config/tc-dvp.c#L2453-L2595)
+writes three consecutive 32-bit expressions: name-label reference, start
+label (LMA), and destination expression (VMA). The section name itself
+is NUL-terminated in .DVP.ovlystrtab. The shadow section need not contain
+the actual payload: its logical size is derived from start/end labels.
+The [Ghidra DvpOverlayTable](https://github.com/chaoticgd/ghidra-emotionengine-reloaded/blob/4c787f8adcfa426031bd892c76ffc68368d3894e/src/main/java/ghidra/emotionengine/dvp/DvpOverlayTable.java)
+and [string reader](https://github.com/chaoticgd/ghidra-emotionengine-reloaded/blob/4c787f8adcfa426031bd892c76ffc68368d3894e/src/main/java/ghidra/emotionengine/dvp/DvpOverlayStringTable.java)
+interpret name references as linked addresses relative to the string
+section's address. Empty tables have a separate .vutext/.vudata path.
+The importer is disabled in the pinned EE_ElfExtension; its mapping
+is not a validated loader. Our reader parses only the 12-byte records
+and resolves names conservatively for ET_EXEC, never applies relocation
+or equates the overlay shadow's file offset to the LMA payload.
+Raw VMA units and mapping are not generalized to other toolchains.
+
+The historical [MIPS ELF header](https://github.com/GirianSeed/ee-gcc/blob/3d6b34a8b812a350cf0837df78060253b67dd748/include/elf/mips.h)
+defines the following DVP relocation identifiers: 120 (11_PCREL),
+121 (27_S4), 122 (11_S4), 123 (U15_S3). The full st_other values e8,
+e9, ea and eb distinguish DMA, VIF, GIF and VU, with ec/ed reserved
+by this source. They are kept separate from the PS2SDK relocation
+inventory; recognition does not imply relocation or visibility support.

@@ -1,4 +1,5 @@
 #include <ee_reference/irx.hpp>
+#include <ee_reference/dvp.hpp>
 #include <ee_reference/sony_relocations.hpp>
 
 #include <fstream>
@@ -239,6 +240,86 @@ bool inspect_chain(const elf::c_file& file, const elf::s_section& section,
     return true;
 }
 
+bool inspect_dvp(const elf::c_file& file)
+{
+    std::optional<std::size_t> strings_index;
+    for (unsigned i = 0; i < file.header().shnum; ++i)
+    {
+        const auto name = file.section_name(i);
+        if (!name)
+        {
+            return report_error(name.error());
+        }
+        if (*name == elf::dvp_overlay_strings_name)
+        {
+            if (strings_index)
+            {
+                std::cerr << "error: ambiguous DVP string table\n";
+                return false;
+            }
+            strings_index = i;
+        }
+    }
+    std::size_t remaining = max_entries;
+    for (unsigned i = 0; i < file.header().shnum; ++i)
+    {
+        const auto section = *file.section(i);
+        if (section.type != elf::sht_dvp_overlay_table)
+        {
+            continue;
+        }
+        const auto bytes = file.section_bytes(i);
+        if (!bytes)
+        {
+            std::cerr << "error: DVP table has no file bytes\n";
+            return false;
+        }
+        const auto count = elf::dvp_overlay_count(*bytes);
+        if (!count)
+        {
+            return report_error(count.error());
+        }
+        if (*count > remaining)
+        {
+            std::cerr << "error: DVP record limit exceeded\n";
+            return false;
+        }
+        remaining -= *count;
+        std::cout << "DVP_TABLE section=" << i << " records=" << *count << '\n';
+        for (std::size_t index = 0; index < *count; ++index)
+        {
+            const auto record = *elf::read_dvp_overlay(*bytes, index);
+            std::cout << "  DVP[" << index << "] name_reference=" << hex32(record.name_reference)
+                      << " lma_raw=" << hex32(record.lma) << " vma_raw=" << hex32(record.vma);
+            // Do not interpret unresolved addresses from relocatable objects.
+            if (file.header().kind() == elf::e_file_kind::executable && strings_index)
+            {
+                const auto strings = file.section_bytes(*strings_index);
+                if (!strings)
+                {
+                    std::cerr << "\nerror: DVP string table has no file bytes\n";
+                    return false;
+                }
+                const auto name = elf::resolve_dvp_name(record, file.section(*strings_index)->addr, *strings);
+                if (!name)
+                {
+                    std::cout << " name=unresolved";
+                }
+                else
+                {
+                    std::cout << " name=" << quoted(*name);
+                }
+            }
+            else
+            {
+                std::cout << " name=unresolved";
+            }
+            std::cout << '\n';
+        }
+    }
+    return true;
+}
+
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
@@ -316,7 +397,12 @@ bool inspect(const elf::c_file& file, bool chains)
                           << " value=" << hex32(symbol->value) << " size=" << symbol->size
                           << " info=" << static_cast<unsigned>(symbol->info)
                           << " other=" << static_cast<unsigned>(symbol->other)
-                          << " shndx=" << symbol->shndx << '\n';
+                          << " shndx=" << symbol->shndx;
+                if (const auto* dvp = elf::find_dvp_symbol_other(symbol->other))
+                {
+                    std::cout << " historical_dvp_other=" << dvp->name;
+                }
+                std::cout << '\n';
             }
             else
             {
@@ -326,6 +412,7 @@ bool inspect(const elf::c_file& file, bool chains)
                     return report_error(relocation.error());
                 }
                 const auto* kind = elf::find_relocation_kind(relocation->type);
+                const auto* dvp = elf::find_dvp_relocation(relocation->type);
                 const bool sony = relocation->domain == elf::e_relocation_domain::sony_module;
                 std::cout << "  REL[" << index << "]"
                           << (sony && relocation->type == elf::sony_addend ? " addend_raw=" : " offset=")
@@ -333,7 +420,7 @@ bool inspect(const elf::c_file& file, bool chains)
                           << " info=" << hex32(relocation->info)
                           << " domain=" << (sony ? "sony" : "ordinary")
                           << " type=" << static_cast<unsigned>(relocation->type)
-                          << ' ' << (kind != nullptr ? kind->name : "unknown")
+                          << ' ' << (kind != nullptr ? kind->name : dvp != nullptr ? dvp->name : "unknown")
                           << (sony ? " raw_high24=" : " symbol=") << relocation->symbol_field;
                 if (relocation->explicit_addend)
                 {
@@ -361,12 +448,13 @@ int main(int argc, char** argv)
 {
     const bool scan = argc == 3 && std::string_view(argv[1]) == "--irx-libraries";
     const bool chains = argc == 3 && std::string_view(argv[1]) == "--sony-chains";
-    if (argc != 2 && !scan && !chains)
+    const bool dvp = argc == 3 && std::string_view(argv[1]) == "--dvp";
+    if (argc != 2 && !scan && !chains && !dvp)
     {
-        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains] FILE\n";
+        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp] FILE\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -393,5 +481,5 @@ int main(int argc, char** argv)
         report_error(file.error());
         return 1;
     }
-    return inspect(*file, chains) && (!scan || scan_irx(*file)) ? 0 : 1;
+    return inspect(*file, chains) && (!scan || scan_irx(*file)) && (!dvp || inspect_dvp(*file)) ? 0 : 1;
 }

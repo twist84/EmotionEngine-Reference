@@ -18,3 +18,6 @@ snapshot at a launch: MSCAL/MSCALF/MSCNT markers are counted separately.
 No claim about execution, upload cancellation, program identities,
 DMA ordering or exact hardware availability follows from this model.
 Synthetic tests cover wrap, overwrite, zero count and truncation.
+
+See [Ghidra comparison audit](ghidra-reloaded.md) for additional ABI,
+symbol recovery, constant-reference and function-pattern research.
