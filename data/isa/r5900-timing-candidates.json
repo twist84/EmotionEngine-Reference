@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "prior manual-cache-hit offline timing profile",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/M1_A_R5900_REFERENCE_AUDIT.md"
+  ],
+  "limitations": "Inherited Table 2-12 (printed p.58) observations, not freshly verified against the manual. Not calibrated cycles; dynamic pairing, hazards, cache, memory, exceptions and external events are separate.",
+  "records": [
+    {
+      "category": "integer_alu_shift_branch",
+      "latency_cycles": 1,
+      "initiation_interval_cycles": 1
+    },
+    {
+      "category": "mult_multu_mult1_multu1",
+      "latency_cycles": 4,
+      "initiation_interval_cycles": 2
+    },
+    {
+      "category": "div_divu_div1_divu1",
+      "latency_cycles": 37,
+      "initiation_interval_cycles": 37
+    },
+    {
+      "category": "madd_maddu_madd1_maddu1",
+      "latency_cycles": 4,
+      "initiation_interval_cycles": 2
+    },
+    {
+      "category": "cache_hit_load",
+      "latency_cycles": 1,
+      "initiation_interval_cycles": 1
+    },
+    {
+      "category": "mtc1_mfc1",
+      "latency_cycles": 2,
+      "initiation_interval_cycles": 1
+    },
+    {
+      "category": "cop1_add_sub_compare_multiply_conversion",
+      "latency_cycles": 4,
+      "initiation_interval_cycles": 1
+    },
+    {
+      "category": "div_s",
+      "latency_cycles": 8,
+      "initiation_interval_cycles": 7
+    },
+    {
+      "category": "sqrt_s",
+      "latency_cycles": 8,
+      "initiation_interval_cycles": 7
+    },
+    {
+      "category": "rsqrt_s",
+      "latency_cycles": 14,
+      "initiation_interval_cycles": 13
+    }
+  ]
+}

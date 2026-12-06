@@ -1,0 +1,1053 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "selected GPR destination writeback observations",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeImpl.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/MMI.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/FPU.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/COP0.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_state.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/mmi_ops.h"
+  ],
+  "limitations": "Only GPR destination effects listed; not complete dependencies, control/HI/LO effects or fault behaviour. Upper bits preserved according to these source observations. Zero register suppresses architectural writes, not memory access or exceptions. Partial loads require independent offset checks.",
+  "records": [
+    {
+      "name": "addi",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64,
+      "notes": "ADDI may trap before writeback."
+    },
+    {
+      "name": "addiu",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64,
+      "notes": "ADDI may trap before writeback."
+    },
+    {
+      "name": "add",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "addu",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "sub",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "subu",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "sll",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "srl",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "sra",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "sllv",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "srlv",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "srav",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "daddi",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "daddiu",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "andi",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "ori",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "xori",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dadd",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "daddu",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsub",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsubu",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "and",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "or",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "xor",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "nor",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsll",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsrl",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsra",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsll32",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsrl32",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsra32",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsllv",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsrlv",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "dsrav",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "slt",
+      "destination": "rd",
+      "source_result_bits": 1,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "sltu",
+      "destination": "rd",
+      "source_result_bits": 1,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "slti",
+      "destination": "rt",
+      "source_result_bits": 1,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "sltiu",
+      "destination": "rt",
+      "source_result_bits": 1,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lui",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lb",
+      "destination": "rt",
+      "source_result_bits": 8,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lh",
+      "destination": "rt",
+      "source_result_bits": 16,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lw",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lbu",
+      "destination": "rt",
+      "source_result_bits": 8,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lhu",
+      "destination": "rt",
+      "source_result_bits": 16,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lwu",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "zero",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "ld",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lq",
+      "destination": "rt",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "mfhi",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "mflo",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "mfhi1",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "mflo1",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "mult",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64,
+      "notes": "GPR destination optional; HI/LO side effects separate."
+    },
+    {
+      "name": "multu",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64,
+      "notes": "GPR destination optional; HI/LO side effects separate."
+    },
+    {
+      "name": "mult1",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64,
+      "notes": "GPR destination optional; HI/LO side effects separate."
+    },
+    {
+      "name": "multu1",
+      "destination": "rd",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64,
+      "notes": "GPR destination optional; HI/LO side effects separate."
+    },
+    {
+      "name": "movz",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64,
+      "conditional": true
+    },
+    {
+      "name": "movn",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "none",
+      "preserve_upper_bits": 64,
+      "conditional": true
+    },
+    {
+      "name": "plzcw",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "two_independent_word_counts",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "qmfc2",
+      "destination": "rt",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "mfc1",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "sign",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "lwl",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "merge_then_sign_extend",
+      "preserve_upper_bits": 64,
+      "notes": "Old destination contributes unmodified bytes; verify individual offset behaviour."
+    },
+    {
+      "name": "lwr",
+      "destination": "rt",
+      "source_result_bits": 32,
+      "write_bits": 64,
+      "extension": "merge_then_sign_extend",
+      "preserve_upper_bits": 64,
+      "notes": "Old destination contributes unmodified bytes; verify individual offset behaviour."
+    },
+    {
+      "name": "ldl",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "merge",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "ldr",
+      "destination": "rt",
+      "source_result_bits": 64,
+      "write_bits": 64,
+      "extension": "merge",
+      "preserve_upper_bits": 64
+    },
+    {
+      "name": "psllvw",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 128,
+      "extension": "two_sign_extended_words",
+      "preserve_upper_bits": 0,
+      "notes": "Uses input word lanes 0 and 2, with independent shift counts."
+    },
+    {
+      "name": "psrlvw",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 128,
+      "extension": "two_sign_extended_words",
+      "preserve_upper_bits": 0,
+      "notes": "Uses input word lanes 0 and 2, with independent shift counts."
+    },
+    {
+      "name": "psravw",
+      "destination": "rd",
+      "source_result_bits": 64,
+      "write_bits": 128,
+      "extension": "two_sign_extended_words",
+      "preserve_upper_bits": 0,
+      "notes": "Uses input word lanes 0 and 2, with independent shift counts."
+    },
+    {
+      "name": "paddb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "paddsb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubsb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "paddub",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubub",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pcgtb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pceqb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pextlb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pextub",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "ppacb",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "paddh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "paddsh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubsh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "padduh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubuh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pcgth",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pceqh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pextlh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pextuh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "ppach",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "paddw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "paddsw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubsw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "padduw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psubuw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pcgtw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pceqw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pextlw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pextuw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "ppacw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pmaxh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pminh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pabsh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psllh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psrlh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psrah",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pmaxw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pminw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pabsw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psllw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psrlw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "psraw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "padsbh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pand",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "por",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pxor",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pnor",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pexeh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "prevh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pexew",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "prot3w",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pexch",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pexcw",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pcpyh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pcpyld",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pcpyud",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pinth",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    },
+    {
+      "name": "pinteh",
+      "destination": "rd",
+      "source_result_bits": 128,
+      "write_bits": 128,
+      "extension": "none",
+      "preserve_upper_bits": 0
+    }
+  ]
+}

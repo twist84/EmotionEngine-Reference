@@ -140,6 +140,28 @@ def validate():
     assert [x["code"] for x in exceptions["records"]] == list(range(14))
     for vector in exceptions["vectors"].values():
         assert all(int(address, 16) % 4 == 0 for address in vector.values())
+    writeback = read("isa/r5900-writeback.json")["records"]
+    assert unique([x["name"] for x in writeback])
+    for entry in writeback:
+        assert entry["name"] in names
+        assert entry["write_bits"] in (64, 128)
+        assert entry["write_bits"] + entry["preserve_upper_bits"] == 128
+        assert 0 < entry["source_result_bits"] <= entry["write_bits"]
+    packed = read("isa/mmi-lanes.json")["records"]
+    assert unique([x["name"] for x in packed])
+    for entry in packed:
+        assert entry["name"] in names
+        assert entry["lane_bits"] * entry["lanes"] == 128
+        if "destination_sources" in entry:
+            assert len(entry["destination_sources"]) == entry["lanes"]
+            assert all(src in ("rs", "rt") and 0 <= lane < entry["lanes"]
+                       for src, lane in entry["destination_sources"])
+    timing = read("isa/r5900-timing-candidates.json")["records"]
+    assert unique([x["category"] for x in timing])
+    assert all(x["latency_cycles"] >= x["initiation_interval_cycles"] > 0
+               for x in timing)
+    dep = read("isa/vu-dependency-observations.json")["records"]
+    assert unique([x["id"] for x in dep])
     print("Reference observation structure: OK")
 
 

@@ -1,0 +1,1030 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "packed operation lane and permutation observations",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/MMI.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/mmi_ops.h"
+  ],
+  "limitations": "Lane 0 is least significant. Permutation source lists are in destination-lane order. Integer multiply/divide and packed HI/LO accumulation require separate coverage. No claim of exhaustive hardware validation.",
+  "records": [
+    {
+      "name": "paddb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "add_modular"
+    },
+    {
+      "name": "psubb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "subtract_modular"
+    },
+    {
+      "name": "paddsb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "add_signed_saturating"
+    },
+    {
+      "name": "psubsb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "subtract_signed_saturating"
+    },
+    {
+      "name": "paddub",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "add_unsigned_saturating"
+    },
+    {
+      "name": "psubub",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "subtract_unsigned_saturating"
+    },
+    {
+      "name": "pcgtb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "signed_greater_than",
+      "true_result": "all_ones",
+      "false_result": "zero"
+    },
+    {
+      "name": "pceqb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "equal",
+      "true_result": "all_ones",
+      "false_result": "zero"
+    },
+    {
+      "name": "pextlb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rs",
+          1
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rs",
+          2
+        ],
+        [
+          "rt",
+          3
+        ],
+        [
+          "rs",
+          3
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rs",
+          4
+        ],
+        [
+          "rt",
+          5
+        ],
+        [
+          "rs",
+          5
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rs",
+          6
+        ],
+        [
+          "rt",
+          7
+        ],
+        [
+          "rs",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "pextub",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          8
+        ],
+        [
+          "rs",
+          8
+        ],
+        [
+          "rt",
+          9
+        ],
+        [
+          "rs",
+          9
+        ],
+        [
+          "rt",
+          10
+        ],
+        [
+          "rs",
+          10
+        ],
+        [
+          "rt",
+          11
+        ],
+        [
+          "rs",
+          11
+        ],
+        [
+          "rt",
+          12
+        ],
+        [
+          "rs",
+          12
+        ],
+        [
+          "rt",
+          13
+        ],
+        [
+          "rs",
+          13
+        ],
+        [
+          "rt",
+          14
+        ],
+        [
+          "rs",
+          14
+        ],
+        [
+          "rt",
+          15
+        ],
+        [
+          "rs",
+          15
+        ]
+      ]
+    },
+    {
+      "name": "ppacb",
+      "lane_bits": 8,
+      "lanes": 16,
+      "operation": "select_even_lanes",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rt",
+          8
+        ],
+        [
+          "rt",
+          10
+        ],
+        [
+          "rt",
+          12
+        ],
+        [
+          "rt",
+          14
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rs",
+          2
+        ],
+        [
+          "rs",
+          4
+        ],
+        [
+          "rs",
+          6
+        ],
+        [
+          "rs",
+          8
+        ],
+        [
+          "rs",
+          10
+        ],
+        [
+          "rs",
+          12
+        ],
+        [
+          "rs",
+          14
+        ]
+      ]
+    },
+    {
+      "name": "paddh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "add_modular"
+    },
+    {
+      "name": "psubh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "subtract_modular"
+    },
+    {
+      "name": "paddsh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "add_signed_saturating"
+    },
+    {
+      "name": "psubsh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "subtract_signed_saturating"
+    },
+    {
+      "name": "padduh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "add_unsigned_saturating"
+    },
+    {
+      "name": "psubuh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "subtract_unsigned_saturating"
+    },
+    {
+      "name": "pcgth",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "signed_greater_than",
+      "true_result": "all_ones",
+      "false_result": "zero"
+    },
+    {
+      "name": "pceqh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "equal",
+      "true_result": "all_ones",
+      "false_result": "zero"
+    },
+    {
+      "name": "pextlh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rs",
+          1
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rs",
+          2
+        ],
+        [
+          "rt",
+          3
+        ],
+        [
+          "rs",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "pextuh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          4
+        ],
+        [
+          "rs",
+          4
+        ],
+        [
+          "rt",
+          5
+        ],
+        [
+          "rs",
+          5
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rs",
+          6
+        ],
+        [
+          "rt",
+          7
+        ],
+        [
+          "rs",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "ppach",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "select_even_lanes",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rs",
+          2
+        ],
+        [
+          "rs",
+          4
+        ],
+        [
+          "rs",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "paddw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "add_modular"
+    },
+    {
+      "name": "psubw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "subtract_modular"
+    },
+    {
+      "name": "paddsw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "add_signed_saturating"
+    },
+    {
+      "name": "psubsw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "subtract_signed_saturating"
+    },
+    {
+      "name": "padduw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "add_unsigned_saturating"
+    },
+    {
+      "name": "psubuw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "subtract_unsigned_saturating"
+    },
+    {
+      "name": "pcgtw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "signed_greater_than",
+      "true_result": "all_ones",
+      "false_result": "zero"
+    },
+    {
+      "name": "pceqw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "equal",
+      "true_result": "all_ones",
+      "false_result": "zero"
+    },
+    {
+      "name": "pextlw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rs",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "pextuw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          2
+        ],
+        [
+          "rs",
+          2
+        ],
+        [
+          "rt",
+          3
+        ],
+        [
+          "rs",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "ppacw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "select_even_lanes",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rs",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "pmaxh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "signed_maximum"
+    },
+    {
+      "name": "pminh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "signed_minimum"
+    },
+    {
+      "name": "pabsh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "signed_absolute_saturating"
+    },
+    {
+      "name": "psllh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "left_shift",
+      "shift_count_mask": 15
+    },
+    {
+      "name": "psrlh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "logical_right_shift",
+      "shift_count_mask": 15
+    },
+    {
+      "name": "psrah",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "arithmetic_right_shift",
+      "shift_count_mask": 15
+    },
+    {
+      "name": "pmaxw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "signed_maximum"
+    },
+    {
+      "name": "pminw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "signed_minimum"
+    },
+    {
+      "name": "pabsw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "signed_absolute_saturating"
+    },
+    {
+      "name": "psllw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "left_shift",
+      "shift_count_mask": 31
+    },
+    {
+      "name": "psrlw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "logical_right_shift",
+      "shift_count_mask": 31
+    },
+    {
+      "name": "psraw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "arithmetic_right_shift",
+      "shift_count_mask": 31
+    },
+    {
+      "name": "padsbh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "mixed_add_subtract",
+      "low_half": "subtract_modular",
+      "high_half": "add_modular"
+    },
+    {
+      "name": "pand",
+      "lane_bits": 64,
+      "lanes": 2,
+      "operation": "and"
+    },
+    {
+      "name": "por",
+      "lane_bits": 64,
+      "lanes": 2,
+      "operation": "or"
+    },
+    {
+      "name": "pxor",
+      "lane_bits": 64,
+      "lanes": 2,
+      "operation": "xor"
+    },
+    {
+      "name": "pnor",
+      "lane_bits": 64,
+      "lanes": 2,
+      "operation": "nor"
+    },
+    {
+      "name": "pexeh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          3
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rt",
+          5
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "prevh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          3
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          7
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rt",
+          5
+        ],
+        [
+          "rt",
+          4
+        ]
+      ]
+    },
+    {
+      "name": "pexew",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "prot3w",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          1
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "pexch",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rt",
+          3
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rt",
+          5
+        ],
+        [
+          "rt",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "pexcw",
+      "lane_bits": 32,
+      "lanes": 4,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rt",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "pcpyh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          0
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rt",
+          4
+        ]
+      ]
+    },
+    {
+      "name": "pcpyld",
+      "lane_bits": 64,
+      "lanes": 2,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rs",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "pcpyud",
+      "lane_bits": 64,
+      "lanes": 2,
+      "operation": "permute",
+      "destination_sources": [
+        [
+          "rs",
+          1
+        ],
+        [
+          "rt",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "pinth",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rs",
+          4
+        ],
+        [
+          "rt",
+          1
+        ],
+        [
+          "rs",
+          5
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rs",
+          6
+        ],
+        [
+          "rt",
+          3
+        ],
+        [
+          "rs",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "pinteh",
+      "lane_bits": 16,
+      "lanes": 8,
+      "operation": "interleave",
+      "destination_sources": [
+        [
+          "rt",
+          0
+        ],
+        [
+          "rs",
+          0
+        ],
+        [
+          "rt",
+          2
+        ],
+        [
+          "rs",
+          2
+        ],
+        [
+          "rt",
+          4
+        ],
+        [
+          "rs",
+          4
+        ],
+        [
+          "rt",
+          6
+        ],
+        [
+          "rs",
+          6
+        ]
+      ]
+    }
+  ]
+}

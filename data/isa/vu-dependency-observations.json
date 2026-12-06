@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "VU dependency and pipeline model observations",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vu1_dependency.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_state.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vu0.cpp"
+  ],
+  "limitations": "Current implementation policy; model cycles are not physical measurements. ACC, flags, Q/P, memory, upper/lower conflicts and per-instruction availability require separate complete scheduling rules.",
+  "records": [
+    {
+      "id": "vf_lane_mask",
+      "rule": "X/Y/Z/W correspond to bits 3/2/1/0; VF0 is constant and is excluded from scoreboard writes."
+    },
+    {
+      "id": "vi_zero",
+      "rule": "VI0 is constant; integer dependency index is low four bits."
+    },
+    {
+      "id": "broadcast",
+      "rule": "A broadcast reads exactly the selected ft component, independent of destination mask."
+    },
+    {
+      "id": "outer_product",
+      "rule": "OPMULA/OPMSUB read XYZ; OPMSUB writes XYZ in the current model."
+    },
+    {
+      "id": "clip",
+      "rule": "CLIP reads fs.xyz and ft.w; CLIP history is a separate resource."
+    },
+    {
+      "id": "mr32",
+      "rule": "Destination lane i reads source lane (i+1) mod 4; source mask rotates relative to destination mask."
+    },
+    {
+      "id": "literal",
+      "rule": "Upper I bit makes lower word literal data, suppressing lower-instruction dependency decoding."
+    },
+    {
+      "id": "vf_ready",
+      "rule": "Current VU1 dependency model reserves written VF lanes until issue + 4.",
+      "model_cycles": 4
+    },
+    {
+      "id": "vi_load_ready",
+      "rule": "Current VU1 ILW/ILWR model reserves loaded VI until issue + 4.",
+      "model_cycles": 4
+    },
+    {
+      "id": "q_div",
+      "rule": "Current VU0 macro implementation schedules DIV and SQRT Q results at issue + 7.",
+      "model_cycles": 7
+    },
+    {
+      "id": "q_rsqrt",
+      "rule": "Current VU0 macro implementation schedules RSQRT Q at issue + 13.",
+      "model_cycles": 13
+    },
+    {
+      "id": "vi_backup",
+      "rule": "Current VU0 model preserves old VI value for a two-cycle branch observation window.",
+      "model_cycles": 2
+    },
+    {
+      "id": "cache_identity",
+      "rule": "Dependency decode cache is keyed by aligned micro PC and both exact instruction words; no guest state or readiness is cached."
+    }
+  ]
+}

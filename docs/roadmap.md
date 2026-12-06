@@ -36,3 +36,7 @@ R1 now includes 120 COP2 operand descriptions with effect hints; R2 includes 27 
 ## Leaf selector checkpoint
 
 R1/R2 now have 267 non-macro R5900 and 164 VU micro leaf descriptions, in addition to 120 COP2 macro leaves. Pairwise mask checks and directed synthetic selectors guard these observations. The first two structural CI runs passed (47639820502 and 47640142168). Primary specification verification, full semantics and hardware access rules remain open.
+
+## Writeback and dependency checkpoint
+
+Added 128 selected GPR writeback records, 61 packed lane descriptions, ten offline EE timing categories and 13 VU model observations. HI/LO banks, complete operand dependencies, physical timing and primary-spec verification remain open. No production consumer changes.

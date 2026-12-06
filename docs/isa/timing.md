@@ -1,0 +1,7 @@
+# Timing and dependency evidence
+
+[EE candidate profile](../../data/isa/r5900-timing-candidates.json) consolidates ten instruction categories from the existing manual-cache-hit audit, which cites EE Core User's Manual v6.0 Table 2-12. Latency and initiation interval are different. Pairing constraints from Tables 1-2 and 1-3, pipeline hazards, memory, caches and exception boundaries are not captured by these constants. No calibrated total cycles or new console measurements are claimed.
+
+[VU dependency observations](../../data/isa/vu-dependency-observations.json) describe the current implementation's lane-based readiness, VI load readiness, scalar Q latency, VI backup and exact-word decode identity. These are implementation observations; no universal timing guarantee follows. In particular a decoded operand list is not a complete dependency model: ACC, Q/P, flags, masked lane preservation, upper/lower collisions, memory ordering and publication must be tracked separately.
+
+See [EE timing audit](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/M1_A_R5900_REFERENCE_AUDIT.md), [hardware timing procedure](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/R5900_HARDWARE_TIMING.md) and [VU dependency implementation](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vu1_dependency.h). Retain hardware-observed results and software model comparisons as distinct evidence classes.

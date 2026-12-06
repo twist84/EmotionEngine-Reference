@@ -44,3 +44,12 @@ Run `python tools/test_selectors.py` for 20 directed synthetic examples covering
 - [Coprocessor registers](isa/coprocessor-registers.json): 32 COP0 slots, eight selected COP0/COP1 bitfield layouts.
 - [Performance events](isa/cop0-performance-events.json): 64 counter-qualified selector entries.
 - [Level 1 exceptions](isa/cop0-exceptions.json): 14 identities and three vector classes, not a full exception model.
+
+## Writeback, lanes and timing
+
+- [GPR writeback observations](isa/r5900-writeback.json): 128 selected instruction records, with preserved upper bits explicit.
+- [MMI lane operations](isa/mmi-lanes.json): 61 operations, including explicit permutation maps.
+- [EE timing candidates](isa/r5900-timing-candidates.json): ten inherited manual-cache-hit categories.
+- [VU dependency observations](isa/vu-dependency-observations.json): 13 scoped model rules.
+
+These are partial source-derived descriptions, not hardware measurements or a complete semantic oracle.

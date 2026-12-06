@@ -53,3 +53,5 @@ The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.j
 [Scalar/MMI/COP leaf selectors](data/isa/r5900-leaves.json) and [VU micro-mode leaf selectors](data/isa/vu-micro-leaves.json) now provide provisional operand descriptions and non-overlapping selector masks. The first reference-validation CI run [passed](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47639820502).
 
 [Coprocessor state](data/isa/coprocessor-registers.json), [performance selectors](data/isa/cop0-performance-events.json), [exception metadata](data/isa/cop0-exceptions.json) and [decoder support restrictions](data/isa/r5900-support-constraints.json) preserve the distinction between architectural evidence and implementation support policy.
+
+[MMI lane and writeback reference](docs/isa/mmi.md) · [Timing and dependency evidence](docs/isa/timing.md).
