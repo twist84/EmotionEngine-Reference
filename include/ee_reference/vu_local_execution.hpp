@@ -628,6 +628,19 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
     {
         return {};
     }
+    // A younger forwarded IALU result overlapping an unretired
+    // memory load needs a separate physical/forwarded VI history.
+    // Refuse this unresolved WAW case rather than overwrite it later.
+    for (unsigned reg = 1; reg < 16; ++reg)
+    {
+        const auto bit = 1u << reg;
+        if ((effects.vi_writes & bit) != 0 &&
+            (effects.ordinary.vi_load_writes & bit) == 0 &&
+            staged.clock.vi_remaining[reg] > plan->stall)
+        {
+            return {};
+        }
+    }
     advance_vu_value_writebacks(staged, plan->stall);
     const auto values = evaluate(static_cast<const s_vu_register_file&>(staged.registers),
         plan->q, plan->p);

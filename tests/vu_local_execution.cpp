@@ -204,7 +204,7 @@ int main()
     }
     ee::s_vu_control_cursor cursor{16, {}, false, false};
     if (!ee::retire_vu_control_pair(cursor, false, bal) || cursor.pc != 24 ||
-        cursor.after_delay != 48 ||
+        cursor.after_delay != 48u ||
         ee::retire_vu_control_pair(cursor, false, bal) ||
         !ee::retire_vu_control_pair(cursor, false) || cursor.pc != 48 ||
         cursor.after_delay ||
@@ -233,6 +233,19 @@ int main()
     if (!produced || timed.registers.vf[2] != previous || timed.registers.vi[3] != 0)
     {
         return 24;
+    }
+    ee::s_vu_decoded_dependencies unresolved{};
+    unresolved.vi_writes = 1u << 3u;
+    if (ee::issue_vu_timed_values(timed, unresolved, qop::other, {}, false, true,
+        [](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+            -> std::optional<ee::s_vu_pair_values>
+        {
+            ee::s_vu_pair_values values{};
+            values.vi = ee::s_vu_vi_value{3,9};
+            return values;
+        }) || timed.clock.vi_remaining[3] != 3)
+    {
+        return 29;
     }
     ee::s_vu_decoded_dependencies consume{};
     consume.ordinary.lower_reads[2] = 8;
