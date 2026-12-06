@@ -218,6 +218,25 @@ def validate():
                 mask = ((1 << width) - 1) << lsb
                 assert not used & mask, layout["name"]
                 used |= mask
+    corpus = read("validation/ps2autotests-index.json")
+    assert corpus["revision"] == "97469ffbed8631277b94e28d01dabd702aa97ef3"
+    tests = corpus["records"]
+    assert len(tests) == 78
+    assert unique([x["id"] for x in tests])
+    assert [x["id"] for x in tests] == sorted(x["id"] for x in tests)
+    for entry in tests:
+        identifier = entry["id"]
+        assert entry["group"] == identifier.rsplit("/", 1)[0]
+        assert all(part and part not in (".", "..") for part in identifier.split("/"))
+        iop = identifier.startswith(("cpu/iop/", "kernel/iop/"))
+        assert entry["target"] == ("iop" if iop else "ee")
+        for field, extension in (("source", ".c" if iop else ".cpp"),
+                                 ("expected", ".expected"),
+                                 ("executable", ".irx" if iop else ".elf")):
+            record = entry[field]
+            assert record["path"] == "tests/" + identifier + extension
+            sha = record["git_blob_sha1"]
+            assert len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)
     print("Reference observation structure: OK")
 
 

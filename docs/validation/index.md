@@ -17,3 +17,36 @@ Keep original expected words and actual outputs separate; do not rewrite referen
 ## Consolidation arithmetic cross-check
 
 2026-12-06: a separate BigInt arithmetic evaluation of the pinned [recorded MMI vector tuples](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/tests/smoke/mmi_hardware_vectors.py) matched 320/320 tuples (32 each for PMADDW, PMSUBW, PMADDUW, PMULTW, PMULTUW, PMADDH, PMSUBH, PMULTH, PHMADH, PHMSBH). Each comparison included rd and LO0/HI0/LO1/HI1. Evidence class: differential against existing hardware-recorded expected values; not new console execution. No raw vector files copied. Arithmetic model was independently expressed from the source-inspected bank descriptions; shared specification assumptions remain possible.
+
+## Pinned ps2autotests corpus inventory
+
+The complete non-truncated Git tree for [97469ffb](https://github.com/unknownbrackets/ps2autotests/tree/97469ffbed8631277b94e28d01dabd702aa97ef3) was inspected on 2026-12-06. [Machine-readable index](../../data/validation/ps2autotests-index.json) covers all 78 .expected files, with corresponding source and executable Git blob SHA-1 identities. The upstream README describes running test programs on PS2 via ps2link and capturing stdout; individual hardware revisions and run setup are not established by tree inspection. No transcript, source or executable content is vendored. All cases are indexed, not newly executed; the historical 55-case replay scope is not the whole corpus.
+
+| Group | Entries |
+| --- | ---: |
+| cpu/ee | 6 |
+| cpu/ee_cop0 | 1 |
+| cpu/ee_fpu | 9 |
+| cpu/ee_simd | 6 |
+| cpu/iop | 7 |
+| cpu/vu0_macro | 2 |
+| dma/dmac | 2 |
+| dma/spr | 3 |
+| dma/vif | 6 |
+| gs | 2 |
+| kernel/ee/interrupt | 2 |
+| kernel/ee/thread | 8 |
+| kernel/iop/eventflag | 2 |
+| kernel/iop/interrupt | 2 |
+| kernel/iop/libc | 2 |
+| kernel/iop/messagebox | 3 |
+| kernel/iop/thread | 5 |
+| kernel/iop/vpool | 2 |
+| memory/ee | 1 |
+| vu/games | 1 |
+| vu/lower | 5 |
+| vu/upper | 1 |
+
+### COP1 historical differential spot check
+
+Independently evaluated all 21 explicit hexadecimal CVT.W.S input/result pairs in [convert.expected](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/cpu/ee_fpu/convert.expected) with a separate BigInt sign/exponent/significand model (21/21 match). Symbolic input labels were excluded; CVT.S.W was not evaluated. This is a differential comparison with historical expected outputs, not execution of the C++ library or new console validation. No original output text stored. The pinned [fcr.expected](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/cpu/ee_fpu/fcr.expected) also records index aliasing and the revision value 0x30 for the observed setup; these are not specification legality or universal revision claims.

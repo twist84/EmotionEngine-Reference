@@ -1,0 +1,1336 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "historical upstream test inventory",
+  "repository": "https://github.com/unknownbrackets/ps2autotests",
+  "revision": "97469ffbed8631277b94e28d01dabd702aa97ef3",
+  "limitations": "Upstream describes tests run on PS2 with accompanying results; index confirms file presence and identity, not per-test console setup, exact coverage, or new execution. No transcripts, source or executable bytes included.",
+  "records": [
+    {
+      "id": "cpu/ee/alu",
+      "target": "ee",
+      "group": "cpu/ee",
+      "source": {
+        "path": "tests/cpu/ee/alu.cpp",
+        "git_blob_sha1": "ad54c3ceabc9ccc8e684d8ca162c78fae9ce3811"
+      },
+      "expected": {
+        "path": "tests/cpu/ee/alu.expected",
+        "git_blob_sha1": "7af0109db4749c742bc16658d3cd948ecd7d3a97"
+      },
+      "executable": {
+        "path": "tests/cpu/ee/alu.elf",
+        "git_blob_sha1": "6d6e807d4b978a0776aaa67ae199f66e65f88493"
+      }
+    },
+    {
+      "id": "cpu/ee/branch",
+      "target": "ee",
+      "group": "cpu/ee",
+      "source": {
+        "path": "tests/cpu/ee/branch.cpp",
+        "git_blob_sha1": "d0e3cb45e6c93207021b5c6d9a550c805a808216"
+      },
+      "expected": {
+        "path": "tests/cpu/ee/branch.expected",
+        "git_blob_sha1": "a6ca7766f83ebd53ec1e015bb4a483350d1c2563"
+      },
+      "executable": {
+        "path": "tests/cpu/ee/branch.elf",
+        "git_blob_sha1": "9568736c3b1a0df3af499184acfa7cab172e8a6e"
+      }
+    },
+    {
+      "id": "cpu/ee/branchdelay",
+      "target": "ee",
+      "group": "cpu/ee",
+      "source": {
+        "path": "tests/cpu/ee/branchdelay.cpp",
+        "git_blob_sha1": "c87c67a8658a257344388f0449d3b1fd862060e8"
+      },
+      "expected": {
+        "path": "tests/cpu/ee/branchdelay.expected",
+        "git_blob_sha1": "63d660a214b965d7ebf82747f22c4aee07cfb52e"
+      },
+      "executable": {
+        "path": "tests/cpu/ee/branchdelay.elf",
+        "git_blob_sha1": "09cb4374fa87a987d9f27a3b6d62459221397514"
+      }
+    },
+    {
+      "id": "cpu/ee/lsu",
+      "target": "ee",
+      "group": "cpu/ee",
+      "source": {
+        "path": "tests/cpu/ee/lsu.cpp",
+        "git_blob_sha1": "a6c802c6894d03185c870326491670d60adaddfb"
+      },
+      "expected": {
+        "path": "tests/cpu/ee/lsu.expected",
+        "git_blob_sha1": "ad9505c09d481e842df9ee156194196a0efd0c52"
+      },
+      "executable": {
+        "path": "tests/cpu/ee/lsu.elf",
+        "git_blob_sha1": "2454057df2326334a46269377e34bcd7664a5097"
+      }
+    },
+    {
+      "id": "cpu/ee/lsudelay",
+      "target": "ee",
+      "group": "cpu/ee",
+      "source": {
+        "path": "tests/cpu/ee/lsudelay.cpp",
+        "git_blob_sha1": "1253ed3083e474e89fbca24111fc131047314b89"
+      },
+      "expected": {
+        "path": "tests/cpu/ee/lsudelay.expected",
+        "git_blob_sha1": "2c511fd6aab077d5ee5a1df8cbcddbcdb188bf95"
+      },
+      "executable": {
+        "path": "tests/cpu/ee/lsudelay.elf",
+        "git_blob_sha1": "65642dd66b17d037bb96d8353dabbc6f3c587002"
+      }
+    },
+    {
+      "id": "cpu/ee/muldiv",
+      "target": "ee",
+      "group": "cpu/ee",
+      "source": {
+        "path": "tests/cpu/ee/muldiv.cpp",
+        "git_blob_sha1": "31798c72a7931e1acb697b04ad53496f6dcf33c2"
+      },
+      "expected": {
+        "path": "tests/cpu/ee/muldiv.expected",
+        "git_blob_sha1": "3bb0f9a645107ea32713a4e515ef90bec93de091"
+      },
+      "executable": {
+        "path": "tests/cpu/ee/muldiv.elf",
+        "git_blob_sha1": "c4a086b291462b2d40205c91ea6e6359899ae672"
+      }
+    },
+    {
+      "id": "cpu/ee_cop0/performance",
+      "target": "ee",
+      "group": "cpu/ee_cop0",
+      "source": {
+        "path": "tests/cpu/ee_cop0/performance.cpp",
+        "git_blob_sha1": "391eca84ccf2920f761b017f19d64ca3f1d02a73"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_cop0/performance.expected",
+        "git_blob_sha1": "3d205f7ef8666ed7681506cc319848c6a63b6c73"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_cop0/performance.elf",
+        "git_blob_sha1": "b2aad923da643a46d8b0179e78a8e9c41e882ce9"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/arithmetic",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/arithmetic.cpp",
+        "git_blob_sha1": "8dab0a22fcf99610fee74ba9a2ca0d0b020b69a6"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/arithmetic.expected",
+        "git_blob_sha1": "60739a74b0730336fca22045fe267498a5770198"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/arithmetic.elf",
+        "git_blob_sha1": "ad7744a725b0e8a69303a904625bb3910ebb19d4"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/branch",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/branch.cpp",
+        "git_blob_sha1": "b56282ec77718dcc714b6671d96b545db1a8a107"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/branch.expected",
+        "git_blob_sha1": "3b6c11e09f257d7d0e747cb9ca4bd4b855cf86ad"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/branch.elf",
+        "git_blob_sha1": "d55284f21450afedf6995d2f1d4889ace403ef11"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/branchdelay",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/branchdelay.cpp",
+        "git_blob_sha1": "d8680966623725684c647b997941aaadd5840f92"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/branchdelay.expected",
+        "git_blob_sha1": "86d661134730cf94e7f93cddf736315da17d49e4"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/branchdelay.elf",
+        "git_blob_sha1": "65a0251ec0703bcce3dffb563d1fb5591f81e4fe"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/compare",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/compare.cpp",
+        "git_blob_sha1": "3528e2503b333ade2536b6d80cc5189b39ada4e2"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/compare.expected",
+        "git_blob_sha1": "2fe6dcb3c2e92012a4e07522e4863a51184e837f"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/compare.elf",
+        "git_blob_sha1": "b8f91ff4f49eb88e065652770e9709c036266a7f"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/convert",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/convert.cpp",
+        "git_blob_sha1": "7f2bf8b6efbc463a0e0a978aabb6425e66572e32"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/convert.expected",
+        "git_blob_sha1": "1bbd5484438321d775f92cbe8a1d9341c668d7ba"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/convert.elf",
+        "git_blob_sha1": "648b7628d81cc5315e57f13d283a1700b7773fbe"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/fcr",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/fcr.cpp",
+        "git_blob_sha1": "fbe5e4071945a0ab92a69a5f4247726cb37f4b5f"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/fcr.expected",
+        "git_blob_sha1": "e346c39ab9bb7ea253a7c64d23c2f82e3c91bdce"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/fcr.elf",
+        "git_blob_sha1": "91d5e1992979bf095729a7e5d8b44669eedb758f"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/muldiv",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/muldiv.cpp",
+        "git_blob_sha1": "20ac1c7c8b1a5d5648e67e67d25e65254f2977f9"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/muldiv.expected",
+        "git_blob_sha1": "1b7e23fb49b4f48937e9a563734a5fb471cfc109"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/muldiv.elf",
+        "git_blob_sha1": "1d71611ec7caef7e7a7a494071e303895c50dcbb"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/sqrt",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/sqrt.cpp",
+        "git_blob_sha1": "086c1eac7ff98a1b0bf64fcc18429ef071509097"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/sqrt.expected",
+        "git_blob_sha1": "f049b85750ccdb2cc274eea33017c72ffd0ecd9c"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/sqrt.elf",
+        "git_blob_sha1": "d0204be055266446d92c8ee9f1d852524036d182"
+      }
+    },
+    {
+      "id": "cpu/ee_fpu/transfer",
+      "target": "ee",
+      "group": "cpu/ee_fpu",
+      "source": {
+        "path": "tests/cpu/ee_fpu/transfer.cpp",
+        "git_blob_sha1": "27a581f3d6528b70cb771030d78cb207f8f4cf1c"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_fpu/transfer.expected",
+        "git_blob_sha1": "94600a16178f525067976a0c0001d43e0847f3ff"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_fpu/transfer.elf",
+        "git_blob_sha1": "544cf529267a34a777e261a10a2b55ff32040afe"
+      }
+    },
+    {
+      "id": "cpu/ee_simd/arithmetic",
+      "target": "ee",
+      "group": "cpu/ee_simd",
+      "source": {
+        "path": "tests/cpu/ee_simd/arithmetic.cpp",
+        "git_blob_sha1": "7e3d8d03759b4df59b1cace24546521e7f6ec4d4"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_simd/arithmetic.expected",
+        "git_blob_sha1": "a9605a0688e7a5f9ceefcd76cefe27c2a665ed7a"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_simd/arithmetic.elf",
+        "git_blob_sha1": "a6b2c9ee2f61da3f9bfe5c6a826ddac1067bb07c"
+      }
+    },
+    {
+      "id": "cpu/ee_simd/compare",
+      "target": "ee",
+      "group": "cpu/ee_simd",
+      "source": {
+        "path": "tests/cpu/ee_simd/compare.cpp",
+        "git_blob_sha1": "1508186965658a49cff62e0ddfd82c97809e8696"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_simd/compare.expected",
+        "git_blob_sha1": "7d14549195d6ddd13819e795816fbaea1c6d7cf5"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_simd/compare.elf",
+        "git_blob_sha1": "1390849c1c1080f175fdc13e6f8bcf1b351beb01"
+      }
+    },
+    {
+      "id": "cpu/ee_simd/funnel",
+      "target": "ee",
+      "group": "cpu/ee_simd",
+      "source": {
+        "path": "tests/cpu/ee_simd/funnel.cpp",
+        "git_blob_sha1": "2ee00ef651cdf316d04d135e06d9bf376aef96dd"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_simd/funnel.expected",
+        "git_blob_sha1": "4bb6f4c6d194faa793cfd8cef805f5db87e505fc"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_simd/funnel.elf",
+        "git_blob_sha1": "8f3517985d92f425c8ffc20a7d3853eec091cf9a"
+      }
+    },
+    {
+      "id": "cpu/ee_simd/logic",
+      "target": "ee",
+      "group": "cpu/ee_simd",
+      "source": {
+        "path": "tests/cpu/ee_simd/logic.cpp",
+        "git_blob_sha1": "83e92ad2c4e65b8701b8b9a1963bf573ef995906"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_simd/logic.expected",
+        "git_blob_sha1": "707a5f5ba5e0b25b291f82ca789bb299a7187408"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_simd/logic.elf",
+        "git_blob_sha1": "c010bfee6025b0dd8d8882a4384fe28e80ec30de"
+      }
+    },
+    {
+      "id": "cpu/ee_simd/muldiv",
+      "target": "ee",
+      "group": "cpu/ee_simd",
+      "source": {
+        "path": "tests/cpu/ee_simd/muldiv.cpp",
+        "git_blob_sha1": "b7d7efec81a0c4e72aeccc0b7c4334edee54b507"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_simd/muldiv.expected",
+        "git_blob_sha1": "1b84310f5db9b71211d3c8582d44119131d0a6bd"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_simd/muldiv.elf",
+        "git_blob_sha1": "c0b07c6b72329843a06d2e6e237046527bf137e4"
+      }
+    },
+    {
+      "id": "cpu/ee_simd/shuffle",
+      "target": "ee",
+      "group": "cpu/ee_simd",
+      "source": {
+        "path": "tests/cpu/ee_simd/shuffle.cpp",
+        "git_blob_sha1": "fd9fe6bd4ad96a64b6571ef0f26f98399f6ddbc8"
+      },
+      "expected": {
+        "path": "tests/cpu/ee_simd/shuffle.expected",
+        "git_blob_sha1": "aa8f983116bb9e4bbdaef8e0d7a97c9758df9121"
+      },
+      "executable": {
+        "path": "tests/cpu/ee_simd/shuffle.elf",
+        "git_blob_sha1": "bf17835fcd244bdafc82c88d0a4ae7d3de455a59"
+      }
+    },
+    {
+      "id": "cpu/iop/alu",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/alu.c",
+        "git_blob_sha1": "70965b9c84c5ea94f8cc30e3e7de37e0274a04ce"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/alu.expected",
+        "git_blob_sha1": "2978a6e199610816f8e130bd34c7c87fb9934393"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/alu.irx",
+        "git_blob_sha1": "eb4b7cd625f3331b800ff83bbbb656ca36b7e258"
+      }
+    },
+    {
+      "id": "cpu/iop/branch",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/branch.c",
+        "git_blob_sha1": "c19315224a8bf0768684893bbf5569dfdf5a8477"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/branch.expected",
+        "git_blob_sha1": "2af938348b1704ba2a44ce26e59163c80ba2d0d8"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/branch.irx",
+        "git_blob_sha1": "75a27d815dc799811dc71d13389048fff7d3994a"
+      }
+    },
+    {
+      "id": "cpu/iop/branchdelay",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/branchdelay.c",
+        "git_blob_sha1": "62628362973b490cb3aeb05a3ea42fb711563a2f"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/branchdelay.expected",
+        "git_blob_sha1": "49f8346ac78fe17b2dd0964a8c23477a8cc76272"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/branchdelay.irx",
+        "git_blob_sha1": "ad9ef62b32cb383b60802856cd7d09f27b10f7a2"
+      }
+    },
+    {
+      "id": "cpu/iop/hilodelay",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/hilodelay.c",
+        "git_blob_sha1": "54949b9d1194cf5ce2094c5cb0a0e90d3d7db7a4"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/hilodelay.expected",
+        "git_blob_sha1": "cd4efe0e312adffbbbd6df78f6b0e0deeaed93b4"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/hilodelay.irx",
+        "git_blob_sha1": "ff5766e96a132f3eeeed830f00db86e02d32ff44"
+      }
+    },
+    {
+      "id": "cpu/iop/lsu",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/lsu.c",
+        "git_blob_sha1": "90c0eed46df44e75b2586aec01303c09209f0334"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/lsu.expected",
+        "git_blob_sha1": "155af5553e807a3f0653164eeaf9152b53058f5c"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/lsu.irx",
+        "git_blob_sha1": "766d97c101614f7a89e656e900626362955e5aa4"
+      }
+    },
+    {
+      "id": "cpu/iop/lsudelay",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/lsudelay.c",
+        "git_blob_sha1": "546b10e7cb6b4c20523a0902bfa129dac00b656f"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/lsudelay.expected",
+        "git_blob_sha1": "4a400b96d9694546d4b27c63a8230f57ead0a563"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/lsudelay.irx",
+        "git_blob_sha1": "2239ff3876255b0c5046e470a0162c5d8b864673"
+      }
+    },
+    {
+      "id": "cpu/iop/muldiv",
+      "target": "iop",
+      "group": "cpu/iop",
+      "source": {
+        "path": "tests/cpu/iop/muldiv.c",
+        "git_blob_sha1": "d04667532c319c7c8a9aeb7ddb14022283b313c9"
+      },
+      "expected": {
+        "path": "tests/cpu/iop/muldiv.expected",
+        "git_blob_sha1": "66a1a77f3e25e74883613e0d4df042b65a49c10d"
+      },
+      "executable": {
+        "path": "tests/cpu/iop/muldiv.irx",
+        "git_blob_sha1": "d2d3747c1710955c123a34c40505790dfcc5072a"
+      }
+    },
+    {
+      "id": "cpu/vu0_macro/integer",
+      "target": "ee",
+      "group": "cpu/vu0_macro",
+      "source": {
+        "path": "tests/cpu/vu0_macro/integer.cpp",
+        "git_blob_sha1": "5a4ee1085df251ab2c4ef5465fe2c44428de9390"
+      },
+      "expected": {
+        "path": "tests/cpu/vu0_macro/integer.expected",
+        "git_blob_sha1": "b9c89a5caee5661b41d698ece45559008e3d29f2"
+      },
+      "executable": {
+        "path": "tests/cpu/vu0_macro/integer.elf",
+        "git_blob_sha1": "61d759030dbf5da8411ca4e2b4b399758d913b5d"
+      }
+    },
+    {
+      "id": "cpu/vu0_macro/transfer",
+      "target": "ee",
+      "group": "cpu/vu0_macro",
+      "source": {
+        "path": "tests/cpu/vu0_macro/transfer.cpp",
+        "git_blob_sha1": "0fc6328ff9625d4510880a5620318926ffeda26e"
+      },
+      "expected": {
+        "path": "tests/cpu/vu0_macro/transfer.expected",
+        "git_blob_sha1": "23be610f040683881308b8e1100253d165a8b153"
+      },
+      "executable": {
+        "path": "tests/cpu/vu0_macro/transfer.elf",
+        "git_blob_sha1": "6071c95dfdf3a3d09e5e54d028834f4421ae45eb"
+      }
+    },
+    {
+      "id": "dma/dmac/cpcond",
+      "target": "ee",
+      "group": "dma/dmac",
+      "source": {
+        "path": "tests/dma/dmac/cpcond.cpp",
+        "git_blob_sha1": "14d409171432917b4ee7dbd21586549f20906121"
+      },
+      "expected": {
+        "path": "tests/dma/dmac/cpcond.expected",
+        "git_blob_sha1": "67914dc7804fcba9ed914f19dfa8d931e449cda3"
+      },
+      "executable": {
+        "path": "tests/dma/dmac/cpcond.elf",
+        "git_blob_sha1": "d92eb9fb3788f0e1bca925f45fb8643d3c6f7a91"
+      }
+    },
+    {
+      "id": "dma/dmac/tagintr",
+      "target": "ee",
+      "group": "dma/dmac",
+      "source": {
+        "path": "tests/dma/dmac/tagintr.cpp",
+        "git_blob_sha1": "67c4db7a1d4c111865099bacbf293a6bec896aec"
+      },
+      "expected": {
+        "path": "tests/dma/dmac/tagintr.expected",
+        "git_blob_sha1": "7865957eeffb53af623e549a6da73007b426d787"
+      },
+      "executable": {
+        "path": "tests/dma/dmac/tagintr.elf",
+        "git_blob_sha1": "c7e03f73f083afa2006b4c553fee65943e74307e"
+      }
+    },
+    {
+      "id": "dma/spr/chain",
+      "target": "ee",
+      "group": "dma/spr",
+      "source": {
+        "path": "tests/dma/spr/chain.cpp",
+        "git_blob_sha1": "e29aff0a16a5cee86c3d67d82a9fdf96878085c9"
+      },
+      "expected": {
+        "path": "tests/dma/spr/chain.expected",
+        "git_blob_sha1": "fc6e14ab03cadb1860223613e4d456d48f068da0"
+      },
+      "executable": {
+        "path": "tests/dma/spr/chain.elf",
+        "git_blob_sha1": "e051d2cb30cdffcf8b7267072ea8bca34ec852c0"
+      }
+    },
+    {
+      "id": "dma/spr/interleave",
+      "target": "ee",
+      "group": "dma/spr",
+      "source": {
+        "path": "tests/dma/spr/interleave.cpp",
+        "git_blob_sha1": "570fc8d81a1843c71bc05d43077157e42cd2100f"
+      },
+      "expected": {
+        "path": "tests/dma/spr/interleave.expected",
+        "git_blob_sha1": "7a0b2c5ed577bcbcf22feea4e5a392d000a7dd82"
+      },
+      "executable": {
+        "path": "tests/dma/spr/interleave.elf",
+        "git_blob_sha1": "4c12acbf1c964e6eae2ac246b46681a9ec8f3e4d"
+      }
+    },
+    {
+      "id": "dma/spr/normal",
+      "target": "ee",
+      "group": "dma/spr",
+      "source": {
+        "path": "tests/dma/spr/normal.cpp",
+        "git_blob_sha1": "21df9c763225618a75497c6e6f246be849903520"
+      },
+      "expected": {
+        "path": "tests/dma/spr/normal.expected",
+        "git_blob_sha1": "e8f8d6c8abc1b1bb510a031165b4da751cc28801"
+      },
+      "executable": {
+        "path": "tests/dma/spr/normal.elf",
+        "git_blob_sha1": "76a3b2f3b8c691f43910700e5d642e9b06213c7b"
+      }
+    },
+    {
+      "id": "dma/vif/basic",
+      "target": "ee",
+      "group": "dma/vif",
+      "source": {
+        "path": "tests/dma/vif/basic.cpp",
+        "git_blob_sha1": "792996cb3cd3a4bfce2a321ffd8d650fffe31633"
+      },
+      "expected": {
+        "path": "tests/dma/vif/basic.expected",
+        "git_blob_sha1": "c73375beb32b06a95d2cd20766c3517a76c7f667"
+      },
+      "executable": {
+        "path": "tests/dma/vif/basic.elf",
+        "git_blob_sha1": "65d4ef1c92279de335420c97596a376b7b47b7a3"
+      }
+    },
+    {
+      "id": "dma/vif/intstall",
+      "target": "ee",
+      "group": "dma/vif",
+      "source": {
+        "path": "tests/dma/vif/intstall.cpp",
+        "git_blob_sha1": "7f308d39a8b1416491a8e0dfb4323a7867bbe34a"
+      },
+      "expected": {
+        "path": "tests/dma/vif/intstall.expected",
+        "git_blob_sha1": "e6bfb24f496e734b22bd443a5cde4d1a3e501ddd"
+      },
+      "executable": {
+        "path": "tests/dma/vif/intstall.elf",
+        "git_blob_sha1": "e2e64da5a6c1c493785f2b0011aaa1401fcc5f11"
+      }
+    },
+    {
+      "id": "dma/vif/mskpath3",
+      "target": "ee",
+      "group": "dma/vif",
+      "source": {
+        "path": "tests/dma/vif/mskpath3.cpp",
+        "git_blob_sha1": "a2a5dc43f8daf15c380e07122ad429e04cde142e"
+      },
+      "expected": {
+        "path": "tests/dma/vif/mskpath3.expected",
+        "git_blob_sha1": "83eda9427e7a5e37920839f2562dcbfc5f4accf4"
+      },
+      "executable": {
+        "path": "tests/dma/vif/mskpath3.elf",
+        "git_blob_sha1": "f239fb6411317624c6ead4e38a74cece10803a19"
+      }
+    },
+    {
+      "id": "dma/vif/stcycl",
+      "target": "ee",
+      "group": "dma/vif",
+      "source": {
+        "path": "tests/dma/vif/stcycl.cpp",
+        "git_blob_sha1": "fe67b955710cc15792629012285ad9fb71d92b38"
+      },
+      "expected": {
+        "path": "tests/dma/vif/stcycl.expected",
+        "git_blob_sha1": "d44fc6cb47bf81bb0794cd326ff48381f5ae045e"
+      },
+      "executable": {
+        "path": "tests/dma/vif/stcycl.elf",
+        "git_blob_sha1": "c4d04a9fb26e564a719e4a5ffe64f3d8b5e85ec8"
+      }
+    },
+    {
+      "id": "dma/vif/stmod",
+      "target": "ee",
+      "group": "dma/vif",
+      "source": {
+        "path": "tests/dma/vif/stmod.cpp",
+        "git_blob_sha1": "12daf6c611a0018d361ddc974d810891a4886774"
+      },
+      "expected": {
+        "path": "tests/dma/vif/stmod.expected",
+        "git_blob_sha1": "caa6fe7bab7e4108920e50c80636e86046d17ee9"
+      },
+      "executable": {
+        "path": "tests/dma/vif/stmod.elf",
+        "git_blob_sha1": "8274e2294c3a1a6ea09663beb951783ae6fae53b"
+      }
+    },
+    {
+      "id": "dma/vif/unpack",
+      "target": "ee",
+      "group": "dma/vif",
+      "source": {
+        "path": "tests/dma/vif/unpack.cpp",
+        "git_blob_sha1": "2da180b83c3e61660ec3debc9cfbf62f8898c43f"
+      },
+      "expected": {
+        "path": "tests/dma/vif/unpack.expected",
+        "git_blob_sha1": "86f9e9da97b2c6da254bcea8a4e44690f095ff96"
+      },
+      "executable": {
+        "path": "tests/dma/vif/unpack.elf",
+        "git_blob_sha1": "baef9c83e715af2acf667d67f2c098278ef87639"
+      }
+    },
+    {
+      "id": "gs/label",
+      "target": "ee",
+      "group": "gs",
+      "source": {
+        "path": "tests/gs/label.cpp",
+        "git_blob_sha1": "e5a06c74d16c4e23c097c9aad01e80d119da2a9d"
+      },
+      "expected": {
+        "path": "tests/gs/label.expected",
+        "git_blob_sha1": "b857f029ccc7c9b7ac63d1176a173e7719fd4a39"
+      },
+      "executable": {
+        "path": "tests/gs/label.elf",
+        "git_blob_sha1": "0b77dc1f00c1e1846742a6620628d18dd9bf604a"
+      }
+    },
+    {
+      "id": "gs/signal",
+      "target": "ee",
+      "group": "gs",
+      "source": {
+        "path": "tests/gs/signal.cpp",
+        "git_blob_sha1": "8f3a04f462a7b1a75abe61f5676b0110f05d8354"
+      },
+      "expected": {
+        "path": "tests/gs/signal.expected",
+        "git_blob_sha1": "99f3d3b43c8f122c1569cdfb4a74430631ea28d2"
+      },
+      "executable": {
+        "path": "tests/gs/signal.elf",
+        "git_blob_sha1": "2aee1d1adadc0f95deea6c3175f474d07f132e30"
+      }
+    },
+    {
+      "id": "kernel/ee/interrupt/dmac_order",
+      "target": "ee",
+      "group": "kernel/ee/interrupt",
+      "source": {
+        "path": "tests/kernel/ee/interrupt/dmac_order.cpp",
+        "git_blob_sha1": "f60af3fd2201c260d7263e355073a7705fee6891"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/interrupt/dmac_order.expected",
+        "git_blob_sha1": "c9a3011952112a98e522c64709a568d0822c069b"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/interrupt/dmac_order.elf",
+        "git_blob_sha1": "644a446be218aca4f98d420d7bdbeb761bb9ec99"
+      }
+    },
+    {
+      "id": "kernel/ee/interrupt/intc_order",
+      "target": "ee",
+      "group": "kernel/ee/interrupt",
+      "source": {
+        "path": "tests/kernel/ee/interrupt/intc_order.cpp",
+        "git_blob_sha1": "e0e5fa3390b48cd634ddcf68f82e375cdf4f1bd8"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/interrupt/intc_order.expected",
+        "git_blob_sha1": "33e8be41287067942e190e60dee4c789cdb7f06b"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/interrupt/intc_order.elf",
+        "git_blob_sha1": "093b37d863267df12b26a3e2e8af2f32f04b0bf5"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/delete",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/delete.cpp",
+        "git_blob_sha1": "36e56b95c3552b38845c0ab552329d71a2c0d2e0"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/delete.expected",
+        "git_blob_sha1": "22006bdfa9bb7e8e39ac526a150e54f29e72c49a"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/delete.elf",
+        "git_blob_sha1": "74060c247572f0099a773fce8514f10199250121"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/exit",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/exit.cpp",
+        "git_blob_sha1": "cd28e956bfdfc779ef24b63c8dc547dd4db325a0"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/exit.expected",
+        "git_blob_sha1": "8839b1282a5d3a7bc226b72c1515e420a06de516"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/exit.elf",
+        "git_blob_sha1": "da2b66de9b26df38db41f4209045ab60e8a1ac9b"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/resume",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/resume.cpp",
+        "git_blob_sha1": "1331da23836c144112bbdd3e6d4647c78a7e0b3f"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/resume.expected",
+        "git_blob_sha1": "8a1970a4ca0096300f054f954e26ff84dddb4b8a"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/resume.elf",
+        "git_blob_sha1": "73839f1a9951c51ac4547d3ace416a0e4ed2f1cc"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/sleep",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/sleep.cpp",
+        "git_blob_sha1": "550d5a21d859dc1e073701f3ac2ee541dae9b38f"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/sleep.expected",
+        "git_blob_sha1": "e6762ceb2a85f19f3f75f0ca859637a569af5348"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/sleep.elf",
+        "git_blob_sha1": "73ddceb5885771308339ae9e585629bf59b4c94e"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/stat",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/stat.cpp",
+        "git_blob_sha1": "869fa1333026b453c85124ff89969fd8cb0b3f9e"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/stat.expected",
+        "git_blob_sha1": "928967c9e84f4296e0fda166d3e48dcaf1570413"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/stat.elf",
+        "git_blob_sha1": "dd961935ba3b42dc7f2193cdbe055b4b66765c53"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/suspend",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/suspend.cpp",
+        "git_blob_sha1": "69ffd909f3ea7a66e9e8a76c0a31a7787a3d6c63"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/suspend.expected",
+        "git_blob_sha1": "b82fc44013ce40bb5874ad1656f1e73ac866874a"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/suspend.elf",
+        "git_blob_sha1": "2e4f3cdb50ce985174d883ffb03e944a7c4b8744"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/terminate",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/terminate.cpp",
+        "git_blob_sha1": "aa9551fc795840d88f95479e11f4e40c3363bd36"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/terminate.expected",
+        "git_blob_sha1": "d02d56b5b5ec00fede41376423b1163e6625aaee"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/terminate.elf",
+        "git_blob_sha1": "92e816d1cf8fb5aeea7b7f3bc40cc87b6e0fdab5"
+      }
+    },
+    {
+      "id": "kernel/ee/thread/wakeup",
+      "target": "ee",
+      "group": "kernel/ee/thread",
+      "source": {
+        "path": "tests/kernel/ee/thread/wakeup.cpp",
+        "git_blob_sha1": "f405e4081273870cb9b6b72328660d0ed52baa51"
+      },
+      "expected": {
+        "path": "tests/kernel/ee/thread/wakeup.expected",
+        "git_blob_sha1": "d0c575955c953a632ba2e287b3c52fac4abb43e8"
+      },
+      "executable": {
+        "path": "tests/kernel/ee/thread/wakeup.elf",
+        "git_blob_sha1": "9a9c9310eb3cab2149dc7c9609dc2ee807dbfb0c"
+      }
+    },
+    {
+      "id": "kernel/iop/eventflag/delete",
+      "target": "iop",
+      "group": "kernel/iop/eventflag",
+      "source": {
+        "path": "tests/kernel/iop/eventflag/delete.c",
+        "git_blob_sha1": "f8ae890bfdab88e674bfd20b2b14320fb094da62"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/eventflag/delete.expected",
+        "git_blob_sha1": "5ced7332bf037b1edf5f22720135f15a046356d1"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/eventflag/delete.irx",
+        "git_blob_sha1": "e41c47b14ce93cc2c3e4e4cc5939700d9a9dabbd"
+      }
+    },
+    {
+      "id": "kernel/iop/eventflag/poll",
+      "target": "iop",
+      "group": "kernel/iop/eventflag",
+      "source": {
+        "path": "tests/kernel/iop/eventflag/poll.c",
+        "git_blob_sha1": "3a55339c1e6a6b478a8d6e83aeb78f80f133b09c"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/eventflag/poll.expected",
+        "git_blob_sha1": "5d47dcb94b8656bacd7b153cb85ea757103849ac"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/eventflag/poll.irx",
+        "git_blob_sha1": "bfd9d842edf186ec5eda6412b2f2bb714322b3b0"
+      }
+    },
+    {
+      "id": "kernel/iop/interrupt/register",
+      "target": "iop",
+      "group": "kernel/iop/interrupt",
+      "source": {
+        "path": "tests/kernel/iop/interrupt/register.c",
+        "git_blob_sha1": "18e2fe546fa3de202ba33b6b6ec837f07606a133"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/interrupt/register.expected",
+        "git_blob_sha1": "f87a6b3273a5a9bae8bfc6869a26b948f34f264c"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/interrupt/register.irx",
+        "git_blob_sha1": "16969e5b19210abbcd4b157659fcd0c18e9cc6db"
+      }
+    },
+    {
+      "id": "kernel/iop/interrupt/release",
+      "target": "iop",
+      "group": "kernel/iop/interrupt",
+      "source": {
+        "path": "tests/kernel/iop/interrupt/release.c",
+        "git_blob_sha1": "3a8d6e0674de66386023b419f1aa731fc4c93129"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/interrupt/release.expected",
+        "git_blob_sha1": "34ca1950ae0dc343f5a8ee71e8e2d6a22dce2fca"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/interrupt/release.irx",
+        "git_blob_sha1": "bbcef6ee95a09d9fc34e736dc303f5585ab407b3"
+      }
+    },
+    {
+      "id": "kernel/iop/libc/sprintf",
+      "target": "iop",
+      "group": "kernel/iop/libc",
+      "source": {
+        "path": "tests/kernel/iop/libc/sprintf.c",
+        "git_blob_sha1": "7b899e0d4bb5cf805562efcf4e34c55beb9c6bad"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/libc/sprintf.expected",
+        "git_blob_sha1": "a96bfd1e6a8a3763739730b68d9b6f192d7cbbb8"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/libc/sprintf.irx",
+        "git_blob_sha1": "358880f47c8507e36ffbfd2167ae7366267eab38"
+      }
+    },
+    {
+      "id": "kernel/iop/libc/strtok",
+      "target": "iop",
+      "group": "kernel/iop/libc",
+      "source": {
+        "path": "tests/kernel/iop/libc/strtok.c",
+        "git_blob_sha1": "dbcbf6c47507ccc60093f301bb02727b2224e1c7"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/libc/strtok.expected",
+        "git_blob_sha1": "77914322e2d785c929e4c3345d57c28fd85de325"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/libc/strtok.irx",
+        "git_blob_sha1": "9d920fdbd37fac96c65ec1cc4e1019cf7f9eae5e"
+      }
+    },
+    {
+      "id": "kernel/iop/messagebox/poll",
+      "target": "iop",
+      "group": "kernel/iop/messagebox",
+      "source": {
+        "path": "tests/kernel/iop/messagebox/poll.c",
+        "git_blob_sha1": "ba27359d5c5cec920f1d205e75080c61e3c55f2f"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/messagebox/poll.expected",
+        "git_blob_sha1": "af363c479d1a1276588f020a8e4d720f1aded2a1"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/messagebox/poll.irx",
+        "git_blob_sha1": "cedc78fa4bfbaedb2ebc73f7c8ecb164f7f6d6b7"
+      }
+    },
+    {
+      "id": "kernel/iop/messagebox/receive",
+      "target": "iop",
+      "group": "kernel/iop/messagebox",
+      "source": {
+        "path": "tests/kernel/iop/messagebox/receive.c",
+        "git_blob_sha1": "d61c5d54f477398f3dd272dd0475013ec3725692"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/messagebox/receive.expected",
+        "git_blob_sha1": "08a8aa1b9346bc4373c716dafb85c22dfbfb32c4"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/messagebox/receive.irx",
+        "git_blob_sha1": "f872493f89405b815f4468238c2756be86b2ac03"
+      }
+    },
+    {
+      "id": "kernel/iop/messagebox/send",
+      "target": "iop",
+      "group": "kernel/iop/messagebox",
+      "source": {
+        "path": "tests/kernel/iop/messagebox/send.c",
+        "git_blob_sha1": "a84b098837c3205e0397b903a4954d56533212ac"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/messagebox/send.expected",
+        "git_blob_sha1": "5d7ee09b583475aa83b1a0ebef24b6c0bed63ca9"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/messagebox/send.irx",
+        "git_blob_sha1": "1c3dd23190b0762ffa4f4d1aa39c4b29c494eee3"
+      }
+    },
+    {
+      "id": "kernel/iop/thread/cancelwakeup",
+      "target": "iop",
+      "group": "kernel/iop/thread",
+      "source": {
+        "path": "tests/kernel/iop/thread/cancelwakeup.c",
+        "git_blob_sha1": "a75c1c7f8465cee9deabfbecc5059571bd5a9a6a"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/thread/cancelwakeup.expected",
+        "git_blob_sha1": "7a248bc2a98673b2232d4443a01db0028060b427"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/thread/cancelwakeup.irx",
+        "git_blob_sha1": "d3b919163e15af6ca1c4d0e72c3b62705b9281c2"
+      }
+    },
+    {
+      "id": "kernel/iop/thread/create",
+      "target": "iop",
+      "group": "kernel/iop/thread",
+      "source": {
+        "path": "tests/kernel/iop/thread/create.c",
+        "git_blob_sha1": "9d398f2417187137a77a5075b804212d7f21b15d"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/thread/create.expected",
+        "git_blob_sha1": "13a70a0df90000f73ba5be2a2daf5a2885b1ed4f"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/thread/create.irx",
+        "git_blob_sha1": "978e7aaf4748e55b3817089ea82af64b52b12a4f"
+      }
+    },
+    {
+      "id": "kernel/iop/thread/delete",
+      "target": "iop",
+      "group": "kernel/iop/thread",
+      "source": {
+        "path": "tests/kernel/iop/thread/delete.c",
+        "git_blob_sha1": "cdf2d48337f8ead336fde141bef389503c4fb6be"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/thread/delete.expected",
+        "git_blob_sha1": "fe96cacdc6cd5f29b22526765ac239b6db0aa2b3"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/thread/delete.irx",
+        "git_blob_sha1": "88220eeb6b638c63de4343f721e8f85883238c89"
+      }
+    },
+    {
+      "id": "kernel/iop/thread/releasewait",
+      "target": "iop",
+      "group": "kernel/iop/thread",
+      "source": {
+        "path": "tests/kernel/iop/thread/releasewait.c",
+        "git_blob_sha1": "c5665e8bf586d00967dcd25fa6239cacb9b2adc4"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/thread/releasewait.expected",
+        "git_blob_sha1": "8d6331d74e3c631018e75085e46c85d9ca93ffc7"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/thread/releasewait.irx",
+        "git_blob_sha1": "66a8b071b61554d8d48780088b03d1fa5a868537"
+      }
+    },
+    {
+      "id": "kernel/iop/thread/stat",
+      "target": "iop",
+      "group": "kernel/iop/thread",
+      "source": {
+        "path": "tests/kernel/iop/thread/stat.c",
+        "git_blob_sha1": "b6f8ee772d1ae4e736b5db4f6b7b64765a262ddc"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/thread/stat.expected",
+        "git_blob_sha1": "1f7b434823aee4a753fd80c0957133fe047a88da"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/thread/stat.irx",
+        "git_blob_sha1": "659207de9d71ba836d29d2bcd690a36f96afffd0"
+      }
+    },
+    {
+      "id": "kernel/iop/vpool/create",
+      "target": "iop",
+      "group": "kernel/iop/vpool",
+      "source": {
+        "path": "tests/kernel/iop/vpool/create.c",
+        "git_blob_sha1": "921ef42676639b65243a3f91dee9f09653c0346c"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/vpool/create.expected",
+        "git_blob_sha1": "82739cbb9f222fc41b7d41ffe8c0b702c92f3047"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/vpool/create.irx",
+        "git_blob_sha1": "7da45ad25d19450c2578bf9b40b5e475ecb66e4e"
+      }
+    },
+    {
+      "id": "kernel/iop/vpool/pallocate",
+      "target": "iop",
+      "group": "kernel/iop/vpool",
+      "source": {
+        "path": "tests/kernel/iop/vpool/pallocate.c",
+        "git_blob_sha1": "604e87c5502f1c0d6c8ea4f10ba101775884d090"
+      },
+      "expected": {
+        "path": "tests/kernel/iop/vpool/pallocate.expected",
+        "git_blob_sha1": "6abd06870d7c3d0ff2770bf4b8d30644e9abf1a8"
+      },
+      "executable": {
+        "path": "tests/kernel/iop/vpool/pallocate.irx",
+        "git_blob_sha1": "73800caf0d0c49a998f13e3fffc4bf4936afcdd8"
+      }
+    },
+    {
+      "id": "memory/ee/default",
+      "target": "ee",
+      "group": "memory/ee",
+      "source": {
+        "path": "tests/memory/ee/default.cpp",
+        "git_blob_sha1": "883e341bb42c32cdbe80f5f32e66eff57df89cad"
+      },
+      "expected": {
+        "path": "tests/memory/ee/default.expected",
+        "git_blob_sha1": "516e5edb9972c3107dfeb790fded7820c130f5f3"
+      },
+      "executable": {
+        "path": "tests/memory/ee/default.elf",
+        "git_blob_sha1": "8b81f32a3770a8cbb16632aef2e842c5450420da"
+      }
+    },
+    {
+      "id": "vu/games/triace",
+      "target": "ee",
+      "group": "vu/games",
+      "source": {
+        "path": "tests/vu/games/triace.cpp",
+        "git_blob_sha1": "edcbcedfd796f81ca959e335eb89031ab6203643"
+      },
+      "expected": {
+        "path": "tests/vu/games/triace.expected",
+        "git_blob_sha1": "4ef03ce9c88899236afe9d57c3d75a9eb85f50ea"
+      },
+      "executable": {
+        "path": "tests/vu/games/triace.elf",
+        "git_blob_sha1": "25ffd29001c07351e4445e58681fe1127adffb31"
+      }
+    },
+    {
+      "id": "vu/lower/branch",
+      "target": "ee",
+      "group": "vu/lower",
+      "source": {
+        "path": "tests/vu/lower/branch.cpp",
+        "git_blob_sha1": "71111c096f4779a92a78d62e3c5fd9de29b68581"
+      },
+      "expected": {
+        "path": "tests/vu/lower/branch.expected",
+        "git_blob_sha1": "0294c744699de130bc8a52808f902c67951ef609"
+      },
+      "executable": {
+        "path": "tests/vu/lower/branch.elf",
+        "git_blob_sha1": "3db97e447d649c82e11034d40a03b38ee56b43f6"
+      }
+    },
+    {
+      "id": "vu/lower/efu",
+      "target": "ee",
+      "group": "vu/lower",
+      "source": {
+        "path": "tests/vu/lower/efu.cpp",
+        "git_blob_sha1": "76e0d9c56a8e08c95f8d837fbe8c98386329e820"
+      },
+      "expected": {
+        "path": "tests/vu/lower/efu.expected",
+        "git_blob_sha1": "51bc7235260d18aa6963991f8ff9f154ac4a3a2b"
+      },
+      "executable": {
+        "path": "tests/vu/lower/efu.elf",
+        "git_blob_sha1": "0dd155de27bc7b886bbf3c686756afd8f1d61d8d"
+      }
+    },
+    {
+      "id": "vu/lower/fdivdelay",
+      "target": "ee",
+      "group": "vu/lower",
+      "source": {
+        "path": "tests/vu/lower/fdivdelay.cpp",
+        "git_blob_sha1": "ff9350c5945df0dc757325b3169f996010156d5a"
+      },
+      "expected": {
+        "path": "tests/vu/lower/fdivdelay.expected",
+        "git_blob_sha1": "b13a79d524dfc1def9c2137048d8212e12a3bd8c"
+      },
+      "executable": {
+        "path": "tests/vu/lower/fdivdelay.elf",
+        "git_blob_sha1": "317cd16f01c27c274418442199ab9cb31a24ecc2"
+      }
+    },
+    {
+      "id": "vu/lower/integer",
+      "target": "ee",
+      "group": "vu/lower",
+      "source": {
+        "path": "tests/vu/lower/integer.cpp",
+        "git_blob_sha1": "c965835eee4dcb30dc0febf4bfe2f1adde8bbe44"
+      },
+      "expected": {
+        "path": "tests/vu/lower/integer.expected",
+        "git_blob_sha1": "ea86539e6c87615101965b99ad6d5e63a6f12d77"
+      },
+      "executable": {
+        "path": "tests/vu/lower/integer.elf",
+        "git_blob_sha1": "09006fe8e886bcfd102e8f76ab75e9a63723e2d2"
+      }
+    },
+    {
+      "id": "vu/lower/random",
+      "target": "ee",
+      "group": "vu/lower",
+      "source": {
+        "path": "tests/vu/lower/random.cpp",
+        "git_blob_sha1": "9f999fc7522ff693a0337e4cdb616d9e00686e0a"
+      },
+      "expected": {
+        "path": "tests/vu/lower/random.expected",
+        "git_blob_sha1": "a40634a4cb8ad40f6ccb1dbf422adeb1e0eadbe7"
+      },
+      "executable": {
+        "path": "tests/vu/lower/random.elf",
+        "git_blob_sha1": "dfef9b0f38a78a4a8cbc6de52e102594dcbcf2bc"
+      }
+    },
+    {
+      "id": "vu/upper/clip",
+      "target": "ee",
+      "group": "vu/upper",
+      "source": {
+        "path": "tests/vu/upper/clip.cpp",
+        "git_blob_sha1": "75c196042b7b0dd6aaf7834093fd8913f4f3f25f"
+      },
+      "expected": {
+        "path": "tests/vu/upper/clip.expected",
+        "git_blob_sha1": "0d077c997001462434a39fd0a93771c998a67b7c"
+      },
+      "executable": {
+        "path": "tests/vu/upper/clip.elf",
+        "git_blob_sha1": "b79d7ecd689dc3568d1907a9abee1aa924053bfe"
+      }
+    }
+  ]
+}

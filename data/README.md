@@ -76,3 +76,7 @@ Run `python tools/test_device_cases.py` for synthetic packet-size, chain-address
 - [SIF](hardware/sif.json): four mailbox identities, eight software command IDs and command header layout.
 - [EE timers](hardware/ee-timers.json): four counter blocks and mode fields.
 - [GS registers](hardware/gs-registers.json): 68 A+D names including aliases, 19 privileged addresses, 46 selected SDK packing layouts and 14 peer PSM IDs.
+
+## Historical test corpus index
+
+- [Pinned ps2autotests inventory](validation/ps2autotests-index.json): 78 expected-output entries, paired with existing source and executable paths and Git blob identities. Metadata only, not an imported or newly run suite. The structural validator checks path relationships, targets, uniqueness and hash syntax; it does not download or execute upstream artifacts.
