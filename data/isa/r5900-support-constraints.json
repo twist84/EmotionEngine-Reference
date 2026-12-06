@@ -1,0 +1,609 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "pinned recompiler support rules",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_decoder_detail.h"
+  ],
+  "limitations": "Not a normative legality table. These are selected explicit restrictions of the pinned decoder. Omitted rules do not imply acceptance or architectural validity. Some rules express implementation support, not reserved encodings; multiple records for one mnemonic are cumulative except explicit alternatives.",
+  "records": [
+    {
+      "name": "jr",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "jalr",
+      "zero_fields": [
+        "rt",
+        "sa"
+      ],
+      "required_zero_mask": "0x001f07c0"
+    },
+    {
+      "name": "add",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "sub",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "dadd",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "dsub",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "slt",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "sltu",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "mfsa",
+      "zero_fields": [
+        "rs",
+        "rt",
+        "sa"
+      ],
+      "required_zero_mask": "0x03ff07c0"
+    },
+    {
+      "name": "mtsa",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "plzcw",
+      "zero_fields": [
+        "rt",
+        "sa"
+      ],
+      "required_zero_mask": "0x001f07c0"
+    },
+    {
+      "name": "psllh",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "psrlh",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "psrah",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "psllw",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "psrlw",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "psraw",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "madd",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "maddu",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "madd1",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "maddu1",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "mult1",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "multu1",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "div1",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "divu1",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "pmthl",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "pext5",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "ppac5",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pabsw",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pabsh",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pexeh",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "prevh",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pexew",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "prot3w",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pexch",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pcpyh",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pexcw",
+      "zero_fields": [
+        "rs"
+      ],
+      "required_zero_mask": "0x03e00000"
+    },
+    {
+      "name": "pmfhi",
+      "zero_fields": [
+        "rs",
+        "rt"
+      ],
+      "required_zero_mask": "0x03ff0000"
+    },
+    {
+      "name": "pmflo",
+      "zero_fields": [
+        "rs",
+        "rt"
+      ],
+      "required_zero_mask": "0x03ff0000"
+    },
+    {
+      "name": "pdivw",
+      "zero_fields": [
+        "rd"
+      ],
+      "required_zero_mask": "0x0000f800"
+    },
+    {
+      "name": "pdivbw",
+      "zero_fields": [
+        "rd"
+      ],
+      "required_zero_mask": "0x0000f800"
+    },
+    {
+      "name": "pdivuw",
+      "zero_fields": [
+        "rd"
+      ],
+      "required_zero_mask": "0x0000f800"
+    },
+    {
+      "name": "pmthi",
+      "zero_fields": [
+        "rt",
+        "rd"
+      ],
+      "required_zero_mask": "0x001ff800"
+    },
+    {
+      "name": "pmtlo",
+      "zero_fields": [
+        "rt",
+        "rd"
+      ],
+      "required_zero_mask": "0x001ff800"
+    },
+    {
+      "name": "tlbr",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "tlbwi",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "tlbwr",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "tlbp",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "eret",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "ei",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "di",
+      "zero_fields": [
+        "rt",
+        "rd",
+        "sa"
+      ],
+      "required_zero_mask": "0x001fffc0"
+    },
+    {
+      "name": "mfc1",
+      "zero_fields": [
+        "sa",
+        "funct"
+      ],
+      "required_zero_mask": "0x000007ff"
+    },
+    {
+      "name": "mtc1",
+      "zero_fields": [
+        "sa",
+        "funct"
+      ],
+      "required_zero_mask": "0x000007ff"
+    },
+    {
+      "name": "cfc1",
+      "zero_fields": [
+        "sa",
+        "funct"
+      ],
+      "required_zero_mask": "0x000007ff"
+    },
+    {
+      "name": "ctc1",
+      "zero_fields": [
+        "sa",
+        "funct"
+      ],
+      "required_zero_mask": "0x000007ff"
+    },
+    {
+      "name": "c_f",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "c_eq",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "c_lt",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "c_le",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0"
+    },
+    {
+      "name": "qmfc2",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0",
+      "additional_zero_mask": "0x0000003e",
+      "variable_interlock_bit": 0
+    },
+    {
+      "name": "qmtc2",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0",
+      "additional_zero_mask": "0x0000003e",
+      "variable_interlock_bit": 0
+    },
+    {
+      "name": "cfc2",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0",
+      "additional_zero_mask": "0x0000003e",
+      "variable_interlock_bit": 0
+    },
+    {
+      "name": "ctc2",
+      "zero_fields": [
+        "sa"
+      ],
+      "required_zero_mask": "0x000007c0",
+      "additional_zero_mask": "0x0000003e",
+      "variable_interlock_bit": 0
+    },
+    {
+      "name": "pmfhl",
+      "zero_fields": [
+        "rs",
+        "rt"
+      ],
+      "required_zero_mask": "0x03ff0000",
+      "field_limits": [
+        {
+          "field": "sa",
+          "max": 4
+        }
+      ]
+    },
+    {
+      "name": "ctc1",
+      "additional_allowed_fields": [
+        {
+          "field": "rd",
+          "values": [
+            0,
+            31
+          ]
+        }
+      ],
+      "kind": "additional_support_rule"
+    },
+    {
+      "name": "mfc0",
+      "kind": "alternative_support_rule",
+      "alternatives": [
+        {
+          "zero_fields": [
+            "sa",
+            "funct"
+          ]
+        },
+        {
+          "zero_fields": [
+            "sa"
+          ],
+          "field_equals": {
+            "rd": 25
+          }
+        }
+      ]
+    },
+    {
+      "name": "mtc0",
+      "kind": "alternative_support_rule",
+      "alternatives": [
+        {
+          "zero_fields": [
+            "sa",
+            "funct"
+          ]
+        },
+        {
+          "zero_fields": [
+            "sa"
+          ],
+          "field_equals": {
+            "rd": 25
+          }
+        }
+      ]
+    },
+    {
+      "name": "bltzal",
+      "kind": "additional_support_rule",
+      "field_not_equals": {
+        "rs": 31
+      }
+    },
+    {
+      "name": "bgezal",
+      "kind": "additional_support_rule",
+      "field_not_equals": {
+        "rs": 31
+      }
+    },
+    {
+      "name": "bltzall",
+      "kind": "additional_support_rule",
+      "field_not_equals": {
+        "rs": 31
+      }
+    },
+    {
+      "name": "bgezall",
+      "kind": "additional_support_rule",
+      "field_not_equals": {
+        "rs": 31
+      }
+    }
+  ],
+  "fields": {
+    "rs": [
+      21,
+      5
+    ],
+    "rt": [
+      16,
+      5
+    ],
+    "rd": [
+      11,
+      5
+    ],
+    "sa": [
+      6,
+      5
+    ],
+    "funct": [
+      0,
+      6
+    ]
+  }
+}

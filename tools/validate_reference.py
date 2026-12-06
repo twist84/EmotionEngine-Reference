@@ -107,6 +107,39 @@ def validate():
             for other_word, other_mask, other_value in masks[i + 1:]:
                 if word == other_word:
                     assert (value ^ other_value) & (mask & other_mask), (path, i)
+    constraints = read("isa/r5900-support-constraints.json")
+    leaves = read("isa/r5900-leaves.json")["records"]
+    names = {entry["name"] for entry in leaves}
+    for rule in constraints["records"]:
+        assert rule["name"] in names
+        if "required_zero_mask" in rule:
+            mask = 0
+            for name in rule["zero_fields"]:
+                lsb, width = constraints["fields"][name]
+                mask |= ((1 << width) - 1) << lsb
+            assert mask == int(rule["required_zero_mask"], 16)
+            leaf = next(entry for entry in leaves if entry["name"] == rule["name"])
+            assert not mask & int(leaf["value"], 16)
+    cop = read("isa/coprocessor-registers.json")
+    assert [reg["index"] for reg in cop["records"]] == list(range(32))
+    for layout in cop["layouts"]:
+        used = 0
+        for field in layout["fields"]:
+            lsb, width = field["lsb"], field["width"]
+            assert lsb >= 0 and width > 0 and lsb + width <= layout["width"]
+            mask = ((1 << width) - 1) << lsb
+            assert not used & mask, layout["name"]
+            used |= mask
+    perf = read("isa/cop0-performance-events.json")["records"]
+    assert [(x["counter"], x["selector"]) for x in perf] == [
+        (counter, selector) for counter in range(2) for selector in range(32)
+    ]
+    assert all(x["event"] == "no_event" for x in perf if x["selector"] == 16)
+    assert all(x["event"] == "reserved" for x in perf if x["selector"] > 16)
+    exceptions = read("isa/cop0-exceptions.json")
+    assert [x["code"] for x in exceptions["records"]] == list(range(14))
+    for vector in exceptions["vectors"].values():
+        assert all(int(address, 16) % 4 == 0 for address in vector.values())
     print("Reference observation structure: OK")
 
 

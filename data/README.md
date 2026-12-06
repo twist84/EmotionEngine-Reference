@@ -37,3 +37,10 @@ The validation workflow runs only the standard-library Python validator, with no
 Both datasets carry provisional operand descriptions and effect hints. They do not establish exact reserved operand fields, register write widths, per-unit instruction legality or timing. Treat all records as reviewable, even when no specific review flag is set.
 
 Run `python tools/test_selectors.py` for 20 directed synthetic examples covering scalar, MMI, COP0/1/2 and upper/lower micro selectors. The examples establish expected name selection from the current provisional masks, not architectural execution or complete operand legality.
+
+## Support constraints and coprocessor state
+
+- [Pinned R5900 support constraints](isa/r5900-support-constraints.json): 71 explicit rule records, including register field checks, performance aliases and COP2 interlock. These describe the pinned recompiler, not a complete architecture legality specification.
+- [Coprocessor registers](isa/coprocessor-registers.json): 32 COP0 slots, eight selected COP0/COP1 bitfield layouts.
+- [Performance events](isa/cop0-performance-events.json): 64 counter-qualified selector entries.
+- [Level 1 exceptions](isa/cop0-exceptions.json): 14 identities and three vector classes, not a full exception model.

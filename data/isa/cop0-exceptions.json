@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "level 1 exception identities and vector classes",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_exceptions.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_exceptions.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/EE_MEMORY_TLB_ACCURACY.md"
+  ],
+  "limitations": "TLB invalid and refill require distinct routing; this data is not a full exception-entry algorithm. Level 2 and reset not enumerated.",
+  "records": [
+    {
+      "name": "interrupt",
+      "code": 0,
+      "updates_badvaddr": false,
+      "vector": "interrupt"
+    },
+    {
+      "name": "tlb_modified",
+      "code": 1,
+      "updates_badvaddr": true,
+      "vector": "common"
+    },
+    {
+      "name": "tlb_load_fetch",
+      "code": 2,
+      "updates_badvaddr": true,
+      "vector": "refill_or_common"
+    },
+    {
+      "name": "tlb_store",
+      "code": 3,
+      "updates_badvaddr": true,
+      "vector": "refill_or_common"
+    },
+    {
+      "name": "address_load_fetch",
+      "code": 4,
+      "updates_badvaddr": true,
+      "vector": "common"
+    },
+    {
+      "name": "address_store",
+      "code": 5,
+      "updates_badvaddr": true,
+      "vector": "common"
+    },
+    {
+      "name": "instruction_bus",
+      "code": 6,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "data_bus",
+      "code": 7,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "syscall",
+      "code": 8,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "breakpoint",
+      "code": 9,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "reserved_instruction",
+      "code": 10,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "coprocessor_unusable",
+      "code": 11,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "overflow",
+      "code": 12,
+      "updates_badvaddr": false,
+      "vector": "common"
+    },
+    {
+      "name": "trap",
+      "code": 13,
+      "updates_badvaddr": false,
+      "vector": "common"
+    }
+  ],
+  "vectors": {
+    "refill": {
+      "bev0": "0x80000000",
+      "bev1": "0xbfc00200"
+    },
+    "common": {
+      "bev0": "0x80000180",
+      "bev1": "0xbfc00380"
+    },
+    "interrupt": {
+      "bev0": "0x80000200",
+      "bev1": "0xbfc00400"
+    }
+  },
+  "notes": [
+    "Nested level 1 exception preserves EPC and BD while EXL is set.",
+    "Refill requires a refill classification and EXL clear; TLBL/TLBS alone do not distinguish refill from invalid.",
+    "ERET prioritizes ErrorEPC when ERL is set; otherwise EPC."
+  ]
+}

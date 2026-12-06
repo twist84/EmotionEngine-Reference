@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "COP0 slot labels and selected COP0/COP1 register bitfields",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900.h",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/FPU.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_exceptions.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/EE_MEMORY_TLB_ACCURACY.md",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_perf_events.h"
+  ],
+  "limitations": "Peer storage labels are not architectural register existence claims. Bitfield positions are not writable masks, reset values or implemented access width. EntryLo1 bit 31 is not the scratchpad selector.",
+  "records": [
+    {
+      "index": 0,
+      "name": "index",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 1,
+      "name": "random",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 2,
+      "name": "entrylo0",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 3,
+      "name": "entrylo1",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 4,
+      "name": "context",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 5,
+      "name": "pagemask",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 6,
+      "name": "wired",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 7,
+      "name": null,
+      "classification": "unnamed_peer_slot"
+    },
+    {
+      "index": 8,
+      "name": "badvaddr",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 9,
+      "name": "count",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 10,
+      "name": "entryhi",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 11,
+      "name": "compare",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 12,
+      "name": "status",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 13,
+      "name": "cause",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 14,
+      "name": "epc",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 15,
+      "name": "prid",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 16,
+      "name": "config",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 17,
+      "name": "lladdr",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 18,
+      "name": "watchlo",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 19,
+      "name": "watchhi",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 20,
+      "name": "xcontext",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 21,
+      "name": null,
+      "classification": "unnamed_peer_slot"
+    },
+    {
+      "index": 22,
+      "name": null,
+      "classification": "unnamed_peer_slot"
+    },
+    {
+      "index": 23,
+      "name": "debug",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 24,
+      "name": "depc",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 25,
+      "name": "perfcnt",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 26,
+      "name": "errctl",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 27,
+      "name": "cacheerr",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 28,
+      "name": "taglo",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 29,
+      "name": "taghi",
+      "classification": "peer_storage_label"
+    },
+    {
+      "index": 30,
+      "name": "errorepc",
+      "classification": "named_by_own_runtime"
+    },
+    {
+      "index": 31,
+      "name": "desave",
+      "classification": "peer_storage_label"
+    }
+  ],
+  "layouts": [
+    {
+      "name": "status",
+      "width": 32,
+      "fields": [
+        {
+          "name": "ie",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "exl",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "erl",
+          "lsb": 2,
+          "width": 1
+        },
+        {
+          "name": "ksu",
+          "lsb": 3,
+          "width": 2
+        },
+        {
+          "name": "im",
+          "lsb": 8,
+          "width": 8
+        },
+        {
+          "name": "eie",
+          "lsb": 16,
+          "width": 1
+        },
+        {
+          "name": "edi",
+          "lsb": 17,
+          "width": 1
+        },
+        {
+          "name": "ch",
+          "lsb": 18,
+          "width": 1
+        },
+        {
+          "name": "bev",
+          "lsb": 22,
+          "width": 1
+        },
+        {
+          "name": "dev",
+          "lsb": 23,
+          "width": 1
+        },
+        {
+          "name": "fr",
+          "lsb": 26,
+          "width": 1
+        },
+        {
+          "name": "cu",
+          "lsb": 28,
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "cause",
+      "width": 32,
+      "fields": [
+        {
+          "name": "exccode",
+          "lsb": 2,
+          "width": 5
+        },
+        {
+          "name": "ip",
+          "lsb": 8,
+          "width": 8
+        },
+        {
+          "name": "exc2",
+          "lsb": 16,
+          "width": 3
+        },
+        {
+          "name": "ce",
+          "lsb": 28,
+          "width": 2
+        },
+        {
+          "name": "bd2",
+          "lsb": 30,
+          "width": 1
+        },
+        {
+          "name": "bd",
+          "lsb": 31,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "entryhi",
+      "width": 32,
+      "fields": [
+        {
+          "name": "asid",
+          "lsb": 0,
+          "width": 8
+        },
+        {
+          "name": "vpn2",
+          "lsb": 13,
+          "width": 19
+        }
+      ]
+    },
+    {
+      "name": "entrylo0",
+      "width": 32,
+      "fields": [
+        {
+          "name": "g",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "v",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "d",
+          "lsb": 2,
+          "width": 1
+        },
+        {
+          "name": "c",
+          "lsb": 3,
+          "width": 3
+        },
+        {
+          "name": "pfn",
+          "lsb": 6,
+          "width": 20
+        },
+        {
+          "name": "s",
+          "lsb": 31,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "entrylo1",
+      "width": 32,
+      "fields": [
+        {
+          "name": "g",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "v",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "d",
+          "lsb": 2,
+          "width": 1
+        },
+        {
+          "name": "c",
+          "lsb": 3,
+          "width": 3
+        },
+        {
+          "name": "pfn",
+          "lsb": 6,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "name": "pagemask",
+      "width": 32,
+      "fields": [
+        {
+          "name": "mask",
+          "lsb": 13,
+          "width": 12
+        }
+      ]
+    },
+    {
+      "name": "pccr",
+      "width": 32,
+      "fields": [
+        {
+          "name": "exl0",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "k0",
+          "lsb": 2,
+          "width": 1
+        },
+        {
+          "name": "s0",
+          "lsb": 3,
+          "width": 1
+        },
+        {
+          "name": "u0",
+          "lsb": 4,
+          "width": 1
+        },
+        {
+          "name": "event0",
+          "lsb": 5,
+          "width": 5
+        },
+        {
+          "name": "exl1",
+          "lsb": 11,
+          "width": 1
+        },
+        {
+          "name": "k1",
+          "lsb": 12,
+          "width": 1
+        },
+        {
+          "name": "s1",
+          "lsb": 13,
+          "width": 1
+        },
+        {
+          "name": "u1",
+          "lsb": 14,
+          "width": 1
+        },
+        {
+          "name": "event1",
+          "lsb": 15,
+          "width": 5
+        },
+        {
+          "name": "cte",
+          "lsb": 31,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "fcr31",
+      "width": 32,
+      "fields": [
+        {
+          "name": "su",
+          "lsb": 3,
+          "width": 1
+        },
+        {
+          "name": "so",
+          "lsb": 4,
+          "width": 1
+        },
+        {
+          "name": "sd",
+          "lsb": 5,
+          "width": 1
+        },
+        {
+          "name": "si",
+          "lsb": 6,
+          "width": 1
+        },
+        {
+          "name": "u",
+          "lsb": 14,
+          "width": 1
+        },
+        {
+          "name": "o",
+          "lsb": 15,
+          "width": 1
+        },
+        {
+          "name": "d",
+          "lsb": 16,
+          "width": 1
+        },
+        {
+          "name": "i",
+          "lsb": 17,
+          "width": 1
+        },
+        {
+          "name": "c",
+          "lsb": 23,
+          "width": 1
+        }
+      ]
+    }
+  ]
+}

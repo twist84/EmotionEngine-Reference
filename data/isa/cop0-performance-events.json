@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "counter-qualified event selector map",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/include/ee/ee_perf_events.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/COP0_PERFORMANCE_ACCURACY.md"
+  ],
+  "limitations": "Source-derived transcription of prior manual Table 7-1 audit. No independent manual review or hardware event measurement in this batch. Reserved labels do not prove hardware behaviour.",
+  "records": [
+    {
+      "counter": 0,
+      "selector": 0,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 1,
+      "event": "processor_cycle"
+    },
+    {
+      "counter": 0,
+      "selector": 2,
+      "event": "single_issue"
+    },
+    {
+      "counter": 0,
+      "selector": 3,
+      "event": "branch_issued"
+    },
+    {
+      "counter": 0,
+      "selector": 4,
+      "event": "btac_miss"
+    },
+    {
+      "counter": 0,
+      "selector": 5,
+      "event": "itlb_miss"
+    },
+    {
+      "counter": 0,
+      "selector": 6,
+      "event": "icache_miss"
+    },
+    {
+      "counter": 0,
+      "selector": 7,
+      "event": "dtlb_access"
+    },
+    {
+      "counter": 0,
+      "selector": 8,
+      "event": "nonblocking_load"
+    },
+    {
+      "counter": 0,
+      "selector": 9,
+      "event": "wbb_single_request"
+    },
+    {
+      "counter": 0,
+      "selector": 10,
+      "event": "wbb_burst_request"
+    },
+    {
+      "counter": 0,
+      "selector": 11,
+      "event": "address_bus_busy"
+    },
+    {
+      "counter": 0,
+      "selector": 12,
+      "event": "instruction_completed"
+    },
+    {
+      "counter": 0,
+      "selector": 13,
+      "event": "non_bds_completed"
+    },
+    {
+      "counter": 0,
+      "selector": 14,
+      "event": "cop2_completed"
+    },
+    {
+      "counter": 0,
+      "selector": 15,
+      "event": "load_completed"
+    },
+    {
+      "counter": 0,
+      "selector": 16,
+      "event": "no_event"
+    },
+    {
+      "counter": 0,
+      "selector": 17,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 18,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 19,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 20,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 21,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 22,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 23,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 24,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 25,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 26,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 27,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 28,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 29,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 30,
+      "event": "reserved"
+    },
+    {
+      "counter": 0,
+      "selector": 31,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 0,
+      "event": "low_order_branch_issued"
+    },
+    {
+      "counter": 1,
+      "selector": 1,
+      "event": "processor_cycle"
+    },
+    {
+      "counter": 1,
+      "selector": 2,
+      "event": "dual_issue"
+    },
+    {
+      "counter": 1,
+      "selector": 3,
+      "event": "branch_mispredicted"
+    },
+    {
+      "counter": 1,
+      "selector": 4,
+      "event": "tlb_miss"
+    },
+    {
+      "counter": 1,
+      "selector": 5,
+      "event": "dtlb_miss"
+    },
+    {
+      "counter": 1,
+      "selector": 6,
+      "event": "dcache_miss"
+    },
+    {
+      "counter": 1,
+      "selector": 7,
+      "event": "wbb_single_unavailable"
+    },
+    {
+      "counter": 1,
+      "selector": 8,
+      "event": "wbb_burst_unavailable"
+    },
+    {
+      "counter": 1,
+      "selector": 9,
+      "event": "wbb_burst_almost_full"
+    },
+    {
+      "counter": 1,
+      "selector": 10,
+      "event": "wbb_burst_full"
+    },
+    {
+      "counter": 1,
+      "selector": 11,
+      "event": "data_bus_busy"
+    },
+    {
+      "counter": 1,
+      "selector": 12,
+      "event": "instruction_completed"
+    },
+    {
+      "counter": 1,
+      "selector": 13,
+      "event": "non_bds_completed"
+    },
+    {
+      "counter": 1,
+      "selector": 14,
+      "event": "cop1_completed"
+    },
+    {
+      "counter": 1,
+      "selector": 15,
+      "event": "store_completed"
+    },
+    {
+      "counter": 1,
+      "selector": 16,
+      "event": "no_event"
+    },
+    {
+      "counter": 1,
+      "selector": 17,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 18,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 19,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 20,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 21,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 22,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 23,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 24,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 25,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 26,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 27,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 28,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 29,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 30,
+      "event": "reserved"
+    },
+    {
+      "counter": 1,
+      "selector": 31,
+      "event": "reserved"
+    }
+  ]
+}
