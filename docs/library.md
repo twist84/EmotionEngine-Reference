@@ -569,3 +569,7 @@ Neither implements physical FIFO, DMA scheduling or IRQ delivery.
 
 `ee_reference/gif_execution.hpp` projects ordered raw GIF events and per-path
 cursor acceptance with explicit tag/EOP boundary candidates, not an arbiter.
+
+`ee_reference/ipu_stream.hpp` adds bounded fixed-command input retention,
+transactional starvation, source-model status/drain projections and raw
+transmitted parameter state. No IPU codec or physical FIFO emulation.

@@ -254,3 +254,5 @@ Combined GS audit CI 47692888593 and VIF UNPACK/local command CI 47693189203/476
 F3 flat VIF1 source-chain tests: CALL/RET subroutine reuse under distinct return stack, tag/byte bounds, cycle/REFS rejection, exact high64/padded TTE payload candidates, TIE IRQ termination, terminal candidate register fields and pending/rejected/cancelled/completed publication against matching start snapshot. CI pending; no hardware timing or live DMA claim.
 
 F3 GIF ordered batch fixture: partial REGLIST and odd padding, all four FLG values, PRE and descriptor cycling, tag vs EOP boundary, PATH3-mask refusal, explicit publication and stale snapshot rejection. Source-model/synthetic only; CI pending.
+
+F3 IPU fixed-stream fixtures: 66 SETIQ byte split positions, BCLR ahead-of-input starvation, FDEC non-consuming peek and qword compaction, SETTH/SETVQ, exact CTRL/BP/TOP candidates, capacity and output drain refusal. CI pending; source-model/synthetic only.

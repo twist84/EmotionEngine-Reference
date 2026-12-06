@@ -120,3 +120,5 @@ F3 DMA first batch: independently planned complete immutable flat VIF1 source ch
 F3 validation: VIF transport 47694271784 passed both platforms. DMA chain 47694468472 Linux passed, MSVC build failed on C4456/C2220 fixture-local cyclic variable shadowing. Rename test result only; rerun CI. No semantic failure observed.
 
 F3 GIF batch: bounded caller-ordered PATH1/2/3 parser with independent cursor, tag/primitive/packed/reglist/image/packet-end events, odd padding, partial transfer, explicit tag vs EOP boundary candidates and conservative masked PATH3 refusal. Matching context required for acceptance projection; no priority/arbitration scheduling inferred. Synthetic tests and CI pending. Next IPU/SIF and residual device audit.
+
+F3 IPU batch: bounded explicit fixed-command stream with BCLR, FDEC, SETIQ/SETVQ transmitted-order state, SETTH, transactional starvation/compaction and source-model CTRL/BP/TOP/output drain projections. All 66 byte split positions and exact bit/parameter/status fixtures, unsupported codec rejection. CI pending. Next SIF records and residual device audit; no physical FIFO/codec timing or arithmetic claim.
