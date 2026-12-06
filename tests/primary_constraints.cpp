@@ -272,6 +272,64 @@ int main()
     {
         return 101;
     }
+    // Check every raw VI field, including all 16 unestablished
+    // high-bit encodings. Selector recognition stays independent.
+    for (const auto& ins : ee::all_instructions())
+    {
+        if (ins.domain == ee::e_domain::r5900)
+        {
+            continue;
+        }
+        const auto coverage = ee::vu_encoding_coverage(ins);
+        if (!coverage || !coverage->primary_opcode_reviewed)
+        {
+            return 103;
+        }
+        const auto canonical = ee::audit_vu_encoding(ins.domain,coverage->primary_value,ee::e_vu_unit::vu1);
+        if (canonical.fixed_fields != constraint::matches ||
+            canonical.vi_range == constraint::outside ||
+            canonical.raw_vi_high_bits != 0 ||
+            (ins.domain == ee::e_domain::cop2_macro && canonical.unit != constraint::outside))
+        {
+            return 104;
+        }
+        for (const auto& operand : ee::instruction_operands(ins))
+        {
+            if (operand.kind != ee::e_operand_kind::vi || operand.name == "vi1")
+            {
+                continue;
+            }
+            for (unsigned raw_reg = 0; raw_reg < 32; ++raw_reg)
+            {
+                const auto raw = coverage->primary_value | (raw_reg << operand.first.lsb);
+                const auto observed = ee::audit_vu_encoding(ins.domain,raw,ee::e_vu_unit::vu0);
+                if (observed.decoded.instruction != &ins ||
+                    observed.vi_range != (raw_reg < 16 ? constraint::matches : constraint::outside) ||
+                    (observed.raw_vi_high_bits != 0) != (raw_reg >= 16))
+                {
+                    return 105;
+                }
+            }
+        }
+    }
+    for (unsigned flags = 0; flags < 32; ++flags)
+    {
+        for (unsigned reserved = 0; reserved < 4; ++reserved)
+        {
+            const auto upper = 0x2ffu | (flags << 27u) | (reserved << 25u);
+            const auto control = ee::specified_vu_pair_control(upper);
+            if (control.literal != ((flags & 16u) != 0) ||
+                control.end != ((flags & 8u) != 0) ||
+                control.macro_release != ((flags & 4u) != 0) ||
+                control.debug_break != ((flags & 2u) != 0) ||
+                control.debug_halt != ((flags & 1u) != 0) ||
+                control.reserved_zero != (reserved == 0) ||
+                (ee::decode_vu_pair(0xffffffffu,upper).lower.status == ee::e_selector_status::literal) != control.literal)
+            {
+                return 106;
+            }
+        }
+    }
     unsigned legal_sizes = 0;
     for (std::uint32_t mask = 0; mask <= 0xfffu; ++mask)
     {

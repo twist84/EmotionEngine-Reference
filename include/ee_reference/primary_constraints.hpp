@@ -423,6 +423,40 @@ constexpr e_spec_constraint specified_vu_operand_fields(const s_instruction& ins
     return e_spec_constraint::no_observation;
 }
 
+// EE-VU pp.18,32 and instruction diagrams. Five encoded bits
+// identify VI operands even though only sixteen ordinary registers
+// are specified. Do not silently erase the fifth bit when auditing.
+// A synthetic implicit VI1 is not an encoded field.
+constexpr std::uint32_t specified_vu_vi_high_mask(const s_instruction& ins)
+{
+    if (ins.domain == e_domain::r5900)
+    {
+        return 0;
+    }
+    std::uint32_t result = 0;
+    for (const auto& operand : instruction_operands(ins))
+    {
+        if (operand.kind == e_operand_kind::vi && operand.name != "vi1" &&
+            operand.first.width == 4 &&
+            (operand.first.lsb == 6 || operand.first.lsb == 11 || operand.first.lsb == 16))
+        {
+            result |= std::uint32_t{1} << (operand.first.lsb + 4u);
+        }
+    }
+    return result;
+}
+
+constexpr e_spec_constraint specified_vu_vi_range(const s_instruction& ins,
+    std::uint32_t word)
+{
+    const auto high = specified_vu_vi_high_mask(ins);
+    if (high == 0)
+    {
+        return e_spec_constraint::no_observation;
+    }
+    return (word & high) != 0 ? e_spec_constraint::outside : e_spec_constraint::matches;
+}
+
 constexpr e_spec_constraint specified_fcr_index(bool write, unsigned index)
 {
     // EE-ISA v6.0, pp.353–354.
@@ -438,6 +472,14 @@ constexpr e_spec_constraint specified_wired_value(std::uint32_t value)
 
 constexpr e_spec_constraint specified_vu_unit(const s_instruction& instruction, e_vu_unit unit)
 {
+    if (instruction.domain == e_domain::cop2_macro)
+    {
+        return unit == e_vu_unit::vu0 ? e_spec_constraint::matches : e_spec_constraint::outside;
+    }
+    if (instruction.domain == e_domain::vu_upper)
+    {
+        return e_spec_constraint::matches;
+    }
     if (instruction.domain != e_domain::vu_lower)
     {
         return e_spec_constraint::no_observation;
@@ -480,6 +522,49 @@ constexpr e_spec_constraint specified_vu_e_delay(const s_instruction& instructio
         return e_delay ? e_spec_constraint::outside : e_spec_constraint::matches;
     }
     return e_spec_constraint::no_observation;
+}
+
+// Field-position projection only, not a debug or launch simulator.
+// Bits 26:25 must be zero; I selects literal lower data, not an opcode.
+struct s_spec_vu_pair_control
+{
+    bool literal, end, macro_release, debug_break, debug_halt;
+    bool reserved_zero;
+};
+
+constexpr s_spec_vu_pair_control specified_vu_pair_control(std::uint32_t upper)
+{
+    return {(upper & 0x80000000u) != 0, (upper & 0x40000000u) != 0,
+        (upper & 0x20000000u) != 0, (upper & 0x10000000u) != 0,
+        (upper & 0x08000000u) != 0, (upper & 0x06000000u) == 0};
+}
+
+struct s_vu_encoding_audit
+{
+    s_decoded decoded;
+    e_spec_constraint fixed_fields, operands, vi_range, unit, e_delay;
+    std::uint32_t raw_vi_high_bits;
+};
+
+constexpr s_vu_encoding_audit audit_vu_encoding(e_domain domain,
+    std::uint32_t word,e_vu_unit unit,bool e_delay = false)
+{
+    using status = e_spec_constraint;
+    const auto decoded = decode(domain,word);
+    s_vu_encoding_audit result{decoded,status::no_observation,status::no_observation,
+        status::no_observation,status::no_observation,status::no_observation,0};
+    if (domain == e_domain::r5900 || !decoded.instruction)
+    {
+        return result;
+    }
+    const auto& ins = *decoded.instruction;
+    result.fixed_fields = specified_encoding_fields(ins,word);
+    result.operands = specified_vu_operand_fields(ins,word);
+    result.vi_range = specified_vu_vi_range(ins,word);
+    result.unit = specified_vu_unit(ins,unit);
+    result.e_delay = specified_vu_e_delay(ins,e_delay);
+    result.raw_vi_high_bits = word & specified_vu_vi_high_mask(ins);
+    return result;
 }
 
 // EE-CORE v6.0 p.67: input is the extracted 12-bit MASK, not raw PageMask.

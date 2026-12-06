@@ -208,3 +208,5 @@ F2.13 upper audit f2d1264 CI 47683092647 and canonical EFU batch 581b65f CI 4768
 F2.13 macro first batch: 16 rows from pp.240–249, exhaustive contiguous VCALLMS Imm15 (32768 words). Macro 18/120, overall 186/288; lower completion CI 47683671732 running at inspection; latest CI pending.
 
 F2.13 lower completion 981b89c CI 47683671732 and first macro batch a425a78 CI 47683772976 passed both platforms. All 102 remaining macro fixed patterns now added (288/288 overall); primary extracted diagrams and selected rendered pages, source-selector consistency checks, extra fixed-bit mutation fixtures. Combined latest CI pending. Operand/context review still open.
+
+F2.13 macro completion b1af792 CI 47684400596 passed Linux/Windows. Operand/context batch adds five-bit VI range observation, macro unit and upper unit queries, independent audit result and named control field projection. All ordinary encoded VI operand fields exercise all 32 register values, 128 control/reserved combinations. No hardware legality claim. CI pending.
