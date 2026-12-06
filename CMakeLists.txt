@@ -94,6 +94,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_irq_observation_tests)
     add_test(NAME reference_irq_observations COMMAND ee_irq_observation_tests)
 
+    add_executable(ee_vif_observation_tests tests/vif_observations.cpp)
+    ee_reference_strict(ee_vif_observation_tests)
+    add_test(NAME reference_vif_observations COMMAND ee_vif_observation_tests)
+
     add_executable(ee_metadata_tests tests/metadata.cpp)
     ee_reference_strict(ee_metadata_tests)
     add_test(NAME reference_metadata COMMAND ee_metadata_tests)

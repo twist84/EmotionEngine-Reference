@@ -537,3 +537,7 @@ provide bounded fixed-input and mailbox/reboot projections, not device emulation
 `ee_reference/irq_observations.hpp` describes scoped INTC/DMAC latch
 and line updates and deferred VIF1 publication outcomes, independently
 of scheduling and exception entry.
+
+`ee_reference/vif_observations.hpp` exposes independent V3 W candidates
+with explicit emitter alignment/iteration and bounded lookahead, plus
+selected mask/mode lane observations. It is not a hardware oracle.

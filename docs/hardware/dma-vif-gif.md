@@ -49,3 +49,35 @@ that path. No host polling, arbitration, memory writes or IRQ
 delivery is implemented. Directed tests exercise all encoded INTC
 causes and physical DMA channels, simultaneous lines, masked
 completion, toggles, acknowledgements and publication outcomes.
+
+
+## VIF alignment and V3 fourth-lane comparison
+
+`vif_observations.hpp` keeps two source models independent.
+The pinned [generic VIF1 runtime, lines 263–299](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vif1.cpp#L263-L299)
+initializes V3 W to zero. The pinned PCSX2
+[x86 V3 emitters](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/x86/Vif_UnpackSSE.cpp#L205-L240)
+and [ARM64 V3 emitters](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/arm64/Vif_UnpackNEON.cpp#L216-L251)
+use the following-element lane with conditional zeroing. For 32/8-bit
+elements the raw iteration must equal the emitter alignment to retain W;
+for 16-bit elements an even iteration and the documented modulo-four
+condition force W to zero. Setup and iteration are not generic
+physical-address alignment:
+[setup lines 243–249](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Vif_Unpack.cpp#L243-L249),
+[iteration changes lines 167–210](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/x86/Vif_Dynarec.cpp#L167-L210).
+Caller supplies raw emitter iteration/alignment (bounded 0..256 and
+0..4), not a derived packet position. The query decodes XYZ from
+little-endian source bytes, records both W candidates, preserves
+signed/unsigned expansion, and reports missing lookahead explicitly.
+It does not consume the fourth element. No implicit zero padding,
+out-of-range reads, stream resynchronization or emitter scheduling
+is inferred. Hardware applicability and packet-context derivation
+remain open, including fill, split DMA and interpreter vs JIT paths.
+
+The independent per-lane projection covers the pinned generic
+[runtime mask/mode handling, lines 301–341](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vif1.cpp#L301-L341):
+cycle clamp at 3, fill data redirected to ROW, mask selection of
+ROW/COL/protected lanes, unsigned 32-bit row addition, mode 2/3
+row updates only for data lanes, and V4-5 bypass of STMOD.
+Neither helper implements a complete unpacker, and matching peer
+source is not new console evidence.
