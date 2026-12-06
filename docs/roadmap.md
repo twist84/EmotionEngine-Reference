@@ -241,3 +241,5 @@ Full pinned Stage 7 runner locally reproduced the interleaved-frame checkpoint. 
 Stage 7.3 local pinned regression: aligned argument-setup tail stubs recover 73 additional archived entries and six unmatched, 99.46% recovery (84 missing), no previous retained loss. Native/CLI and seven-mode local runner passed; full CI pending. No registration or ownership inference.
 
 Stage 7.4 local regression: expanded bounded memory leaves at padded boundaries, 33 additional archived matches/165 unmatched, 99.67% recovery (51 missing), no earlier retained loss. Native/CLI and seven-mode local regression passed; cross-platform CI pending. Remaining precision and residuals open.
+
+Stage 7.5 local regression: pre-allocation prefix and narrow saved-argument-base store recognition, 20 additional archived matches/120 unmatched, 99.80% recovery (31 missing), no earlier retained losses. Native/CLI and seven-mode local regression passed; full CI pending. No alias/ownership proof or automatic candidate pruning.

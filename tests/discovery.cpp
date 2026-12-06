@@ -650,5 +650,41 @@ int main(int argc, char** argv)
             return 64;
         }
     }
+    // Volatile setup before the frame and an observed saved argument-base
+    // copy before a non-stack store. Preserve both entry hypotheses.
+    bytes = fixture();
+    put(bytes, 320, 0x3c020045u);
+    put(bytes, 324, 0x27bdffe0u);
+    put(bytes, 328, 0xffb20010u);
+    put(bytes, 332, 0x00c0902du);
+    put(bytes, 336, 0xae400000u);
+    put(bytes, 340, 0xffbf0018u);
+    file = elf::c_file::open(bytes);
+    const auto prefix = file ? a::discover_entry_patterns(*file) :
+        std::expected<a::s_entry_candidates, a::e_discovery_error>{std::unexpected(a::e_discovery_error::unsupported_file)};
+    if (!prefix || prefix->entries.size() != 2 || prefix->entries[0].address != 0x1004u ||
+        prefix->entries[1].address != 0x1000u || prefix->entries[1].source_pc != 0x1014u)
+    {
+        return 65;
+    }
+    for (const auto bad : {0x3c120045u, 0x00a0982du, 0x03a0902du})
+    {
+        put(bytes, 332, bad);
+        file = elf::c_file::open(bytes);
+        if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+        {
+            return 66;
+        }
+    }
+    // Reassignment invalidates the copied argument-base observation.
+    put(bytes, 332, 0x00c0902du);
+    put(bytes, 336, 0x26520004u);
+    put(bytes, 340, 0xae400000u);
+    put(bytes, 344, 0xffbf0018u);
+    file = elf::c_file::open(bytes);
+    if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+    {
+        return 67;
+    }
     return 0;
 }

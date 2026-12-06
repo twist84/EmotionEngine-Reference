@@ -108,7 +108,7 @@ constexpr bool leaf_memory_alu(std::uint32_t word)
 
 // Permit only explicit non-trapping setup operations with a known GPR
 // destination. A callee-saved destination is writable only after its save.
-// Loads may read non-stack memory; stores and changes to SP/RA are refused.
+// Loads may read non-stack memory. Changes to SP/RA are refused.
 constexpr bool frame_setup(std::uint32_t word, std::uint32_t saved_registers)
 {
     const auto op = word >> 26;
@@ -121,7 +121,7 @@ constexpr bool frame_setup(std::uint32_t word, std::uint32_t saved_registers)
             ((reg >= 16u && reg <= 23u) || reg == 30u ?
                 (saved_registers & (1u << reg)) != 0 : false);
     };
-    if (op == 9u || op == 12u || op == 13u || op == 14u || op == 25u)
+    if (op == 9u || op == 10u || op == 11u || op == 12u || op == 13u || op == 14u || op == 25u)
     {
         return writable(rt);
     }
@@ -134,6 +134,12 @@ constexpr bool frame_setup(std::uint32_t word, std::uint32_t saved_registers)
         return rs != 29u && writable(rt);
     }
     const auto fn = word & 63u;
+    if (op == 0 && rs == 0 && writable(rd) &&
+        (fn == 0u || fn == 2u || fn == 3u || fn == 56u || fn == 58u ||
+         fn == 59u || fn == 60u || fn == 62u || fn == 63u))
+    {
+        return true;
+    }
     return op == 0 && ((word >> 6) & 31u) == 0 && writable(rd) &&
         (fn == 33u || fn == 35u || (fn >= 36u && fn <= 39u) ||
          fn == 42u || fn == 43u || fn == 45u || fn == 47u);
@@ -217,6 +223,7 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
                 std::array<detail::s_frame_save, 16> saves{};
                 std::size_t saved = 0;
                 std::uint32_t saved_registers = 0;
+                std::uint32_t argument_bases = 0;
                 for (std::size_t next = index + 1u; next < count && next - index <= saves.size(); ++next)
                 {
                     if (word(next) == 0)
@@ -226,7 +233,30 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
                     auto save = detail::frame_save(word(next), frame);
                     if (!save)
                     {
-                        if (detail::frame_setup(word(next), saved_registers))
+                        const auto current = word(next);
+                        const auto op = current >> 26;
+                        const auto rs = (current >> 21) & 31u;
+                        const auto rt = (current >> 16) & 31u;
+                        const auto rd = (current >> 11) & 31u;
+                        const auto fn = current & 63u;
+                        if (detail::frame_setup(current, saved_registers))
+                        {
+                            const auto dest = op == 0 ? rd : rt;
+                            argument_bases &= ~(1u << dest);
+                            if (op == 0 && (fn == 33u || fn == 37u || fn == 45u) &&
+                                ((rs >= 4u && rs <= 7u && rt == 0) ||
+                                 (rt >= 4u && rt <= 7u && rs == 0)) &&
+                                (saved_registers & (1u << dest)) != 0)
+                            {
+                                argument_bases |= 1u << dest;
+                            }
+                            continue;
+                        }
+                        // An observed argument copy into an already saved
+                        // base corroborates a narrow non-stack store shape.
+                        // Actual memory aliasing is not established.
+                        if (op == 43u && (argument_bases & (1u << rs)) != 0 &&
+                            (rt == 0 || (rt >= 2u && rt <= 15u) || rt == 24u || rt == 25u))
                         {
                             continue;
                         }
@@ -263,6 +293,40 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
                         if (!append(e_entry_evidence::stack_frame, index, next))
                         {
                             return std::unexpected(e_discovery_error::work_limit);
+                        }
+                        // Also retain a short volatile ALU prefix at an
+                        // aligned terminal boundary; never remove the
+                        // allocation candidate or guess through branches.
+                        for (std::size_t prefix = 1; prefix <= 3u && prefix <= index; ++prefix)
+                        {
+                            const auto first = index - prefix;
+                            if (word(first) == 0 || !detail::leaf_alu(word(first)))
+                            {
+                                break;
+                            }
+                            if (pc(first) % 8u != 0)
+                            {
+                                continue;
+                            }
+                            bool start_boundary = first == 0;
+                            for (std::size_t padding = 0; padding <= 3u && first >= padding + 2u; ++padding)
+                            {
+                                if (padding != 0 && word(first - padding) != 0)
+                                {
+                                    break;
+                                }
+                                const auto previous = first - padding - 2u;
+                                if ((word(previous) == jr_ra || (word(previous) >> 26) == 2u) &&
+                                    ee_transfer(pc(previous + 1u), word(previous + 1u)).kind == e_ee_transfer::linear)
+                                {
+                                    start_boundary = true;
+                                    break;
+                                }
+                            }
+                            if (start_boundary && !append(e_entry_evidence::stack_frame, first, next))
+                            {
+                                return std::unexpected(e_discovery_error::work_limit);
+                            }
                         }
                         break;
                     }

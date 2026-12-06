@@ -120,6 +120,22 @@ def main():
         report = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
         assert len(report["hints"]) == 1
+        # Short pre-allocation setup and store through a saved argument copy.
+        frame = bytearray(data)
+        struct.pack_into("<II", frame, 68, 32, 32)
+        struct.pack_into("<I", frame, 164+20, 32)
+        struct.pack_into("<8I", frame, 336, 0x3c020045, 0x27bdffe0, 0xffb20010,
+                         0x00c0902d, 0xae400000, 0xffbf0018, 0, 0)
+        image.write_bytes(frame)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+        assert [(x["address"], x["source_pc"]) for x in report["hints"]] == [
+            (0x1004, 0x1014), (0x1000, 0x1014)]
+        struct.pack_into("<I", frame, 336+12, 0x3c120045)
+        image.write_bytes(frame)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+        assert report["hints"] == []
         # Mapped data source inside an executable segment is not a code section.
         pointer_image = bytearray(data)
         struct.pack_into("<II", pointer_image, 68, 40, 40)
