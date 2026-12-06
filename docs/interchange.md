@@ -210,3 +210,36 @@ not assertions about hardware read/write legality.
   not complete hardware access semantics.
 
 Unknown identities remain explicit. No register state is modified.
+
+## Sparse MPG and VUTR capture interchange
+
+`ee-hw --json mpg-stream FILE vu0|vu1 [CL WL]` emits a static_mpg_image.
+`mpg-launches` with the same arguments emits static_mpg_launch records
+in marker order, the final static_mpg_image and a device_stream_summary
+whose entries count launch markers (not the final image). Both image
+and launch records include unit, slot_count, commands, uploads,
+written_pairs, known_pairs, overwritten_pairs, launch_markers,
+sparse_fnv1a64 (non-cryptographic 64-bit hex), and slots. Each known
+slot has pc (micro-memory byte address), lower, upper, command_offset,
+payload_offset (capture byte offsets) and writes. Slots are in ascending
+PC order; all omitted slots within slot_count are unknown, not zero.
+The exact sparse content is the unit, slot_count and known PC/word tuples,
+not the fingerprint alone. Launch records additionally include
+command_offset, raw, command, immediate, name, candidate_pc and
+entry_known. MSCNT has null candidate_pc and entry_known; it requires
+runtime TPC evidence. Static markers are not proof of execution. JSON
+launch output is bounded by the existing 4096 marker limit and a total
+of 1048576 known slot records across launches; the final image is bounded
+by the selected unit size. Failures may emit partial records.
+
+`ee-hw --json vutrace FILE` emits vutrace_snapshot_summary records
+with evidence trace_record, trace_version 3, unit vu1, index, packet_offset
+(byte offset of P), pc (recorded micro-memory byte address),
+tpc_raw_low and tpc_raw_high (64-bit hex), lower, upper, and nullable
+load/store objects with address and size (raw recorded byte values).
+A final device_stream_summary counts snapshots. The summary is not a
+complete code or data identity and does not prove retired instructions,
+hardware accuracy or control-flow edges. Only version 3 is supported.
+Require successful exit and a final summary for all JSON Lines commands.
+
+Native serializers: `ee_reference/vu_capture_json.hpp`.

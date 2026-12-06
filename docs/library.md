@@ -439,3 +439,14 @@ Duplicate equal values and conflicting values are retained; no seed
 is selected automatically. The ELF flow adapter reports whether each
 local indirect low-word candidate maps uniquely to an executable word,
 without adding it to the traversed graph.
+
+### Structured hardware output
+
+Prefix the existing numeric hardware and stream inspection modes with
+`--json` for version-1 JSON or JSON Lines: dma, gif, vif, dma-chain,
+vif-stream, gif-stream, gs-ad, gs-priv, layout, ipu, sif, timer, mmio,
+mpg-stream, mpg-launches and vutrace. Native serializers are available
+in `ee_reference/device_json.hpp` and `ee_reference/vu_capture_json.hpp`.
+Existing text modes and the already structured vu-flow/mpg-flow commands
+remain unchanged. See [interchange](interchange.md) for units, bounds,
+unknown fields, lossless raw values and completion requirements.

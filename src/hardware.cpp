@@ -1,4 +1,4 @@
-#include <ee_reference/device_json.hpp>
+#include <ee_reference/vu_capture_json.hpp>
 #include <ee_reference/vu_uploads.hpp>
 #include <ee_reference/vu_flow_json.hpp>
 #include <ee_reference/vutrace.hpp>
@@ -67,7 +67,8 @@ int usage()
               << "       ee-hw vu-flow FILE vu0|vu1 BASE ENTRY\n"
               << "       ee-hw vutrace FILE\n"
               << "--json supports dma, gif, vif, dma-chain, vif-stream, gif-stream,\n"
-              << "       gs-ad, gs-priv, layout, ipu, sif, timer, mmio (streams use JSON Lines).\n"
+              << "       gs-ad, gs-priv, layout, ipu, sif, timer, mmio, mpg-stream, mpg-launches,\n"
+              << "       vutrace (streams use JSON Lines).\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
@@ -283,19 +284,31 @@ int inspect_mpg_flow(const char* path, ee::e_vu_unit unit, std::optional<d::s_vi
     return 0;
 }
 
-int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle, bool launches)
+int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cycle> cycle, bool launches, bool json)
 {
     const auto bytes = read_capture(path);
     if (!bytes)
     {
         return 1;
     }
+    constexpr std::size_t max_launch_pairs = 1048576;
+    std::size_t remaining_pairs = max_launch_pairs;
     const auto image = launches ? d::observe_mpg(*bytes, unit,
-        [](const d::s_mpg_launch& launch, const d::s_mpg_image& current)
+        [&](const d::s_mpg_launch& launch, const d::s_mpg_image& current)
         {
             if (current.launch_markers > 4096)
             {
                 return false;
+            }
+            if (json)
+            {
+                if (current.known_pairs > remaining_pairs)
+                {
+                    return false;
+                }
+                remaining_pairs -= current.known_pairs;
+                d::write_mpg_launch_json(std::cout, launch, current);
+                return static_cast<bool>(std::cout);
             }
             std::cout << "launch_offset=" << launch.command_offset
                       << " command=" << launch.code.kind()->name
@@ -323,10 +336,19 @@ int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cyc
         else
         {
             std::cerr << (image.error().code == d::e_mpg_error::observer_stopped ?
-                "launch marker limit exceeded" : "command limit exceeded");
+                "launch marker/output limit exceeded or write failed" : "command limit exceeded");
         }
         std::cerr << '\n';
         return 1;
+    }
+    if (json)
+    {
+        d::write_mpg_image_json(std::cout, *image);
+        if (launches)
+        {
+            d::write_stream_summary_json(std::cout, "mpg-launches", image->launch_markers);
+        }
+        return std::cout ? 0 : 1;
     }
     std::cout << "static_mpg_image unit=" << (unit == ee::e_vu_unit::vu0 ? "vu0" : "vu1")
               << " commands=" << image->commands << " uploads=" << image->uploads
@@ -347,7 +369,7 @@ int inspect_mpg(const char* path, ee::e_vu_unit unit, std::optional<d::s_vif_cyc
     return 0;
 }
 
-int inspect_vutrace(const char* path)
+int inspect_vutrace(const char* path, bool json)
 {
     const auto bytes = read_capture(path);
     if (!bytes)
@@ -382,6 +404,15 @@ int inspect_vutrace(const char* path)
             return 1;
         }
         const auto& snapshot = reader->snapshot();
+        if (json)
+        {
+            d::write_vutrace_snapshot_json(std::cout, snapshot);
+            if (!std::cout)
+            {
+                return 1;
+            }
+            continue;
+        }
         const auto pc = snapshot.pc();
         const auto pair = ee::decode_vu_pair(d::detail::stream_u32(snapshot.code, pc),
                                             d::detail::stream_u32(snapshot.code, pc + 4));
@@ -399,8 +430,15 @@ int inspect_vutrace(const char* path)
         }
         std::cout << '\n';
     }
-    std::cout << "snapshots=" << count << '\n';
-    return 0;
+    if (json)
+    {
+        d::write_stream_summary_json(std::cout, "vutrace", count);
+    }
+    else
+    {
+        std::cout << "snapshots=" << count << '\n';
+    }
+    return std::cout ? 0 : 1;
 }
 
 int inspect_mmio(std::uint32_t address)
@@ -472,14 +510,15 @@ int main(int argc, char** argv)
     if (json && mode != "dma" && mode != "gif" && mode != "vif" &&
         mode != "dma-chain" && mode != "vif-stream" && mode != "gif-stream" &&
         mode != "gs-ad" && mode != "gs-priv" && mode != "layout" &&
-        mode != "ipu" && mode != "sif" && mode != "timer" && mode != "mmio")
+        mode != "ipu" && mode != "sif" && mode != "timer" && mode != "mmio" &&
+        mode != "mpg-stream" && mode != "mpg-launches" && mode != "vutrace")
     {
         return usage();
     }
     std::uint32_t word = 0;
     if (mode == "vutrace")
     {
-        return argc == 3 ? inspect_vutrace(argv[2]) : usage();
+        return argc == 3 ? inspect_vutrace(argv[2], json) : usage();
     }
     if (mode == "vu-flow")
     {
@@ -535,7 +574,7 @@ int main(int argc, char** argv)
             return inspect_mpg_flow(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1, cycle);
         }
         return inspect_mpg(argv[2], unit == "vu0" ? ee::e_vu_unit::vu0 : ee::e_vu_unit::vu1,
-                           cycle, mode == "mpg-launches");
+                           cycle, mode == "mpg-launches", json);
     }
     if (mode == "dma-chain")
     {

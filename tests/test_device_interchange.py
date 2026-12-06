@@ -15,7 +15,7 @@ def run(*args, success=True):
     assert (result.returncode == 0) == success, (args, result.stderr)
     records = [json.loads(line) for line in result.stdout.splitlines()]
     assert all(r["interchange_version"] == 1 and
-               r["evidence"] == "reference_model" for r in records)
+               r["evidence"] in ("reference_model", "trace_record") for r in records)
     if not success:
         assert all(r["kind"] != "device_stream_summary" for r in records)
     return records
@@ -131,3 +131,48 @@ assert mailbox["sif_mailboxes"][0]["observed_write"] == "clear_bits"
 unknown, = run("mmio", "0xffffffff")
 assert unknown["name"] is None and unknown["names"] == []
 assert unknown["observed_policy"] is None and unknown["sif_mailboxes"] == []
+
+with tempfile.TemporaryDirectory() as directory:
+    path = pathlib.Path(directory) / "capture"
+    path.write_bytes(struct.pack("<11I", 0x4a0201ff, 0x12345678, 0x800002ff,
+                                 0x11111111, 0x2ff, 0x14000000, 0x4a010000,
+                                 0x22222222, 0x800002ff, 0x15000200, 0x1700ffff))
+    first, second, resume, final, summary = run("mpg-launches", path, "vu0")
+    assert first["candidate_pc"] == second["candidate_pc"] == 0
+    assert first["slots"][0]["lower"] == 0x11111111
+    assert second["slots"][0]["lower"] == 0x22222222
+    assert second["slots"][0]["writes"] == 2
+    assert first["slots"][1]["pc"] == 0xff8
+    assert first["slot_count"] == 512 and first["known_pairs"] == 2
+    assert first["sparse_fnv1a64"] != second["sparse_fnv1a64"]
+    assert resume["candidate_pc"] is None and resume["entry_known"] is None
+    assert resume["command_offset"] == 40 and resume["raw"] == 0x1700ffff
+    assert final["kind"] == "static_mpg_image" and final["slots"] == resume["slots"]
+    assert summary["entries"] == 3
+    image, = run("mpg-stream", path, "vu1")
+    assert image["slot_count"] == 2048 and image["known_pairs"] == 3
+    assert image["overwritten_pairs"] == 0
+    path.write_bytes(path.read_bytes()[:35])
+    run("mpg-launches", path, "vu0", success=False)
+
+    # VUTR v3 initial image, followed by a delta TPC at the last valid pair.
+    registers = bytes(67 * 16)
+    code = bytearray(16384)
+    struct.pack_into("<2I", code, 0x3ff8, 0xabcdef01, 0x12345678)
+    trace = (b"VUTR" + struct.pack("<I", 3) + b"R" + registers +
+             b"M" + bytes(16384) + b"I" + code + b"P" +
+             b"r" + bytes([58]) + struct.pack("<2Q", 0x3ff8, 0xffffffffffffffff) +
+             b"L" + struct.pack("<2I", 0x3ffc, 4) + b"P")
+    path.write_bytes(trace)
+    first, last, summary = run("vutrace", path)
+    assert first["index"] == 0 and first["load"] is None and first["store"] is None
+    assert last["evidence"] == "trace_record" and last["trace_version"] == 3
+    assert last["pc"] == 0x3ff8 and last["packet_offset"] == len(trace) - 1
+    assert last["lower"] == 0xabcdef01 and last["upper"] == 0x12345678
+    assert last["tpc_raw_high"] == "0xffffffffffffffff"
+    assert last["load"] == {"address": 0x3ffc, "size": 4}
+    assert summary["entries"] == 2
+    path.write_bytes(trace[:-1])
+    run("vutrace", path, success=False)
+    path.write_bytes(b"VUTR" + struct.pack("<I", 2))
+    run("vutrace", path, success=False)
