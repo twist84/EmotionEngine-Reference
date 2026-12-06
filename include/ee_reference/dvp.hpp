@@ -76,6 +76,122 @@ inline t_result<std::string_view> resolve_dvp_name(s_dvp_overlay record,
     return *name;
 }
 
+enum class e_dvp_mapping_error
+{
+    not_linked_executable, missing_shadow, ambiguous_shadow, invalid_shadow,
+    bad_range, ambiguous_segment, not_file_backed
+};
+
+constexpr std::string_view dvp_mapping_error_name(e_dvp_mapping_error error)
+{
+    switch (error)
+    {
+    case e_dvp_mapping_error::not_linked_executable: return "not_linked_executable";
+    case e_dvp_mapping_error::missing_shadow: return "missing_shadow";
+    case e_dvp_mapping_error::ambiguous_shadow: return "ambiguous_shadow";
+    case e_dvp_mapping_error::invalid_shadow: return "invalid_shadow";
+    case e_dvp_mapping_error::bad_range: return "bad_range";
+    case e_dvp_mapping_error::ambiguous_segment: return "ambiguous_segment";
+    case e_dvp_mapping_error::not_file_backed: return "not_file_backed";
+    }
+    return "unknown";
+}
+
+struct s_dvp_payload
+{
+    std::size_t shadow_index, program_index;
+    std::uint64_t file_offset;
+    std::span<const std::uint8_t> bytes;
+};
+
+// Scoped linked-address interpretation of the historical emitter.
+// Never read the shadow's own bytes, use p_paddr, or interpret VU VMA.
+inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload(
+    const c_file& file, s_dvp_overlay record, std::string_view name)
+{
+    if (file.header().kind() != e_file_kind::executable)
+    {
+        return std::unexpected(e_dvp_mapping_error::not_linked_executable);
+    }
+    if (name.empty())
+    {
+        return std::unexpected(e_dvp_mapping_error::missing_shadow);
+    }
+    std::optional<std::size_t> shadow;
+    for (unsigned i = 0; i < file.header().shnum; ++i)
+    {
+        const auto current_name = file.section_name(i);
+        if (!current_name)
+        {
+            return std::unexpected(e_dvp_mapping_error::invalid_shadow);
+        }
+        if (*current_name == name)
+        {
+            if (shadow)
+            {
+                return std::unexpected(e_dvp_mapping_error::ambiguous_shadow);
+            }
+            shadow = i;
+        }
+    }
+    if (!shadow)
+    {
+        return std::unexpected(e_dvp_mapping_error::missing_shadow);
+    }
+    const auto section = *file.section(*shadow);
+    if (section.type != sht_dvp_overlay || section.size == 0)
+    {
+        return std::unexpected(e_dvp_mapping_error::invalid_shadow);
+    }
+    constexpr std::uint64_t limit = 0x100000000ULL;
+    const std::uint64_t begin = record.lma;
+    const auto end = begin + section.size;
+    if (end > limit)
+    {
+        return std::unexpected(e_dvp_mapping_error::bad_range);
+    }
+    std::optional<std::size_t> mapped;
+    for (unsigned i = 0; i < file.header().phnum; ++i)
+    {
+        const auto p = *file.program(i);
+        if (p.type != pt_load || p.memsz == 0)
+        {
+            continue;
+        }
+        const std::uint64_t start = p.vaddr;
+        const auto stop = start + p.memsz;
+        if (stop > limit)
+        {
+            return std::unexpected(e_dvp_mapping_error::bad_range);
+        }
+        if (start < end && begin < stop)
+        {
+            if (mapped)
+            {
+                return std::unexpected(e_dvp_mapping_error::ambiguous_segment);
+            }
+            mapped = i;
+        }
+    }
+    if (!mapped)
+    {
+        return std::unexpected(e_dvp_mapping_error::not_file_backed);
+    }
+    const auto p = *file.program(*mapped);
+    if (begin < p.vaddr || end > std::uint64_t{p.vaddr} + p.filesz)
+    {
+        return std::unexpected(e_dvp_mapping_error::not_file_backed);
+    }
+    const auto delta = static_cast<std::size_t>(begin - p.vaddr);
+    const auto bytes = file.program_bytes(*mapped);
+    if (!bytes || delta > bytes->size() || section.size > bytes->size() - delta)
+    {
+        return std::unexpected(e_dvp_mapping_error::not_file_backed);
+    }
+    return s_dvp_payload{*shadow, *mapped, std::uint64_t{p.offset} + delta,
+        bytes->subspan(delta, section.size)};
+}
+
 inline const s_dvp_identifier* find_dvp_symbol_other(unsigned id)
 {
     for (const auto& record : dvp_symbol_other_ids)

@@ -4,6 +4,52 @@
 
 namespace elf = ee_reference::elf;
 
+template<std::size_t t_size>
+void put(std::array<std::uint8_t, t_size>& bytes, std::size_t offset,
+         std::uint32_t word, unsigned size = 4)
+{
+    for (unsigned i = 0; i < size; ++i)
+    {
+        bytes[offset + i] = static_cast<std::uint8_t>(word >> (i * 8u));
+    }
+}
+
+std::array<std::uint8_t, 384> mapping_fixture()
+{
+    std::array<std::uint8_t, 384> bytes{};
+    bytes[0] = 0x7f; bytes[1] = 'E'; bytes[2] = 'L'; bytes[3] = 'F';
+    bytes[4] = 1; bytes[5] = 1; bytes[6] = 1;
+    put(bytes, 16, 2, 2);
+    put(bytes, 18, 8, 2);
+    put(bytes, 20, 1);
+    put(bytes, 28, 52);
+    put(bytes, 32, 116);
+    put(bytes, 40, 52, 2);
+    put(bytes, 42, 32, 2);
+    put(bytes, 44, 1, 2);
+    put(bytes, 46, 40, 2);
+    put(bytes, 48, 4, 2);
+    put(bytes, 50, 1, 2);
+    put(bytes, 52, 1);
+    put(bytes, 56, 320);
+    put(bytes, 60, 0x1000);
+    put(bytes, 64, 0x3000);
+    put(bytes, 68, 32);
+    put(bytes, 72, 48);
+    put(bytes, 80, 4);
+    put(bytes, 156 + 4, 3);
+    put(bytes, 156 + 16, 288);
+    put(bytes, 156 + 20, 5);
+    bytes[289] = 'o'; bytes[290] = 'v'; bytes[291] = 'l';
+    put(bytes, 196, 1);
+    put(bytes, 196 + 4, elf::sht_dvp_overlay);
+    put(bytes, 196 + 16, 352);
+    put(bytes, 196 + 20, 8);
+    bytes[328] = 0x12;
+    bytes[352] = 0x99;
+    return bytes;
+}
+
 int main()
 {
     constexpr std::array<std::uint8_t, 24> records{
@@ -32,6 +78,57 @@ int main()
         elf::find_dvp_symbol_other(0x03))
     {
         return 2;
+    }
+    auto image = mapping_fixture();
+    auto file = elf::c_file::open(image);
+    if (!file)
+    {
+        return 3;
+    }
+    const auto mapped = elf::map_dvp_payload(*file, {0, 0x1008, 0}, "ovl");
+    if (!mapped || mapped->file_offset != 328 || mapped->bytes.size() != 8 ||
+        mapped->bytes[0] != 0x12 || mapped->shadow_index != 2 || mapped->program_index != 0)
+    {
+        return 4;
+    }
+    if (elf::map_dvp_payload(*file, {0, 0x3008, 0}, "ovl") ||
+        elf::map_dvp_payload(*file, {0, 0x101c, 0}, "ovl") ||
+        elf::map_dvp_payload(*file, {0, 0xfffffffcu, 0}, "ovl") ||
+        elf::map_dvp_payload(*file, {0, 0x1008, 0}, "missing"))
+    {
+        return 5;
+    }
+    put(image, 236, 1);
+    put(image, 240, elf::sht_dvp_overlay);
+    put(image, 252, 360);
+    put(image, 256, 8);
+    file = elf::c_file::open(image);
+    if (!file)
+    {
+        return 6;
+    }
+    const auto duplicate = elf::map_dvp_payload(*file, {0, 0x1008, 0}, "ovl");
+    if (duplicate || duplicate.error() != elf::e_dvp_mapping_error::ambiguous_shadow)
+    {
+        return 7;
+    }
+    image = mapping_fixture();
+    put(image, 44, 2, 2);
+    put(image, 84, 1);
+    put(image, 88, 336);
+    put(image, 92, 0x100c);
+    put(image, 100, 4);
+    put(image, 104, 4);
+    put(image, 112, 4);
+    file = elf::c_file::open(image);
+    if (!file)
+    {
+        return 8;
+    }
+    const auto overlapping = elf::map_dvp_payload(*file, {0, 0x1008, 0}, "ovl");
+    if (overlapping || overlapping.error() != elf::e_dvp_mapping_error::ambiguous_segment)
+    {
+        return 9;
     }
     return 0;
 }

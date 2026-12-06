@@ -369,3 +369,12 @@ Returned addresses are raw low-word observations, not canonical
 physical addresses, execution results, valid memory accesses or
 function targets. No implicit GP inference, memory reads, CFG joins,
 delay-slot traversal or exception modelling is performed.
+
+DVP linked payload candidates now resolve via `map_dvp_payload` and
+are reported by `ee-elf --dvp` when a unique named overlay shadow
+section supplies a positive size and a single PT_LOAD virtual-address
+range contains the complete file-backed payload. No physical-address
+fallback, segment-crossing, BSS, shadow-byte mapping or VU address
+interpretation is performed. The CLI bounds total mapping traversal.
+This is a historical linked-address interpretation, not proof of an
+executed upload. The API returns a borrowed byte span.

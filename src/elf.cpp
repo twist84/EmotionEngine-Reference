@@ -313,6 +313,7 @@ bool inspect_dvp(const elf::c_file& file)
         }
     }
     std::size_t remaining = max_entries;
+    std::uint64_t mapping_budget = 1000000;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
         const auto section = *file.section(i);
@@ -360,6 +361,25 @@ bool inspect_dvp(const elf::c_file& file)
                 else
                 {
                     std::cout << " name=" << quoted(*name);
+                    const auto work = std::uint64_t{file.header().shnum} + file.header().phnum;
+                    if (work > mapping_budget)
+                    {
+                        std::cerr << "\nerror: DVP mapping work limit exceeded\n";
+                        return false;
+                    }
+                    mapping_budget -= work;
+                    const auto payload = elf::map_dvp_payload(file, record, *name);
+                    if (payload)
+                    {
+                        std::cout << " candidate_file_offset=0x" << std::hex << payload->file_offset
+                                  << std::dec << " candidate_size=" << payload->bytes.size()
+                                  << " shadow_section=" << payload->shadow_index
+                                  << " load_segment=" << payload->program_index;
+                    }
+                    else
+                    {
+                        std::cout << " payload_unresolved=" << elf::dvp_mapping_error_name(payload.error());
+                    }
                 }
             }
             else

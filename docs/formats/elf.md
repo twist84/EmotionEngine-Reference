@@ -111,3 +111,15 @@ by this source. The four relocation identifiers corroborate the existing
 PS2SDK-derived inventory rather than adding duplicate definitions. The
 symbol-other identifiers are separate from ordinary ELF visibility.
 Recognition does not imply relocation or visibility support.
+
+The linked payload candidate mapper follows the historical start-label
+interpretation: match the resolved overlay name to exactly one
+SHT_DVP_OVERLAY shadow, use its logical size, and map the recorded
+LMA through ET_EXEC PT_LOAD virtual-address ranges. It rejects
+ambiguous sections, ambiguous overlapping load ranges, wrapped ranges,
+zero sizes and non-file-backed spans. It does not use p_paddr or the
+shadow section's own bytes and leaves VMA raw. This is an independently
+implemented conservative interpretation of the observed emitter and
+disabled reader, not a validated Sony loader. Synthetic tests cover
+distinct shadow/payload bytes, physical-address non-fallback,
+partial file backing, overflow and ambiguous mappings.
