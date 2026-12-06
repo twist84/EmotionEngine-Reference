@@ -42,3 +42,21 @@ before overwrite, wrapped candidate PC, MSCNT and identical content
 fingerprints without new writes. These are static command-stream states,
 not actual VU execution snapshots or a claim of supported VIF0 launch
 behaviour.
+
+## Unaligned access and address candidates
+
+The pinned [Ghidra pre-analyzer](https://github.com/chaoticgd/ghidra-emotionengine-reloaded/blob/4c787f8adcfa426031bd892c76ffc68368d3894e/src/main/java/ghidra/emotionengine/MipsR5900PreAnalyzer.java)
+searches up to five instructions along selected flow and recognizes
+register moves. Its pairing test uses mnemonic prefix and absolute
+offset difference; it does not explicitly require complementary
+left/right sides and directional little-endian offsets, or establish
+absence of intervening clobbers. The independent reference takes a
+narrower, read-only candidate approach using exact selectors,
+directional offsets, and NOP-only gaps inside caller-established
+straight-line blocks. Preserve the original accesses and ordering.
+
+The address model tracks only low-word constants within such a block,
+using optional explicitly supplied GP evidence. This is deliberately
+not a global constant propagation or function-discovery pass.
+Unknown instructions stop the scan, memory loads invalidate the
+destination, and indirect control flow is not guessed.

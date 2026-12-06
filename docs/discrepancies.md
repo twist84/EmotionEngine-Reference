@@ -36,3 +36,5 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
 
 - **EE-018:** Ghidra COP0 line 104 labels the true-likely selector 0x41030000 BC0FL; the reference identifies BC0TL. Four VMINIBC broadcast observations use a different spelling from the VMINI lane names. No selector is missing. Keep names pending primary documentation; see [COP comparison](analysis/ghidra-reloaded.md#cop0-cop1-and-cop2-selector-comparison).
 - **EE-019:** The pinned Ghidra BC2FL/BC2TL p-code places delay-slot execution before the condition test. This differs from its COP0/COP1 likely implementation; the source is not an execution oracle. TLBR also derives PageMask from the EntryLo1 helper. These are source observations only.
+
+- **EE-020:** Ghidra's unaligned pair pre-analysis uses mnemonic prefix and absolute displacement difference, without explicitly testing complementary sides or directional offsets; intervening clobbers are not comprehensively checked. Our static candidate model requires opposite sides and directional little-endian offsets, matching registers and NOP-only gaps. It does not fuse accesses or establish safety across control-flow boundaries.

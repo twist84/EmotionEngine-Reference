@@ -348,3 +348,24 @@ known words, not provenance. It is not a cryptographic code identity,
 and unknown slots remain unknown. The CLI caps reports at 4096 markers;
 errors can follow earlier reports, so require a successful exit.
 No launch execution, ordering or cancellation is established.
+
+## Straight-line analysis candidates
+
+`<ee_reference/analysis.hpp>` exposes little-endian complementary
+unaligned load/store pairing and a small low-32-bit address propagation
+model. The caller must supply an actual straight-line block with no
+alternate entry or delay-slot boundaries. Pair candidates require the
+same register/base/width/access kind, opposite sides, the signed
+left-minus-right displacement (3 or 7), and only exact NOPs between
+them (at most five instruction positions). Loads with base equal to
+destination or destination zero are conservatively excluded. No
+memory operations are fused.
+
+The address model starts with r0 and an optional caller-provided GP,
+tracks low-word LUI, immediate arithmetic/logic, ADDU/DADDU/OR,
+and selected memory instructions; loads invalidate their destination,
+including partial loads. Any unsupported instruction stops analysis.
+Returned addresses are raw low-word observations, not canonical
+physical addresses, execution results, valid memory accesses or
+function targets. No implicit GP inference, memory reads, CFG joins,
+delay-slot traversal or exception modelling is performed.
