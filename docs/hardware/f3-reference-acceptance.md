@@ -1,6 +1,6 @@
 # Formats and device reference audit (F3)
 
-This audit consolidates scoped independently executable observations, not a full PS2 device or loader implementation. The original F3 extended deliverable remains subject to integrated Linux validation. Windows continues asynchronously relative to development per owner policy and is recorded separately. No new hardware tests or local builds are claimed.
+This audit consolidates scoped independently executable observations, not a full PS2 device or loader implementation. The original F3 extended deliverable is accepted within this documented scope at ad0ebbed88b66b98a28999a1e69d18650478e67a; [integrated CI 47696336762](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47696336762) passed Linux (146230067461) and Windows (146230067735). Windows continues asynchronously relative to development per owner policy and is recorded separately. No new hardware tests or local builds are claimed.
 
 ## Evidence and accepted implementation boundaries
 
@@ -11,7 +11,7 @@ This audit consolidates scoped independently executable observations, not a full
 | VIF | 13 UNPACK selectors, explicit V3 zero-W candidate, nonzero cycle plans (65025 pairs), state/MPG, local retirement, fragmented transport; CI 47693189203/47693339179/47694271784 both platforms | V3 peer packet-derived alignment, zero cycles, physical fill, interrupt resume, launch/flush timing |
 | DMA/INTC | Flat chain preflight, CALL/RET/TIE, explicit TTE candidates, deferred consumer publication and independent interrupt latch/line observations; CI 47695058372 both platforms | SPR/REFS/MFIFO, partial DMA, priority, arbitration and physical interrupt timing |
 | GIF | Caller-ordered PATH1/2/3 raw event plan, partial tags, tag/EOP candidates, mask and explicit acceptance; CI 47695235914 both platforms | Physical path arbitration, suspension and interleaving, GS effects remain external |
-| IPU | Bounded fixed-command stream, explicit drain, caller-codebook VLC, DC/escape and integer CSC candidates; fixed stream CI 47695416443 both platforms, codec CI 47696164794 pending at drafting | Full MPEG tables, inverse quantization, IDCT, PACK, dithering, malformed-code timing and physical FIFO |
+| IPU | Bounded fixed-command stream, explicit drain, caller-codebook VLC, DC/escape and integer CSC candidates; fixed stream CI 47695416443 both platforms, codec CI 47696164794 both platforms | Full MPEG tables, inverse quantization, IDCT, PACK, dithering, malformed-code timing and physical FIFO |
 | SIF | Raw mailbox/reboot projection, SDK 64-byte RPC records and explicit completion candidates; CI 47695867100 both platforms | Service execution, active request identity, DMA ordering, remote readiness, reboot synchronization |
 
 Sources and exact pins are retained in [sources](../sources.md), [device ordering](dma-vif-gif.md), [device notes](devices.md), and the existing ELF/IRX format notes. Synthetic fixtures are implementation regressions, not new hardware observations. The historical VIF STMOD differential is 336 recorded words already counted in the existing independent offline corpus; never count repeated platform or package runs as additional physical results.
@@ -26,3 +26,5 @@ Sources and exact pins are retained in [sources](../sources.md), [device orderin
 - SIF: retain direction, raw command and external data spans, client/packet lifetime identity, BIND success/failure, CALL response mode and RDATA/END/direct-DMA alternatives. Probe guest readiness and reset ordering separately.
 
 No mandatory production integration, automatic scheduler, general hardware-accuracy percentage, copied proprietary inputs or unlicensed codec tables. Unsupported execution is explicitly bounded/rejected rather than silently approximated.
+
+Integrated public package consumer covers immutable DMA chain planning, VIF command retirement and explicit channel/IRQ publication, plus GIF packet end, CSC and SIF BIND. The result validates composition, not automatic device scheduling. F3 is 4/4 original deliverables; Phase F is 14/16. The residual table is intentionally retained.
