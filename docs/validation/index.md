@@ -246,3 +246,5 @@ F3 GS host logical-byte fixture: all 13 formats, nine pixels per format across r
 F3 GS audit fixtures: four vertical traversal orders compared with pairwise interval oracle, colour/depth XOR physical alias across distinct bases, and move construction/assignment of staged upload. No physical observations. CI pending.
 
 F3 VIF UNPACK context: 13 defined formats, three reserved selector refusals, signed/unsigned expansion, all 65025 nonzero cycle pairs with NUM=0 (16646400 destination steps), exact directed fill/mask/ROW and TOPS wrap, complete framed payload rejection. V3 zero-W is opt-in, IRQ/zero cycles not executable. Synthetic source-model tests, CI pending.
+
+F3 local VIF command context fixtures: complete encoded state/UNPACK sequence, explicit TOPS/DBF acknowledgment, MPG unit-specific pair wrap and exact word ordering, no partial upload on truncation, VIF0 and IRQ/external refusals. No actual VU start or FIFO scheduling. CI pending.

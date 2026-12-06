@@ -239,5 +239,97 @@ int main()
     {
         return 14;
     }
+    // A contiguous command sequence with exact command boundaries.
+    // STCYCL, BASE, OFFSET, ITOP, STMOD, STROW, STCOL, STMASK,
+    // MARK and a signed S-8 UNPACK with explicit word padding.
+    std::vector<std::uint8_t> packet;
+    const auto append = [&](std::uint32_t word)
+    {
+        for (unsigned byte = 0u; byte < 4u; ++byte)
+        {
+            packet.push_back(static_cast<std::uint8_t>(word >> (8u * byte)));
+        }
+    };
+    for (auto word : {0x01000101u,0x030003ffu,0x02000002u,0x040003feu,
+        0x05000002u,0x30000000u,10u,20u,30u,40u,0x31000000u,
+        100u,200u,300u,400u,0x20000000u,0u,0x07001234u,
+        0x62018001u,0xffff0080u})
+    {
+        append(word);
+    }
+    d::s_vif_packet_state context{};
+    std::array<d::t_vif_micro_pair,2048> micro{};
+    std::size_t cursor = 0u;
+    unsigned commands = 0u;
+    for (; cursor < packet.size(); ++commands)
+    {
+        const auto retired = d::retire_vif_packet(packet,cursor,context,
+            d::e_vif_unit::vif1,vu1,micro);
+        if (!retired || retired->next_offset <= cursor)
+        {
+            return 15;
+        }
+        cursor = retired->next_offset;
+    }
+    if (commands != 10u || cursor != packet.size() || context.base != 1023u ||
+        context.offset != 2u || context.itops != 1022u || context.dbf ||
+        context.unpack.tops != 1023u || !context.mark_pending ||
+        context.mark != 0x1234u || vu1[0] != d::t_vif_vector{
+            0xffffff8au,0xffffff94u,0xffffff9eu,0xffffffa8u} ||
+        context.unpack.row != vu1[0])
+    {
+        return 16;
+    }
+    if (!d::acknowledge_vif1_start(context) || !context.dbf ||
+        context.top != 1023u || context.itop != 1022u ||
+        context.unpack.tops != 1u || !d::acknowledge_vif1_start(context) ||
+        context.dbf || context.top != 1u || context.unpack.tops != 1023u)
+    {
+        return 17;
+    }
+    packet.clear();
+    for (auto word : {0x4a0207ffu,0x12345678u,0x87654321u,
+        0xaabbccddu,0x01020304u,0x14000001u})
+    {
+        append(word);
+    }
+    const auto mpg = d::retire_vif_packet(packet,0u,context,d::e_vif_unit::vif1,vu1,micro);
+    if (!mpg || mpg->uploaded_pairs != 2u || mpg->next_offset != 20u ||
+        micro[2047] != d::t_vif_micro_pair{0x12345678u,0x87654321u} ||
+        micro[0] != d::t_vif_micro_pair{0xaabbccddu,0x01020304u})
+    {
+        return 18;
+    }
+    const auto external = d::retire_vif_packet(packet,20u,context,d::e_vif_unit::vif1,vu1,micro);
+    const auto before_micro = micro;
+    const auto short_mpg = d::retire_vif_packet(std::span(packet).first(19u),
+        0u,context,d::e_vif_unit::vif1,vu1,micro);
+    if (external || external.error() != d::e_vif_packet_error::external_boundary ||
+        short_mpg || short_mpg.error() != d::e_vif_packet_error::framing ||
+        micro != before_micro || context.unpack.tops != 1023u)
+    {
+        return 19;
+    }
+    std::array<d::t_vif_micro_pair,512> micro0{};
+    d::s_vif_packet_state context0{};
+    const auto mpg0 = d::retire_vif_packet(packet,0u,context0,d::e_vif_unit::vif0,memory,micro0);
+    if (!mpg0 || micro0[511] != micro[2047] || micro0[0] != micro[0])
+    {
+        return 20;
+    }
+    packet.clear();
+    append(0x03000001u);
+    const auto base0 = d::retire_vif_packet(packet,0u,context0,d::e_vif_unit::vif0,memory,micro0);
+    if (base0 || base0.error() != d::e_vif_packet_error::unsupported_command || context0.base != 0u)
+    {
+        return 21;
+    }
+    packet.clear();
+    append(0x85000003u);
+    const auto irq = d::retire_vif_packet(packet,0u,context0,d::e_vif_unit::vif0,memory,micro0);
+    if (irq || irq.error() != d::e_vif_packet_error::irq_requires_context || context0.unpack.mode != 0u)
+    {
+        return 22;
+    }
     return 0;
 }

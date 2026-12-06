@@ -543,7 +543,10 @@ of scheduling and exception entry.
 
 `ee_reference/vif_observations.hpp` exposes independent V3 W candidates
 with explicit emitter alignment/iteration and bounded lookahead, plus
-selected mask/mode lane observations. It is not a hardware oracle.
+selected mask/mode lane observations. `ee_reference/vif_execution.hpp` adds
+bounded framed UNPACK, local command context and MPG writes, with explicit
+VIF1 start acknowledgment and rejection of external scheduling boundaries.
+Neither is a hardware timing oracle.
 
 `ee_reference/primary_constraints.hpp` exposes selected independently
 checked manual constraints (FCR index, Wired range, VU unit, XITOP and

@@ -183,4 +183,158 @@ inline bool execute_vif_unpack(std::uint32_t raw,
     }
     return true;
 }
+
+// Bounded packet context, not MMIO register storage or a FIFO.
+struct s_vif_packet_state
+{
+    s_vif_unpack_state unpack;
+    unsigned base{}, offset{}, top{}, itop{}, itops{}, mark{};
+    bool dbf{}, mark_pending{};
+};
+
+using t_vif_micro_pair = std::array<std::uint32_t,2>;
+
+constexpr unsigned vif_micro_pairs(e_vif_unit unit)
+{
+    return unit == e_vif_unit::vif0 ? 512u :
+        unit == e_vif_unit::vif1 ? 2048u : 0u;
+}
+
+enum class e_vif_packet_error
+{
+    framing, invalid_context, unsupported_command, external_boundary,
+    irq_requires_context, invalid_unpack
+};
+
+struct s_vif_packet_retirement
+{
+    std::size_t next_offset;
+    unsigned uploaded_pairs;
+};
+
+// Acknowledgment is explicitly caller supplied: this does not launch
+// VU code, prove execution completion or deliver interrupts.
+constexpr bool acknowledge_vif1_start(s_vif_packet_state& state)
+{
+    if (state.base > 1023u || state.offset > 1023u ||
+        state.unpack.tops > 1023u || state.itops > 1023u)
+    {
+        return false;
+    }
+    state.top = state.unpack.tops;
+    state.itop = state.itops;
+    state.dbf = !state.dbf;
+    state.unpack.tops = (state.base + (state.dbf ? state.offset : 0u)) & 1023u;
+    return true;
+}
+
+// Retire a single complete local command. Every external operation
+// stops at its original offset: launch, flush, IRQ and PATH requests
+// require separately established acceptance and scheduling context.
+inline std::expected<s_vif_packet_retirement,e_vif_packet_error> retire_vif_packet(
+    std::span<const std::uint8_t> bytes,std::size_t offset,s_vif_packet_state& state,
+    e_vif_unit unit,std::span<t_vif_vector> data,std::span<t_vif_micro_pair> micro,
+    e_vif_v3_policy v3 = e_vif_v3_policy::reject)
+{
+    const auto size = vif_data_vectors(unit);
+    const auto micro_size = vif_micro_pairs(unit);
+    if (size == 0u || data.size() != size || micro.size() != micro_size ||
+        state.unpack.mode > 3u || state.unpack.tops >= size ||
+        state.base > 1023u || state.offset > 1023u ||
+        state.top >= size || state.itop >= size || state.itops >= size ||
+        state.mark > 65535u ||
+        (state.unpack.cycle && (state.unpack.cycle->cl > 255u ||
+            state.unpack.cycle->wl > 255u)))
+    {
+        return std::unexpected(e_vif_packet_error::invalid_context);
+    }
+    const auto entry = read_vif_entry(bytes,offset,state.unpack.cycle);
+    if (!entry)
+    {
+        return std::unexpected(e_vif_packet_error::framing);
+    }
+    const auto& code = entry->code;
+    if (code.irq)
+    {
+        return std::unexpected(e_vif_packet_error::irq_requires_context);
+    }
+    const auto payload = bytes.subspan(offset + 4u,entry->next_offset - offset - 4u);
+    s_vif_packet_retirement result{entry->next_offset,0u};
+    if (code.is_unpack())
+    {
+        if (!execute_vif_unpack(code.raw,payload,state.unpack,unit,data,v3))
+        {
+            return std::unexpected(e_vif_packet_error::invalid_unpack);
+        }
+        return result;
+    }
+    switch (code.command)
+    {
+    case 0x00u: break;
+    case 0x01u: state.unpack.cycle = entry->next_cycle; break;
+    case 0x02u:
+        if (unit != e_vif_unit::vif1)
+        {
+            return std::unexpected(e_vif_packet_error::unsupported_command);
+        }
+        state.offset = code.immediate & 1023u;
+        state.dbf = false;
+        state.unpack.tops = state.base;
+        break;
+    case 0x03u:
+        if (unit != e_vif_unit::vif1)
+        {
+            return std::unexpected(e_vif_packet_error::unsupported_command);
+        }
+        state.base = code.immediate & 1023u;
+        break;
+    case 0x04u: state.itops = code.immediate & (size - 1u); break;
+    case 0x05u: state.unpack.mode = code.immediate & 3u; break;
+    case 0x07u:
+        state.mark = code.immediate;
+        state.mark_pending = true;
+        break;
+    case 0x20u: state.unpack.mask = detail::stream_u32(payload,0u); break;
+    case 0x30u:
+    case 0x31u:
+        {
+            auto& values = code.command == 0x30u ? state.unpack.row : state.unpack.column;
+            for (unsigned lane = 0; lane < 4u; ++lane)
+            {
+                values[lane] = detail::stream_u32(payload,lane * 4u);
+            }
+        }
+        break;
+    case 0x4au:
+        {
+            const unsigned count = code.num == 0u ? 256u : code.num;
+            for (unsigned i = 0u; i < count; ++i)
+            {
+                const unsigned address = (code.immediate + i) % micro_size;
+                micro[address] = {detail::stream_u32(payload,i * 8u),
+                    detail::stream_u32(payload,i * 8u + 4u)};
+            }
+            result.uploaded_pairs = count;
+        }
+        break;
+    case 0x06u:
+    case 0x11u:
+    case 0x13u:
+    case 0x15u:
+    case 0x50u:
+    case 0x51u:
+        if (unit != e_vif_unit::vif1)
+        {
+            return std::unexpected(e_vif_packet_error::unsupported_command);
+        }
+        return std::unexpected(e_vif_packet_error::external_boundary);
+    case 0x10u:
+    case 0x14u:
+    case 0x17u:
+        return std::unexpected(e_vif_packet_error::external_boundary);
+    default:
+        return std::unexpected(e_vif_packet_error::unsupported_command);
+    }
+    return result;
+}
 }
