@@ -6,3 +6,7 @@ Rendered EE-ISA v6.0 (April 2002), printed pp.67–68,121,150–153,227–229,23
 
 Tests enumerate all 267 leaves with a per-bit operand membership oracle, all 32 PMFHL format fields by all 32 destination registers, 32 SYNC fields, 1024 JALR register combinations and 2097152 MTSAB/MTSAH effective-value evaluations. Other context restrictions, instruction encodings lacking independent fixed-pattern evidence, implementation support differences and unexplained bits remain explicit. No new hardware evidence.
 
+
+## Residual bit accounting and package composition
+
+Independent inspection of the generated table identified 17 leaves with unclassified bits after the initial batch. Eleven ordinary scalar/MMI encodings now have additional primary patterns (EE-ISA pp.56,58,87–88,138,140,146–147,149,154,156). Rendered pp.88,140,146–147,149,154 inspected; remaining diagrams inspected through extracted text because rendering those pages failed. MULT/MULTU use the EE three-operand diagrams, not the generic MIPS two-operand masks. The other six leaves are COP0/COP2 transfers; their low eleven bits are explicitly assigned to specialized field classifiers (`cop0_transfer.hpp`, `vu_cop2_transfer.hpp`), not treated as universal fixed zeros. The audit now requires no unclassified metadata bits across 267 leaves, 60 scalar primary pattern rows and six specialized transfer leaves. This is structural accounting across mixed evidence classes, not 267 independent primary or hardware validations. All context/legality residuals remain.

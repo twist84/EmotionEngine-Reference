@@ -142,3 +142,5 @@ F1 COP0 validated: 47698334391/47698612036/47698755028 both platforms. Encoded C
 F1 ACC batch: opt-in explicit overflow latch distinct from the legacy raw-maximum proxy; pinned PCSX2 recompiler evidence, two ADDA/MADD sequences with same ACC bits/different outcomes, all four accumulation selectors and flags/latch lifecycle. CI pending. Next remaining EE fixed-field audit and scoped F1 acceptance; do not count source-described cases as hardware measurements.
 
 F1 EE audit batch: COP1 workflows 47699445566/47699641720 both passed. All 267 scalar leaves mask evidence audit and selected independent EE-ISA field/context projections; 8 new primary patterns and PMFHL formats, SYNC, JR/JALR, MTSAB/H. CI pending. Next integrate F1 public package and residual audit, then F4.
+
+F1 integrated batch: residual 17 scalar metadata gaps addressed by 11 primary diagrams and six specialized transfer field scopes. Some PDF screenshots failed; extracted diagrams inspected for those pages, recorded in audit. Integrated public consumer and F1 residual evidence audit added. CI pending, close F1 only after Linux pass. Then F4 final consolidation; no hardware claim.

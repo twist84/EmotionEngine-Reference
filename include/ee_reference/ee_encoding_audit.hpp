@@ -11,6 +11,7 @@ namespace ee_reference
 struct s_ee_encoding_audit
 {
     std::uint32_t selector, operands, primary, peer_zero, support_zero;
+    std::uint32_t specialized_fields;
     std::uint32_t unclassified, operand_fixed_overlap, operand_support_overlap;
     bool primary_observed, primary_selector_conflict, peer_primary_conflict;
 };
@@ -55,8 +56,16 @@ constexpr std::optional<s_ee_encoding_audit> audit_ee_encoding(const s_instructi
             break;
         }
     }
+    // These low bits are handled by separate context-sensitive
+    // transfer classifiers. They are not universally fixed-zero.
+    if (ins.name == "mfc0" || ins.name == "mtc0" ||
+        ins.name == "cfc2" || ins.name == "ctc2" ||
+        ins.name == "qmfc2" || ins.name == "qmtc2")
+    {
+        result.specialized_fields = 0x7ffu;
+    }
     result.unclassified = ~(result.selector | result.operands | result.primary |
-        result.peer_zero | result.support_zero);
+        result.peer_zero | result.support_zero | result.specialized_fields);
     result.operand_fixed_overlap = result.operands & (result.selector | result.primary);
     result.operand_support_overlap = result.operands & result.support_zero;
     return result;

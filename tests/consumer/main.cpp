@@ -12,6 +12,10 @@
 #include <ee_reference/ipu_codec.hpp>
 #include <ee_reference/ipu_stream.hpp>
 #include <ee_reference/sif_rpc.hpp>
+#include <ee_reference/ee_encoding_audit.hpp>
+#include <ee_reference/cop0_breakpoint.hpp>
+#include <ee_reference/cop0_register_effects.hpp>
+#include <ee_reference/cop1_execution.hpp>
 
 namespace ee = ee_reference;
 static_assert(ee::version_string == "0.1.0");
@@ -103,6 +107,32 @@ int main()
         !rpc || rpc->kind != d::e_sif_rpc_kind::bind)
     {
         return 9;
+    }
+    const auto audit = ee::audit_ee_encoding(*decoded.instruction);
+    const auto count = ee::project_cop0_count_advance(0xffffffffu,0u,0u,1u);
+    ee::s_cop0_selected_registers registers{};
+    registers.count = count.count;
+    registers.cause = count.cause;
+    const auto acknowledged = ee::project_cop0_selected_write(registers,11u,5u);
+    if (!audit || audit->unclassified != 0u || !count.reached_compare ||
+        count.cause != 0x8000u || acknowledged.state.cause != 0u)
+    {
+        return 10;
+    }
+    ee::s_cop1_local_state fpu{};
+    fpu.fpr[1] = 0x40800000u;
+    fpu.fpr[2] = 0x40000000u;
+    if (ee::retire_cop1_candidate(fpu,0x460208c0u,true).status != ee::e_cop1_local_status::completed ||
+        fpu.fpr[3] != 0x40c00000u ||
+        ee::retire_cop1_candidate(fpu,0x46031832u,true).status != ee::e_cop1_local_status::completed)
+    {
+        return 11;
+    }
+    const auto branch = ee::retire_cop1_candidate(fpu,0x45030001u,true,{},0x100u);
+    if (!branch.branch || !branch.branch->taken || !branch.branch->execute_delay ||
+        branch.branch->successor != 0x108u)
+    {
+        return 12;
     }
     return 0;
 }

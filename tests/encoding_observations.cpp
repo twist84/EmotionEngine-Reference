@@ -51,7 +51,7 @@ int main()
     static_assert(ee::observe_encoding_fields(*addiu.instruction, addiu.raw) ==
         ee::e_encoding_observation_status::no_observation);
     // Exhaustive inventory accounting, not proof of every reserved bit.
-    unsigned scalar_leaves = 0u;
+    unsigned scalar_leaves = 0u, specialized_leaves = 0u, primary_leaves = 0u;
     for (const auto& ins : ee::all_instructions())
     {
         const auto audit = ee::audit_ee_encoding(ins);
@@ -66,12 +66,15 @@ int main()
         ++scalar_leaves;
         if (!audit || audit->primary_selector_conflict ||
             (audit->selector | audit->operands | audit->primary | audit->peer_zero |
-             audit->support_zero | audit->unclassified) != 0xffffffffu ||
+             audit->support_zero | audit->specialized_fields | audit->unclassified) != 0xffffffffu ||
             (audit->unclassified & (audit->selector | audit->operands | audit->primary |
-                audit->peer_zero | audit->support_zero)) != 0u)
+                audit->peer_zero | audit->support_zero | audit->specialized_fields)) != 0u ||
+            audit->unclassified != 0u)
         {
             return 5;
         }
+        specialized_leaves += audit->specialized_fields != 0u ? 1u : 0u;
+        primary_leaves += audit->primary_observed ? 1u : 0u;
         // Independent per-bit operand membership oracle.
         for (unsigned bit = 0u; bit < 32u; ++bit)
         {
@@ -89,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 60u)
     {
         return 7;
     }
