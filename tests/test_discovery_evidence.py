@@ -62,7 +62,12 @@ def main():
         assert flows["records"][-1]["reason"] == "mscnt_requires_tpc"
         sys.path.insert(0, str(script.parent))
         from discovery_evidence import sparse_identity
+        from test_dvp_vu import fixture as dvp_fixture
         zero = {"pc": 0, "lower": 0, "upper": 0}
+        empty = b"ee-reference:sparse-vu:v1" + bytes([0]) + struct.pack("<BI", 0, 512)
+        assert sparse_identity("vu0", [])["sha256"] == hashlib.sha256(empty + bytes(512)).hexdigest()
+        assert sparse_identity("vu0", [zero])["sha256"] == hashlib.sha256(
+            empty + bytes([1]) + bytes(8) + bytes(511)).hexdigest()
         assert sparse_identity("vu0", []) != sparse_identity("vu0", [zero])
         assert sparse_identity("vu0", [zero])["sha256"] != sparse_identity("vu1", [zero])["sha256"]
         try:
@@ -71,6 +76,24 @@ def main():
             pass
         else:
             raise AssertionError("duplicate sparse slot accepted")
+
+        overlay = Path(temp) / "overlay.elf"
+        overlay.write_bytes(dvp_fixture())
+        from discovery_evidence import attach_dvp
+        # The fixture has no executable EE segment; test the placement adapter
+        # independently of entry/GP discovery.
+        from discovery_evidence import image_identity
+        raw = overlay.read_bytes()
+        placed = {"images": [image_identity(raw, "elf")], "sources": []}
+        attach_dvp(placed, tool, raw, [(3, 0, "vu1", 0x100, 0x100),
+                                      (3, 0, "vu1", 0x200, 0x200)])
+        assert placed["images"][1]["sha256"] != placed["images"][2]["sha256"]
+        assert placed["images"][1] == sparse_identity("vu1", [
+            {"pc": 0x100, "lower": 0x8000033c, "upper": 0x400002ff},
+            {"pc": 0x108, "lower": 0x8000033c, "upper": 0x2ff}])
+        assert placed["sources"][0]["input"] == 0 and placed["sources"][0]["image"] == 1
+        assert placed["sources"][0]["scope"]["file_offset"] == 400
+        assert placed["sources"][0]["association"] == "caller_supplied_placement"
     print("Scoped discovery evidence: OK")
 
 

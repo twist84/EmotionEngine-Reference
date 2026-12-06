@@ -514,3 +514,14 @@ snapshots retain upload provenance and overwrite counts. Flow reports
 are associated by exact launch offset, selected entry and unit; known
 ordinary/delay words must agree with that sparse image. MSCNT remains
 unresolved. Static capture observations do not prove execution.
+
+
+Selected placed DVP flows attach a sparse_vu_image identity using the
+exact ELF payload bytes, caller unit and byte base. Source kind dvp_flow
+references the derived sparse image and the original ELF input separately.
+Scope retains table/record indices, unit, base, entry, file offset, size
+and caller_supplied_byte_base placement; association is
+caller_supplied_placement. Native ordinary/delay words are checked
+against the payload; unknown slots remain unknown. Earlier development
+commit a543531f accidentally encoded textual escape markers rather than
+single-byte tags; canonical encoding is now covered by known-answer tests.

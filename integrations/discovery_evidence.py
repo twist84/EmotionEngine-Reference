@@ -128,11 +128,11 @@ def sparse_identity(unit, slots):
             raise ValueError("invalid or duplicate sparse VU slot")
         known[pc] = (uint32(row["lower"]), uint32(row["upper"]))
     digest = hashlib.sha256()
-    digest.update(b"ee-reference:sparse-vu:v1\\x00")
+    digest.update(b"ee-reference:sparse-vu:v1" + bytes([0]))
     digest.update(struct.pack("<BI", 0 if unit == "vu0" else 1, count))
     for index in range(count):
         pair = known.get(index * 8)
-        digest.update(b"\\x00" if pair is None else b"\\x01" + struct.pack("<II", *pair))
+        digest.update(bytes([0]) if pair is None else bytes([1]) + struct.pack("<II", *pair))
     return {"kind": "sparse_vu_image", "unit": unit, "slot_count": count,
             "known_pairs": len(known), "sha256": digest.hexdigest()}
 
@@ -185,20 +185,65 @@ def attach_mpg(bundle, tool, raw, unit, cycle=None):
         elif (flow["kind"] != "vu_flow_candidates" or flow.get("unit") != unit or
               flow.get("entry") != row["candidate_pc"]):
             raise ValueError("MPG flow entry mismatch")
-        # Check every reported known ordinary/delay word against this launch image.
-        known = {slot["pc"]: (slot["lower"], slot["upper"]) for slot in row["slots"]}
-        for node in flow.get("nodes", []):
-            for pc_key, words_key in (("pc", "words"), ("delay_pc", "delay_words")):
-                pc, words = node[pc_key], node[words_key]
-                expected = known.get(pc)
-                actual = None if words is None else (words["lower"], words["upper"])
-                if actual != expected:
-                    raise ValueError("VU flow words disagree with sparse image")
+        if flow["kind"] == "vu_flow_candidates":
+            check_vu_words(flow, row["slots"])
         identities.append({"image": image_id, "record": index, "launch_offset": offset})
     scope = {"unit": unit, "initial_cycle": cycle, "image_records": identities}
     append_source(bundle, "mpg_launches", input_id, unit + "_micro_byte", scope, launches)
     append_source(bundle, "mpg_flow", input_id, unit + "_micro_byte",
                   {"unit": unit, "initial_cycle": cycle, "image_records": identities[:-1]}, flows)
+
+
+def check_vu_words(graph, slots):
+    known = {slot["pc"]: (slot["lower"], slot["upper"]) for slot in slots}
+    for node in graph["nodes"]:
+        for pc_key, words_key in (("pc", "words"), ("delay_pc", "delay_words")):
+            pc, words = node[pc_key], node[words_key]
+            expected = known.get(pc)
+            actual = None if words is None else (uint32(words["lower"]), uint32(words["upper"]))
+            if actual != expected:
+                raise ValueError("VU flow words disagree with sparse image")
+
+
+def attach_dvp(bundle, tool, image, requests):
+    if len(requests) > MAX_SOURCES - len(bundle["sources"]):
+        raise ValueError("too many DVP requests")
+    if image_identity(image, "elf") != bundle["images"][0]:
+        raise ValueError("DVP input identity mismatch")
+    budget = [MAX_REPORT]
+    with tempfile.TemporaryDirectory(prefix="ee-dvp-evidence-") as temp:
+        snapshot = Path(temp) / "image.elf"
+        snapshot.write_bytes(image)
+        for table, record, unit, base, entry in requests:
+            table, record, base, entry = map(uint32, (table, record, base, entry))
+            count = {"vu0": 512, "vu1": 2048}[unit]
+            rows = native_report(tool, snapshot, "--dvp-flow-json",
+                                 (table, record, unit, base, entry), ("dvp_vu_candidate",), budget)
+            row = rows[0]
+            if (row.get("table_section"), row.get("record_index"), row.get("unit"),
+                    row.get("base"), row.get("placement")) != (
+                    table, record, unit, base, "caller_supplied_byte_base"):
+                raise ValueError("DVP placement scope mismatch")
+            offset, size = uint32(row["file_offset"]), uint32(row["size"])
+            if (not size or size % 8 or base % 8 or offset + size > len(image) or
+                    base + size > count * 8 or entry % 8 or not base <= entry < base + size):
+                raise ValueError("invalid DVP payload range")
+            slots = [{"pc": base + i * 8, "lower": lower, "upper": upper}
+                     for i, (lower, upper) in enumerate(struct.iter_unpack("<II", image[offset:offset + size]))]
+            graph = row["flow"]
+            if (graph.get("kind"), graph.get("interchange_version"), graph.get("unit"),
+                    graph.get("entry"), graph.get("launch_offset")) != (
+                    "vu_flow_candidates", 1, unit, entry, None):
+                raise ValueError("DVP flow scope mismatch")
+            check_vu_words(graph, slots)
+            image_id = len(bundle["images"])
+            bundle["images"].append(sparse_identity(unit, slots))
+            append_source(bundle, "dvp_flow", image_id, unit + "_micro_byte",
+                          {"table_section": table, "record_index": record, "unit": unit,
+                           "base": base, "entry": entry, "placement": "caller_supplied_byte_base",
+                           "file_offset": offset, "size": size}, rows,
+                          "caller_supplied_placement", 0)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -210,15 +255,22 @@ def main():
     parser.add_argument("--gp", type=parse_address)
     parser.add_argument("--switches", action="store_true")
     parser.add_argument("--dvp", action="store_true")
+    parser.add_argument("--dvp-flow", nargs=5, action="append", default=[],
+                        metavar=("TABLE", "RECORD", "UNIT", "BASE", "ENTRY"))
     parser.add_argument("--hw-tool", type=Path)
     parser.add_argument("--mpg", type=Path)
     parser.add_argument("--vu-unit", choices=("vu0", "vu1"))
     parser.add_argument("--cycle", nargs=2, type=int)
     args = parser.parse_args()
     try:
-        result = collect_elf(args.elf_tool, read_bounded(args.elf),
+        image = read_bounded(args.elf)
+        result = collect_elf(args.elf_tool, image,
                              read_bounded(args.ccc) if args.ccc else None,
                              args.calls, args.flow, args.gp, args.switches, args.dvp)
+        if args.dvp_flow:
+            requests = [(parse_address(t), parse_address(r), u, parse_address(b), parse_address(e))
+                        for t, r, u, b, e in args.dvp_flow]
+            attach_dvp(result, args.elf_tool, image, requests)
         if args.mpg is not None:
             if args.hw_tool is None or args.vu_unit is None:
                 raise ValueError("--mpg requires --hw-tool and --vu-unit")

@@ -499,3 +499,6 @@ to attach sparse launch images and scoped VU flow; optional --cycle CL WL
 supplies an initial VIF cycle. The adapter preserves launch order and
 unknown slots, and hashes canonical sparse image contents independently
 of the stream hash and the existing non-cryptographic fingerprint.
+
+Repeat `--dvp-flow TABLE RECORD vu0|vu1 BASE ENTRY` to attach selected
+placed DVP flow and sparse identity. Placement is explicitly caller-supplied.
