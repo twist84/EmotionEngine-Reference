@@ -1,0 +1,780 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "source": "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h",
+  "limitations": "Address observations only; not a complete map, access policy, reset value or guarantee of register existence.",
+  "registers": [
+    {
+      "name": "T0_COUNT",
+      "address": "0x10000000"
+    },
+    {
+      "name": "T0_MODE",
+      "address": "0x10000010"
+    },
+    {
+      "name": "T0_COMP",
+      "address": "0x10000020"
+    },
+    {
+      "name": "T0_HOLD",
+      "address": "0x10000030"
+    },
+    {
+      "name": "T1_COUNT",
+      "address": "0x10000800"
+    },
+    {
+      "name": "T1_MODE",
+      "address": "0x10000810"
+    },
+    {
+      "name": "T1_COMP",
+      "address": "0x10000820"
+    },
+    {
+      "name": "T1_HOLD",
+      "address": "0x10000830"
+    },
+    {
+      "name": "T2_COUNT",
+      "address": "0x10001000"
+    },
+    {
+      "name": "T2_MODE",
+      "address": "0x10001010"
+    },
+    {
+      "name": "T2_COMP",
+      "address": "0x10001020"
+    },
+    {
+      "name": "T3_COUNT",
+      "address": "0x10001800"
+    },
+    {
+      "name": "T3_MODE",
+      "address": "0x10001810"
+    },
+    {
+      "name": "T3_COMP",
+      "address": "0x10001820"
+    },
+    {
+      "name": "IPU_CMD",
+      "address": "0x10002000"
+    },
+    {
+      "name": "IPU_CTRL",
+      "address": "0x10002010"
+    },
+    {
+      "name": "IPU_BP",
+      "address": "0x10002020"
+    },
+    {
+      "name": "IPU_TOP",
+      "address": "0x10002030"
+    },
+    {
+      "name": "GIF_CTRL",
+      "address": "0x10003000"
+    },
+    {
+      "name": "GIF_MODE",
+      "address": "0x10003010"
+    },
+    {
+      "name": "GIF_STAT",
+      "address": "0x10003020"
+    },
+    {
+      "name": "GIF_TAG0",
+      "address": "0x10003040"
+    },
+    {
+      "name": "GIF_TAG1",
+      "address": "0x10003050"
+    },
+    {
+      "name": "GIF_TAG2",
+      "address": "0x10003060"
+    },
+    {
+      "name": "GIF_TAG3",
+      "address": "0x10003070"
+    },
+    {
+      "name": "GIF_CNT",
+      "address": "0x10003080"
+    },
+    {
+      "name": "GIF_P3CNT",
+      "address": "0x10003090"
+    },
+    {
+      "name": "GIF_P3TAG",
+      "address": "0x100030A0"
+    },
+    {
+      "name": "VIF0_STAT",
+      "address": "0x10003800"
+    },
+    {
+      "name": "VIF0_FBRST",
+      "address": "0x10003810"
+    },
+    {
+      "name": "VIF0_ERR",
+      "address": "0x10003820"
+    },
+    {
+      "name": "VIF0_MARK",
+      "address": "0x10003830"
+    },
+    {
+      "name": "VIF0_CYCLE",
+      "address": "0x10003840"
+    },
+    {
+      "name": "VIF0_MODE",
+      "address": "0x10003850"
+    },
+    {
+      "name": "VIF0_NUM",
+      "address": "0x10003860"
+    },
+    {
+      "name": "VIF0_MASK",
+      "address": "0x10003870"
+    },
+    {
+      "name": "VIF0_CODE",
+      "address": "0x10003880"
+    },
+    {
+      "name": "VIF0_ITOPS",
+      "address": "0x10003890"
+    },
+    {
+      "name": "VIF0_ITOP",
+      "address": "0x100038D0"
+    },
+    {
+      "name": "VIF0_R0",
+      "address": "0x10003900"
+    },
+    {
+      "name": "VIF0_R1",
+      "address": "0x10003910"
+    },
+    {
+      "name": "VIF0_R2",
+      "address": "0x10003920"
+    },
+    {
+      "name": "VIF0_R3",
+      "address": "0x10003930"
+    },
+    {
+      "name": "VIF0_C0",
+      "address": "0x10003940"
+    },
+    {
+      "name": "VIF0_C1",
+      "address": "0x10003950"
+    },
+    {
+      "name": "VIF0_C2",
+      "address": "0x10003960"
+    },
+    {
+      "name": "VIF0_C3",
+      "address": "0x10003970"
+    },
+    {
+      "name": "VIF1_STAT",
+      "address": "0x10003C00"
+    },
+    {
+      "name": "VIF1_FBRST",
+      "address": "0x10003C10"
+    },
+    {
+      "name": "VIF1_ERR",
+      "address": "0x10003C20"
+    },
+    {
+      "name": "VIF1_MARK",
+      "address": "0x10003C30"
+    },
+    {
+      "name": "VIF1_CYCLE",
+      "address": "0x10003C40"
+    },
+    {
+      "name": "VIF1_MODE",
+      "address": "0x10003C50"
+    },
+    {
+      "name": "VIF1_NUM",
+      "address": "0x10003C60"
+    },
+    {
+      "name": "VIF1_MASK",
+      "address": "0x10003C70"
+    },
+    {
+      "name": "VIF1_CODE",
+      "address": "0x10003C80"
+    },
+    {
+      "name": "VIF1_ITOPS",
+      "address": "0x10003C90"
+    },
+    {
+      "name": "VIF1_OFST",
+      "address": "0x10003CB0"
+    },
+    {
+      "name": "VIF1_TOPS",
+      "address": "0x10003CC0"
+    },
+    {
+      "name": "VIF1_ITOP",
+      "address": "0x10003CD0"
+    },
+    {
+      "name": "VIF1_TOP",
+      "address": "0x10003CE0"
+    },
+    {
+      "name": "VIF1_R0",
+      "address": "0x10003D00"
+    },
+    {
+      "name": "VIF1_R1",
+      "address": "0x10003D10"
+    },
+    {
+      "name": "VIF1_R2",
+      "address": "0x10003D20"
+    },
+    {
+      "name": "VIF1_R3",
+      "address": "0x10003D30"
+    },
+    {
+      "name": "VIF1_C0",
+      "address": "0x10003D40"
+    },
+    {
+      "name": "VIF1_C1",
+      "address": "0x10003D50"
+    },
+    {
+      "name": "VIF1_C2",
+      "address": "0x10003D60"
+    },
+    {
+      "name": "VIF1_C3",
+      "address": "0x10003D70"
+    },
+    {
+      "name": "VIF0_FIFO",
+      "address": "0x10004000"
+    },
+    {
+      "name": "VIF1_FIFO",
+      "address": "0x10005000"
+    },
+    {
+      "name": "GIF_FIFO",
+      "address": "0x10006000"
+    },
+    {
+      "name": "IPU_OUT_FIFO",
+      "address": "0x10007000"
+    },
+    {
+      "name": "IPU_IN_FIFO",
+      "address": "0x10007010"
+    },
+    {
+      "name": "D0_CHCR",
+      "address": "0x10008000"
+    },
+    {
+      "name": "D0_MADR",
+      "address": "0x10008010"
+    },
+    {
+      "name": "D0_QWC",
+      "address": "0x10008020"
+    },
+    {
+      "name": "D0_TADR",
+      "address": "0x10008030"
+    },
+    {
+      "name": "D0_ASR0",
+      "address": "0x10008040"
+    },
+    {
+      "name": "D0_ASR1",
+      "address": "0x10008050"
+    },
+    {
+      "name": "D1_CHCR",
+      "address": "0x10009000"
+    },
+    {
+      "name": "D1_MADR",
+      "address": "0x10009010"
+    },
+    {
+      "name": "D1_QWC",
+      "address": "0x10009020"
+    },
+    {
+      "name": "D1_TADR",
+      "address": "0x10009030"
+    },
+    {
+      "name": "D1_ASR0",
+      "address": "0x10009040"
+    },
+    {
+      "name": "D1_ASR1",
+      "address": "0x10009050"
+    },
+    {
+      "name": "D2_CHCR",
+      "address": "0x1000A000"
+    },
+    {
+      "name": "D2_MADR",
+      "address": "0x1000A010"
+    },
+    {
+      "name": "D2_QWC",
+      "address": "0x1000A020"
+    },
+    {
+      "name": "D2_TADR",
+      "address": "0x1000A030"
+    },
+    {
+      "name": "D2_ASR0",
+      "address": "0x1000A040"
+    },
+    {
+      "name": "D2_ASR1",
+      "address": "0x1000A050"
+    },
+    {
+      "name": "D3_CHCR",
+      "address": "0x1000B000"
+    },
+    {
+      "name": "D3_MADR",
+      "address": "0x1000B010"
+    },
+    {
+      "name": "D3_QWC",
+      "address": "0x1000B020"
+    },
+    {
+      "name": "D4_CHCR",
+      "address": "0x1000B400"
+    },
+    {
+      "name": "D4_MADR",
+      "address": "0x1000B410"
+    },
+    {
+      "name": "D4_QWC",
+      "address": "0x1000B420"
+    },
+    {
+      "name": "D4_TADR",
+      "address": "0x1000B430"
+    },
+    {
+      "name": "D5_CHCR",
+      "address": "0x1000C000"
+    },
+    {
+      "name": "D5_MADR",
+      "address": "0x1000C010"
+    },
+    {
+      "name": "D5_QWC",
+      "address": "0x1000C020"
+    },
+    {
+      "name": "D6_CHCR",
+      "address": "0x1000C400"
+    },
+    {
+      "name": "D6_MADR",
+      "address": "0x1000C410"
+    },
+    {
+      "name": "D6_QWC",
+      "address": "0x1000C420"
+    },
+    {
+      "name": "D6_TADR",
+      "address": "0x1000C430"
+    },
+    {
+      "name": "D7_CHCR",
+      "address": "0x1000C800"
+    },
+    {
+      "name": "D7_MADR",
+      "address": "0x1000C810"
+    },
+    {
+      "name": "D7_QWC",
+      "address": "0x1000C820"
+    },
+    {
+      "name": "D8_CHCR",
+      "address": "0x1000D000"
+    },
+    {
+      "name": "D8_MADR",
+      "address": "0x1000D010"
+    },
+    {
+      "name": "D8_QWC",
+      "address": "0x1000D020"
+    },
+    {
+      "name": "D8_SADR",
+      "address": "0x1000D080"
+    },
+    {
+      "name": "D9_CHCR",
+      "address": "0x1000D400"
+    },
+    {
+      "name": "D9_MADR",
+      "address": "0x1000D410"
+    },
+    {
+      "name": "D9_QWC",
+      "address": "0x1000D420"
+    },
+    {
+      "name": "D9_TADR",
+      "address": "0x1000D430"
+    },
+    {
+      "name": "D9_SADR",
+      "address": "0x1000D480"
+    },
+    {
+      "name": "D_CTRL",
+      "address": "0x1000E000"
+    },
+    {
+      "name": "D_STAT",
+      "address": "0x1000E010"
+    },
+    {
+      "name": "D_PCR",
+      "address": "0x1000E020"
+    },
+    {
+      "name": "D_SQWC",
+      "address": "0x1000E030"
+    },
+    {
+      "name": "D_RBSR",
+      "address": "0x1000E040"
+    },
+    {
+      "name": "D_RBOR",
+      "address": "0x1000E050"
+    },
+    {
+      "name": "D_STADR",
+      "address": "0x1000E060"
+    },
+    {
+      "name": "I_STAT",
+      "address": "0x1000F000"
+    },
+    {
+      "name": "I_MASK",
+      "address": "0x1000F010"
+    },
+    {
+      "name": "SIO_LCR",
+      "address": "0x1000F100"
+    },
+    {
+      "name": "SIO_LSR",
+      "address": "0x1000F110"
+    },
+    {
+      "name": "SIO_IER",
+      "address": "0x1000F120"
+    },
+    {
+      "name": "SIO_ISR",
+      "address": "0x1000F130"
+    },
+    {
+      "name": "SIO_FCR",
+      "address": "0x1000F140"
+    },
+    {
+      "name": "SIO_BRC",
+      "address": "0x1000F150"
+    },
+    {
+      "name": "SIO_REG60",
+      "address": "0x1000F160"
+    },
+    {
+      "name": "SIO_REG70",
+      "address": "0x1000F170"
+    },
+    {
+      "name": "SIO_TXFIFO",
+      "address": "0x1000F180"
+    },
+    {
+      "name": "SIO_REG90",
+      "address": "0x1000F190"
+    },
+    {
+      "name": "SIO_REGA0",
+      "address": "0x1000F1A0"
+    },
+    {
+      "name": "SIO_REGB0",
+      "address": "0x1000F1B0"
+    },
+    {
+      "name": "SIO_RXFIFO",
+      "address": "0x1000F1C0"
+    },
+    {
+      "name": "SBUS_MADDR",
+      "address": "0x1000F200"
+    },
+    {
+      "name": "SBUS_SADDR",
+      "address": "0x1000F210"
+    },
+    {
+      "name": "SBUS_MSFLAG",
+      "address": "0x1000F220"
+    },
+    {
+      "name": "SBUS_SMFLAG",
+      "address": "0x1000F230"
+    },
+    {
+      "name": "SBUS_REG40",
+      "address": "0x1000F240"
+    },
+    {
+      "name": "SBUS_REG50",
+      "address": "0x1000F250"
+    },
+    {
+      "name": "SBUS_REG60",
+      "address": "0x1000F260"
+    },
+    {
+      "name": "SBUS_REG70",
+      "address": "0x1000F270"
+    },
+    {
+      "name": "SBUS_REG80",
+      "address": "0x1000F280"
+    },
+    {
+      "name": "SBUS_REG90",
+      "address": "0x1000F290"
+    },
+    {
+      "name": "SBUS_REGA0",
+      "address": "0x1000F2A0"
+    },
+    {
+      "name": "SBUS_REGB0",
+      "address": "0x1000F2B0"
+    },
+    {
+      "name": "SBUS_REGC0",
+      "address": "0x1000F2C0"
+    },
+    {
+      "name": "SBUS_REGD0",
+      "address": "0x1000F2D0"
+    },
+    {
+      "name": "SBUS_REGE0",
+      "address": "0x1000F2E0"
+    },
+    {
+      "name": "SBUS_REGF0",
+      "address": "0x1000F2F0"
+    },
+    {
+      "name": "PGIF_GPU_STAT",
+      "address": "0x1000F300"
+    },
+    {
+      "name": "PGIF_REG10",
+      "address": "0x1000F310"
+    },
+    {
+      "name": "PGIF_REG20",
+      "address": "0x1000F320"
+    },
+    {
+      "name": "PGIF_REG30",
+      "address": "0x1000F330"
+    },
+    {
+      "name": "PGIF_REG40",
+      "address": "0x1000F340"
+    },
+    {
+      "name": "PGIF_REG50",
+      "address": "0x1000F350"
+    },
+    {
+      "name": "PGIF_REG60",
+      "address": "0x1000F360"
+    },
+    {
+      "name": "PGIF_REG70",
+      "address": "0x1000F370"
+    },
+    {
+      "name": "PGIF_CFIFO_STAT",
+      "address": "0x1000F380"
+    },
+    {
+      "name": "PGIF_REG90",
+      "address": "0x1000F390"
+    },
+    {
+      "name": "PGIF_REGA0",
+      "address": "0x1000F3A0"
+    },
+    {
+      "name": "PGIF_REGB0",
+      "address": "0x1000F3B0"
+    },
+    {
+      "name": "PGIF_CFIFO_DATA",
+      "address": "0x1000F3C0"
+    },
+    {
+      "name": "PGIF_REGD0",
+      "address": "0x1000F3D0"
+    },
+    {
+      "name": "PGIF_REGE0",
+      "address": "0x1000F3E0"
+    },
+    {
+      "name": "PGIF_REGF0",
+      "address": "0x1000F3F0"
+    },
+    {
+      "name": "D_ENABLER",
+      "address": "0x1000F520"
+    },
+    {
+      "name": "D_ENABLEW",
+      "address": "0x1000F590"
+    },
+    {
+      "name": "GS_PMODE",
+      "address": "0x12000000"
+    },
+    {
+      "name": "GS_SMODE1",
+      "address": "0x12000010"
+    },
+    {
+      "name": "GS_SMODE2",
+      "address": "0x12000020"
+    },
+    {
+      "name": "GS_SRFSH",
+      "address": "0x12000030"
+    },
+    {
+      "name": "GS_SYNCH1",
+      "address": "0x12000040"
+    },
+    {
+      "name": "GS_SYNCH2",
+      "address": "0x12000050"
+    },
+    {
+      "name": "GS_SYNCV",
+      "address": "0x12000060"
+    },
+    {
+      "name": "GS_DISPFB1",
+      "address": "0x12000070"
+    },
+    {
+      "name": "GS_DISPLAY1",
+      "address": "0x12000080"
+    },
+    {
+      "name": "GS_DISPFB2",
+      "address": "0x12000090"
+    },
+    {
+      "name": "GS_DISPLAY2",
+      "address": "0x120000A0"
+    },
+    {
+      "name": "GS_EXTBUF",
+      "address": "0x120000B0"
+    },
+    {
+      "name": "GS_EXTDATA",
+      "address": "0x120000C0"
+    },
+    {
+      "name": "GS_EXTWRITE",
+      "address": "0x120000D0"
+    },
+    {
+      "name": "GS_BGCOLOR",
+      "address": "0x120000E0"
+    },
+    {
+      "name": "GS_CSR",
+      "address": "0x12001000"
+    },
+    {
+      "name": "GS_IMR",
+      "address": "0x12001010"
+    },
+    {
+      "name": "GS_BUSDIR",
+      "address": "0x12001040"
+    },
+    {
+      "name": "GS_SIGLBLID",
+      "address": "0x12001080"
+    }
+  ]
+}

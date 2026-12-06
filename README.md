@@ -39,3 +39,9 @@ The reference should remain independent of LLVM, IDA and any particular emulator
 ## Provenance and redistribution
 
 Record sources and revision identities for technical claims. Prefer primary documentation and reproducible hardware tests; distinguish verified facts from hypotheses. Do not redistribute proprietary SDK materials, BIOS images, retail game data or third-party code without appropriate permission. Linking to a source does not grant permission to copy it. A repository-wide licence has not yet been selected.
+
+## Consolidated reference inventories
+
+[Machine-readable data](data/README.md) · [R5900/ABI](docs/isa/r5900.md) · [COP0](docs/isa/cop0.md) · [COP1](docs/isa/cop1.md) · [VU micro-mode](docs/vu/micro-mode.md) · [Hardware map](docs/hardware/overview.md) · [DMA/VIF/GIF](docs/hardware/dma-vif-gif.md) · [Discovery](docs/analysis/discovery.md) · [Validation ledger](docs/validation/index.md).
+
+First-pass observations and research summaries, not normative specifications or production code generators.

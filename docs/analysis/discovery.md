@@ -1,0 +1,7 @@
+# Static and runtime-assisted discovery
+
+[Prior EE discovery overhaul](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/blob/62b273f900c841460d09d9957284ef0d2cf19728/docs/ee-discovery-overhaul.md) documents bounded absolute and indexed switch patterns, pointer-backed evidence and exact instruction ownership. Candidate targets are not proven function boundaries. Preserve shared bodies, alternate entries, delay slots, actual JR/JALR evaluation and mutable-table fallback. Track source identity, guard/def-use chain, alignment, executable mapping and owner sets.
+
+VU extraction: follow validated ELF/DVP metadata and DMA/VIF streams, reconstruct MPG writes including partial updates, overwrites, address wrapping and hashes; distinguish file offsets from micro-memory addresses. Dynamic uploads and unknown targets remain supported. Compare [existing AOT builder](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/blob/62b273f900c841460d09d9957284ef0d2cf19728/tools_r5900/build_vu1_aot.py) with [Goatman13 VU plugin](https://github.com/Goatman13/ps2_ida_vu_micro/tree/c5f184bfdd3a762f59c65044f3cdcc7494aed9bc); do not import unlicensed source.
+
+Optional IDA metadata exchange: image identity, segment mapping, entries, transfer targets, references and evidence status; import as validated hints, not authoritative CFG replacements. No retail code redistribution.

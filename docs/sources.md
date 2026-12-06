@@ -6,11 +6,11 @@ Primary manuals and published ABI specifications are the starting point for arch
 
 | Source | Purpose | Reuse status |
 | --- | --- | --- |
-| [Sony EE, VU and GS manuals index (PS2Tek)](https://psi-rockin.github.io/ps2tek/) | Community documentation and links to technical material | Link/reference; verify rights before redistribution |
-| [PS2SDK](https://github.com/ps2dev/ps2sdk) | ELF module formats, homebrew tools and hardware interfaces | Review per-file licence before importing; revision pending |
-| [ps2autotests](https://github.com/PCSX2/ps2autotests) | Hardware-oriented test corpus | Verify revision and licence before importing |
-| [PCSX2](https://github.com/PCSX2/pcsx2) | Comparison implementation | Reference; review licence before importing; revision pending |
-| [LLVM ELF definitions](https://github.com/llvm/llvm-project/blob/main/llvm/include/llvm/BinaryFormat/ELF.h) | Standard ELF constants and relocations | Review applicable licence; revision pending |
+| [PS2Tek community technical reference](https://psi-rockin.github.io/ps2tek/) | Community documentation | Link/reference; verify rights before redistribution |
+| [PS2SDK](https://github.com/ps2dev/ps2sdk/tree/50896537637a35f7df44585803bbbc5026e65b23) | ELF module formats, homebrew tools and hardware interfaces | Review per-file licence before importing |
+| [ps2autotests](https://github.com/unknownbrackets/ps2autotests/tree/97469ffbed8631277b94e28d01dabd702aa97ef3) | Hardware-oriented test corpus | Verify revision and licence before importing |
+| [PCSX2](https://github.com/PCSX2/pcsx2/tree/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880) | Comparison implementation | Reference; review licence before importing |
+| [LLVM ELF definitions](https://github.com/llvm/llvm-project/blob/main/llvm/include/llvm/BinaryFormat/ELF.h) | Standard ELF constants and relocations | Review applicable licence |
 | [IDA SDK](https://github.com/HexRaysSA/ida-sdk/tree/04c0a982c80fd08388e7a3c26ff711fc1c38344d) | MIPS ELF definitions, reader, processor interfaces | MIT root licence; preserve notices and check file provenance |
 | [oct0xor/ida-emotionengine](https://github.com/oct0xor/ida-emotionengine/tree/baadfaa6908b2b7981240af9e6f0ba19ce023427) | Original VU0 macro-mode disassembler | No explicit licence found; reference only |
 | [Goatman13/ida-emotionengine](https://github.com/Goatman13/ida-emotionengine/tree/659b0d8ce0d44244ace9bf6debf57c0069f089a2) | Expanded VU0 disassembly, COP0 and CACHE formatting | No explicit licence found; reference only |
@@ -23,3 +23,7 @@ This initial index is not an exhaustive literature review. Primary Sony manual t
 ## Contribution boundary
 
 IDA SDK's [contribution policy](https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/CONTRIBUTING.md) states that external pull requests are not currently accepted. Prepare minimal reproducible findings for issue reports when appropriate. Do not submit anything externally without project-owner approval.
+
+## Primary manual links from earlier research
+
+[EE Core User's Manual v6.0](https://docs.alexrp.com/mips/ee.pdf), [EE Core Instruction Set Manual v6.0](https://docs.alexrp.com/mips/ee_insns.pdf), [VU User's Manual v6.0](https://studylib.net/doc/25815876/vuusersmanual.158394566). Prior project citations are not a new independent page audit. No manuals redistributed.

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "source": "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/vif_codes.h",
+  "commands": [
+    {
+      "name": "NOP",
+      "command": 0
+    },
+    {
+      "name": "STCYCL",
+      "command": 1
+    },
+    {
+      "name": "OFFSET",
+      "command": 2
+    },
+    {
+      "name": "BASE",
+      "command": 3
+    },
+    {
+      "name": "ITOP",
+      "command": 4
+    },
+    {
+      "name": "STMOD",
+      "command": 5
+    },
+    {
+      "name": "MSKPATH3",
+      "command": 6
+    },
+    {
+      "name": "MARK",
+      "command": 7
+    },
+    {
+      "name": "FLUSHE",
+      "command": 16
+    },
+    {
+      "name": "FLUSH",
+      "command": 17
+    },
+    {
+      "name": "FLUSHA",
+      "command": 19
+    },
+    {
+      "name": "MSCAL",
+      "command": 20
+    },
+    {
+      "name": "MSCALF",
+      "command": 21
+    },
+    {
+      "name": "MSCNT",
+      "command": 23
+    },
+    {
+      "name": "STMASK",
+      "command": 32
+    },
+    {
+      "name": "STROW",
+      "command": 48
+    },
+    {
+      "name": "STCOL",
+      "command": 49
+    },
+    {
+      "name": "MPG",
+      "command": 74
+    },
+    {
+      "name": "DIRECT",
+      "command": 80
+    },
+    {
+      "name": "DIRECTHL",
+      "command": 81
+    }
+  ],
+  "unpack": {
+    "mask": 96,
+    "value": 96,
+    "notes": "UNPACK family 0x60–0x7f; individual formats require separate validation."
+  }
+}

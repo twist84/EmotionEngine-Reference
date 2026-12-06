@@ -1,0 +1,2123 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "source": "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VUops.cpp",
+  "kind": "micro-mode decoder selector slots",
+  "limitations": "Implementation inventory only. Null denotes unknown in the source, not proven reserved. Named entries may be selectors or aliases; operand constraints, availability, effects and hardware validity require separate verification.",
+  "records": [
+    {
+      "id": "upper",
+      "field": "5:0",
+      "slots": [
+        {
+          "selector": 0,
+          "name": "addx"
+        },
+        {
+          "selector": 1,
+          "name": "addy"
+        },
+        {
+          "selector": 2,
+          "name": "addz"
+        },
+        {
+          "selector": 3,
+          "name": "addw"
+        },
+        {
+          "selector": 4,
+          "name": "subx"
+        },
+        {
+          "selector": 5,
+          "name": "suby"
+        },
+        {
+          "selector": 6,
+          "name": "subz"
+        },
+        {
+          "selector": 7,
+          "name": "subw"
+        },
+        {
+          "selector": 8,
+          "name": "maddx"
+        },
+        {
+          "selector": 9,
+          "name": "maddy"
+        },
+        {
+          "selector": 10,
+          "name": "maddz"
+        },
+        {
+          "selector": 11,
+          "name": "maddw"
+        },
+        {
+          "selector": 12,
+          "name": "msubx"
+        },
+        {
+          "selector": 13,
+          "name": "msuby"
+        },
+        {
+          "selector": 14,
+          "name": "msubz"
+        },
+        {
+          "selector": 15,
+          "name": "msubw"
+        },
+        {
+          "selector": 16,
+          "name": "maxx"
+        },
+        {
+          "selector": 17,
+          "name": "maxy"
+        },
+        {
+          "selector": 18,
+          "name": "maxz"
+        },
+        {
+          "selector": 19,
+          "name": "maxw"
+        },
+        {
+          "selector": 20,
+          "name": "minix"
+        },
+        {
+          "selector": 21,
+          "name": "miniy"
+        },
+        {
+          "selector": 22,
+          "name": "miniz"
+        },
+        {
+          "selector": 23,
+          "name": "miniw"
+        },
+        {
+          "selector": 24,
+          "name": "mulx"
+        },
+        {
+          "selector": 25,
+          "name": "muly"
+        },
+        {
+          "selector": 26,
+          "name": "mulz"
+        },
+        {
+          "selector": 27,
+          "name": "mulw"
+        },
+        {
+          "selector": 28,
+          "name": "mulq"
+        },
+        {
+          "selector": 29,
+          "name": "maxi"
+        },
+        {
+          "selector": 30,
+          "name": "muli"
+        },
+        {
+          "selector": 31,
+          "name": "minii"
+        },
+        {
+          "selector": 32,
+          "name": "addq"
+        },
+        {
+          "selector": 33,
+          "name": "maddq"
+        },
+        {
+          "selector": 34,
+          "name": "addi"
+        },
+        {
+          "selector": 35,
+          "name": "maddi"
+        },
+        {
+          "selector": 36,
+          "name": "subq"
+        },
+        {
+          "selector": 37,
+          "name": "msubq"
+        },
+        {
+          "selector": 38,
+          "name": "subi"
+        },
+        {
+          "selector": 39,
+          "name": "msubi"
+        },
+        {
+          "selector": 40,
+          "name": "add"
+        },
+        {
+          "selector": 41,
+          "name": "madd"
+        },
+        {
+          "selector": 42,
+          "name": "mul"
+        },
+        {
+          "selector": 43,
+          "name": "max"
+        },
+        {
+          "selector": 44,
+          "name": "sub"
+        },
+        {
+          "selector": 45,
+          "name": "msub"
+        },
+        {
+          "selector": 46,
+          "name": "opmsub"
+        },
+        {
+          "selector": 47,
+          "name": "mini"
+        },
+        {
+          "selector": 48,
+          "name": null
+        },
+        {
+          "selector": 49,
+          "name": null
+        },
+        {
+          "selector": 50,
+          "name": null
+        },
+        {
+          "selector": 51,
+          "name": null
+        },
+        {
+          "selector": 52,
+          "name": null
+        },
+        {
+          "selector": 53,
+          "name": null
+        },
+        {
+          "selector": 54,
+          "name": null
+        },
+        {
+          "selector": 55,
+          "name": null
+        },
+        {
+          "selector": 56,
+          "name": null
+        },
+        {
+          "selector": 57,
+          "name": null
+        },
+        {
+          "selector": 58,
+          "name": null
+        },
+        {
+          "selector": 59,
+          "name": null
+        },
+        {
+          "selector": 60,
+          "name": "_upper_fd_00"
+        },
+        {
+          "selector": 61,
+          "name": "_upper_fd_01"
+        },
+        {
+          "selector": 62,
+          "name": "_upper_fd_10"
+        },
+        {
+          "selector": 63,
+          "name": "_upper_fd_11"
+        }
+      ]
+    },
+    {
+      "id": "upper_special_0",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": "addax"
+        },
+        {
+          "selector": 1,
+          "name": "subax"
+        },
+        {
+          "selector": 2,
+          "name": "maddax"
+        },
+        {
+          "selector": 3,
+          "name": "msubax"
+        },
+        {
+          "selector": 4,
+          "name": "itof0"
+        },
+        {
+          "selector": 5,
+          "name": "ftoi0"
+        },
+        {
+          "selector": 6,
+          "name": "mulax"
+        },
+        {
+          "selector": 7,
+          "name": "mulaq"
+        },
+        {
+          "selector": 8,
+          "name": "addaq"
+        },
+        {
+          "selector": 9,
+          "name": "subaq"
+        },
+        {
+          "selector": 10,
+          "name": "adda"
+        },
+        {
+          "selector": 11,
+          "name": "suba"
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": null
+        },
+        {
+          "selector": 14,
+          "name": null
+        },
+        {
+          "selector": 15,
+          "name": null
+        },
+        {
+          "selector": 16,
+          "name": null
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": null
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": null
+        },
+        {
+          "selector": 31,
+          "name": null
+        }
+      ]
+    },
+    {
+      "id": "upper_special_1",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": "adday"
+        },
+        {
+          "selector": 1,
+          "name": "subay"
+        },
+        {
+          "selector": 2,
+          "name": "madday"
+        },
+        {
+          "selector": 3,
+          "name": "msubay"
+        },
+        {
+          "selector": 4,
+          "name": "itof4"
+        },
+        {
+          "selector": 5,
+          "name": "ftoi4"
+        },
+        {
+          "selector": 6,
+          "name": "mulay"
+        },
+        {
+          "selector": 7,
+          "name": "abs"
+        },
+        {
+          "selector": 8,
+          "name": "maddaq"
+        },
+        {
+          "selector": 9,
+          "name": "msubaq"
+        },
+        {
+          "selector": 10,
+          "name": "madda"
+        },
+        {
+          "selector": 11,
+          "name": "msuba"
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": null
+        },
+        {
+          "selector": 14,
+          "name": null
+        },
+        {
+          "selector": 15,
+          "name": null
+        },
+        {
+          "selector": 16,
+          "name": null
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": null
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": null
+        },
+        {
+          "selector": 31,
+          "name": null
+        }
+      ]
+    },
+    {
+      "id": "upper_special_2",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": "addaz"
+        },
+        {
+          "selector": 1,
+          "name": "subaz"
+        },
+        {
+          "selector": 2,
+          "name": "maddaz"
+        },
+        {
+          "selector": 3,
+          "name": "msubaz"
+        },
+        {
+          "selector": 4,
+          "name": "itof12"
+        },
+        {
+          "selector": 5,
+          "name": "ftoi12"
+        },
+        {
+          "selector": 6,
+          "name": "mulaz"
+        },
+        {
+          "selector": 7,
+          "name": "mulai"
+        },
+        {
+          "selector": 8,
+          "name": "addai"
+        },
+        {
+          "selector": 9,
+          "name": "subai"
+        },
+        {
+          "selector": 10,
+          "name": "mula"
+        },
+        {
+          "selector": 11,
+          "name": "opmula"
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": null
+        },
+        {
+          "selector": 14,
+          "name": null
+        },
+        {
+          "selector": 15,
+          "name": null
+        },
+        {
+          "selector": 16,
+          "name": null
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": null
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": null
+        },
+        {
+          "selector": 31,
+          "name": null
+        }
+      ]
+    },
+    {
+      "id": "upper_special_3",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": "addaw"
+        },
+        {
+          "selector": 1,
+          "name": "subaw"
+        },
+        {
+          "selector": 2,
+          "name": "maddaw"
+        },
+        {
+          "selector": 3,
+          "name": "msubaw"
+        },
+        {
+          "selector": 4,
+          "name": "itof15"
+        },
+        {
+          "selector": 5,
+          "name": "ftoi15"
+        },
+        {
+          "selector": 6,
+          "name": "mulaw"
+        },
+        {
+          "selector": 7,
+          "name": "clip"
+        },
+        {
+          "selector": 8,
+          "name": "maddai"
+        },
+        {
+          "selector": 9,
+          "name": "msubai"
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": "nop"
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": null
+        },
+        {
+          "selector": 14,
+          "name": null
+        },
+        {
+          "selector": 15,
+          "name": null
+        },
+        {
+          "selector": 16,
+          "name": null
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": null
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": null
+        },
+        {
+          "selector": 31,
+          "name": null
+        }
+      ]
+    },
+    {
+      "id": "lower",
+      "field": "31:25",
+      "slots": [
+        {
+          "selector": 0,
+          "name": "lq"
+        },
+        {
+          "selector": 1,
+          "name": "sq"
+        },
+        {
+          "selector": 2,
+          "name": null
+        },
+        {
+          "selector": 3,
+          "name": null
+        },
+        {
+          "selector": 4,
+          "name": "ilw"
+        },
+        {
+          "selector": 5,
+          "name": "isw"
+        },
+        {
+          "selector": 6,
+          "name": null
+        },
+        {
+          "selector": 7,
+          "name": null
+        },
+        {
+          "selector": 8,
+          "name": "iaddiu"
+        },
+        {
+          "selector": 9,
+          "name": "isubiu"
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": null
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": null
+        },
+        {
+          "selector": 14,
+          "name": null
+        },
+        {
+          "selector": 15,
+          "name": null
+        },
+        {
+          "selector": 16,
+          "name": "fceq"
+        },
+        {
+          "selector": 17,
+          "name": "fcset"
+        },
+        {
+          "selector": 18,
+          "name": "fcand"
+        },
+        {
+          "selector": 19,
+          "name": "fcor"
+        },
+        {
+          "selector": 20,
+          "name": "fseq"
+        },
+        {
+          "selector": 21,
+          "name": "fsset"
+        },
+        {
+          "selector": 22,
+          "name": "fsand"
+        },
+        {
+          "selector": 23,
+          "name": "fsor"
+        },
+        {
+          "selector": 24,
+          "name": "fmeq"
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": "fmand"
+        },
+        {
+          "selector": 27,
+          "name": "fmor"
+        },
+        {
+          "selector": 28,
+          "name": "fcget"
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": null
+        },
+        {
+          "selector": 31,
+          "name": null
+        },
+        {
+          "selector": 32,
+          "name": "b"
+        },
+        {
+          "selector": 33,
+          "name": "bal"
+        },
+        {
+          "selector": 34,
+          "name": null
+        },
+        {
+          "selector": 35,
+          "name": null
+        },
+        {
+          "selector": 36,
+          "name": "jr"
+        },
+        {
+          "selector": 37,
+          "name": "jalr"
+        },
+        {
+          "selector": 38,
+          "name": null
+        },
+        {
+          "selector": 39,
+          "name": null
+        },
+        {
+          "selector": 40,
+          "name": "ibeq"
+        },
+        {
+          "selector": 41,
+          "name": "ibne"
+        },
+        {
+          "selector": 42,
+          "name": null
+        },
+        {
+          "selector": 43,
+          "name": null
+        },
+        {
+          "selector": 44,
+          "name": "ibltz"
+        },
+        {
+          "selector": 45,
+          "name": "ibgtz"
+        },
+        {
+          "selector": 46,
+          "name": "iblez"
+        },
+        {
+          "selector": 47,
+          "name": "ibgez"
+        },
+        {
+          "selector": 48,
+          "name": null
+        },
+        {
+          "selector": 49,
+          "name": null
+        },
+        {
+          "selector": 50,
+          "name": null
+        },
+        {
+          "selector": 51,
+          "name": null
+        },
+        {
+          "selector": 52,
+          "name": null
+        },
+        {
+          "selector": 53,
+          "name": null
+        },
+        {
+          "selector": 54,
+          "name": null
+        },
+        {
+          "selector": 55,
+          "name": null
+        },
+        {
+          "selector": 56,
+          "name": null
+        },
+        {
+          "selector": 57,
+          "name": null
+        },
+        {
+          "selector": 58,
+          "name": null
+        },
+        {
+          "selector": 59,
+          "name": null
+        },
+        {
+          "selector": 60,
+          "name": null
+        },
+        {
+          "selector": 61,
+          "name": null
+        },
+        {
+          "selector": 62,
+          "name": null
+        },
+        {
+          "selector": 63,
+          "name": null
+        },
+        {
+          "selector": 64,
+          "name": "lowerop"
+        },
+        {
+          "selector": 65,
+          "name": null
+        },
+        {
+          "selector": 66,
+          "name": null
+        },
+        {
+          "selector": 67,
+          "name": null
+        },
+        {
+          "selector": 68,
+          "name": null
+        },
+        {
+          "selector": 69,
+          "name": null
+        },
+        {
+          "selector": 70,
+          "name": null
+        },
+        {
+          "selector": 71,
+          "name": null
+        },
+        {
+          "selector": 72,
+          "name": null
+        },
+        {
+          "selector": 73,
+          "name": null
+        },
+        {
+          "selector": 74,
+          "name": null
+        },
+        {
+          "selector": 75,
+          "name": null
+        },
+        {
+          "selector": 76,
+          "name": null
+        },
+        {
+          "selector": 77,
+          "name": null
+        },
+        {
+          "selector": 78,
+          "name": null
+        },
+        {
+          "selector": 79,
+          "name": null
+        },
+        {
+          "selector": 80,
+          "name": null
+        },
+        {
+          "selector": 81,
+          "name": null
+        },
+        {
+          "selector": 82,
+          "name": null
+        },
+        {
+          "selector": 83,
+          "name": null
+        },
+        {
+          "selector": 84,
+          "name": null
+        },
+        {
+          "selector": 85,
+          "name": null
+        },
+        {
+          "selector": 86,
+          "name": null
+        },
+        {
+          "selector": 87,
+          "name": null
+        },
+        {
+          "selector": 88,
+          "name": null
+        },
+        {
+          "selector": 89,
+          "name": null
+        },
+        {
+          "selector": 90,
+          "name": null
+        },
+        {
+          "selector": 91,
+          "name": null
+        },
+        {
+          "selector": 92,
+          "name": null
+        },
+        {
+          "selector": 93,
+          "name": null
+        },
+        {
+          "selector": 94,
+          "name": null
+        },
+        {
+          "selector": 95,
+          "name": null
+        },
+        {
+          "selector": 96,
+          "name": null
+        },
+        {
+          "selector": 97,
+          "name": null
+        },
+        {
+          "selector": 98,
+          "name": null
+        },
+        {
+          "selector": 99,
+          "name": null
+        },
+        {
+          "selector": 100,
+          "name": null
+        },
+        {
+          "selector": 101,
+          "name": null
+        },
+        {
+          "selector": 102,
+          "name": null
+        },
+        {
+          "selector": 103,
+          "name": null
+        },
+        {
+          "selector": 104,
+          "name": null
+        },
+        {
+          "selector": 105,
+          "name": null
+        },
+        {
+          "selector": 106,
+          "name": null
+        },
+        {
+          "selector": 107,
+          "name": null
+        },
+        {
+          "selector": 108,
+          "name": null
+        },
+        {
+          "selector": 109,
+          "name": null
+        },
+        {
+          "selector": 110,
+          "name": null
+        },
+        {
+          "selector": 111,
+          "name": null
+        },
+        {
+          "selector": 112,
+          "name": null
+        },
+        {
+          "selector": 113,
+          "name": null
+        },
+        {
+          "selector": 114,
+          "name": null
+        },
+        {
+          "selector": 115,
+          "name": null
+        },
+        {
+          "selector": 116,
+          "name": null
+        },
+        {
+          "selector": 117,
+          "name": null
+        },
+        {
+          "selector": 118,
+          "name": null
+        },
+        {
+          "selector": 119,
+          "name": null
+        },
+        {
+          "selector": 120,
+          "name": null
+        },
+        {
+          "selector": 121,
+          "name": null
+        },
+        {
+          "selector": 122,
+          "name": null
+        },
+        {
+          "selector": 123,
+          "name": null
+        },
+        {
+          "selector": 124,
+          "name": null
+        },
+        {
+          "selector": 125,
+          "name": null
+        },
+        {
+          "selector": 126,
+          "name": null
+        },
+        {
+          "selector": 127,
+          "name": null
+        }
+      ]
+    },
+    {
+      "id": "lower_special",
+      "field": "5:0",
+      "slots": [
+        {
+          "selector": 0,
+          "name": null
+        },
+        {
+          "selector": 1,
+          "name": null
+        },
+        {
+          "selector": 2,
+          "name": null
+        },
+        {
+          "selector": 3,
+          "name": null
+        },
+        {
+          "selector": 4,
+          "name": null
+        },
+        {
+          "selector": 5,
+          "name": null
+        },
+        {
+          "selector": 6,
+          "name": null
+        },
+        {
+          "selector": 7,
+          "name": null
+        },
+        {
+          "selector": 8,
+          "name": null
+        },
+        {
+          "selector": 9,
+          "name": null
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": null
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": null
+        },
+        {
+          "selector": 14,
+          "name": null
+        },
+        {
+          "selector": 15,
+          "name": null
+        },
+        {
+          "selector": 16,
+          "name": null
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": null
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": null
+        },
+        {
+          "selector": 31,
+          "name": null
+        },
+        {
+          "selector": 32,
+          "name": null
+        },
+        {
+          "selector": 33,
+          "name": null
+        },
+        {
+          "selector": 34,
+          "name": null
+        },
+        {
+          "selector": 35,
+          "name": null
+        },
+        {
+          "selector": 36,
+          "name": null
+        },
+        {
+          "selector": 37,
+          "name": null
+        },
+        {
+          "selector": 38,
+          "name": null
+        },
+        {
+          "selector": 39,
+          "name": null
+        },
+        {
+          "selector": 40,
+          "name": null
+        },
+        {
+          "selector": 41,
+          "name": null
+        },
+        {
+          "selector": 42,
+          "name": null
+        },
+        {
+          "selector": 43,
+          "name": null
+        },
+        {
+          "selector": 44,
+          "name": null
+        },
+        {
+          "selector": 45,
+          "name": null
+        },
+        {
+          "selector": 46,
+          "name": null
+        },
+        {
+          "selector": 47,
+          "name": null
+        },
+        {
+          "selector": 48,
+          "name": "iadd"
+        },
+        {
+          "selector": 49,
+          "name": "isub"
+        },
+        {
+          "selector": 50,
+          "name": "iaddi"
+        },
+        {
+          "selector": 51,
+          "name": null
+        },
+        {
+          "selector": 52,
+          "name": "iand"
+        },
+        {
+          "selector": 53,
+          "name": "ior"
+        },
+        {
+          "selector": 54,
+          "name": null
+        },
+        {
+          "selector": 55,
+          "name": null
+        },
+        {
+          "selector": 56,
+          "name": null
+        },
+        {
+          "selector": 57,
+          "name": null
+        },
+        {
+          "selector": 58,
+          "name": null
+        },
+        {
+          "selector": 59,
+          "name": null
+        },
+        {
+          "selector": 60,
+          "name": "lowerop_t3_00"
+        },
+        {
+          "selector": 61,
+          "name": "lowerop_t3_01"
+        },
+        {
+          "selector": 62,
+          "name": "lowerop_t3_10"
+        },
+        {
+          "selector": 63,
+          "name": "lowerop_t3_11"
+        }
+      ]
+    },
+    {
+      "id": "lower_special_0",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": null
+        },
+        {
+          "selector": 1,
+          "name": null
+        },
+        {
+          "selector": 2,
+          "name": null
+        },
+        {
+          "selector": 3,
+          "name": null
+        },
+        {
+          "selector": 4,
+          "name": null
+        },
+        {
+          "selector": 5,
+          "name": null
+        },
+        {
+          "selector": 6,
+          "name": null
+        },
+        {
+          "selector": 7,
+          "name": null
+        },
+        {
+          "selector": 8,
+          "name": null
+        },
+        {
+          "selector": 9,
+          "name": null
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": null
+        },
+        {
+          "selector": 12,
+          "name": "move"
+        },
+        {
+          "selector": 13,
+          "name": "lqi"
+        },
+        {
+          "selector": 14,
+          "name": "div"
+        },
+        {
+          "selector": 15,
+          "name": "mtir"
+        },
+        {
+          "selector": 16,
+          "name": "rnext"
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": "mfp"
+        },
+        {
+          "selector": 26,
+          "name": "xtop"
+        },
+        {
+          "selector": 27,
+          "name": "xgkick"
+        },
+        {
+          "selector": 28,
+          "name": "esadd"
+        },
+        {
+          "selector": 29,
+          "name": "eatanxy"
+        },
+        {
+          "selector": 30,
+          "name": "esqrt"
+        },
+        {
+          "selector": 31,
+          "name": "esin"
+        }
+      ]
+    },
+    {
+      "id": "lower_special_1",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": null
+        },
+        {
+          "selector": 1,
+          "name": null
+        },
+        {
+          "selector": 2,
+          "name": null
+        },
+        {
+          "selector": 3,
+          "name": null
+        },
+        {
+          "selector": 4,
+          "name": null
+        },
+        {
+          "selector": 5,
+          "name": null
+        },
+        {
+          "selector": 6,
+          "name": null
+        },
+        {
+          "selector": 7,
+          "name": null
+        },
+        {
+          "selector": 8,
+          "name": null
+        },
+        {
+          "selector": 9,
+          "name": null
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": null
+        },
+        {
+          "selector": 12,
+          "name": "mr32"
+        },
+        {
+          "selector": 13,
+          "name": "sqi"
+        },
+        {
+          "selector": 14,
+          "name": "sqrt"
+        },
+        {
+          "selector": 15,
+          "name": "mfir"
+        },
+        {
+          "selector": 16,
+          "name": "rget"
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": "xitop"
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": "ersadd"
+        },
+        {
+          "selector": 29,
+          "name": "eatanxz"
+        },
+        {
+          "selector": 30,
+          "name": "ersqrt"
+        },
+        {
+          "selector": 31,
+          "name": "eatan"
+        }
+      ]
+    },
+    {
+      "id": "lower_special_2",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": null
+        },
+        {
+          "selector": 1,
+          "name": null
+        },
+        {
+          "selector": 2,
+          "name": null
+        },
+        {
+          "selector": 3,
+          "name": null
+        },
+        {
+          "selector": 4,
+          "name": null
+        },
+        {
+          "selector": 5,
+          "name": null
+        },
+        {
+          "selector": 6,
+          "name": null
+        },
+        {
+          "selector": 7,
+          "name": null
+        },
+        {
+          "selector": 8,
+          "name": null
+        },
+        {
+          "selector": 9,
+          "name": null
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": null
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": "lqd"
+        },
+        {
+          "selector": 14,
+          "name": "rsqrt"
+        },
+        {
+          "selector": 15,
+          "name": "ilwr"
+        },
+        {
+          "selector": 16,
+          "name": "rinit"
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": "eleng"
+        },
+        {
+          "selector": 29,
+          "name": "esum"
+        },
+        {
+          "selector": 30,
+          "name": "ercpr"
+        },
+        {
+          "selector": 31,
+          "name": "eexp"
+        }
+      ]
+    },
+    {
+      "id": "lower_special_3",
+      "field": "10:6",
+      "slots": [
+        {
+          "selector": 0,
+          "name": null
+        },
+        {
+          "selector": 1,
+          "name": null
+        },
+        {
+          "selector": 2,
+          "name": null
+        },
+        {
+          "selector": 3,
+          "name": null
+        },
+        {
+          "selector": 4,
+          "name": null
+        },
+        {
+          "selector": 5,
+          "name": null
+        },
+        {
+          "selector": 6,
+          "name": null
+        },
+        {
+          "selector": 7,
+          "name": null
+        },
+        {
+          "selector": 8,
+          "name": null
+        },
+        {
+          "selector": 9,
+          "name": null
+        },
+        {
+          "selector": 10,
+          "name": null
+        },
+        {
+          "selector": 11,
+          "name": null
+        },
+        {
+          "selector": 12,
+          "name": null
+        },
+        {
+          "selector": 13,
+          "name": "sqd"
+        },
+        {
+          "selector": 14,
+          "name": "waitq"
+        },
+        {
+          "selector": 15,
+          "name": "iswr"
+        },
+        {
+          "selector": 16,
+          "name": "rxor"
+        },
+        {
+          "selector": 17,
+          "name": null
+        },
+        {
+          "selector": 18,
+          "name": null
+        },
+        {
+          "selector": 19,
+          "name": null
+        },
+        {
+          "selector": 20,
+          "name": null
+        },
+        {
+          "selector": 21,
+          "name": null
+        },
+        {
+          "selector": 22,
+          "name": null
+        },
+        {
+          "selector": 23,
+          "name": null
+        },
+        {
+          "selector": 24,
+          "name": null
+        },
+        {
+          "selector": 25,
+          "name": null
+        },
+        {
+          "selector": 26,
+          "name": null
+        },
+        {
+          "selector": 27,
+          "name": null
+        },
+        {
+          "selector": 28,
+          "name": "erleng"
+        },
+        {
+          "selector": 29,
+          "name": null
+        },
+        {
+          "selector": 30,
+          "name": "waitp"
+        },
+        {
+          "selector": 31,
+          "name": null
+        }
+      ]
+    }
+  ]
+}

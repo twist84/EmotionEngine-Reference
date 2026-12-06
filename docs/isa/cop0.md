@@ -1,0 +1,7 @@
+# COP0, exceptions, memory and timing
+
+Separate translation, privilege, cacheability, fault classification, interrupts and cycle accounting. TLB records need ASID/global matching, page masks, valid/dirty bits, scratchpad special mapping and exact fault effects. The prior TLB audit identifies a 16 KiB scratchpad region with mask zero, equal V/D halves, ignored PFN/cache fields and a 14-bit offset; verify against the manual before treating it as normative.
+
+PCR0/PCR1 selector 2 distinguishes single/dual issue; issued and completed events are not interchangeable. ERL/EXL/CTE and privilege gating, counter overflow and exception delivery need separate evidence. The compatibility clock is not calibrated R5900 timing. Instruction latency, throughput, dynamic pairing, hazards and cache misses are distinct.
+
+References: [EE Core User Manual v6.0](https://docs.alexrp.com/mips/ee.pdf) (prior citations: section 5.2.5, 6.4, Table 7-1 p.146); [TLB audit](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/EE_MEMORY_TLB_ACCURACY.md), [performance audit](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/COP0_PERFORMANCE_ACCURACY.md), [timing audit](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/M1_A_R5900_REFERENCE_AUDIT.md), [physical console benchmark](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/R5900_HARDWARE_TIMING.md). No new physical timing measurements.
