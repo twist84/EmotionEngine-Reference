@@ -1,4 +1,4 @@
-#include <ee_reference/elf.hpp>
+#include <ee_reference/irx.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -96,6 +96,104 @@ bool metadata(std::uint32_t type, bool program, std::span<const std::uint8_t> by
             std::cout << " cprmask" << i << '=' << hex32(info->cprmask[i]);
         }
         std::cout << '\n';
+    }
+    return true;
+}
+
+// Scan only explicitly selected executable ranges. Successful matches are
+// candidates, not proof that the runtime accepts or resolves their entries.
+bool scan_irx_range(std::span<const std::uint8_t> bytes, std::uint32_t file_offset,
+                    std::size_t& candidates, std::uint64_t& scan_budget)
+{
+    if (bytes.size() > scan_budget)
+    {
+        std::cerr << "error: IRX scan range budget exceeded\n";
+        return false;
+    }
+    scan_budget -= bytes.size();
+    for (std::size_t offset = (4u - file_offset % 4u) % 4u;
+         offset <= bytes.size() && bytes.size() - offset >= 4;)
+    {
+        const auto magic = elf::detail::u32(bytes, offset);
+        if (magic != elf::irx_import_magic && magic != elf::irx_export_magic)
+        {
+            offset += 4;
+            continue;
+        }
+        if (candidates == 4096)
+        {
+            std::cerr << "error: IRX candidate limit exceeded\n";
+            return false;
+        }
+        ++candidates;
+        const auto library = elf::parse_irx_library(bytes.subspan(offset));
+        if (!library)
+        {
+            offset += 4;
+            continue;
+        }
+        const bool import = library->kind == elf::e_irx_library_kind::import;
+        std::cout << "IRX_" << (import ? "IMPORT" : "EXPORT") << "_CANDIDATE offset="
+                  << hex32(file_offset + static_cast<std::uint32_t>(offset))
+                  << " name=" << quoted(library->name)
+                  << " version=" << hex32(library->version)
+                  << " mode=" << hex32(library->mode)
+                  << " next_raw=" << hex32(library->next_raw)
+                  << " entries=" << library->entry_count << '\n';
+        for (std::size_t i = 0; i < library->entry_count; ++i)
+        {
+            if (import)
+            {
+                const auto stub = *library->import_stub(i);
+                std::cout << "  ordinal=" << stub.ordinal << " jump=" << hex32(stub.jump)
+                          << " delay=" << hex32(stub.delay_word) << '\n';
+            }
+            else
+            {
+                std::cout << "  ordinal=" << i << " address_raw="
+                          << hex32(*library->export_address(i)) << '\n';
+            }
+        }
+        offset += library->byte_size;
+    }
+    return true;
+}
+
+bool scan_irx(const elf::c_file& file)
+{
+    const auto& header = file.header();
+    if (header.kind() != elf::e_file_kind::irx && header.kind() != elf::e_file_kind::irx_v2)
+    {
+        std::cerr << "error: IRX library scan requires an IRX classification\n";
+        return false;
+    }
+    std::size_t candidates = 0;
+    std::uint64_t scan_budget = max_file_bytes;
+    bool used_sections = false;
+    for (unsigned i = 0; i < header.shnum; ++i)
+    {
+        const auto section = *file.section(i);
+        const auto bytes = file.section_bytes(i);
+        if ((section.flags & 4u) != 0 && bytes && !bytes->empty())
+        {
+            used_sections = true;
+            if (!scan_irx_range(*bytes, section.offset, candidates, scan_budget))
+            {
+                return false;
+            }
+        }
+    }
+    if (!used_sections)
+    {
+        for (unsigned i = 0; i < header.phnum; ++i)
+        {
+            const auto program = *file.program(i);
+            if (program.type == elf::pt_load && (program.flags & 1u) != 0 &&
+                !scan_irx_range(*file.program_bytes(i), program.offset, candidates, scan_budget))
+            {
+                return false;
+            }
+        }
     }
     return true;
 }
@@ -204,12 +302,13 @@ bool inspect(const elf::c_file& file)
 
 int main(int argc, char** argv)
 {
-    if (argc != 2)
+    const bool scan = argc == 3 && std::string_view(argv[1]) == "--irx-libraries";
+    if (argc != 2 && !scan)
     {
-        std::cerr << "Usage: ee-elf FILE\n";
+        std::cerr << "Usage: ee-elf [--irx-libraries] FILE\n";
         return 2;
     }
-    std::ifstream stream(argv[1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -236,5 +335,5 @@ int main(int argc, char** argv)
         report_error(file.error());
         return 1;
     }
-    return inspect(*file) ? 0 : 1;
+    return inspect(*file) && (!scan || scan_irx(*file)) ? 0 : 1;
 }

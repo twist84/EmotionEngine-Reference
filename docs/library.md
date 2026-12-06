@@ -124,3 +124,16 @@ explicit limits of 256 MiB file size and one million combined symbol and
 relocation entries, and returns nonzero on invalid metadata. Output is
 plain text; duplicate program/section metadata is intentionally enumerated
 rather than silently reconciled. The limits are tool policy, not ELF rules.
+
+Optional `ee-elf --irx-libraries FILE` scans executable IRX sections
+(or executable PT_LOAD ranges if sections are unavailable) for bounded
+static library candidates. The header is 20 bytes, with a fixed 8-byte
+name; imports use 8-byte stub pairs and a zero pair terminator, exports use
+4-byte entries and a zero word terminator. The parser requires nonempty
+printable names and nonempty tables, and conservatively recognizes JR RA
+or J with ADDIU zero,zero,ordinal. These are candidate filters, not
+complete runtime legality rules. Next pointers and export addresses are
+raw and never followed; no symbol binding occurs. A scan is capped at
+4096 candidate magic words, 4096 entries per candidate and 256 MiB of
+combined scanned ranges. ERX-specific libraries are not inferred from IRX
+signatures. See the pinned source observations in docs/formats/elf.md.

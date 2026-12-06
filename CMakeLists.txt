@@ -38,6 +38,10 @@ if(BUILD_TESTING)
     add_test(NAME reference_elf COMMAND ee_elf_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.elf")
     set_tests_properties(reference_elf PROPERTIES FIXTURES_SETUP elf_fixture)
 
+    add_executable(ee_irx_tests tests/irx.cpp)
+    ee_reference_strict(ee_irx_tests)
+    add_test(NAME reference_irx COMMAND ee_irx_tests)
+
     add_executable(ee_disassembly_tests tests/disassembly.cpp)
     ee_reference_strict(ee_disassembly_tests)
     add_test(NAME reference_disassembly COMMAND ee_disassembly_tests)

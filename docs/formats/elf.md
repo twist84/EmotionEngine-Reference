@@ -45,3 +45,19 @@ Our IRX implementation applies base relocation for NONE/32/26/HI16/LO16; V2 requ
 [Relocation data](../../data/formats/mips-relocations.json) identifies 23 PS2SDK relocation values, five of which are handled by the pinned IRX loader. Standard ELF REL symbol-based relocation must remain separate from module base relocation. For ordinary signed-low HI16/LO16 pairs, the carry-adjusted upper word and low word preserve the instruction opcode bits. The module loader requires valid aligned in-image targets and stages writes before publication.
 
 An important additional distinction: PS2SDK defines R_MIPSSCE_MHI16 (250) and R_MIPSSCE_ADDEND (251). The [generator](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxgen.c) can collapse repeated HI16 fixups into a linked sequence of word-relative steps, emitting MHI16 followed by ADDEND whose relocation offset carries the reconstructed addend. Those two types are **not supported by our pinned loader**; its ordinary HI16/LO16 V2 handling is not complete V2-format support. Exact chain traversal, signed step limits, malformed/cyclic chain rejection and real module applicability require further validation. The SDK also defines DVP relocation IDs 120–123; the generator has an EE-specific DVP_27_S4 case preserving bits outside 0x7ffffff0. No general DVP relocation engine is asserted.
+
+## IOP library table observations
+
+The pinned [IRX header](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/iop/kernel/include/irx.h)
+defines import magic 0x41e00000 and export magic 0x41c00000. Both use
+a 20-byte prefix: magic, raw next pointer, 16-bit version, 16-bit mode,
+and eight name bytes (not necessarily NUL terminated). Static imports
+contain JR RA and ADDIU zero,zero,ordinal pairs, terminated by two zero
+words. Export entries are 32-bit addresses terminated by one zero word.
+The pinned [loadcore check](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/iop/system/loadcore/src/loadcore.c#L956-L974)
+also recognizes J in the first stub word and checks the ADDIU opcode
+rather than the complete register fields. Our static scanner deliberately
+uses a stricter register pattern as a candidate filter; this is not a
+claim that other runtime stubs are invalid. Export addresses and next
+pointers are not trusted, dereferenced or relocated. No ERX layout
+equivalence or hardware validation is implied.
