@@ -110,6 +110,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_state_tests)
     add_test(NAME reference_vu_state COMMAND ee_vu_state_tests)
 
+    add_executable(ee_vu_local_execution_tests tests/vu_local_execution.cpp)
+    ee_reference_strict(ee_vu_local_execution_tests)
+    add_test(NAME reference_vu_local_execution COMMAND ee_vu_local_execution_tests)
+
     add_executable(ee_vu_efu_probe tests/vu_efu_probe.cpp)
     ee_reference_strict(ee_vu_efu_probe)
     find_package(Python3 COMPONENTS Interpreter QUIET)
