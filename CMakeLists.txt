@@ -122,6 +122,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_micro_execution_tests)
     add_test(NAME reference_vu_micro_execution COMMAND ee_vu_micro_execution_tests)
 
+    add_executable(ee_vu_clip_probe tests/vu_clip_probe.cpp)
+    ee_reference_strict(ee_vu_clip_probe)
+    add_test(NAME reference_vu_clip_probe COMMAND ee_vu_clip_probe)
+
     add_executable(ee_vu_numeric_differential tests/vu_numeric_differential.cpp)
     ee_reference_strict(ee_vu_numeric_differential)
     add_test(NAME reference_vu_numeric_differential COMMAND ee_vu_numeric_differential)

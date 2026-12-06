@@ -18,6 +18,7 @@ on:
       - 'tools/verify_efu_candidate.py'
       - 'tools/verify_fdiv_sequences.py'
       - 'tools/verify_fmac_sequence.py'
+      - 'tools/verify_clip_sequences.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -45,6 +46,7 @@ on:
       - 'tools/verify_efu_candidate.py'
       - 'tools/verify_fdiv_sequences.py'
       - 'tools/verify_fmac_sequence.py'
+      - 'tools/verify_clip_sequences.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -108,6 +110,7 @@ jobs:
           sparse-checkout: |
             tests/vu/lower
             tests/vu/games
+            tests/vu/upper
           persist-credentials: false
       - name: Compare native mathematical EFU baseline
         run: python -W error tools/verify_efu_candidate.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_efu_probe.exe' || 'build/ee_vu_efu_probe' }}" --reference-root historical-corpus --report-only
@@ -119,6 +122,8 @@ jobs:
         run: python -W error tools/verify_fdiv_sequences.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_fdiv_probe.exe' || 'build/ee_vu_fdiv_probe' }}" --reference-root historical-corpus
       - name: Compare historical FMAC sequence (report exact differences)
         run: python -W error tools/verify_fmac_sequence.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_fmac_probe.exe' || 'build/ee_vu_fmac_probe' }}" --reference-root historical-corpus
+      - name: Verify historical CLIP and FCGET pair visibility
+        run: python -W error tools/verify_clip_sequences.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_clip_probe.exe' || 'build/ee_vu_clip_probe' }}" --reference-root historical-corpus
       - name: Report deterministic VU model differentials
         run: ctest --test-dir build -C Release -V -R "^reference_vu_numeric_differential$"
       - name: Validate device interchange
