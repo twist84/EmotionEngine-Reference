@@ -8,7 +8,7 @@ using source = d::e_vif_v3_w_source;
 constexpr std::array<std::uint8_t, 8> input{1, 0, 2, 0, 3, 0, 0x80, 0xff};
 constexpr auto signed_v3 = d::observe_vif_v3(input, width::bits16, false, 1, 1);
 static_assert(signed_v3.status == status::ready && signed_v3.xyz[2] == 3 &&
-    signed_v3.runtime_w == 0 && signed_v3.peer_w == 0xffffff80u && signed_v3.consumed_bytes == 6);
+    signed_v3.runtime_w == 0u && signed_v3.peer_w == 0xffffff80u && signed_v3.consumed_bytes == 6);
 static_assert(d::observe_vif_v3(input, width::bits16, true, 1, 1).peer_w == 0xff80u);
 static_assert(d::observe_vif_v3(input, width::bits16, true, 2, 1).peer_w == 0u);
 static_assert(d::observe_vif_v3(std::span(input).first(6), width::bits16, true, 1, 1).status ==
