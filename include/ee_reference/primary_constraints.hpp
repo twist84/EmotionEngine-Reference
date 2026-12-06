@@ -99,4 +99,48 @@ constexpr e_spec_constraint specified_vu_e_delay(const s_instruction& instructio
     }
     return e_spec_constraint::no_observation;
 }
+
+// EE-CORE v6.0 p.67: input is the extracted 12-bit MASK, not raw PageMask.
+// A zero return means an unspecified ordinary page size, not a zero-byte page.
+constexpr std::uint32_t specified_tlb_page_bytes(std::uint32_t mask)
+{
+    switch (mask)
+    {
+    case 0x000u: return 0x1000u;
+    case 0x003u: return 0x4000u;
+    case 0x00fu: return 0x10000u;
+    case 0x03fu: return 0x40000u;
+    case 0x0ffu: return 0x100000u;
+    case 0x3ffu: return 0x400000u;
+    case 0xfffu: return 0x1000000u;
+    default: return 0;
+    }
+}
+
+// EE-CORE v6.0 p.65: both G flags are required for ASID bypass.
+constexpr bool specified_tlb_global(std::uint32_t entry_lo0, std::uint32_t entry_lo1)
+{
+    return (entry_lo0 & entry_lo1 & 1u) != 0;
+}
+
+constexpr e_spec_constraint specified_tlb_cache_mode(unsigned mode)
+{
+    // EE-CORE v6.0 pp.65,124: ordinary mapping C field.
+    return mode == 2u || mode == 3u || mode == 7u
+        ? e_spec_constraint::matches : e_spec_constraint::outside;
+}
+
+// EE-CORE v6.0 pp.67,125,140: local configuration only.
+// No claim about overlapping TLB entries, permissions or reserved-bit writes.
+constexpr e_spec_constraint specified_spram_mapping(std::uint32_t virtual_base,
+    std::uint32_t mask, std::uint32_t entry_lo0, std::uint32_t entry_lo1)
+{
+    if ((entry_lo0 & 0x80000000u) == 0)
+    {
+        return e_spec_constraint::no_observation;
+    }
+    return (virtual_base & 0x3fffu) == 0 && mask == 0 &&
+        ((entry_lo0 ^ entry_lo1) & 6u) == 0
+        ? e_spec_constraint::matches : e_spec_constraint::outside;
+}
 }

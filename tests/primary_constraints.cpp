@@ -97,5 +97,62 @@ int main()
             }
         }
     }
+
+    unsigned legal_sizes = 0;
+    for (std::uint32_t mask = 0; mask <= 0xfffu; ++mask)
+    {
+        const auto bytes = ee::specified_tlb_page_bytes(mask);
+        std::uint32_t expected = 0;
+        for (std::uint32_t size = 4096; size <= 16777216; size *= 4u)
+        {
+            if (mask == size / 4096u - 1u)
+            {
+                expected = size;
+            }
+        }
+        if (bytes != expected)
+        {
+            return 9;
+        }
+        if (bytes != 0)
+        {
+            ++legal_sizes;
+        }
+    }
+    if (legal_sizes != 7 || ee::specified_tlb_page_bytes(0x1000u) != 0)
+    {
+        return 10;
+    }
+    for (unsigned c = 0; c < 9; ++c)
+    {
+        if (ee::specified_tlb_cache_mode(c) !=
+            (c == 2 || c == 3 || c == 7 ? constraint::matches : constraint::outside))
+        {
+            return 11;
+        }
+    }
+    for (std::uint32_t lo0 = 0; lo0 < 8; ++lo0)
+    {
+        for (std::uint32_t lo1 = 0; lo1 < 8; ++lo1)
+        {
+            const auto expected = (lo0 / 2u == lo1 / 2u)
+                ? constraint::matches : constraint::outside;
+            if (ee::specified_tlb_global(lo0, lo1) !=
+                    (lo0 % 2u == 1u && lo1 % 2u == 1u) ||
+                ee::specified_spram_mapping(0x10000u, 0, lo0, lo1) !=
+                    constraint::no_observation ||
+                ee::specified_spram_mapping(0x10000u, 0, 0x80000000u | lo0, lo1) !=
+                    expected)
+            {
+                return 12;
+            }
+        }
+    }
+    if (ee::specified_spram_mapping(0x12000u, 0, 0x80000006u, 6u) != constraint::outside ||
+        ee::specified_spram_mapping(0x10000u, 3, 0x80000006u, 6u) != constraint::outside ||
+        ee::specified_spram_mapping(0xffffc000u, 0, 0x83fffffeu, 6u) != constraint::matches)
+    {
+        return 13;
+    }
     return 0;
 }

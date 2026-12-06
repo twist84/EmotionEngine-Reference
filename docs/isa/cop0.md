@@ -1,6 +1,6 @@
 # COP0, exceptions, memory and timing
 
-Separate translation, privilege, cacheability, fault classification, interrupts and cycle accounting. TLB records need ASID/global matching, page masks, valid/dirty bits, scratchpad special mapping and exact fault effects. The prior TLB audit identifies a 16 KiB scratchpad region with mask zero, equal V/D halves, ignored PFN/cache fields and a 14-bit offset; verify against the manual before treating it as normative.
+Separate translation, privilege, cacheability, fault classification, interrupts and cycle accounting. TLB records need ASID/global matching, page masks, valid/dirty bits, scratchpad special mapping and exact fault effects. The prior TLB audit identifies a 16 KiB scratchpad region with mask zero, equal V/D halves, ignored PFN/cache fields and a 14-bit offset; the alignment, mask and equal V/D restrictions and ignored PFN/cache inputs are now independently confirmed (EE-CORE v6.0 pp.67, 125, 140). The local constraint does not establish complete translation or exception behavior. See the [primary audit](primary-manual-audit.md#cop0-tlb-field-and-configuration-audit).
 
 PCR0/PCR1 selector 2 distinguishes single/dual issue; issued and completed events are not interchangeable. ERL/EXL/CTE and privilege gating, counter overflow and exception delivery need separate evidence. The compatibility clock is not calibrated R5900 timing. Instruction latency, throughput, dynamic pairing, hazards and cache misses are distinct.
 

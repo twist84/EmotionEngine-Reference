@@ -61,3 +61,9 @@ pp.159 and 258 confirm signed Imm5 at bits 10–6 for IADDI and
 VIADDI. Both existing operand descriptions are exercised over all
 32 values. EE-003's sign-extension discrepancy is now specified;
 live IDA verification is still outstanding.
+
+## COP0 TLB field and configuration audit
+
+EE-CORE v6.0 (April 2002), printed pp.65–67, 71, 120, 124–125 and 140, inspected 2026-12-06. Compared the existing `coprocessor-registers.json` EntryLo0/1, PageMask and EntryHi layouts against pp.65, 67 and 71: all listed field positions and widths agree, including S only in EntryLo0. No schema change required.
+
+The independent queries in `primary_constraints.hpp` cover ordinary page sizes (seven valid MASK fields), ordinary cache selector values, the combined global bit, and local scratchpad configuration constraints. The scratchpad requires a 16 KiB-aligned base, zero MASK and identical V/D fields across both halves. Its PFN and cache inputs are immaterial; scratchpad PageMask readback is unspecified (p.67), so do not require a zero readback. Multiple matching entries are undefined (p.120). The scratchpad's paired region restriction (p.125) is not checked by the local query. Invalid/clean/dirty access and exception delivery are not simulated. Tests cover every 12-bit MASK and all low-three-bit EntryLo pairs, plus alignment and mask boundaries. These are synthetic specification tests, not console measurements.
