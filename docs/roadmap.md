@@ -107,7 +107,7 @@ Preserve arbitrary name bytes losslessly; distinguish ordinary ELF relocation se
 - [x] Independent code/data evidence: segment flags, target words and selector status, consistent/conflicting sections, file-backed non-executable targets and restricted path-like byte hints.
 
 Implementation complete within the scoped reference acceptance boundary;
-final cross-platform CI must be verified before starting Phase D.
+final cross-platform CI passed at 2b2b8c36 (47659911466).
 Validate unique mappings and individual targets; preserve exact source
 instructions and all independent evidence. Do not accept aligned pointers
 as proven code, classify assets definitively, infer ownership, select GP,
@@ -118,7 +118,7 @@ See [discovery](analysis/discovery.md#phase-c-acceptance-boundary) and
 
 ### Phase D — Static discovery interchange
 
-- [ ] Consolidate entry, flow, GP, DVP and VU observations into compatible structures.
+- [ ] Consolidate entry, flow, GP, DVP and VU observations into compatible structures. New optional scoped ELF/CCC envelope implemented; VU integration remains open.
 - [ ] Represent exact image identities, sparse VU identity, source scopes, coordinate spaces, multiple independent evidence sources and ordinary versus delay entries.
 - [ ] Represent unresolved/conflicting candidates, dynamic trace adapters, shared-body ownership observations and stable schema validation.
 

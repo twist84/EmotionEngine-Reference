@@ -477,3 +477,24 @@ storage; no target status is changed and no actual asset classification
 is attempted. Limit: 16 million mapping-work units (two mappings charged
 per representable target); exhaustion clears the optional observations.
 Bulk scanning omits these additional per-table observations.
+
+
+### Scoped discovery evidence envelope
+
+The optional standard-library adapter integrations/discovery_evidence.py
+produces a new kind discovery_evidence, interchange_version 1, without
+changing discovery_hints or any native kind. The images array records
+kind, exact input size and SHA-256. Sources have stable bundle-local id,
+kind, image index (subject), input index (source bytes), address_space,
+association, scope and records (original unmodified native or CCC report
+objects). ELF sources are evaluated against one immutable temporary
+snapshot: entry/call hints, GP observations, caller-selected EE flows,
+optional switch scan and raw DVP descriptors. GP is caller-supplied or
+null; metadata does not select it. DVP raw fields are not VU addresses.
+CCC is independently hashed and caller_supplied_unverified. Duplicate
+source scopes and conflicting records remain independent, including
+ordinary/delay distinctions in original graphs. This is evidence
+composition, not CFG or ownership fusion. The adapter trusts the
+explicit local executable, checks native kind/version and JSONL summaries,
+and limits source count, aggregate report size and per-process runtime.
+A failed source aborts the bundle rather than silently omitting evidence.

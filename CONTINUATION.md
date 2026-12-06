@@ -25,8 +25,8 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 ## Next action
 
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
-2. **Phase C implementation is complete** within the bounded reference acceptance documented in [docs/analysis/discovery.md](docs/analysis/discovery.md#phase-c-acceptance-boundary). Verify both final batch CI runs before proceeding. Last verified baseline: 02a6855e, CI 47659542817, both platforms successful. The final batch adds separate non-R_MIPS_32 relocation observations and bounded independent target-data/path-prefix evidence. No general asset classification or execution/ownership proof is claimed.
-3. After the owner authorizes continuation and Phase C CI is green, begin **Phase D — static discovery interchange** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). Consolidate evidence scopes and exact image identity without breaking version-1 interfaces. Continue in batches of at most two commits, keeping documentation and tests current.
+2. Phase C is implemented and validated at 2b2b8c36 (CI 47659911466, Linux/Windows success). See the documented [acceptance boundary](docs/analysis/discovery.md#phase-c-acceptance-boundary).
+3. Continue **Phase D — static discovery interchange**. The optional discovery_evidence.py adapter composes original ELF entry/GP/flow/switch/DVP reports and independently hashed CCC evidence within a new version-1 envelope. Existing interfaces are unchanged. Next integrate VU sparse identity and launch scopes, then dynamic evidence, ownership observations and schema validation. Verify CI; stop after at most two commits per owner continuation.
 
 ## Validation
 

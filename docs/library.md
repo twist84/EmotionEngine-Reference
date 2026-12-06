@@ -480,3 +480,15 @@ Selected-table output retains independent mapping, selector, section,
 relocation and lexical data evidence. See [interchange](interchange.md)
 for exact schema and limits. No ownership, automatic GP selection,
 relocation application or runtime reachability is claimed.
+
+
+For a broader, independently scoped evidence envelope (without changing
+the original discovery_bundle.py output), use:
+
+```sh
+python integrations/discovery_evidence.py --elf-tool /path/to/ee-elf --elf game.elf --calls --flow 0x100000 --switches --dvp
+```
+
+Repeat --flow for independent selected entry observations; --gp supplies
+an explicit seed. --ccc attaches an independently identified database.
+See [interchange](interchange.md) for the version-1 envelope.
