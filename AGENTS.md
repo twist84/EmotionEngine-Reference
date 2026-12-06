@@ -28,6 +28,7 @@ Follow [evidence policy](docs/evidence.md), [source catalogue](docs/sources.md) 
 
 - Distinguish primary specifications, actual hardware observations, historical recorded results, source-inspected emulator behaviour, disassembler/decompiler modelling assumptions, independent models, synthetic tests and provisional discovery candidates.
 - Cross-implementation agreement is corroboration, not hardware proof. Do not revive withdrawn findings (in particular the BC2FL/BC2TL delay-slot ordering claim withdrawn from EE-019).
+- Prefer direct primary-manual review for architectural claims; record title/revision, printed page and section. Preserve separate implementation and hardware observations. See the [manual audit](docs/isa/primary-manual-audit.md).
 - Record exact source revisions and locations for new observations; do not silently advance pinned baselines.
 - Independently implement supported facts and format interpretations; do not copy third-party implementation code. Do not redistribute proprietary manuals, SDK materials, BIOS, retail executable contents, captured proprietary microcode or other unlicensed material.
 - Upstream discrepancy reports must identify the pinned revision, file/line locations, minimal synthetic reproduction where possible, expected/observed behaviour, evidence strength, limitations and only justified corrections.

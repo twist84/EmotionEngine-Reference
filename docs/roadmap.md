@@ -130,7 +130,7 @@ record semantics remain governed by their individual contracts.
 
 ### Phase E — Reproducible upstream discrepancy reports (local only)
 
-- [x] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic pending primary verification (EE-017), VU register storage ordering (EE-022): [local reports](reports/ghidra-selectors-and-registers.md).
+- [x] Ghidra BC0TL mnemonic (EE-018), TLBR PageMask helper (EE-019), MMI mnemonic (EE-017, now primary-confirmed), VU register storage ordering (EE-022): [local reports](reports/ghidra-selectors-and-registers.md).
 - [x] Conservative unaligned pairing criteria (EE-020), vutrace final-word boundary (EE-016), IDA SDK Sony type coverage (EE-002): [local reports and synthetic fixtures](reports/unaligned-and-formats.md). Other ledger entries retain their own open evidence requirements.
 
 The seven named report packets and native fixture checks passed CI at 59463f6f (47661905201, 47661905296). Completion of the report-writing phase is not closure of individual discrepancies.
@@ -139,7 +139,7 @@ Each report: pinned revision, file and line references, minimal synthetic reprod
 
 ### Phase F — Reference completeness
 
-- [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence. Initial independent fixed-field observations implemented for selected EE and COP1 constructors; scoped COP0 direct write and COP1 FCR access observations implemented. Selected VU lane projections and 18 per-unit dispatch wrapper observations implemented. Primary legality, complete register/dependency semantics and hardware timing remain open.
+- [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence. Initial independent fixed-field observations implemented for selected EE and COP1 constructors; scoped COP0 direct write and COP1 FCR access observations implemented. Selected VU lane projections and 18 per-unit dispatch wrapper observations implemented. Direct manual audit now confirms selected FCR, Wired and VU unit/context constraints and several ledger findings; see [primary audit](isa/primary-manual-audit.md). Expand direct primary-manual review before closing Phase F. Complete legality, dependencies and hardware timing remain open.
 - [ ] ERX libraries/relocations (selected range correlation and DVP_27_S4 field projection implemented, record semantics open); GS transfers and swizzling (13 page-local formats and host payload sizing implemented; general addressing and state remain open); IPU/SIF behaviour (fixed-input, completion gate and mailbox/reboot projections implemented; codec/FIFO/RPC open); DMA/IRQ ordering (latch/line and deferred VIF1 publication projections implemented; scheduler/arbitration open); VIF alignment and V3 fourth-component behaviour (independent source-model W candidates and per-lane mask/mode projection implemented; packet-context and hardware validation open).
 - [ ] Hardware test indexing and independent differential fixtures.
 

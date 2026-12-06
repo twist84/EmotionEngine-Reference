@@ -40,7 +40,7 @@ BC0TL. Preserve selector, condition, branch operands and delay-slot
 behaviour unless independently tested. The separate BC0T constructor
 at line 95 merits operand-display review; it is not part of this fix.
 The earlier BC2 likely delay-order allegation is withdrawn.
-Evidence: source-inspected and cross-implementation naming agreement;
+Evidence: source-inspected, cross-implementation naming agreement and [EE-ISA p.293](https://docs.alexrp.com/mips/ee_insns.pdf#page=293);
 not a live disassembler or architectural behaviour test.
 
 ## EE-019 — TLBR PageMask dependency
@@ -68,12 +68,11 @@ it for PageMask, keeping the remaining TLBR assignments unchanged.
 Do not infer full masks, G-bit rules, index behaviour or timing
 from this report. Verify generated p-code in the target Ghidra
 version before external submission. Evidence: source-inspected,
-with separate-field corroboration in PCSX2; no compiled SLEIGH test.
+with separate-field corroboration in PCSX2 and [EE-ISA p.338](https://docs.alexrp.com/mips/ee_insns.pdf#page=338); no compiled SLEIGH test.
 
 ## EE-017 — PHMSDH versus PHMSBH
 
-**Disposition:** naming discrepancy; primary instruction manual
-verification required before proposing a rename.
+**Disposition:** primary-manual-confirmed mnemonic discrepancy; naming-only correction justified.
 
 **Source:** [MMI macro declaration, line 344](https://github.com/chaoticgd/ghidra-emotionengine-reloaded/blob/4c787f8adcfa426031bd892c76ffc68368d3894e/data/languages/eecore.sinc#L344)
 and [PCSX2 MMI2 table](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900OpcodeTables.cpp#L555).
@@ -89,12 +88,7 @@ declarations and reports the naming difference. With independently
 obtained pinned files, the tool also supports `--source` and
 `--tokens` for re-extraction.
 
-**Expected/observed:** same selector, different mnemonic. Primary
-Sony naming, complete operand legality and arithmetic semantics are
-not established by this comparison. No selector or arithmetic
-change is justified. A naming-only correction is conditional on
-primary documentation review; do not present this as a confirmed
-upstream bug.
+**Expected/observed:** same selector, different mnemonic. [EE-ISA v6.0 p.211](https://docs.alexrp.com/mips/ee_insns.pdf#page=211) confirms PHMSBH and the selector. Rename only; no selector or arithmetic change justified. No live upstream execution test.
 
 ## EE-022 — VF/ACC storage aliases
 

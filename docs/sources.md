@@ -28,6 +28,14 @@ This initial index is not an exhaustive literature review. Primary Sony manual t
 
 IDA SDK's [contribution policy](https://github.com/HexRaysSA/ida-sdk/blob/04c0a982c80fd08388e7a3c26ff711fc1c38344d/CONTRIBUTING.md) states that external pull requests are not currently accepted. Prepare minimal reproducible findings for issue reports when appropriate. Do not submit anything externally without project-owner approval.
 
-## Primary manual links from earlier research
+## Primary manual catalogue — direct inspection
 
-[EE Core User's Manual v6.0](https://docs.alexrp.com/mips/ee.pdf), [EE Core Instruction Set Manual v6.0](https://docs.alexrp.com/mips/ee_insns.pdf), [VU User's Manual v6.0](https://studylib.net/doc/25815876/vuusersmanual.158394566). Prior project citations are not a new independent page audit. No manuals redistributed.
+All three supplied Sony manuals were directly accessed on 2026-12-06. Each is Version 6.0, April 2002. The copyright and distribution notice on printed p.2 limits redistribution; reference only. No PDF, page image or manual text is vendored.
+
+| ID | Manual | Pages | Scope |
+| --- | --- | ---: | --- |
+| EE-CORE | [EE Core User's Manual](https://docs.alexrp.com/mips/ee.pdf) | 180 | CPU architecture and registers |
+| EE-ISA | [EE Core Instruction Set Manual](https://docs.alexrp.com/mips/ee_insns.pdf) | 408 | EE instruction reference |
+| EE-VU | [VU User's Manual](https://docs.alexrp.com/mips/ee_vu.pdf) | 368 | VU execution and instruction reference |
+
+Use printed page numbers (PDF page index = printed page minus one for these copies). See [direct audit](isa/primary-manual-audit.md). Earlier project citations not independently checked remain historical evidence. These mirrors do not grant redistribution rights.

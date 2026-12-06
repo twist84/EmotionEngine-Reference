@@ -32,10 +32,10 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
 
 - **EE-016:** The vutrace v3 writer emits four-byte memory patches at every aligned word through 0x3ffc; the pinned reader requires address < 0x4000 - 4, excluding that last word. The standalone format reader instead checks the complete four-byte range and tests acceptance at 0x3ffc and rejection at 0x3ffd. This is a source-observed format boundary discrepancy, not hardware evidence. See [CCC/vutrace audit](analysis/ccc-vutrace.md).
 
-- **EE-017:** In the pinned Ghidra MMI macro table, PHMSDH at 0x70000549 matches the reference's PHMSBH (MMI2 selector 21), with identical selector mask. Treat as a mnemonic discrepancy pending primary documentation; no execution or selector correction is implied. See [Ghidra comparison](analysis/ghidra-reloaded.md#scoped-mmi-sleigh-comparison).
+- **EE-017:** In the pinned Ghidra MMI macro table, PHMSDH at 0x70000549 matches the reference's PHMSBH (MMI2 selector 21), with identical selector mask. EE-ISA v6.0 p.211 independently confirms PHMSBH at the same selector; naming correction justified, execution semantics not tested. See [Ghidra comparison](analysis/ghidra-reloaded.md#scoped-mmi-sleigh-comparison).
 
-- **EE-018:** Ghidra COP0 line 104 labels the true-likely selector 0x41030000 BC0FL; the reference identifies BC0TL. Four VMINIBC broadcast observations use a different spelling from the VMINI lane names. No selector is missing. Keep names pending primary documentation; see [COP comparison](analysis/ghidra-reloaded.md#cop0-cop1-and-cop2-selector-comparison).
-- **EE-019:** The pinned Ghidra TLBR derives PageMask from the EntryLo1 helper (cop0.sinc lines 233–237). Correction: reinspection of cop2.sinc shows BC2FL/BC2TL test the condition before their delay-slot declaration; the earlier claim of reversed order was incorrect and is withdrawn. This does not independently verify compiled SLEIGH semantics.
+- **EE-018:** Ghidra COP0 line 104 labels the true-likely selector 0x41030000 BC0FL; the reference identifies BC0TL. Four VMINIBC broadcast observations use a different spelling from the VMINI lane names. No selector is missing. EE-ISA v6.0 p.293 confirms BC0TL; VMINI spelling remains open. See [COP comparison](analysis/ghidra-reloaded.md#cop0-cop1-and-cop2-selector-comparison).
+- **EE-019:** The pinned Ghidra TLBR derives PageMask from the EntryLo1 helper (cop0.sinc lines 233–237). Correction: reinspection of cop2.sinc shows BC2FL/BC2TL test the condition before their delay-slot declaration; the earlier claim of reversed order was incorrect and is withdrawn. EE-ISA v6.0 p.338 confirms independent PageMask and EntryLo1 fields. This does not independently verify compiled SLEIGH semantics.
 
 - **EE-020:** Ghidra's unaligned pair pre-analysis uses mnemonic prefix and absolute displacement difference, without explicitly testing complementary sides or directional offsets; intervening clobbers are not comprehensively checked. Our static candidate model requires opposite sides and directional little-endian offsets, matching registers and NOP-only gaps. It does not fuse accesses or establish safety across control-flow boundaries.
 
@@ -45,7 +45,7 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
   remaining seven labels and the FIFO width observation retain scoped
   review dispositions. See the [MMIO resolution](analysis/ghidra-reloaded.md#follow-up-mmio-resolution).
 
-- **EE-022:** Ghidra COP0 slots 23/24 use BadPAddr/Debug while PCSX2's generic storage union uses Debug/DEPC; PS2Tek names match Ghidra. Ghidra's VF aliases are ordered w,y,z,x and ACC w,z,y,x in its storage, while PCSX2's vector union uses x,y,z,w. Distinguish storage, architectural names and semantics. COP2 slots 19/24 runtime readback must not be conflated with PCSX2 dependency flags. See [register comparison](analysis/ghidra-reloaded.md#cop0-and-vu-register-storage-comparison).
+- **EE-022:** Ghidra COP0 slots 23/24 use BadPAddr/Debug while PCSX2's generic storage union uses Debug/DEPC; PS2Tek names match Ghidra. Ghidra's VF aliases are ordered w,y,z,x and ACC w,z,y,x in its storage, while PCSX2's vector union uses x,y,z,w. EE-CORE v6.0 pp.79–80 confirms BadPAddr and multiplexed breakpoint register 24. Distinguish storage, architectural names and semantics. COP2 slots 19/24 runtime readback must not be conflated with PCSX2 dependency flags. See [register comparison](analysis/ghidra-reloaded.md#cop0-and-vu-register-storage-comparison).
 
 ## Local reproduction reports
 

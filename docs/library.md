@@ -541,3 +541,7 @@ of scheduling and exception entry.
 `ee_reference/vif_observations.hpp` exposes independent V3 W candidates
 with explicit emitter alignment/iteration and bounded lookahead, plus
 selected mask/mode lane observations. It is not a hardware oracle.
+
+`ee_reference/primary_constraints.hpp` exposes selected independently
+checked manual constraints (FCR index, Wired range, VU unit, XITOP and
+E-delay restrictions). See [primary audit](isa/primary-manual-audit.md).
