@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ee_reference/fpu_candidate.hpp>
+#include <ee_reference/vu_observed_fp.hpp>
 
 #include <array>
 
@@ -429,27 +430,47 @@ struct s_vu_efu_result
 
 namespace vu_efu_detail
 {
+template<bool observed>
 constexpr std::uint32_t mul(std::uint32_t a, std::uint32_t b)
 {
+    if constexpr (observed)
+    {
+        return vu_observed_fp::multiply(a, b);
+    }
     const auto x = fpu_candidate_detail::unpack(a);
     const auto y = fpu_candidate_detail::unpack(b);
     return fpu_candidate_detail::pack({x.significand * y.significand,
         x.exponent + y.exponent, x.negative != y.negative}).bits;
 }
 
+template<bool observed>
 constexpr std::uint32_t add(std::uint32_t a, std::uint32_t b)
 {
+    if constexpr (observed)
+    {
+        return vu_observed_fp::add(a, b);
+    }
     return fpu_candidate_detail::add(fpu_candidate_detail::unpack(a),
         fpu_candidate_detail::unpack(b)).bits;
 }
 
+template<bool observed>
 constexpr std::uint32_t div(std::uint32_t a, std::uint32_t b)
 {
+    if constexpr (observed)
+    {
+        return vu_observed_fp::quotient(a, b);
+    }
     return evaluate_vu_fdiv_candidate(e_vu_fdiv_op::div, a, b)->bits;
 }
 
+template<bool observed>
 constexpr std::uint32_t root(std::uint32_t a)
 {
+    if constexpr (observed)
+    {
+        return vu_observed_fp::root(a);
+    }
     return fpu_candidate_detail::square_root(fpu_candidate_detail::unpack(a)).bits;
 }
 
@@ -458,28 +479,30 @@ constexpr bool nonnegative(std::uint32_t a)
     return specified_fpu_zero(a) || (a >> 31u) == 0;
 }
 
-constexpr std::uint32_t atan(std::uint32_t numerator, std::uint32_t denominator)
+template<bool observed>
+constexpr std::uint32_t atan<observed>(std::uint32_t numerator, std::uint32_t denominator)
 {
     constexpr std::array<std::uint32_t, 8> coefficients{
         0x3f7ffff5u, 0xbeaaa61cu, 0x3e4c40a6u, 0xbe0e6c63u,
         0x3dc577dfu, 0xbd6501c4u, 0x3cb31652u, 0xbb84d7e7u};
-    const auto t = div(add(numerator, denominator ^ 0x80000000u),
-        add(numerator, denominator));
-    const auto squared = mul(t, t);
-    auto power = mul(squared, t);
-    auto sum = mul(coefficients[0], t);
+    const auto t = div<observed>(add<observed>(numerator, denominator ^ 0x80000000u),
+        add<observed>(numerator, denominator));
+    const auto squared = mul<observed>(t, t);
+    auto power = mul<observed>(squared, t);
+    auto sum = mul<observed>(coefficients[0], t);
     // Manual p.355: accumulate the constant before the final odd term.
     for (unsigned i = 1; i < 7; ++i)
     {
-        sum = add(sum, mul(power, coefficients[i]));
-        power = mul(power, squared);
+        sum = add<observed>(sum, mul<observed>(power, coefficients[i]));
+        power = mul<observed>(power, squared);
     }
-    return add(add(sum, mul(0x3f800000u, 0x3f490fdbu)),
-        mul(power, coefficients[7]));
+    return add<observed>(add<observed>(sum, mul<observed>(0x3f800000u, 0x3f490fdbu)),
+        mul<observed>(power, coefficients[7]));
 }
 }
 
-constexpr std::optional<s_vu_efu_result> evaluate_vu_efu_candidate(
+template<bool observed>
+constexpr std::optional<s_vu_efu_result> evaluate_vu_efu_model(
     e_vu_efu_op op, const s_vu_vector& source, unsigned component, bool vu1)
 {
     using namespace vu_efu_detail;
@@ -499,64 +522,95 @@ constexpr std::optional<s_vu_efu_result> evaluate_vu_efu_candidate(
         const bool domain = nonnegative(num) && nonnegative(den) &&
             !specified_fpu_zero(den) &&
             (specified_fpu_zero(num) || (num & 0x7fffffffu) <= (den & 0x7fffffffu));
-        return s_vu_efu_result{atan(num, den), 54, domain};
+        return s_vu_efu_result{atan<observed>(num, den), 54, domain};
     }
     case o::eexp:
     {
         constexpr std::array<std::uint32_t, 6> coefficients{
             0x3e7fffa8u, 0x3d0007f4u, 0x3b29d3ffu,
             0x3933e553u, 0x36b63510u, 0x353961acu};
-        auto sum = one;
+        std::array<std::uint32_t, 6> terms{};
         auto power = a;
-        for (const auto coefficient : coefficients)
+        for (unsigned i = 0; i < terms.size(); ++i)
         {
-            sum = add(sum, mul(power, coefficient));
-            power = mul(power, a);
+            terms[i] = mul<observed>(power, coefficients[i]);
+            power = mul<observed>(power, a);
         }
-        const auto squared = mul(sum, sum);
-        return s_vu_efu_result{div(one, mul(squared, squared)), 44, nonnegative(a)};
+        auto sum = one;
+        if constexpr (observed)
+        {
+            // Source-observed generic grouping, not established nanocode.
+            sum = add<observed>(one, add<observed>(add<observed>(terms[0], terms[2]),
+                add<observed>(terms[1], terms[3])));
+            sum = add<observed>(add<observed>(sum, terms[4]), terms[5]);
+        }
+        else
+        {
+            for (const auto term : terms)
+            {
+                sum = add<observed>(sum, term);
+            }
+        }
+        const auto squared = mul<observed>(sum, sum);
+        return s_vu_efu_result{div<observed>(one, mul<observed>(squared, squared)), 44, nonnegative(a)};
     }
     case o::eleng: case o::erleng: case o::ersadd: case o::esadd:
     {
-        const auto sum = add(add(mul(source[0], source[0]), mul(source[1], source[1])),
-            mul(source[2], source[2]));
+        const auto sum = add<observed>(add<observed>(mul<observed>(source[0], source[0]), mul<observed>(source[1], source[1])),
+            mul<observed>(source[2], source[2]));
         if (op == o::esadd)
         {
             return s_vu_efu_result{sum, 11, true};
         }
         if (op == o::ersadd)
         {
-            return s_vu_efu_result{div(one, sum), 18, !specified_fpu_zero(sum)};
+            return s_vu_efu_result{div<observed>(one, sum), 18, !specified_fpu_zero(sum)};
         }
-        const auto length = root(sum);
+        const auto length = root<observed>(sum);
         return op == o::eleng ? s_vu_efu_result{length, 18, true} :
-            s_vu_efu_result{div(one, length), 24, !specified_fpu_zero(length)};
+            s_vu_efu_result{div<observed>(one, length), 24, !specified_fpu_zero(length)};
     }
     case o::ercpr:
-        return s_vu_efu_result{div(one, a), 12, !specified_fpu_zero(a)};
+        return s_vu_efu_result{div<observed>(one, a), 12, !specified_fpu_zero(a)};
     case o::ersqrt:
-        return s_vu_efu_result{div(one, root(a)), 18,
+        return s_vu_efu_result{div<observed>(one, root<observed>(a)), 18,
             nonnegative(a) && !specified_fpu_zero(a)};
     case o::esqrt:
-        return s_vu_efu_result{root(a), 12, nonnegative(a)};
+        return s_vu_efu_result{root<observed>(a), 12, nonnegative(a)};
     case o::esin:
     {
         constexpr std::array<std::uint32_t, 5> coefficients{
             one, 0xbe2aaaa4u, 0x3c08873eu, 0xb94fb21fu, 0x362e9c14u};
-        const auto squared = mul(a, a);
+        const auto squared = mul<observed>(a, a);
         auto power = a;
         std::uint32_t sum = 0;
-        for (const auto coefficient : coefficients)
+        for (unsigned i = 0; i < coefficients.size(); ++i)
         {
-            sum = add(sum, mul(power, coefficient));
-            power = mul(power, squared);
+            const auto term = mul<observed>(power, coefficients[i]);
+            sum = observed && i == 0 ? term : add<observed>(sum, term);
+            power = mul<observed>(power, squared);
         }
         return s_vu_efu_result{sum, 29, (a & 0x7fffffffu) <= 0x3fc90fdbu};
     }
     case o::esum:
-        return s_vu_efu_result{add(add(add(source[0], source[1]), source[2]), source[3]), 12, true};
+        return s_vu_efu_result{add<observed>(add<observed>(add<observed>(source[0], source[1]), source[2]), source[3]), 12, true};
     default: return {};
     }
+}
+
+// Keep the original mathematical candidate and its function signature.
+// Explicit selection prevents source-model matches from replacing the
+// independent mathematical baseline or changing existing consumers.
+constexpr std::optional<s_vu_efu_result> evaluate_vu_efu_candidate(
+    e_vu_efu_op op, const s_vu_vector& source, unsigned component, bool vu1)
+{
+    return evaluate_vu_efu_model<false>(op, source, component, vu1);
+}
+
+constexpr std::optional<s_vu_efu_result> evaluate_vu_efu_observed_candidate(
+    e_vu_efu_op op, const s_vu_vector& source, unsigned component, bool vu1)
+{
+    return evaluate_vu_efu_model<true>(op, source, component, vu1);
 }
 
 // An EFU may issue at the preceding operation's final execute stage,

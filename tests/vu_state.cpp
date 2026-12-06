@@ -312,5 +312,19 @@ int main()
     {
         return 28;
     }
+    constexpr auto forward = ee::vu_observed_fp::multiply(0x3f800000u, 0x3f490fdbu);
+    constexpr auto reverse = ee::vu_observed_fp::multiply(0x3f490fdbu, 0x3f800000u);
+    const auto observed_atan = ee::evaluate_vu_efu_observed_candidate(ef::eatan, simple, 3, true);
+    const auto observed_zero = ee::evaluate_vu_efu_observed_candidate(ef::eatan, simple, 2, true);
+    if (forward != 0x3f490fdau || reverse != 0x3f490fdbu ||
+        !observed_atan || observed_atan->bits != forward ||
+        !observed_zero || observed_zero->bits != 0x33e60000u ||
+        ee::vu_observed_fp::root(0x40800000u) != 0x40000000u ||
+        ee::vu_observed_fp::quotient(0x40800000u, 0x40000000u) != 0x40000000u ||
+        ee::vu_observed_fp::add(0x80000000u, 0x80000000u) != 0x80000000u ||
+        ee::evaluate_vu_efu_observed_candidate(ef::eatan, simple, 3, false))
+    {
+        return 29;
+    }
     return 0;
 }

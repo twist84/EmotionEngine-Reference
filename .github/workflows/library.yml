@@ -15,6 +15,7 @@ on:
       - 'CMakeLists.txt'
       - 'cmake/**'
       - 'tools/discrepancy_fixtures.py'
+      - 'tools/verify_efu_candidate.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -39,6 +40,7 @@ on:
       - 'CMakeLists.txt'
       - 'cmake/**'
       - 'tools/discrepancy_fixtures.py'
+      - 'tools/verify_efu_candidate.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -93,6 +95,18 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Checkout pinned historical EFU corpus
+        uses: actions/checkout@v4
+        with:
+          repository: unknownbrackets/ps2autotests
+          ref: 97469ffbed8631277b94e28d01dabd702aa97ef3
+          path: historical-corpus
+          sparse-checkout: tests/vu/lower
+          persist-credentials: false
+      - name: Compare native mathematical EFU baseline
+        run: python -W error tools/verify_efu_candidate.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_efu_probe.exe' || 'build/ee_vu_efu_probe' }}" --reference-root historical-corpus --report-only
+      - name: Verify source-observed EFU candidate exact words
+        run: python -W error tools/verify_efu_candidate.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_efu_probe.exe' || 'build/ee_vu_efu_probe' }}" --reference-root historical-corpus --observed
       - name: Validate device interchange
         run: python -W error tests/test_device_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-hw.exe' || 'build/ee-hw' }}"
       - name: Validate disassembly interchange

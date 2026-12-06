@@ -46,8 +46,9 @@ def cases_from(source, transcript):
     return cases
 
 
-def invoke(probe, payload, check=True):
-    return subprocess.run([str(probe.resolve())], input=payload, text=True,
+def invoke(probe, payload, check=True, observed=False):
+    command = [str(probe.resolve())] + (["--observed"] if observed else [])
+    return subprocess.run(command, input=payload, text=True,
                           capture_output=True, timeout=60, check=check)
 
 
@@ -62,10 +63,10 @@ def self_test(probe):
             raise ValueError(f"accepted malformed request: {bad}")
 
 
-def compare(probe, cases):
+def compare(probe, cases, observed=False):
     payload = "".join(f"{op} 2 " + " ".join(f"{word:08x}" for word in words) + "\n"
                       for (op, _), (words, _) in cases.items())
-    rows = invoke(probe, payload).stdout.splitlines()
+    rows = invoke(probe, payload, observed=observed).stdout.splitlines()
     if len(rows) != len(cases):
         raise ValueError("wrong number of native output rows")
     counts = {op: [0, 0] for op in LATENCIES}
@@ -96,6 +97,7 @@ def main():
     parser.add_argument("--reference-root", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--report-only", action="store_true")
+    parser.add_argument("--observed", action="store_true", help="Select source-observed arithmetic model")
     args = parser.parse_args()
     try:
         self_test(args.probe)
@@ -105,7 +107,7 @@ def main():
             parser.error("--reference-root is required for historical comparison")
         cases = cases_from(pinned_text(args.reference_root, "efu.cpp"),
                            pinned_text(args.reference_root, "efu.expected"))
-        exact, timing_errors = compare(args.probe, cases)
+        exact, timing_errors = compare(args.probe, cases, args.observed)
         return 0 if not timing_errors and (exact or args.report_only) else 1
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(2, f"EFU validation error: {exc}\n")

@@ -19,8 +19,13 @@ bool parse_word(const std::string& token, std::uint32_t& word, int base)
     return result.ec == std::errc{} && result.ptr == token.data() + token.size();
 }
 
-int main()
+int main(int argc, char** argv)
 {
+    const bool observed = argc == 2 && std::string_view(argv[1]) == "--observed";
+    if (argc != 1 && !observed)
+    {
+        return 1;
+    }
     std::string line;
     for (; std::getline(std::cin, line);)
     {
@@ -47,8 +52,9 @@ int main()
         {
             return 1;
         }
-        const auto result = ee::evaluate_vu_efu_candidate(
-            static_cast<ee::e_vu_efu_op>(op), lanes, component, true);
+        const auto result = observed ? ee::evaluate_vu_efu_observed_candidate(
+            static_cast<ee::e_vu_efu_op>(op), lanes, component, true) :
+            ee::evaluate_vu_efu_candidate(static_cast<ee::e_vu_efu_op>(op), lanes, component, true);
         if (!result)
         {
             return 1;
