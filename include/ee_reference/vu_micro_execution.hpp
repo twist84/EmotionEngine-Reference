@@ -11,6 +11,14 @@ struct s_vu_pending_store
     s_vu_vector value;
 };
 
+// A debug event is projected at a successful pair boundary. The
+// caller owns interrupt delivery and any subsequent launch/resume.
+struct s_vu_debug_event
+{
+    e_vu_unit unit;
+    unsigned resume_pc, vpu_stat_stop_bits;
+};
+
 struct s_vu_micro_state
 {
     s_vu_timed_state timed{};
@@ -21,6 +29,8 @@ struct s_vu_micro_state
     std::array<std::optional<s_vu_pending_store>,4> stores{};
     std::optional<e_vu_unit> store_unit{};
     s_vu_path1_state path1{};
+    bool m_release{};
+    std::optional<s_vu_debug_event> debug_after_delay{}, debug_stop{};
 };
 
 // External publication follows the nominal four-cycle store latency.
@@ -94,19 +104,32 @@ struct s_vu_external_inputs
     std::optional<std::uint32_t> top{}, itop{};
     e_vu_address_policy address_policy{e_vu_address_policy::canonical};
     std::optional<s_vu_path1_inputs> path1{};
+    // Explicit enable snapshot and opt-in primary M-bit semantics.
+    // Missing context preserves conservative rejection.
+    std::optional<std::uint32_t> fbrst{};
+    bool primary_m_release{};
 };
 
 // Scoped executable micro-pair reference, not an emulator. Only the
 // explicitly handled instructions are accepted. The fixed local span
-// and staged state make unsupported pairs transactional. No D/T/M
-// control or autonomous external VIF/GIF scheduling; arithmetic remains a candidate.
+// and staged state make unsupported pairs transactional. Explicit
+// D/T/M context permits bounded control effects, not autonomous
+// interrupt delivery or VIF/GIF scheduling; arithmetic remains a candidate.
 constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     s_vu_micro_state& state, std::span<s_vu_vector> memory, e_vu_unit unit,
     std::uint32_t lower, std::uint32_t upper, bool observed_efu = false,
     const s_vu_external_inputs& external = {})
 {
     const bool vu1 = unit == e_vu_unit::vu1;
-    if (state.cursor.stopped || state.path1.waiting_predecessor || (upper & 0x38000000u) != 0 ||
+    const auto control = specified_vu_pair_control(upper);
+    const bool debug_bits = control.debug_break || control.debug_halt;
+    if (state.cursor.stopped || state.debug_stop || state.path1.waiting_predecessor ||
+        !control.reserved_zero || (debug_bits && !external.fbrst) ||
+        (control.macro_release && (vu1 || !external.primary_m_release)) ||
+        (state.m_release && vu1) ||
+        (state.debug_after_delay && (state.debug_after_delay->unit != unit ||
+            !state.cursor.after_delay || *state.cursor.after_delay != state.debug_after_delay->resume_pc ||
+            debug_bits || control.macro_release || control.end)) ||
         !valid_vu_store_queue(state,memory,unit))
     {
         return {};
@@ -163,6 +186,17 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
         return {};
     }
     const bool efu = efu_index < efu_names.size();
+    const auto debug_gate = specified_vu_debug_gate(unit,upper,external.fbrst.value_or(0));
+    const bool debug_active = debug_gate.d || debug_gate.t;
+    // Stop/release overlap and PATH1 completion ordering are not
+    // established. Reject these cases rather than manufacture events.
+    if ((debug_active && (state.m_release || kick || state.path1.pending ||
+            state.path1.published)) ||
+        (state.debug_after_delay && kick) ||
+        (kick && end))
+    {
+        return {};
+    }
     if (branch && (state.cursor.after_delay || state.cursor.end_pending || end ||
         (branch_index >= 4 && (state.previous_branch_gap_writes & effects->ordinary.vi_reads) != 0)))
     {
@@ -532,10 +566,43 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
             }
             return values;
         });
-    if (!issued || issued->stall != plan->stall || !retire_vu_control_pair(staged.cursor, vu1, decision, end))
+    if (!issued || issued->stall != plan->stall)
     {
         return {};
     }
+    const auto debug = project_vu_debug_stop(staged.cursor,unit,upper,
+        external.fbrst.value_or(0),decision);
+    if (!debug || !retire_vu_control_pair(staged.cursor, vu1, decision, end))
+    {
+        return {};
+    }
+    if (staged.debug_after_delay)
+    {
+        staged.debug_stop = staged.debug_after_delay;
+        staged.debug_after_delay.reset();
+        staged.cursor.stopped = true;
+    }
+    else if (debug->interrupt_request)
+    {
+        if (!debug->resume_pc)
+        {
+            return {};
+        }
+        const s_vu_debug_event event{unit,*debug->resume_pc,debug->vpu_stat_stop_bits};
+        if (debug->delay_pair)
+        {
+            staged.debug_after_delay = event;
+        }
+        else
+        {
+            staged.debug_stop = event;
+            staged.cursor.stopped = true;
+        }
+    }
+    // This is the manual-defined VU0 release latch. It is not a
+    // fetched-bit sample or a claim about EE arbitration timing.
+    staged.m_release = !staged.cursor.stopped &&
+        (staged.m_release || control.macro_release);
     if (literal)
     {
         staged.i = lower;

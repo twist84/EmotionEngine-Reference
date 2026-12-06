@@ -513,5 +513,97 @@ int main()
     {
         return 57;
     }
+    // Explicit debug context is required even if the eventual enable
+    // is clear. A disabled D does not stop either VU.
+    state = {};
+    ee::s_vu_external_inputs debug_input{};
+    constexpr unsigned d_nop = nop | 0x10000000u;
+    constexpr unsigned t_nop = nop | 0x08000000u;
+    if (issue(lower_nop,d_nop) || state.cursor.pc != 0u)
+    {
+        return 58;
+    }
+    debug_input.fbrst = 0x400u;
+    if (!ee::execute_vu_micro_pair(state,memory,unit,lower_nop,d_nop,false,debug_input) ||
+        state.cursor.stopped || state.debug_stop || state.cursor.pc != 8u)
+    {
+        return 59;
+    }
+    // Enabled ordinary D stops after the issued pair, but its pending
+    // upper arithmetic is not discarded or immediately published.
+    state = {};
+    state.timed.registers.vf[1][0] = 0x40000000u;
+    debug_input.fbrst = 4u;
+    if (!ee::execute_vu_micro_pair(state,memory,unit,lower_nop,
+            sub_zero | 0x10000000u,false,debug_input) ||
+        !state.cursor.stopped || state.cursor.pc != 8u ||
+        !state.debug_stop || state.debug_stop->unit != unit ||
+        state.debug_stop->resume_pc != 8u || state.debug_stop->vpu_stat_stop_bits != 2u ||
+        state.timed.registers.status != 0u || issue(lower_nop) ||
+        !ee::advance_vu_micro_memory(state,memory,unit,3u) ||
+        state.timed.registers.status != 0x41u)
+    {
+        return 60;
+    }
+    // A branch with T executes exactly one delay pair before the stop.
+    // A rejected nested branch must leave the pending event intact.
+    state = {};
+    debug_input.fbrst = 8u;
+    constexpr unsigned branch_forward = 0x40000003u;
+    if (!ee::execute_vu_micro_pair(state,memory,unit,branch_forward,t_nop,false,debug_input) ||
+        state.cursor.stopped || state.cursor.pc != 8u ||
+        state.cursor.after_delay != 32u || !state.debug_after_delay ||
+        state.debug_stop || issue(branch_forward) ||
+        state.cursor.pc != 8u || !state.debug_after_delay ||
+        !issue(0x80000032u | (1u << 16u) | (6u << 6u)) ||
+        state.timed.registers.read_vi(1) != 6u ||
+        !state.cursor.stopped || state.cursor.pc != 32u || state.debug_after_delay ||
+        !state.debug_stop || state.debug_stop->resume_pc != 32u ||
+        state.debug_stop->vpu_stat_stop_bits != 4u)
+    {
+        return 61;
+    }
+    // Unit-specific T gate and stop cause; enabled D+T and D+E are
+    // unestablished combinations, even when an upper RAW stall exists.
+    state = {};
+    debug_input.fbrst = 0x800u;
+    if (!ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,t_nop,false,debug_input) ||
+        !state.debug_stop || state.debug_stop->unit != vu1 ||
+        state.debug_stop->vpu_stat_stop_bits != 0x400u)
+    {
+        return 62;
+    }
+    state = {};
+    state.timed.registers.vf[1][0] = 0x40000000u;
+    debug_input.fbrst = 12u;
+    if (!issue(lower_nop,sub_zero) ||
+        ee::execute_vu_micro_pair(state,memory,unit,lower_nop,
+            read_after_stall | 0x18000000u,false,debug_input) ||
+        ee::execute_vu_micro_pair(state,memory,unit,lower_nop,
+            read_after_stall | 0x50000000u,false,debug_input) ||
+        state.cursor.pc != 8u || state.cursor.stopped || state.debug_stop ||
+        state.timed.clock.vf_remaining[4][0] != 3u ||
+        state.timed.registers.status != 0u)
+    {
+        return 63;
+    }
+    // Opt-in manual M-release latch: only VU0, persistent over
+    // unmarked pairs, cleared on normal E-delay termination.
+    state = {};
+    constexpr unsigned m_nop = nop | 0x20000000u;
+    ee::s_vu_external_inputs m_input{};
+    m_input.primary_m_release = true;
+    if (issue(lower_nop,m_nop) ||
+        ee::execute_vu_micro_pair(state,memory1,vu1,lower_nop,m_nop,false,m_input) ||
+        state.m_release || state.cursor.pc != 0u ||
+        !ee::execute_vu_micro_pair(state,memory,unit,lower_nop,m_nop,false,m_input) ||
+        !state.m_release || !issue(lower_nop) || !state.m_release ||
+        ee::execute_vu_micro_pair(state,memory,unit,lower_nop,d_nop,false,debug_input) ||
+        !state.m_release || !issue(lower_nop,nop | 0x40000000u) ||
+        !state.m_release || !state.cursor.end_pending ||
+        !issue(lower_nop) || !state.cursor.stopped || state.m_release)
+    {
+        return 64;
+    }
     return 0;
 }
