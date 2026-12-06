@@ -1,4 +1,5 @@
 #include <ee_reference/sony_json.hpp>
+#include <ee_reference/debug_json.hpp>
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/ee_flow.hpp>
@@ -338,9 +339,10 @@ bool inspect_chains_json(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
-bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes)
+bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes, bool json = false)
 {
     std::size_t remaining = max_entries;
+    std::size_t sections = 0, procedures = 0, locals = 0, externals = 0;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
         const auto name = file.section_name(i);
@@ -361,6 +363,42 @@ bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes
         if (!debug)
         {
             return report_error(debug.error());
+        }
+        if (json)
+        {
+            const auto& tables = debug->header().tables;
+            const auto p = tables[static_cast<unsigned>(elf::e_mdebug_table::procedures)].count;
+            const auto l = tables[static_cast<unsigned>(elf::e_mdebug_table::locals)].count;
+            const auto e = tables[static_cast<unsigned>(elf::e_mdebug_table::externals)].count;
+            const auto work = std::uint64_t{p} + l + e;
+            if (work > remaining)
+            {
+                std::cerr << "error: debug record limit exceeded\n";
+                return false;
+            }
+            remaining -= static_cast<std::size_t>(work);
+            ++sections;
+            procedures += p;
+            locals += l;
+            externals += e;
+            elf::write_mdebug_header_json(std::cout, debug->header(), i, section);
+            for (unsigned j = 0; j < p && std::cout; ++j)
+            {
+                elf::write_mdebug_procedure_json(std::cout, *debug, i, j);
+            }
+            for (unsigned j = 0; j < l && std::cout; ++j)
+            {
+                elf::write_mdebug_symbol_json(std::cout, *debug, i, false, j);
+            }
+            for (unsigned j = 0; j < e && std::cout; ++j)
+            {
+                elf::write_mdebug_symbol_json(std::cout, *debug, i, true, j);
+            }
+            if (!std::cout)
+            {
+                return false;
+            }
+            continue;
         }
         std::cout << "MDEBUG section=" << i << " version_stamp="
                   << hex32(debug->header().version_stamp) << '\n';
@@ -386,12 +424,18 @@ bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes
                       << " return_register_raw=" << p.return_register_raw << '\n';
         }
     }
+    if (json)
+    {
+        elf::write_mdebug_summary_json(std::cout, sections, procedures, locals, externals);
+        return static_cast<bool>(std::cout);
+    }
     return true;
 }
 
-bool inspect_dvp(const elf::c_file& file)
+bool inspect_dvp(const elf::c_file& file, bool json = false)
 {
     std::optional<std::size_t> strings_index;
+    bool ambiguous_strings = false;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
         const auto name = file.section_name(i);
@@ -403,13 +447,26 @@ bool inspect_dvp(const elf::c_file& file)
         {
             if (strings_index)
             {
-                std::cerr << "error: ambiguous DVP string table\n";
-                return false;
+                if (!json)
+                {
+                    std::cerr << "error: ambiguous DVP string table\n";
+                    return false;
+                }
+                ambiguous_strings = true;
             }
-            strings_index = i;
+            else
+            {
+                strings_index = i;
+            }
         }
     }
+    if (ambiguous_strings)
+    {
+        strings_index.reset();
+    }
     std::size_t remaining = max_entries;
+    std::size_t tables = 0, mapped = 0;
+    std::size_t name_budget = 16u * 1024u * 1024u;
     std::uint64_t mapping_budget = 1000000;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
@@ -435,48 +492,98 @@ bool inspect_dvp(const elf::c_file& file)
             return false;
         }
         remaining -= *count;
-        std::cout << "DVP_TABLE section=" << i << " records=" << *count << '\n';
+        ++tables;
+        if (json)
+        {
+            elf::write_dvp_table_json(std::cout, i, section, *count);
+        }
+        else
+        {
+            std::cout << "DVP_TABLE section=" << i << " records=" << *count << '\n';
+        }
         for (std::size_t index = 0; index < *count; ++index)
         {
             const auto record = *elf::read_dvp_overlay(*bytes, index);
-            std::cout << "  DVP[" << index << "] name_reference=" << hex32(record.name_reference)
-                      << " lma_raw=" << hex32(record.lma) << " vma_raw=" << hex32(record.vma);
-            // Do not interpret unresolved addresses from relocatable objects.
-            if (file.header().kind() == elf::e_file_kind::executable && strings_index)
+            std::optional<std::string_view> name;
+            std::optional<elf::s_dvp_payload> payload;
+            std::string_view status = "not_linked_executable";
+            if (file.header().kind() == elf::e_file_kind::executable)
             {
-                const auto strings = file.section_bytes(*strings_index);
-                if (!strings)
+                status = ambiguous_strings ? "ambiguous_strings" : "missing_strings";
+                if (strings_index)
                 {
-                    std::cerr << "\nerror: DVP string table has no file bytes\n";
-                    return false;
-                }
-                const auto name = elf::resolve_dvp_name(record, file.section(*strings_index)->addr, *strings);
-                if (!name)
-                {
-                    std::cout << " name=unresolved";
-                }
-                else
-                {
-                    std::cout << " name=" << quoted(*name);
-                    const auto work = std::uint64_t{file.header().shnum} + file.header().phnum;
-                    if (work > mapping_budget)
+                    status = "invalid_strings";
+                    const auto strings = file.section_bytes(*strings_index);
+                    if (!strings)
                     {
-                        std::cerr << "\nerror: DVP mapping work limit exceeded\n";
-                        return false;
-                    }
-                    mapping_budget -= work;
-                    const auto payload = elf::map_dvp_payload(file, record, *name);
-                    if (payload)
-                    {
-                        std::cout << " candidate_file_offset=0x" << std::hex << payload->file_offset
-                                  << std::dec << " candidate_size=" << payload->bytes.size()
-                                  << " shadow_section=" << payload->shadow_index
-                                  << " load_segment=" << payload->program_index;
+                        if (!json)
+                        {
+                            std::cerr << "error: DVP string table has no file bytes\n";
+                            return false;
+                        }
                     }
                     else
                     {
-                        std::cout << " payload_unresolved=" << elf::dvp_mapping_error_name(payload.error());
+                        const auto resolved = elf::resolve_dvp_name(record, file.section(*strings_index)->addr, *strings);
+                        if (resolved)
+                        {
+                            name = *resolved;
+                            if (json && name->size() > name_budget)
+                            {
+                                std::cerr << "error: DVP name budget exceeded\n";
+                                return false;
+                            }
+                            if (json)
+                            {
+                                name_budget -= name->size();
+                            }
+                            const auto work = std::uint64_t{file.header().shnum} + file.header().phnum;
+                            if (work > mapping_budget)
+                            {
+                                std::cerr << "error: DVP mapping work limit exceeded\n";
+                                return false;
+                            }
+                            mapping_budget -= work;
+                            const auto result = elf::map_dvp_payload(file, record, *name);
+                            if (result)
+                            {
+                                payload = *result;
+                                status = "mapped";
+                                ++mapped;
+                            }
+                            else
+                            {
+                                status = elf::dvp_mapping_error_name(result.error());
+                            }
+                        }
                     }
+                }
+            }
+            if (json)
+            {
+                elf::write_dvp_overlay_json(std::cout, record, i, index, section, strings_index,
+                    name, status, payload);
+                if (!std::cout)
+                {
+                    return false;
+                }
+                continue;
+            }
+            std::cout << "  DVP[" << index << "] name_reference=" << hex32(record.name_reference)
+                      << " lma_raw=" << hex32(record.lma) << " vma_raw=" << hex32(record.vma);
+            if (name)
+            {
+                std::cout << " name=" << quoted(*name);
+                if (payload)
+                {
+                    std::cout << " candidate_file_offset=0x" << std::hex << payload->file_offset
+                              << std::dec << " candidate_size=" << payload->bytes.size()
+                              << " shadow_section=" << payload->shadow_index
+                              << " load_segment=" << payload->program_index;
+                }
+                else
+                {
+                    std::cout << " payload_unresolved=" << status;
                 }
             }
             else
@@ -485,6 +592,11 @@ bool inspect_dvp(const elf::c_file& file)
             }
             std::cout << '\n';
         }
+    }
+    if (json)
+    {
+        elf::write_dvp_summary_json(std::cout, tables, max_entries - remaining, mapped);
+        return static_cast<bool>(std::cout);
     }
     return true;
 }
@@ -887,19 +999,21 @@ int main(int argc, char** argv)
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
+    const bool mdebug_json = argc == 3 && std::string_view(argv[1]) == "--mdebug-jsonl";
+    const bool dvp_json = argc == 3 && std::string_view(argv[1]) == "--dvp-jsonl";
     const bool irx_json = argc == 3 && std::string_view(argv[1]) == "--irx-libraries-jsonl";
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json)
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -925,6 +1039,14 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (mdebug_json)
+    {
+        return inspect_mdebug(*file, bytes, true) ? 0 : 1;
+    }
+    if (dvp_json)
+    {
+        return inspect_dvp(*file, true) ? 0 : 1;
     }
     if (irx_json)
     {

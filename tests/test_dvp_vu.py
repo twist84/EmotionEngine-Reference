@@ -34,6 +34,45 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "overlay.elf"
         path.write_bytes(fixture())
+
+        def inspect():
+            result = subprocess.run([str(tool), "--dvp-jsonl", str(path)],
+                                    capture_output=True, text=True, check=True)
+            records = [json.loads(line) for line in result.stdout.splitlines()]
+            assert all(r["interchange_version"] == 1 for r in records)
+            assert records[-1]["kind"] == "dvp_overlay_summary"
+            return records
+
+        table, overlay, summary = inspect()
+        assert table["section_index"] == 3 and table["file_offset"] == 456
+        assert overlay["name_hex"] == "6f766c" and overlay["vma_raw"] == 0x12345678
+        assert overlay["payload"] == {"shadow_section": 2, "load_segment": 0,
+                                      "file_offset": 400, "size": 16}
+        assert overlay["mapping_status"] == "mapped" and summary["mapped"] == 1
+        image = fixture()
+        struct.pack_into("<H", image, 16, 1)
+        path.write_bytes(image)
+        _, overlay, summary = inspect()
+        assert overlay["mapping_status"] == "not_linked_executable"
+        assert overlay["name_hex"] is None and overlay["payload"] is None
+        assert summary["unresolved"] == 1
+        image = fixture()
+        struct.pack_into("<I", image, 460, 0x101c)
+        path.write_bytes(image)
+        _, overlay, summary = inspect()
+        assert overlay["mapping_status"] == "not_file_backed"
+        assert overlay["name_hex"] == "6f766c" and overlay["payload"] is None
+        image = fixture()
+        struct.pack_into("<I", image, 456, 0x3000)
+        path.write_bytes(image)
+        _, overlay, summary = inspect()
+        assert overlay["mapping_status"] == "invalid_strings" and overlay["name_hex"] is None
+        image = fixture()
+        struct.pack_into("<I", image, 116 + 3 * 40 + 20, 11)
+        path.write_bytes(image)
+        result = subprocess.run([str(tool), "--dvp-jsonl", str(path)], capture_output=True, text=True)
+        assert result.returncode != 0 and "dvp_overlay_summary" not in result.stdout
+        path.write_bytes(fixture())
         command = [str(tool), "--dvp-vu-json", str(path), "3", "0", "vu1", "0x100"]
         report = json.loads(subprocess.check_output(command, timeout=30))
         assert report["kind"] == "dvp_vu_candidate"

@@ -94,9 +94,9 @@ Use reusable native serializers, preserve existing human-readable commands, and 
 
 ### Phase B — Structured ELF interchange
 
-- [x] ELF header, program/section headers, symbols, relocations and REGINFO (native serializer, JSON Lines and synthetic tests; CI validation pending).
+- [x] ELF header, program/section headers, symbols, relocations and REGINFO (Linux/Windows CI passed at e4327aeb).
 - [x] Sony module metadata, IRX imports/exports and Sony relocation-chain observations (native serializers, CLI JSON Lines and synthetic tests; CI validation pending).
-- [ ] MDEBUG records and DVP overlay descriptors/mappings.
+- [x] MDEBUG records and DVP overlay descriptors/mappings (native serializers, CLI JSON Lines and synthetic tests; CI validation pending).
 
 Preserve arbitrary name bytes losslessly; distinguish ordinary ELF relocation semantics from Sony raw fields. Keep bounded output and explicit unresolved states. Preserve existing discovery, GP and DVP JSON modes.
 

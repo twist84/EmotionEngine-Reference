@@ -145,3 +145,42 @@ with tempfile.TemporaryDirectory() as directory:
     data[234:240] = b'XXXXXX'
     path.write_bytes(data)
     run(path, success=False)
+
+with tempfile.TemporaryDirectory() as directory:
+    path = pathlib.Path(directory) / "debug.elf"
+    data = bytearray(380)
+    data[:16] = ordinary[:16]
+    struct.pack_into("<HHIIIIIHHHHHH", data, 16, 2, 8, 1, 0, 0, 52, 0,
+                     52, 0, 0, 40, 3, 1)
+    names = b"\0.mdebug\0"
+    struct.pack_into("<10I", data, 92, 0, 3, 0, 0, 172, len(names), 0, 0, 1, 0)
+    struct.pack_into("<10I", data, 132, 1, 1, 0, 0, 184, 96, 0, 0, 4, 0)
+    data[172:172 + len(names)] = names
+    struct.pack_into("<HH", data, 184, 0x7009, 0x100)
+    struct.pack_into("<2I", data, 184 + 24, 1, 280)
+    struct.pack_into("<2I", data, 184 + 32, 1, 332)
+    struct.pack_into("<2I", data, 184 + 88, 1, 344)
+    struct.pack_into("<2I", data, 280, 0x100000, 0)
+    struct.pack_into("<IHH", data, 280 + 32, 64, 29, 31)
+    bits = (0x8f324 << 12) | (1 << 6) | 6
+    struct.pack_into("<3I", data, 332, 4, 0x100000, bits)
+    struct.pack_into("<4I", data, 344, 0xfeedface, 8, 0x1234, 0x123000)
+    path.write_bytes(data)
+    records = run(path, mode="--mdebug-jsonl", summary="mdebug_summary")
+    header, procedure, local, external, summary = records
+    assert header["kind"] == "mdebug_header" and header["magic"] == 0x7009
+    assert header["section_size"] == 96 and header["version_stamp"] == 0x100
+    tables = {t["name"]: t for t in header["tables"]}
+    assert tables["procedures"]["file_offset"] == 280 and tables["procedures"]["bytes"] == 52
+    assert tables["optimization"]["stride"] is None and tables["optimization"]["bytes"] is None
+    assert procedure["record_hex"] == data[280:332].hex()
+    assert procedure["frame_register_raw"] == 29 and procedure["return_register_raw"] == 31
+    assert local["table"] == "locals" and local["bits_raw"] == bits and local["stabs_code"] == 0x24
+    assert local["record_hex"] == data[332:344].hex()
+    assert external["table"] == "externals" and external["record_hex"] == data[344:360].hex()
+    assert external["stabs_code"] is None and external["file_offset"] == 344
+    assert summary["procedures"] == summary["locals"] == summary["externals"] == 1
+    # Invalid absolute table offset: never repair it relative to the section.
+    struct.pack_into("<I", data, 184 + 28, 0xfffffff0)
+    path.write_bytes(data)
+    run(path, success=False, mode="--mdebug-jsonl", summary="mdebug_summary")

@@ -322,3 +322,43 @@ the base ELF JSONL to obtain the original relocation entries.
 
 Native record serializers are in `ee_reference/sony_json.hpp`. Existing
 human-readable scan and chain modes are unchanged.
+
+## MDEBUG and DVP raw inspection
+
+`ee-elf --mdebug-jsonl FILE` emits mdebug_header records for each
+.mdebug section, then its procedure and local/external symbol records,
+ending with mdebug_summary. Version 1 and association embedded_elf
+apply throughout. Header fields: section_index, file_offset,
+section_size, magic, version_stamp and tables (name, count,
+file_offset, stride and bytes). Offsets are absolute file offsets;
+unknown stride and unknown optimization byte size are null, not zero.
+Procedures carry section_index, index, file_offset, address_raw,
+symbol_index_raw, frame_size_raw, frame_register_raw,
+return_register_raw and record_hex (the complete 52 bytes).
+Symbols carry section_index, table (locals or externals), index,
+file_offset, string_offset_raw, value_raw, bits_raw, type,
+storage_class, index_raw, stabs_code (nullable) and record_hex
+(12 or 16 complete bytes, including the uninterpreted external prefix).
+The summary counts sections, procedures, locals and externals.
+The combined record limit is 1000000; no stale-offset correction,
+contextual string resolution or function ownership is inferred.
+
+`ee-elf --dvp-jsonl FILE` emits dvp_overlay_table records
+(section_index, file_offset, size and records), each followed by
+dvp_overlay_record records, then dvp_overlay_summary. A record has
+section_index, index, file_offset, name_reference, lma_raw, vma_raw,
+strings_section (nullable), name_hex (nullable lossless bytes),
+mapping_status and payload. A mapped candidate has payload with
+shadow_section, load_segment, file_offset and size; otherwise payload
+is null and mapping_status gives the reason. Linked-name and
+file-backed mapping are separate: a known name can have no mapped
+payload. Unlinked files never interpret raw references. Ambiguous,
+missing or invalid string evidence is explicit; ambiguous or
+non-file-backed mappings are not guessed. The summary counts tables,
+records, mapped and unresolved. No VMA interpretation or VU placement
+is inferred. Existing record/mapping work bounds apply with an
+additional 16 MiB name budget. Malformed tables and exceeded limits
+fail without a summary. The existing explicit-placement DVP VU/flow
+JSON commands and human-readable modes remain available.
+
+Native serializers: `ee_reference/debug_json.hpp`.

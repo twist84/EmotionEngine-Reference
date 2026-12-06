@@ -456,3 +456,11 @@ symbol, ordinary/Sony relocation and REGINFO records with a final
 summary. See [interchange](interchange.md); native entry point:
 `ee_reference/elf_json.hpp`. This is inspection, not relocation or
 GP selection.
+
+Additional inspection JSON Lines modes are `ee-elf --irx-libraries-jsonl`,
+`--sony-chains-jsonl`, `--mdebug-jsonl` and `--dvp-jsonl`, each followed
+by FILE. The first two preserve static IRX candidates/rejections and
+Sony chain observations; the latter two preserve raw debug records and
+linked DVP descriptor/mapping observations. Native record serializers
+are in `ee_reference/sony_json.hpp` and `ee_reference/debug_json.hpp`.
+See [interchange](interchange.md) for completion summaries and limits.

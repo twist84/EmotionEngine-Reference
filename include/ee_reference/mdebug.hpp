@@ -90,6 +90,27 @@ public:
 
     constexpr const s_mdebug_header& header() const { return m_header; }
 
+    constexpr std::optional<std::span<const std::uint8_t>> symbol_bytes(bool external, std::size_t index) const
+    {
+        const auto& table = m_header.tables[static_cast<unsigned>(
+            external ? e_mdebug_table::externals : e_mdebug_table::locals)];
+        if (index >= table.count)
+        {
+            return std::nullopt;
+        }
+        return m_file.subspan(std::size_t{table.offset} + index * table.stride, table.stride);
+    }
+
+    constexpr std::optional<std::span<const std::uint8_t>> procedure_bytes(std::size_t index) const
+    {
+        const auto& table = m_header.tables[static_cast<unsigned>(e_mdebug_table::procedures)];
+        if (index >= table.count)
+        {
+            return std::nullopt;
+        }
+        return m_file.subspan(std::size_t{table.offset} + index * table.stride, table.stride);
+    }
+
     constexpr t_result<s_mdebug_symbol> symbol(bool external, std::size_t index) const
     {
         const auto& table = m_header.tables[static_cast<unsigned>(
