@@ -13,6 +13,12 @@ void put(std::array<std::uint8_t, t_size>& bytes, std::size_t offset, std::uint3
     }
 }
 
+template<typename t_value>
+bool failed_with(const std::expected<t_value, elf::e_chain_error>& result, elf::e_chain_error error)
+{
+    return !result && result.error() == error;
+}
+
 int main()
 {
     constexpr auto sony = elf::e_relocation_domain::sony_module;
@@ -37,29 +43,29 @@ int main()
     {
         return 2;
     }
-    if (elf::inspect_mhi16_chain(*pair, 0x1000u, bytes, 2).error() != elf::e_chain_error::entry_limit)
+    if (!failed_with(elf::inspect_mhi16_chain(*pair, 0x1000u, bytes, 2), elf::e_chain_error::entry_limit))
     {
         return 3;
     }
     put(bytes, 4, 0x3c030001u);
-    if (elf::inspect_mhi16_chain(*pair, 0x1000u, bytes).error() != elf::e_chain_error::cycle)
+    if (!failed_with(elf::inspect_mhi16_chain(*pair, 0x1000u, bytes), elf::e_chain_error::cycle))
     {
         return 4;
     }
     put(bytes, 4, 0x3c037fffu);
-    if (elf::inspect_mhi16_chain(*pair, 0x1000u, bytes).error() != elf::e_chain_error::address_outside_range)
+    if (!failed_with(elf::inspect_mhi16_chain(*pair, 0x1000u, bytes), elf::e_chain_error::address_outside_range))
     {
         return 5;
     }
-    if (elf::inspect_mhi16_chain({0x1001u, 0}, 0x1000u, bytes).error() != elf::e_chain_error::unaligned_address ||
-        elf::inspect_mhi16_chain({0u, 0}, 0u, std::span<const std::uint8_t>(bytes).first(3)).error() !=
-            elf::e_chain_error::address_outside_range)
+    if (!failed_with(elf::inspect_mhi16_chain({0x1001u, 0}, 0x1000u, bytes), elf::e_chain_error::unaligned_address) ||
+        !failed_with(elf::inspect_mhi16_chain({0u, 0}, 0u, std::span<const std::uint8_t>(bytes).first(3)),
+                     elf::e_chain_error::address_outside_range))
     {
         return 6;
     }
     put(bytes, 0, 0x3c010001u);
-    if (elf::inspect_mhi16_chain({0xfffffffcu, 0}, 0xfffffffcu,
-            std::span<const std::uint8_t>(bytes).first(4)).error() != elf::e_chain_error::address_outside_range)
+    if (!failed_with(elf::inspect_mhi16_chain({0xfffffffcu, 0}, 0xfffffffcu,
+            std::span<const std::uint8_t>(bytes).first(4)), elf::e_chain_error::address_outside_range))
     {
         return 7;
     }

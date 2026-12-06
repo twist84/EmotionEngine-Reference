@@ -67,6 +67,49 @@ t_bytes sections()
     return bytes;
 }
 
+t_bytes irx_fixture(bool cyclic)
+{
+    auto bytes = header(0xff81);
+    bytes.resize(248);
+    // Three sections: null, executable text, and Sony REL entries.
+    put(bytes, 32, 52);
+    put(bytes, 46, 40, 2);
+    put(bytes, 48, 3, 2);
+    put(bytes, 92 + 4, 1);
+    put(bytes, 92 + 8, 4);
+    put(bytes, 92 + 12, 0x1000);
+    put(bytes, 92 + 16, 172);
+    put(bytes, 92 + 20, 60);
+    put(bytes, 92 + 32, 4);
+    put(bytes, 132 + 4, 9);
+    put(bytes, 132 + 16, 232);
+    put(bytes, 132 + 20, 16);
+    put(bytes, 132 + 28, 1);
+    put(bytes, 132 + 32, 4);
+    put(bytes, 132 + 36, 8);
+    // One import table, a two-link HI16 chain, and a REL pair.
+    put(bytes, 172, 0x41e00000u);
+    put(bytes, 180, 0x0102);
+    bytes[184] = 's'; bytes[185] = 'y'; bytes[186] = 's';
+    put(bytes, 192, 0x03e00008u);
+    put(bytes, 196, 0x24000007u);
+    put(bytes, 208, 0x3c010001u);
+    put(bytes, 212, cyclic ? 0x3c02ffffu : 0x3c020000u);
+    put(bytes, 232, 0x1024u);
+    put(bytes, 236, 250);
+    put(bytes, 240, 0xdeadbeefu);
+    put(bytes, 244, 251);
+    return bytes;
+}
+
+bool write_fixture(const char* path, const t_bytes& bytes)
+{
+    std::ofstream output(path, std::ios::binary);
+    output.write(reinterpret_cast<const char*>(bytes.data()),
+                 static_cast<std::streamsize>(bytes.size()));
+    return static_cast<bool>(output);
+}
+
 int main(int argc, char** argv)
 {
     static_assert(elf::all_relocation_kinds().size() == 23);
@@ -189,15 +232,18 @@ int main(int argc, char** argv)
     {
         return 16;
     }
-    if (argc == 2)
+    if (argc == 4)
     {
-        bytes = sections();
-        std::ofstream output(argv[1], std::ios::binary);
-        if (!output.write(reinterpret_cast<const char*>(bytes.data()),
-                          static_cast<std::streamsize>(bytes.size())))
+        if (!write_fixture(argv[1], sections()) ||
+            !write_fixture(argv[2], irx_fixture(false)) ||
+            !write_fixture(argv[3], irx_fixture(true)))
         {
             return 17;
         }
+    }
+    else if (argc != 1)
+    {
+        return 18;
     }
     return 0;
 }

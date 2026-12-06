@@ -35,7 +35,10 @@ if(BUILD_TESTING)
 
     add_executable(ee_elf_tests tests/elf.cpp)
     ee_reference_strict(ee_elf_tests)
-    add_test(NAME reference_elf COMMAND ee_elf_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.elf")
+    add_test(NAME reference_elf COMMAND ee_elf_tests
+        "${CMAKE_CURRENT_BINARY_DIR}/synthetic.elf"
+        "${CMAKE_CURRENT_BINARY_DIR}/synthetic.irx"
+        "${CMAKE_CURRENT_BINARY_DIR}/cyclic.irx")
     set_tests_properties(reference_elf PROPERTIES FIXTURES_SETUP elf_fixture)
 
     add_executable(ee_irx_tests tests/irx.cpp)
@@ -54,6 +57,14 @@ if(BUILD_TESTING)
         add_test(NAME elf_cli_inspect COMMAND ee-elf "${CMAKE_CURRENT_BINARY_DIR}/synthetic.elf")
         set_tests_properties(elf_cli_inspect PROPERTIES FIXTURES_REQUIRED elf_fixture
             PASS_REGULAR_EXPRESSION "SYM\\[0\\] name=\"foo\"")
+        add_test(NAME elf_cli_irx COMMAND ee-elf --irx-libraries "${CMAKE_CURRENT_BINARY_DIR}/synthetic.irx")
+        set_tests_properties(elf_cli_irx PROPERTIES FIXTURES_REQUIRED elf_fixture
+            PASS_REGULAR_EXPRESSION "IRX_IMPORT_CANDIDATE.*name=\"sys\"")
+        add_test(NAME elf_cli_chains COMMAND ee-elf --sony-chains "${CMAKE_CURRENT_BINARY_DIR}/synthetic.irx")
+        set_tests_properties(elf_cli_chains PROPERTIES FIXTURES_REQUIRED elf_fixture
+            PASS_REGULAR_EXPRESSION "MHI16_CHAIN addend_raw=0xdeadbeef links=2")
+        add_test(NAME elf_cli_cyclic_chain COMMAND ee-elf --sony-chains "${CMAKE_CURRENT_BINARY_DIR}/cyclic.irx")
+        set_tests_properties(elf_cli_cyclic_chain PROPERTIES FIXTURES_REQUIRED elf_fixture WILL_FAIL TRUE)
         add_test(NAME elf_cli_missing COMMAND ee-elf "${CMAKE_CURRENT_BINARY_DIR}/nonexistent.elf")
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
         add_test(NAME disasm_cli_ee COMMAND ee-disasm --json --pc 0x1000 ee 0x1043ffff)
