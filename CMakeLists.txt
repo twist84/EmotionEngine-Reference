@@ -113,6 +113,11 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME reference_vutrace COMMAND ee_vutrace_tests "${CMAKE_CURRENT_BINARY_DIR}/synthetic.vutr")
     set_tests_properties(reference_vutrace PROPERTIES FIXTURES_SETUP vutrace_fixture)
 
+    add_executable(ee_discovery_tests tests/discovery.cpp)
+    ee_reference_strict(ee_discovery_tests)
+    add_test(NAME reference_discovery COMMAND ee_discovery_tests "${CMAKE_CURRENT_BINARY_DIR}/discovery.elf")
+    set_tests_properties(reference_discovery PROPERTIES FIXTURES_SETUP discovery_fixture)
+
     add_executable(ee_analysis_tests tests/analysis.cpp)
     ee_reference_strict(ee_analysis_tests)
     add_test(NAME reference_analysis COMMAND ee_analysis_tests)

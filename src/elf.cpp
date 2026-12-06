@@ -1,4 +1,6 @@
 #include <ee_reference/irx.hpp>
+#include <ee_reference/discovery.hpp>
+#include <ee_reference/version.hpp>
 #include <ee_reference/dvp.hpp>
 #include <ee_reference/mdebug.hpp>
 #include <ee_reference/sony_relocations.hpp>
@@ -392,6 +394,63 @@ bool inspect_dvp(const elf::c_file& file)
     return true;
 }
 
+bool inspect_entries(const elf::c_file& file, bool calls)
+{
+    namespace analysis = ee_reference::analysis;
+    const auto result = analysis::discover_entries(file, calls);
+    if (!result)
+    {
+        std::cerr << "error: discovery failed (unsupported ELF, malformed symbols or work limit)\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"elf_function_hints\",\"interchange_version\":"
+              << ee_reference::interchange_version
+              << ",\"association\":\"embedded_elf\",\"hints\":[";
+    bool comma = false;
+    for (const auto& entry : result->entries)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"evidence\":\"" << analysis::entry_evidence_name(entry.evidence)
+                  << "\",\"address\":" << entry.address << ",\"size\":";
+        if (entry.size)
+        {
+            std::cout << *entry.size;
+        }
+        else
+        {
+            std::cout << "null";
+        }
+        std::cout << ",\"program_header\":" << entry.program_index
+                  << ",\"file_offset\":" << entry.file_offset << ",\"name_hex\":\"";
+        for (char ch : entry.name)
+        {
+            const auto byte = static_cast<unsigned char>(ch);
+            std::cout << "0123456789abcdef"[byte >> 4u] << "0123456789abcdef"[byte & 15u];
+        }
+        std::cout << '"';
+        if (entry.symbol_table)
+        {
+            std::cout << ",\"symbol_table\":" << *entry.symbol_table
+                      << ",\"symbol_index\":" << *entry.symbol_index;
+        }
+        if (entry.source_pc)
+        {
+            std::cout << ",\"source_pc\":" << *entry.source_pc
+                      << ",\"source_word\":" << *entry.source_word;
+        }
+        std::cout << '}';
+    }
+    std::cout << "],\"rejected_entries\":" << result->rejected_entries
+              << ",\"rejected_calls\":" << result->rejected_calls
+              << ",\"symbols_examined\":" << result->symbols_examined
+              << ",\"words_examined\":" << result->words_examined << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
@@ -521,12 +580,14 @@ int main(int argc, char** argv)
     const bool chains = argc == 3 && std::string_view(argv[1]) == "--sony-chains";
     const bool dvp = argc == 3 && std::string_view(argv[1]) == "--dvp";
     const bool mdebug = argc == 3 && std::string_view(argv[1]) == "--mdebug";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug)
+    const bool entries = argc == 3 && std::string_view(argv[1]) == "--entries-json";
+    const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls)
     {
-        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug] FILE\n";
+        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json] FILE\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -552,6 +613,10 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (entries || calls)
+    {
+        return inspect_entries(*file, calls) ? 0 : 1;
     }
     return inspect(*file, chains) && (!scan || scan_irx(*file)) && (!dvp || inspect_dvp(*file)) && (!mdebug || inspect_mdebug(*file, bytes)) ? 0 : 1;
 }

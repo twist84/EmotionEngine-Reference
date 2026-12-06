@@ -378,3 +378,11 @@ fallback, segment-crossing, BSS, shadow-byte mapping or VU address
 interpretation is performed. The CLI bounds total mapping traversal.
 This is a historical linked-address interpretation, not proof of an
 executed upload. The API returns a borrowed byte span.
+
+`<ee_reference/discovery.hpp>` supplies linked executable mapping
+and bounded entry discovery. `ee-elf --entries-json FILE` lists the ELF
+entry and mapped STT_FUNC candidates; `ee-elf --calls-json FILE` adds
+raw JAL observations from executable allocated PROGBITS sections with
+matching segment/file mappings. Overlaps with all PT_LOAD memory
+ranges (including non-executable/BSS) reject ambiguity. No CFG traversal,
+function ownership or indirect target inference is performed.

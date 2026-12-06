@@ -60,3 +60,13 @@ using optional explicitly supplied GP evidence. This is deliberately
 not a global constant propagation or function-discovery pass.
 Unknown instructions stop the scan, memory loads invalidate the
 destination, and indirect control flow is not guessed.
+
+## Linked ELF entry evidence
+
+Entry-point and STT_FUNC observations require aligned, unique,
+executable file-backed PT_LOAD mappings. Symbols also require a
+consistent allocated executable PROGBITS owner. The optional JAL scan
+is raw word evidence, not reachability: embedded data may resemble
+instructions, and stripped sectionless binaries only yield the
+ELF entry. Distinct evidence and aliases are retained. Explicit
+limits bound symbol count, scanned words, candidates and mapping work.

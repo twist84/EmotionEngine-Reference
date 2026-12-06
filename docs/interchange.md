@@ -69,3 +69,18 @@ Incomplete words/pairs and batches above 65536 records are rejected
 before output. On I/O failure a partial stream may have been emitted;
 consumers must require a successful process exit. Empty files emit
 zero records. No function discovery or instruction execution occurs.
+
+## ELF function hints
+
+`ee-elf --entries-json FILE` and `--calls-json` emit one object
+with kind elf_function_hints, interchange_version 1, association
+embedded_elf, hints and counters. Each hint includes evidence
+(elf_entry, elf_function_symbol or direct_jal), address, optional
+size (null means unknown), program_header, file_offset and name_hex
+(raw ELF symbol bytes as lowercase hex, empty when absent).
+Symbol hints preserve symbol_table and symbol_index; JAL hints
+preserve source_pc and source_word. The counters rejected_entries,
+rejected_calls, symbols_examined and words_examined describe the
+bounded scan. No hash is emitted by the native CLI; a caller must
+bind the result to its actual input image. A successful process exit
+is required. This does not assert that a candidate is a function.
