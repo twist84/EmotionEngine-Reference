@@ -98,3 +98,30 @@ declarations also deserve a separate layout audit.
 Run `python tools/compare_ghidra_cop.py` for the retained comparison
 or add `--sources /path/to/data/languages` to reproduce it from
 the exact source blobs. No SLEIGH bodies are copied.
+
+## MMIO address comparison
+
+The pinned [MMIO label file](https://github.com/chaoticgd/ghidra-emotionengine-reloaded/blob/4c787f8adcfa426031bd892c76ffc68368d3894e/data/languages/mmio.sinc)
+contains 173 single-register declarations. 165 addresses occur in our
+inventory, eight are peer-only, and 28 reference addresses are not
+labelled by this file. Peer-only addresses are review candidates, not
+new register definitions.
+
+| Address | Ghidra label |
+| --- | --- |
+| `0x100038e0` | REG_VIF0_TOP |
+| `0x10003ca0` | REG_VIF1_BASE |
+| `0x1000b030` | REG_DMAC_3_IPU_FROM_TADR |
+| `0x1000c030` | REG_DMAC_5_SIF0_TADR |
+| `0x1000c830` | REG_DMAC_7_SIF2_TADR |
+| `0x1000d030` | REG_DMAC_8_SPR_FROM_TADR |
+| `0x1000f430` | REG_MCH_RICM |
+| `0x1000f440` | REG_MCH_DRD |
+
+The file declares VIF0/VIF1 FIFO storage as eight bytes but GIF/IPU
+FIFO storage as sixteen bytes. Its own comments qualify some sizes.
+Do not infer physical bus transaction width, FIFO access policy,
+writable masks or register existence from SLEIGH storage labels.
+The MCH labels, VIF entries and DMA TADR differences require independent
+source comparison. Run `python tools/compare_ghidra_mmio.py` (optionally
+`--source` with the pinned local file) to reproduce the comparison.

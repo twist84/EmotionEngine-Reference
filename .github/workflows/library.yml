@@ -21,6 +21,7 @@ on:
       - 'tools/generate_devices.py'
       - 'tools/compare_ghidra_mmi.py'
       - 'tools/compare_ghidra_cop.py'
+      - 'tools/compare_ghidra_mmio.py'
       - 'data/comparisons/**'
       - '.github/workflows/library.yml'
   pull_request:
@@ -42,6 +43,7 @@ on:
       - 'tools/generate_devices.py'
       - 'tools/compare_ghidra_mmi.py'
       - 'tools/compare_ghidra_cop.py'
+      - 'tools/compare_ghidra_mmio.py'
       - 'data/comparisons/**'
       - '.github/workflows/library.yml'
   workflow_dispatch:
@@ -77,6 +79,8 @@ jobs:
         run: python -W error tools/compare_ghidra_cop.py
       - name: Check CCC function hints
         run: python -W error tests/test_ccc_hints.py
+      - name: Check Ghidra MMIO comparison
+        run: python -W error tools/compare_ghidra_mmio.py
       - name: Configure
         run: cmake -S . -B build -DBUILD_TESTING=ON
       - name: Build

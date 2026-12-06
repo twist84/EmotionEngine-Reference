@@ -1,0 +1,1554 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "source": {
+    "repository": "chaoticgd/ghidra-emotionengine-reloaded",
+    "revision": "4c787f8adcfa426031bd892c76ffc68368d3894e",
+    "path": "data/languages/mmio.sinc",
+    "blob_sha": "1844c63a8c25c88ebe3427be6b0ed882e176054d"
+  },
+  "scope": "Single-register RAM declarations. Addresses compared exactly; declared Ghidra storage widths are not validated hardware access widths.",
+  "records": [
+    {
+      "line": 9,
+      "address": "0x10000000",
+      "declared_bytes": 4,
+      "name": "REG_RCNT0_COUNT",
+      "reference_names": [
+        "T0_COUNT"
+      ]
+    },
+    {
+      "line": 10,
+      "address": "0x10000010",
+      "declared_bytes": 4,
+      "name": "REG_RCNT0_MODE",
+      "reference_names": [
+        "T0_MODE"
+      ]
+    },
+    {
+      "line": 11,
+      "address": "0x10000020",
+      "declared_bytes": 4,
+      "name": "REG_RCNT0_TARGET",
+      "reference_names": [
+        "T0_COMP"
+      ]
+    },
+    {
+      "line": 12,
+      "address": "0x10000030",
+      "declared_bytes": 4,
+      "name": "REG_RCNT0_HOLD",
+      "reference_names": [
+        "T0_HOLD"
+      ]
+    },
+    {
+      "line": 14,
+      "address": "0x10000800",
+      "declared_bytes": 4,
+      "name": "REG_RCNT1_COUNT",
+      "reference_names": [
+        "T1_COUNT"
+      ]
+    },
+    {
+      "line": 15,
+      "address": "0x10000810",
+      "declared_bytes": 4,
+      "name": "REG_RCNT1_MODE",
+      "reference_names": [
+        "T1_MODE"
+      ]
+    },
+    {
+      "line": 16,
+      "address": "0x10000820",
+      "declared_bytes": 4,
+      "name": "REG_RCNT1_TARGET",
+      "reference_names": [
+        "T1_COMP"
+      ]
+    },
+    {
+      "line": 17,
+      "address": "0x10000830",
+      "declared_bytes": 4,
+      "name": "REG_RCNT1_HOLD",
+      "reference_names": [
+        "T1_HOLD"
+      ]
+    },
+    {
+      "line": 19,
+      "address": "0x10001000",
+      "declared_bytes": 4,
+      "name": "REG_RCNT2_COUNT",
+      "reference_names": [
+        "T2_COUNT"
+      ]
+    },
+    {
+      "line": 20,
+      "address": "0x10001010",
+      "declared_bytes": 4,
+      "name": "REG_RCNT2_MODE",
+      "reference_names": [
+        "T2_MODE"
+      ]
+    },
+    {
+      "line": 21,
+      "address": "0x10001020",
+      "declared_bytes": 4,
+      "name": "REG_RCNT2_TARGET",
+      "reference_names": [
+        "T2_COMP"
+      ]
+    },
+    {
+      "line": 23,
+      "address": "0x10001800",
+      "declared_bytes": 4,
+      "name": "REG_RCNT3_COUNT",
+      "reference_names": [
+        "T3_COUNT"
+      ]
+    },
+    {
+      "line": 24,
+      "address": "0x10001810",
+      "declared_bytes": 4,
+      "name": "REG_RCNT3_MODE",
+      "reference_names": [
+        "T3_MODE"
+      ]
+    },
+    {
+      "line": 25,
+      "address": "0x10001820",
+      "declared_bytes": 4,
+      "name": "REG_RCNT3_TARGET",
+      "reference_names": [
+        "T3_COMP"
+      ]
+    },
+    {
+      "line": 29,
+      "address": "0x10002000",
+      "declared_bytes": 8,
+      "name": "REG_IPU_CMD",
+      "reference_names": [
+        "IPU_CMD"
+      ]
+    },
+    {
+      "line": 30,
+      "address": "0x10002010",
+      "declared_bytes": 4,
+      "name": "REG_IPU_CTRL",
+      "reference_names": [
+        "IPU_CTRL"
+      ]
+    },
+    {
+      "line": 31,
+      "address": "0x10002020",
+      "declared_bytes": 4,
+      "name": "REG_IPU_BP",
+      "reference_names": [
+        "IPU_BP"
+      ]
+    },
+    {
+      "line": 32,
+      "address": "0x10002030",
+      "declared_bytes": 8,
+      "name": "REG_IPU_TOP",
+      "reference_names": [
+        "IPU_TOP"
+      ]
+    },
+    {
+      "line": 34,
+      "address": "0x10007000",
+      "declared_bytes": 16,
+      "name": "REG_IPU_OUT_FIFO",
+      "reference_names": [
+        "IPU_OUT_FIFO"
+      ]
+    },
+    {
+      "line": 35,
+      "address": "0x10007010",
+      "declared_bytes": 16,
+      "name": "REG_IPU_IN_FIFO",
+      "reference_names": [
+        "IPU_IN_FIFO"
+      ]
+    },
+    {
+      "line": 39,
+      "address": "0x10003000",
+      "declared_bytes": 4,
+      "name": "REG_GIF_CTRL",
+      "reference_names": [
+        "GIF_CTRL"
+      ]
+    },
+    {
+      "line": 40,
+      "address": "0x10003010",
+      "declared_bytes": 4,
+      "name": "REG_GIF_MODE",
+      "reference_names": [
+        "GIF_MODE"
+      ]
+    },
+    {
+      "line": 41,
+      "address": "0x10003020",
+      "declared_bytes": 4,
+      "name": "REG_GIF_STAT",
+      "reference_names": [
+        "GIF_STAT"
+      ]
+    },
+    {
+      "line": 42,
+      "address": "0x10003040",
+      "declared_bytes": 4,
+      "name": "REG_GIF_TAG0",
+      "reference_names": [
+        "GIF_TAG0"
+      ]
+    },
+    {
+      "line": 43,
+      "address": "0x10003050",
+      "declared_bytes": 4,
+      "name": "REG_GIF_TAG1",
+      "reference_names": [
+        "GIF_TAG1"
+      ]
+    },
+    {
+      "line": 44,
+      "address": "0x10003060",
+      "declared_bytes": 4,
+      "name": "REG_GIF_TAG2",
+      "reference_names": [
+        "GIF_TAG2"
+      ]
+    },
+    {
+      "line": 45,
+      "address": "0x10003070",
+      "declared_bytes": 4,
+      "name": "REG_GIF_TAG3",
+      "reference_names": [
+        "GIF_TAG3"
+      ]
+    },
+    {
+      "line": 46,
+      "address": "0x10003080",
+      "declared_bytes": 4,
+      "name": "REG_GIF_CNT",
+      "reference_names": [
+        "GIF_CNT"
+      ]
+    },
+    {
+      "line": 47,
+      "address": "0x10003090",
+      "declared_bytes": 4,
+      "name": "REG_GIF_P3CNT",
+      "reference_names": [
+        "GIF_P3CNT"
+      ]
+    },
+    {
+      "line": 48,
+      "address": "0x100030a0",
+      "declared_bytes": 4,
+      "name": "REG_GIF_P3TAG",
+      "reference_names": [
+        "GIF_P3TAG"
+      ]
+    },
+    {
+      "line": 50,
+      "address": "0x10006000",
+      "declared_bytes": 16,
+      "name": "REG_GIF_FIFO",
+      "reference_names": [
+        "GIF_FIFO"
+      ]
+    },
+    {
+      "line": 55,
+      "address": "0x10003800",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_STAT",
+      "reference_names": [
+        "VIF0_STAT"
+      ]
+    },
+    {
+      "line": 56,
+      "address": "0x10003810",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_FBRST",
+      "reference_names": [
+        "VIF0_FBRST"
+      ]
+    },
+    {
+      "line": 57,
+      "address": "0x10003820",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ERR",
+      "reference_names": [
+        "VIF0_ERR"
+      ]
+    },
+    {
+      "line": 58,
+      "address": "0x10003830",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_MARK",
+      "reference_names": [
+        "VIF0_MARK"
+      ]
+    },
+    {
+      "line": 59,
+      "address": "0x10003840",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_CYCLE",
+      "reference_names": [
+        "VIF0_CYCLE"
+      ]
+    },
+    {
+      "line": 60,
+      "address": "0x10003850",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_MODE",
+      "reference_names": [
+        "VIF0_MODE"
+      ]
+    },
+    {
+      "line": 61,
+      "address": "0x10003860",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_NUM",
+      "reference_names": [
+        "VIF0_NUM"
+      ]
+    },
+    {
+      "line": 62,
+      "address": "0x10003870",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_MASK",
+      "reference_names": [
+        "VIF0_MASK"
+      ]
+    },
+    {
+      "line": 63,
+      "address": "0x10003880",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_CODE",
+      "reference_names": [
+        "VIF0_CODE"
+      ]
+    },
+    {
+      "line": 64,
+      "address": "0x10003890",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ITOPS",
+      "reference_names": [
+        "VIF0_ITOPS"
+      ]
+    },
+    {
+      "line": 65,
+      "address": "0x100038d0",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ITOP",
+      "reference_names": [
+        "VIF0_ITOP"
+      ]
+    },
+    {
+      "line": 66,
+      "address": "0x100038e0",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_TOP",
+      "reference_names": []
+    },
+    {
+      "line": 67,
+      "address": "0x10003900",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ROW0",
+      "reference_names": [
+        "VIF0_R0"
+      ]
+    },
+    {
+      "line": 68,
+      "address": "0x10003910",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ROW1",
+      "reference_names": [
+        "VIF0_R1"
+      ]
+    },
+    {
+      "line": 69,
+      "address": "0x10003920",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ROW2",
+      "reference_names": [
+        "VIF0_R2"
+      ]
+    },
+    {
+      "line": 70,
+      "address": "0x10003930",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_ROW3",
+      "reference_names": [
+        "VIF0_R3"
+      ]
+    },
+    {
+      "line": 71,
+      "address": "0x10003940",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_COL0",
+      "reference_names": [
+        "VIF0_C0"
+      ]
+    },
+    {
+      "line": 72,
+      "address": "0x10003950",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_COL1",
+      "reference_names": [
+        "VIF0_C1"
+      ]
+    },
+    {
+      "line": 73,
+      "address": "0x10003960",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_COL2",
+      "reference_names": [
+        "VIF0_C2"
+      ]
+    },
+    {
+      "line": 74,
+      "address": "0x10003970",
+      "declared_bytes": 4,
+      "name": "REG_VIF0_COL3",
+      "reference_names": [
+        "VIF0_C3"
+      ]
+    },
+    {
+      "line": 76,
+      "address": "0x10003c00",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_STAT",
+      "reference_names": [
+        "VIF1_STAT"
+      ]
+    },
+    {
+      "line": 77,
+      "address": "0x10003c10",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_FBRST",
+      "reference_names": [
+        "VIF1_FBRST"
+      ]
+    },
+    {
+      "line": 78,
+      "address": "0x10003c20",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ERR",
+      "reference_names": [
+        "VIF1_ERR"
+      ]
+    },
+    {
+      "line": 79,
+      "address": "0x10003c30",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_MARK",
+      "reference_names": [
+        "VIF1_MARK"
+      ]
+    },
+    {
+      "line": 80,
+      "address": "0x10003c40",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_CYCLE",
+      "reference_names": [
+        "VIF1_CYCLE"
+      ]
+    },
+    {
+      "line": 81,
+      "address": "0x10003c50",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_MODE",
+      "reference_names": [
+        "VIF1_MODE"
+      ]
+    },
+    {
+      "line": 82,
+      "address": "0x10003c60",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_NUM",
+      "reference_names": [
+        "VIF1_NUM"
+      ]
+    },
+    {
+      "line": 83,
+      "address": "0x10003c70",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_MASK",
+      "reference_names": [
+        "VIF1_MASK"
+      ]
+    },
+    {
+      "line": 84,
+      "address": "0x10003c80",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_CODE",
+      "reference_names": [
+        "VIF1_CODE"
+      ]
+    },
+    {
+      "line": 85,
+      "address": "0x10003c90",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ITOPS",
+      "reference_names": [
+        "VIF1_ITOPS"
+      ]
+    },
+    {
+      "line": 86,
+      "address": "0x10003ca0",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_BASE",
+      "reference_names": []
+    },
+    {
+      "line": 87,
+      "address": "0x10003cb0",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_OFST",
+      "reference_names": [
+        "VIF1_OFST"
+      ]
+    },
+    {
+      "line": 88,
+      "address": "0x10003cc0",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_TOPS",
+      "reference_names": [
+        "VIF1_TOPS"
+      ]
+    },
+    {
+      "line": 89,
+      "address": "0x10003cd0",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ITOP",
+      "reference_names": [
+        "VIF1_ITOP"
+      ]
+    },
+    {
+      "line": 90,
+      "address": "0x10003ce0",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_TOP",
+      "reference_names": [
+        "VIF1_TOP"
+      ]
+    },
+    {
+      "line": 91,
+      "address": "0x10003d00",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ROW0",
+      "reference_names": [
+        "VIF1_R0"
+      ]
+    },
+    {
+      "line": 92,
+      "address": "0x10003d10",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ROW1",
+      "reference_names": [
+        "VIF1_R1"
+      ]
+    },
+    {
+      "line": 93,
+      "address": "0x10003d20",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ROW2",
+      "reference_names": [
+        "VIF1_R2"
+      ]
+    },
+    {
+      "line": 94,
+      "address": "0x10003d30",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_ROW3",
+      "reference_names": [
+        "VIF1_R3"
+      ]
+    },
+    {
+      "line": 95,
+      "address": "0x10003d40",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_COL0",
+      "reference_names": [
+        "VIF1_C0"
+      ]
+    },
+    {
+      "line": 96,
+      "address": "0x10003d50",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_COL1",
+      "reference_names": [
+        "VIF1_C1"
+      ]
+    },
+    {
+      "line": 97,
+      "address": "0x10003d60",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_COL2",
+      "reference_names": [
+        "VIF1_C2"
+      ]
+    },
+    {
+      "line": 98,
+      "address": "0x10003d70",
+      "declared_bytes": 4,
+      "name": "REG_VIF1_COL3",
+      "reference_names": [
+        "VIF1_C3"
+      ]
+    },
+    {
+      "line": 100,
+      "address": "0x10004000",
+      "declared_bytes": 8,
+      "name": "REG_VIF0_FIFO",
+      "reference_names": [
+        "VIF0_FIFO"
+      ]
+    },
+    {
+      "line": 101,
+      "address": "0x10005000",
+      "declared_bytes": 8,
+      "name": "REG_VIF1_FIFO",
+      "reference_names": [
+        "VIF1_FIFO"
+      ]
+    },
+    {
+      "line": 106,
+      "address": "0x10008000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_0_VIF0_CHCR",
+      "reference_names": [
+        "D0_CHCR"
+      ]
+    },
+    {
+      "line": 107,
+      "address": "0x10008010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_0_VIF0_MADR",
+      "reference_names": [
+        "D0_MADR"
+      ]
+    },
+    {
+      "line": 108,
+      "address": "0x10008020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_0_VIF0_QWC",
+      "reference_names": [
+        "D0_QWC"
+      ]
+    },
+    {
+      "line": 109,
+      "address": "0x10008030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_0_VIF0_TADR",
+      "reference_names": [
+        "D0_TADR"
+      ]
+    },
+    {
+      "line": 110,
+      "address": "0x10008040",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_0_VIF0_ASR0",
+      "reference_names": [
+        "D0_ASR0"
+      ]
+    },
+    {
+      "line": 111,
+      "address": "0x10008050",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_0_VIF0_ASR1",
+      "reference_names": [
+        "D0_ASR1"
+      ]
+    },
+    {
+      "line": 114,
+      "address": "0x10009000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_1_VIF1_CHCR",
+      "reference_names": [
+        "D1_CHCR"
+      ]
+    },
+    {
+      "line": 115,
+      "address": "0x10009010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_1_VIF1_MADR",
+      "reference_names": [
+        "D1_MADR"
+      ]
+    },
+    {
+      "line": 116,
+      "address": "0x10009020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_1_VIF1_QWC",
+      "reference_names": [
+        "D1_QWC"
+      ]
+    },
+    {
+      "line": 117,
+      "address": "0x10009030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_1_VIF1_TADR",
+      "reference_names": [
+        "D1_TADR"
+      ]
+    },
+    {
+      "line": 118,
+      "address": "0x10009040",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_1_VIF1_ASR0",
+      "reference_names": [
+        "D1_ASR0"
+      ]
+    },
+    {
+      "line": 119,
+      "address": "0x10009050",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_1_VIF1_ASR1",
+      "reference_names": [
+        "D1_ASR1"
+      ]
+    },
+    {
+      "line": 122,
+      "address": "0x1000a000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_2_GIF_CHCR",
+      "reference_names": [
+        "D2_CHCR"
+      ]
+    },
+    {
+      "line": 123,
+      "address": "0x1000a010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_2_GIF_MADR",
+      "reference_names": [
+        "D2_MADR"
+      ]
+    },
+    {
+      "line": 124,
+      "address": "0x1000a020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_2_GIF_QWC",
+      "reference_names": [
+        "D2_QWC"
+      ]
+    },
+    {
+      "line": 125,
+      "address": "0x1000a030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_2_GIF_TADR",
+      "reference_names": [
+        "D2_TADR"
+      ]
+    },
+    {
+      "line": 126,
+      "address": "0x1000a040",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_2_GIF_ASR0",
+      "reference_names": [
+        "D2_ASR0"
+      ]
+    },
+    {
+      "line": 127,
+      "address": "0x1000a050",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_2_GIF_ASR1",
+      "reference_names": [
+        "D2_ASR1"
+      ]
+    },
+    {
+      "line": 130,
+      "address": "0x1000b000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_3_IPU_FROM_CHCR",
+      "reference_names": [
+        "D3_CHCR"
+      ]
+    },
+    {
+      "line": 131,
+      "address": "0x1000b010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_3_IPU_FROM_MADR",
+      "reference_names": [
+        "D3_MADR"
+      ]
+    },
+    {
+      "line": 132,
+      "address": "0x1000b020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_3_IPU_FROM_QWC",
+      "reference_names": [
+        "D3_QWC"
+      ]
+    },
+    {
+      "line": 133,
+      "address": "0x1000b030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_3_IPU_FROM_TADR",
+      "reference_names": []
+    },
+    {
+      "line": 136,
+      "address": "0x1000b400",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_4_IPU_TO_CHCR",
+      "reference_names": [
+        "D4_CHCR"
+      ]
+    },
+    {
+      "line": 137,
+      "address": "0x1000b410",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_4_IPU_TO_MADR",
+      "reference_names": [
+        "D4_MADR"
+      ]
+    },
+    {
+      "line": 138,
+      "address": "0x1000b420",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_4_IPU_TO_QWC",
+      "reference_names": [
+        "D4_QWC"
+      ]
+    },
+    {
+      "line": 139,
+      "address": "0x1000b430",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_4_IPU_TO_TADR",
+      "reference_names": [
+        "D4_TADR"
+      ]
+    },
+    {
+      "line": 142,
+      "address": "0x1000c000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_5_SIF0_CHCR",
+      "reference_names": [
+        "D5_CHCR"
+      ]
+    },
+    {
+      "line": 143,
+      "address": "0x1000c010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_5_SIF0_MADR",
+      "reference_names": [
+        "D5_MADR"
+      ]
+    },
+    {
+      "line": 144,
+      "address": "0x1000c020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_5_SIF0_QWC",
+      "reference_names": [
+        "D5_QWC"
+      ]
+    },
+    {
+      "line": 145,
+      "address": "0x1000c030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_5_SIF0_TADR",
+      "reference_names": []
+    },
+    {
+      "line": 148,
+      "address": "0x1000c400",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_6_SIF1_CHCR",
+      "reference_names": [
+        "D6_CHCR"
+      ]
+    },
+    {
+      "line": 149,
+      "address": "0x1000c410",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_6_SIF1_MADR",
+      "reference_names": [
+        "D6_MADR"
+      ]
+    },
+    {
+      "line": 150,
+      "address": "0x1000c420",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_6_SIF1_QWC",
+      "reference_names": [
+        "D6_QWC"
+      ]
+    },
+    {
+      "line": 151,
+      "address": "0x1000c430",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_6_SIF1_TADR",
+      "reference_names": [
+        "D6_TADR"
+      ]
+    },
+    {
+      "line": 154,
+      "address": "0x1000c800",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_7_SIF2_CHCR",
+      "reference_names": [
+        "D7_CHCR"
+      ]
+    },
+    {
+      "line": 155,
+      "address": "0x1000c810",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_7_SIF2_MADR",
+      "reference_names": [
+        "D7_MADR"
+      ]
+    },
+    {
+      "line": 156,
+      "address": "0x1000c820",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_7_SIF2_QWC",
+      "reference_names": [
+        "D7_QWC"
+      ]
+    },
+    {
+      "line": 157,
+      "address": "0x1000c830",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_7_SIF2_TADR",
+      "reference_names": []
+    },
+    {
+      "line": 160,
+      "address": "0x1000d000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_8_SPR_FROM_CHCR",
+      "reference_names": [
+        "D8_CHCR"
+      ]
+    },
+    {
+      "line": 161,
+      "address": "0x1000d010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_8_SPR_FROM_MADR",
+      "reference_names": [
+        "D8_MADR"
+      ]
+    },
+    {
+      "line": 162,
+      "address": "0x1000d020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_8_SPR_FROM_QWC",
+      "reference_names": [
+        "D8_QWC"
+      ]
+    },
+    {
+      "line": 163,
+      "address": "0x1000d030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_8_SPR_FROM_TADR",
+      "reference_names": []
+    },
+    {
+      "line": 164,
+      "address": "0x1000d080",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_8_SPR_FROM_SADR",
+      "reference_names": [
+        "D8_SADR"
+      ]
+    },
+    {
+      "line": 167,
+      "address": "0x1000d400",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_9_SPR_TO_CHCR",
+      "reference_names": [
+        "D9_CHCR"
+      ]
+    },
+    {
+      "line": 168,
+      "address": "0x1000d410",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_9_SPR_TO_MADR",
+      "reference_names": [
+        "D9_MADR"
+      ]
+    },
+    {
+      "line": 169,
+      "address": "0x1000d420",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_9_SPR_TO_QWC",
+      "reference_names": [
+        "D9_QWC"
+      ]
+    },
+    {
+      "line": 170,
+      "address": "0x1000d430",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_9_SPR_TO_TADR",
+      "reference_names": [
+        "D9_TADR"
+      ]
+    },
+    {
+      "line": 171,
+      "address": "0x1000d480",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_9_SPR_TO_SADR",
+      "reference_names": [
+        "D9_SADR"
+      ]
+    },
+    {
+      "line": 173,
+      "address": "0x1000e000",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_CTRL",
+      "reference_names": [
+        "D_CTRL"
+      ]
+    },
+    {
+      "line": 174,
+      "address": "0x1000e010",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_STAT",
+      "reference_names": [
+        "D_STAT"
+      ]
+    },
+    {
+      "line": 175,
+      "address": "0x1000e020",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_PCR",
+      "reference_names": [
+        "D_PCR"
+      ]
+    },
+    {
+      "line": 176,
+      "address": "0x1000e030",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_SQWC",
+      "reference_names": [
+        "D_SQWC"
+      ]
+    },
+    {
+      "line": 177,
+      "address": "0x1000e040",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_RBSR",
+      "reference_names": [
+        "D_RBSR"
+      ]
+    },
+    {
+      "line": 178,
+      "address": "0x1000e050",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_RBOR",
+      "reference_names": [
+        "D_RBOR"
+      ]
+    },
+    {
+      "line": 179,
+      "address": "0x1000e060",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_STADR",
+      "reference_names": [
+        "D_STADR"
+      ]
+    },
+    {
+      "line": 180,
+      "address": "0x1000f520",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_ENABLER",
+      "reference_names": [
+        "D_ENABLER"
+      ]
+    },
+    {
+      "line": 181,
+      "address": "0x1000f590",
+      "declared_bytes": 4,
+      "name": "REG_DMAC_ENABLEW",
+      "reference_names": [
+        "D_ENABLEW"
+      ]
+    },
+    {
+      "line": 185,
+      "address": "0x1000f000",
+      "declared_bytes": 4,
+      "name": "REG_INTC_STAT",
+      "reference_names": [
+        "I_STAT"
+      ]
+    },
+    {
+      "line": 186,
+      "address": "0x1000f010",
+      "declared_bytes": 4,
+      "name": "REG_INTC_MASK",
+      "reference_names": [
+        "I_MASK"
+      ]
+    },
+    {
+      "line": 191,
+      "address": "0x1000f100",
+      "declared_bytes": 4,
+      "name": "REG_SIO_LCR",
+      "reference_names": [
+        "SIO_LCR"
+      ]
+    },
+    {
+      "line": 192,
+      "address": "0x1000f110",
+      "declared_bytes": 4,
+      "name": "REG_SIO_LSR",
+      "reference_names": [
+        "SIO_LSR"
+      ]
+    },
+    {
+      "line": 193,
+      "address": "0x1000f120",
+      "declared_bytes": 4,
+      "name": "REG_SIO_IER",
+      "reference_names": [
+        "SIO_IER"
+      ]
+    },
+    {
+      "line": 194,
+      "address": "0x1000f130",
+      "declared_bytes": 4,
+      "name": "REG_SIO_ISR",
+      "reference_names": [
+        "SIO_ISR"
+      ]
+    },
+    {
+      "line": 195,
+      "address": "0x1000f140",
+      "declared_bytes": 4,
+      "name": "REG_SIO_FCR",
+      "reference_names": [
+        "SIO_FCR"
+      ]
+    },
+    {
+      "line": 196,
+      "address": "0x1000f150",
+      "declared_bytes": 4,
+      "name": "REG_SIO_BGR",
+      "reference_names": [
+        "SIO_BRC"
+      ]
+    },
+    {
+      "line": 197,
+      "address": "0x1000f180",
+      "declared_bytes": 1,
+      "name": "REG_SIO_TXFIFO",
+      "reference_names": [
+        "SIO_TXFIFO"
+      ]
+    },
+    {
+      "line": 198,
+      "address": "0x1000f1c0",
+      "declared_bytes": 4,
+      "name": "REG_SIO_RXFIFO",
+      "reference_names": [
+        "SIO_RXFIFO"
+      ]
+    },
+    {
+      "line": 202,
+      "address": "0x1000f200",
+      "declared_bytes": 4,
+      "name": "REG_SIF_MSCOM",
+      "reference_names": [
+        "SBUS_MADDR"
+      ]
+    },
+    {
+      "line": 203,
+      "address": "0x1000f210",
+      "declared_bytes": 4,
+      "name": "REG_SIF_SMCOM",
+      "reference_names": [
+        "SBUS_SADDR"
+      ]
+    },
+    {
+      "line": 204,
+      "address": "0x1000f220",
+      "declared_bytes": 4,
+      "name": "REG_SIF_MSFLAG",
+      "reference_names": [
+        "SBUS_MSFLAG"
+      ]
+    },
+    {
+      "line": 205,
+      "address": "0x1000f230",
+      "declared_bytes": 4,
+      "name": "REG_SIF_SMFLAG",
+      "reference_names": [
+        "SBUS_SMFLAG"
+      ]
+    },
+    {
+      "line": 206,
+      "address": "0x1000f240",
+      "declared_bytes": 4,
+      "name": "REG_SIF_CONTROL",
+      "reference_names": [
+        "SBUS_REG40"
+      ]
+    },
+    {
+      "line": 207,
+      "address": "0x1000f250",
+      "declared_bytes": 4,
+      "name": "REG_SIF_F250",
+      "reference_names": [
+        "SBUS_REG50"
+      ]
+    },
+    {
+      "line": 208,
+      "address": "0x1000f260",
+      "declared_bytes": 4,
+      "name": "REG_SIF_F260",
+      "reference_names": [
+        "SBUS_REG60"
+      ]
+    },
+    {
+      "line": 209,
+      "address": "0x1000f300",
+      "declared_bytes": 4,
+      "name": "REG_SIF_F300",
+      "reference_names": [
+        "PGIF_GPU_STAT"
+      ]
+    },
+    {
+      "line": 210,
+      "address": "0x1000f380",
+      "declared_bytes": 4,
+      "name": "REG_SIF_F380",
+      "reference_names": [
+        "PGIF_CFIFO_STAT"
+      ]
+    },
+    {
+      "line": 214,
+      "address": "0x1000f430",
+      "declared_bytes": 4,
+      "name": "REG_MCH_RICM",
+      "reference_names": []
+    },
+    {
+      "line": 215,
+      "address": "0x1000f440",
+      "declared_bytes": 4,
+      "name": "REG_MCH_DRD",
+      "reference_names": []
+    },
+    {
+      "line": 219,
+      "address": "0x12000000",
+      "declared_bytes": 8,
+      "name": "REG_GS_PMODE",
+      "reference_names": [
+        "GS_PMODE"
+      ]
+    },
+    {
+      "line": 220,
+      "address": "0x12000010",
+      "declared_bytes": 8,
+      "name": "REG_GS_SMODE1",
+      "reference_names": [
+        "GS_SMODE1"
+      ]
+    },
+    {
+      "line": 221,
+      "address": "0x12000020",
+      "declared_bytes": 8,
+      "name": "REG_GS_SMODE2",
+      "reference_names": [
+        "GS_SMODE2"
+      ]
+    },
+    {
+      "line": 222,
+      "address": "0x12000030",
+      "declared_bytes": 8,
+      "name": "REG_GS_SRFSH",
+      "reference_names": [
+        "GS_SRFSH"
+      ]
+    },
+    {
+      "line": 223,
+      "address": "0x12000040",
+      "declared_bytes": 8,
+      "name": "REG_GS_SYNCH1",
+      "reference_names": [
+        "GS_SYNCH1"
+      ]
+    },
+    {
+      "line": 224,
+      "address": "0x12000050",
+      "declared_bytes": 8,
+      "name": "REG_GS_SYNCH2",
+      "reference_names": [
+        "GS_SYNCH2"
+      ]
+    },
+    {
+      "line": 225,
+      "address": "0x12000060",
+      "declared_bytes": 8,
+      "name": "REG_GS_SYNCV",
+      "reference_names": [
+        "GS_SYNCV"
+      ]
+    },
+    {
+      "line": 226,
+      "address": "0x12000070",
+      "declared_bytes": 8,
+      "name": "REG_GS_DISPFB1",
+      "reference_names": [
+        "GS_DISPFB1"
+      ]
+    },
+    {
+      "line": 227,
+      "address": "0x12000080",
+      "declared_bytes": 8,
+      "name": "REG_GS_DISPLAY1",
+      "reference_names": [
+        "GS_DISPLAY1"
+      ]
+    },
+    {
+      "line": 228,
+      "address": "0x12000090",
+      "declared_bytes": 8,
+      "name": "REG_GS_DISPFB2",
+      "reference_names": [
+        "GS_DISPFB2"
+      ]
+    },
+    {
+      "line": 229,
+      "address": "0x120000a0",
+      "declared_bytes": 8,
+      "name": "REG_GS_DISPLAY2",
+      "reference_names": [
+        "GS_DISPLAY2"
+      ]
+    },
+    {
+      "line": 230,
+      "address": "0x120000b0",
+      "declared_bytes": 8,
+      "name": "REG_GS_EXTBUF",
+      "reference_names": [
+        "GS_EXTBUF"
+      ]
+    },
+    {
+      "line": 231,
+      "address": "0x120000c0",
+      "declared_bytes": 8,
+      "name": "REG_GS_EXTDATA",
+      "reference_names": [
+        "GS_EXTDATA"
+      ]
+    },
+    {
+      "line": 232,
+      "address": "0x120000d0",
+      "declared_bytes": 8,
+      "name": "REG_GS_EXTWRITE",
+      "reference_names": [
+        "GS_EXTWRITE"
+      ]
+    },
+    {
+      "line": 233,
+      "address": "0x120000e0",
+      "declared_bytes": 8,
+      "name": "REG_GS_BGCOLOR",
+      "reference_names": [
+        "GS_BGCOLOR"
+      ]
+    },
+    {
+      "line": 234,
+      "address": "0x12001000",
+      "declared_bytes": 8,
+      "name": "REG_GS_CSR",
+      "reference_names": [
+        "GS_CSR"
+      ]
+    },
+    {
+      "line": 235,
+      "address": "0x12001010",
+      "declared_bytes": 8,
+      "name": "REG_GS_IMR",
+      "reference_names": [
+        "GS_IMR"
+      ]
+    },
+    {
+      "line": 236,
+      "address": "0x12001040",
+      "declared_bytes": 8,
+      "name": "REG_GS_BUSDIR",
+      "reference_names": [
+        "GS_BUSDIR"
+      ]
+    },
+    {
+      "line": 237,
+      "address": "0x12001080",
+      "declared_bytes": 8,
+      "name": "REG_GS_SIGLBLID",
+      "reference_names": [
+        "GS_SIGLBLID"
+      ]
+    }
+  ]
+}
