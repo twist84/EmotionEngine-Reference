@@ -10,6 +10,14 @@ namespace ee_reference::elf
 inline constexpr unsigned sony_mhi16 = 250;
 inline constexpr unsigned sony_addend = 251;
 
+// Pinned EE SRX generator DVP_27_S4 field projection only.
+// Symbol value is caller supplied; no relocation resolution or application.
+constexpr std::uint32_t project_dvp_27_s4(std::uint32_t word, std::uint32_t symbol_value)
+{
+    constexpr std::uint32_t field = 0x7ffffff0u;
+    return (word & ~field) | (((word & field) + symbol_value) & field);
+}
+
 enum class e_chain_error { bad_pair, unaligned_address, address_outside_range, cycle, entry_limit };
 
 constexpr std::string_view chain_error_name(e_chain_error error)

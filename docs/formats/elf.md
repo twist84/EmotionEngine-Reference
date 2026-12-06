@@ -130,3 +130,21 @@ VMA remains separate from this placement assumption. The selected
 record, shadow and load segment indices and source file byte range
 are retained in JSON. This does not automatically infer the VU unit,
 destination units or launch entry from the historical format.
+
+
+## Scoped ERX library/stub ranges and DVP relocation projection
+
+The pinned [SRX generator, lines 674–706](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxgen.c#L674-L706)
+copies the address and size of .erx.lib and .erx.stub to EEMOD;
+missing sections use address 0xffffffff and size zero.
+`ee-elf --erx-ranges-json FILE section|program INDEX` checks an
+explicit EEMOD against the uniquely named sections, reporting
+missing, ambiguous, inconsistent, non-file-backed and overflowing
+ranges. A match describes section metadata and file bytes, not a
+runtime load address, and does not assume the IOP library layout.
+A sectionless file does not acquire inferred library records.
+`project_dvp_27_s4` independently projects the selected EE generator
+field update from [lines 1914–1927](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxgen.c#L1914-L1927):
+add the supplied symbol value to the word's bits 4–30, retain only
+those bits and preserve bit 31 and bits 0–3. No symbol selection,
+relocation application or runtime loader claim.

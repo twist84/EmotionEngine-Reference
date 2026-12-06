@@ -2,10 +2,44 @@
 
 #include <ee_reference/elf_json.hpp>
 #include <ee_reference/irx.hpp>
+#include <ee_reference/erx.hpp>
 #include <ee_reference/sony_relocations.hpp>
 
 namespace ee_reference::elf
 {
+inline void write_erx_ranges_json(std::ostream& out, const s_erx_ranges& ranges,
+    bool program, std::size_t index)
+{
+    json_detail::begin(out, "erx_range_observations");
+    out << ",\"scope\":\"" << (program ? "program" : "section") << "\",\"index\":" << index;
+    const auto write = [&](std::string_view name, const s_erx_range& range)
+    {
+        out << ",\"" << name << "\":{\"address_raw\":" << range.address << ",\"size\":" << range.size
+            << ",\"status\":\"" << erx_range_status_name(range.status) << "\",\"section\":";
+        if (range.section)
+        {
+            out << *range.section;
+        }
+        else
+        {
+            out << "null";
+        }
+        out << ",\"file_offset\":";
+        if (range.file_offset)
+        {
+            out << *range.file_offset;
+        }
+        else
+        {
+            out << "null";
+        }
+        out << '}';
+    };
+    write("library", ranges.library);
+    write("stub", ranges.stub);
+    out << "}\n";
+}
+
 constexpr std::string_view irx_error_name(e_irx_error error)
 {
     switch (error)

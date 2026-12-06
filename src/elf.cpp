@@ -991,6 +991,7 @@ bool inspect(const elf::c_file& file, bool chains)
 
 int main(int argc, char** argv)
 {
+    const bool erx = argc == 5 && std::string_view(argv[1]) == "--erx-ranges-json";
     const bool scan = argc == 3 && std::string_view(argv[1]) == "--irx-libraries";
     const bool chains = argc == 3 && std::string_view(argv[1]) == "--sony-chains";
     const bool dvp = argc == 3 && std::string_view(argv[1]) == "--dvp";
@@ -1009,7 +1010,7 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
         std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
@@ -1017,10 +1018,11 @@ int main(int argc, char** argv)
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
                   << "       ee-elf --jump-table-json FILE ADDRESS COUNT absolute|relative [BASE]\n"
                   << "       ee-elf --indexed-switch-json FILE ADDRESS [GP]\n"
-                  << "       ee-elf --scan-switches-jsonl FILE [GP]\n";
+                  << "       ee-elf --scan-switches-jsonl FILE [GP]\n"
+                  << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1046,6 +1048,23 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (erx)
+    {
+        const std::string_view scope = argv[3];
+        std::uint32_t index = 0;
+        if ((scope != "section" && scope != "program") || !parse_number(argv[4], index))
+        {
+            return 2;
+        }
+        const auto result = elf::inspect_erx_ranges(*file, scope == "program", index);
+        if (!result)
+        {
+            report_error(result.error());
+            return 1;
+        }
+        elf::write_erx_ranges_json(std::cout, *result, scope == "program", index);
+        return std::cout ? 0 : 1;
     }
     if (scan_switches)
     {

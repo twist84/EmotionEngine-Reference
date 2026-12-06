@@ -582,3 +582,12 @@ sparse identities and check flow words against the original ELF.
 Without original input bytes, raw input digests remain claims. This is
 envelope and selected cross-record validation, not a full validator of
 every nested native format or proof of runtime identity/ownership.
+
+### Selected ERX ranges
+
+`--erx-ranges-json FILE section|program INDEX` emits one version-1
+`erx_range_observations` record with embedded ELF association, scope/index,
+library and stub objects containing address_raw, size, status, nullable
+section and file_offset. Only section_match provides a file offset.
+A match is not a runtime address or parsed library record. No implicit
+selection between program and section metadata is made.

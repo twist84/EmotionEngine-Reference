@@ -19,6 +19,9 @@ bool failed_with(const std::expected<t_value, elf::e_chain_error>& result, elf::
     return !result && result.error() == error;
 }
 
+static_assert(elf::project_dvp_27_s4(0x8000001fu, 0x20u) == 0x8000003fu);
+static_assert(elf::project_dvp_27_s4(0xfffffff5u, 0x10u) == 0x80000005u);
+
 int main()
 {
     constexpr auto sony = elf::e_relocation_domain::sony_module;

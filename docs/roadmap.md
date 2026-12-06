@@ -140,7 +140,7 @@ Each report: pinned revision, file and line references, minimal synthetic reprod
 ### Phase F — Reference completeness
 
 - [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence. Initial independent fixed-field observations implemented for selected EE and COP1 constructors; scoped COP0 direct write and COP1 FCR access observations implemented. Selected VU lane projections and 18 per-unit dispatch wrapper observations implemented. Primary legality, complete register/dependency semantics and hardware timing remain open.
-- [ ] ERX libraries/relocations; GS transfers and swizzling; IPU/SIF behaviour; DMA/IRQ ordering; VIF alignment and V3 fourth-component behaviour.
+- [ ] ERX libraries/relocations (selected range correlation and DVP_27_S4 field projection implemented, record semantics open); GS transfers and swizzling; IPU/SIF behaviour; DMA/IRQ ordering; VIF alignment and V3 fourth-component behaviour.
 - [ ] Hardware test indexing and independent differential fixtures.
 
 Prioritise useful, independently testable features over broad speculative implementation. R0–R7 remain research stages, not claims of full correctness.
