@@ -26,7 +26,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
 2. Phase C is implemented and validated at 2b2b8c36 (CI 47659911466, Linux/Windows success). See the documented [acceptance boundary](docs/analysis/discovery.md#phase-c-acceptance-boundary).
-3. Continue **Phase D — static discovery interchange**. The optional discovery_evidence.py adapter composes original ELF entry/GP/flow/switch/DVP reports and independently hashed CCC evidence within a new version-1 envelope. Existing interfaces are unchanged. Next integrate VU sparse identity and launch scopes, then dynamic evidence, ownership observations and schema validation. Verify CI; stop after at most two commits per owner continuation.
+3. Continue **Phase D — static discovery interchange**. The optional discovery_evidence.py adapter composes original ELF entry/GP/flow/switch/DVP reports and independently hashed CCC evidence within a new version-1 envelope. Existing interfaces are unchanged. MPG/VU flow now uses exact capture hashes, canonical sparse SHA-256 identities, independent launch scopes and checked ordinary/delay words. Next add placed DVP image identity, dynamic evidence adapters, ownership observations and schema validation. Verify CI; stop after at most two commits per owner continuation.
 
 ## Validation
 

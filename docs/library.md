@@ -492,3 +492,10 @@ python integrations/discovery_evidence.py --elf-tool /path/to/ee-elf --elf game.
 Repeat --flow for independent selected entry observations; --gp supplies
 an explicit seed. --ccc attaches an independently identified database.
 See [interchange](interchange.md) for the version-1 envelope.
+
+
+Append --hw-tool /path/to/ee-hw --mpg capture.vif --vu-unit vu0 (or vu1)
+to attach sparse launch images and scoped VU flow; optional --cycle CL WL
+supplies an initial VIF cycle. The adapter preserves launch order and
+unknown slots, and hashes canonical sparse image contents independently
+of the stream hash and the existing non-cryptographic fingerprint.

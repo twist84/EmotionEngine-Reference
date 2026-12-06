@@ -118,8 +118,8 @@ See [discovery](analysis/discovery.md#phase-c-acceptance-boundary) and
 
 ### Phase D — Static discovery interchange
 
-- [ ] Consolidate entry, flow, GP, DVP and VU observations into compatible structures. New optional scoped ELF/CCC envelope implemented; VU integration remains open.
-- [ ] Represent exact image identities, sparse VU identity, source scopes, coordinate spaces, multiple independent evidence sources and ordinary versus delay entries.
+- [ ] Consolidate entry, flow, GP, DVP and VU observations into compatible structures. New optional scoped ELF/CCC and MPG/VU flow envelope implemented; DVP placed-image linkage remains open.
+- [ ] Represent exact image identities, sparse VU identity, source scopes, coordinate spaces, multiple independent evidence sources and ordinary versus delay entries. Input SHA-256 and canonical sparse MPG identity implemented; graph word association and independent launch scopes implemented.
 - [ ] Represent unresolved/conflicting candidates, dynamic trace adapters, shared-body ownership observations and stable schema validation.
 
 Do not collapse evidence into a single confidence score without justification. Maintain version-1 compatibility or explicitly document/version a required change.

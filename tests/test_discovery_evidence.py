@@ -3,12 +3,13 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import tempfile
 
 
 def main():
-    tool, image = map(Path, sys.argv[1:])
+    tool, image, hw = map(Path, sys.argv[1:])
     script = Path(__file__).resolve().parents[1] / "integrations/discovery_evidence.py"
     with tempfile.TemporaryDirectory() as temp:
         ccc = Path(temp) / "symbols.json"
@@ -39,6 +40,37 @@ def main():
         assert sources[6]["records"][0]["hints"][0]["name"] == "alias"
         assert all(s["input"] == 0 for s in sources[:-1])
         assert len(sources[0]["records"][0]["hints"]) == 4
+
+        mpg = Path(temp) / "launches.vif"
+        mpg.write_bytes(struct.pack("<11I", 0x4a0201ff, 0x8000033c, 0x2ff,
+                                    0x8000033c, 0x400002ff, 0x14000000, 0x4a010000,
+                                    0x8000033c, 0x2ff, 0x15000200, 0x1700ffff))
+        result = json.loads(subprocess.check_output(
+            command + ["--hw-tool", str(hw), "--mpg", str(mpg), "--vu-unit", "vu0"], timeout=90))
+        stream_id = 2
+        assert result["images"][stream_id]["sha256"] == hashlib.sha256(mpg.read_bytes()).hexdigest()
+        launches, flows = result["sources"][-2:]
+        assert launches["input"] == flows["input"] == stream_id
+        assert launches["address_space"] == "vu0_micro_byte"
+        refs = launches["scope"]["image_records"]
+        assert [x["launch_offset"] for x in refs] == [20, 36, 40, None]
+        assert flows["scope"]["image_records"] == refs[:-1]
+        first, second, third, final = [result["images"][x["image"]] for x in refs]
+        assert first["sha256"] != second["sha256"]
+        assert second == third == final
+        assert first["known_pairs"] == second["known_pairs"] == 2
+        assert flows["records"][-1]["reason"] == "mscnt_requires_tpc"
+        sys.path.insert(0, str(script.parent))
+        from discovery_evidence import sparse_identity
+        zero = {"pc": 0, "lower": 0, "upper": 0}
+        assert sparse_identity("vu0", []) != sparse_identity("vu0", [zero])
+        assert sparse_identity("vu0", [zero])["sha256"] != sparse_identity("vu1", [zero])["sha256"]
+        try:
+            sparse_identity("vu0", [zero, zero])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("duplicate sparse slot accepted")
     print("Scoped discovery evidence: OK")
 
 

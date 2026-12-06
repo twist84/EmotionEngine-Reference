@@ -498,3 +498,19 @@ composition, not CFG or ownership fusion. The adapter trusts the
 explicit local executable, checks native kind/version and JSONL summaries,
 and limits source count, aggregate report size and per-process runtime.
 A failed source aborts the bundle rather than silently omitting evidence.
+
+
+The envelope additionally supports MPG launch snapshots and VU flow from
+one separately hashed VIF stream. Source scope records the unit, initial
+cycle, and image_records (image index, original report record index and
+nullable launch byte offset). A final image has null launch_offset.
+Each sparse_vu_image identity stores unit, slot_count, known_pairs and
+SHA-256 of the ASCII domain tag ee-reference:sparse-vu:v1 followed by a
+NUL, unit byte (0/1), little-endian uint32 slot count, then each slot in
+ascending PC order: byte 0 for unknown, or byte 1 followed by lower and
+upper uint32 little-endian words. Known zeros differ from unknown.
+Equal sparse identities do not merge distinct launches. Original
+snapshots retain upload provenance and overwrite counts. Flow reports
+are associated by exact launch offset, selected entry and unit; known
+ordinary/delay words must agree with that sparse image. MSCNT remains
+unresolved. Static capture observations do not prove execution.

@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import subprocess
+import struct
 import tempfile
 from pathlib import Path
 
@@ -30,17 +31,17 @@ def parse_address(text):
     return uint32(int(text, 16 if text.lower().startswith("0x") else 10))
 
 
-def native_report(tool, snapshot, mode, args, kinds, budget, summary=None):
+def native_report(tool, snapshot, mode, args, kinds, budget, summary=None, *, prefix=(), lines=False):
     report = snapshot.parent / "report.json"
     with report.open("wb") as output:
-        subprocess.run([str(tool.resolve(strict=True)), mode, str(snapshot), *map(str, args)],
+        subprocess.run([str(tool.resolve(strict=True)), *prefix, mode, str(snapshot), *map(str, args)],
                        stdout=output, check=True, timeout=120)
     size = report.stat().st_size
     if size > budget[0]:
         raise ValueError("aggregate native report exceeds limit")
     budget[0] -= size
     raw = report.read_bytes()
-    records = ([json.loads(line) for line in raw.splitlines()] if summary else [json.loads(raw)])
+    records = ([json.loads(line) for line in raw.splitlines()] if summary or lines else [json.loads(raw)])
     if any(not isinstance(row, dict) or type(row.get("interchange_version")) is not int or
            row["interchange_version"] != 1 for row in records):
         raise ValueError("unexpected native interchange version")
@@ -56,7 +57,7 @@ def native_report(tool, snapshot, mode, args, kinds, budget, summary=None):
                 records[-1].get("tables") != sum(row["kind"] == "dvp_overlay_table" for row in records[:-1]) or
                 records[-1].get("records") != sum(row["kind"] == "dvp_overlay_record" for row in records[:-1])):
             raise ValueError("inconsistent DVP summary")
-    elif len(records) != 1 or records[0]["kind"] not in kinds:
+    elif any(row["kind"] not in kinds for row in records) or (not lines and len(records) != 1):
         raise ValueError("unexpected native discovery report")
     return records
 
@@ -114,6 +115,91 @@ def collect_elf(tool, image, ccc_raw=None, calls=False, flows=(), gp=None,
     return bundle
 
 
+
+def sparse_identity(unit, slots):
+    """Canonical sparse identity includes unit and unknown/known state."""
+    count = {"vu0": 512, "vu1": 2048}[unit]
+    if not isinstance(slots, list) or len(slots) > count:
+        raise ValueError("invalid sparse VU slots")
+    known = {}
+    for row in slots:
+        pc = uint32(row["pc"])
+        if pc % 8 or pc // 8 >= count or pc in known:
+            raise ValueError("invalid or duplicate sparse VU slot")
+        known[pc] = (uint32(row["lower"]), uint32(row["upper"]))
+    digest = hashlib.sha256()
+    digest.update(b"ee-reference:sparse-vu:v1\\x00")
+    digest.update(struct.pack("<BI", 0 if unit == "vu0" else 1, count))
+    for index in range(count):
+        pair = known.get(index * 8)
+        digest.update(b"\\x00" if pair is None else b"\\x01" + struct.pack("<II", *pair))
+    return {"kind": "sparse_vu_image", "unit": unit, "slot_count": count,
+            "known_pairs": len(known), "sha256": digest.hexdigest()}
+
+
+def attach_mpg(bundle, tool, raw, unit, cycle=None):
+    if unit not in ("vu0", "vu1") or len(raw) > 64 * 1024 * 1024:
+        raise ValueError("invalid MPG capture")
+    if cycle is not None and (len(cycle) != 2 or any(type(x) is not int or not 1 <= x <= 256 for x in cycle)):
+        raise ValueError("invalid initial VIF cycle")
+    if len(bundle["sources"]) + 2 > MAX_SOURCES:
+        raise ValueError("source count exceeds limit")
+    input_id = len(bundle["images"])
+    bundle["images"].append(image_identity(raw, "vif_stream"))
+    budget = [MAX_REPORT]
+    args = (unit,) if cycle is None else (unit, *cycle)
+    with tempfile.TemporaryDirectory(prefix="ee-vu-evidence-") as temp:
+        snapshot = Path(temp) / "capture.vif"
+        snapshot.write_bytes(raw)
+        launches = native_report(tool, snapshot, "mpg-launches", args,
+                                 ("static_mpg_launch", "static_mpg_image"), budget,
+                                 "device_stream_summary", prefix=("--json",))
+        flows = native_report(tool, snapshot, "mpg-flow", args,
+                              ("vu_flow_candidates", "vu_flow_unresolved_launch"), budget, lines=True)
+    if (len(launches) < 2 or launches[-2]["kind"] != "static_mpg_image" or
+            any(row["kind"] != "static_mpg_launch" for row in launches[:-2]) or
+            launches[-1].get("entries") != len(launches) - 2 or len(flows) != len(launches) - 2):
+        raise ValueError("inconsistent MPG launch summary")
+    identities = []
+    previous = -1
+    for index, row in enumerate(launches[:-1]):
+        identity = sparse_identity(unit, row["slots"])
+        if (row.get("unit") != unit or row.get("slot_count") != identity["slot_count"] or
+                row.get("known_pairs") != identity["known_pairs"]):
+            raise ValueError("inconsistent MPG image metadata")
+        image_id = len(bundle["images"])
+        bundle["images"].append(identity)
+        if index == len(flows):
+            identities.append({"image": image_id, "record": index, "launch_offset": None})
+            continue
+        offset = uint32(row["command_offset"])
+        if offset <= previous or offset % 4 or offset + 4 > len(raw):
+            raise ValueError("invalid MPG launch offset")
+        previous = offset
+        flow = flows[index]
+        if flow.get("launch_offset") != offset:
+            raise ValueError("MPG flow launch mismatch")
+        if row["candidate_pc"] is None:
+            if flow["kind"] != "vu_flow_unresolved_launch" or flow.get("reason") != "mscnt_requires_tpc":
+                raise ValueError("unexpected unresolved launch")
+        elif (flow["kind"] != "vu_flow_candidates" or flow.get("unit") != unit or
+              flow.get("entry") != row["candidate_pc"]):
+            raise ValueError("MPG flow entry mismatch")
+        # Check every reported known ordinary/delay word against this launch image.
+        known = {slot["pc"]: (slot["lower"], slot["upper"]) for slot in row["slots"]}
+        for node in flow.get("nodes", []):
+            for pc_key, words_key in (("pc", "words"), ("delay_pc", "delay_words")):
+                pc, words = node[pc_key], node[words_key]
+                expected = known.get(pc)
+                actual = None if words is None else (words["lower"], words["upper"])
+                if actual != expected:
+                    raise ValueError("VU flow words disagree with sparse image")
+        identities.append({"image": image_id, "record": index, "launch_offset": offset})
+    scope = {"unit": unit, "initial_cycle": cycle, "image_records": identities}
+    append_source(bundle, "mpg_launches", input_id, unit + "_micro_byte", scope, launches)
+    append_source(bundle, "mpg_flow", input_id, unit + "_micro_byte",
+                  {"unit": unit, "initial_cycle": cycle, "image_records": identities[:-1]}, flows)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--elf-tool", type=Path, required=True)
@@ -124,11 +210,21 @@ def main():
     parser.add_argument("--gp", type=parse_address)
     parser.add_argument("--switches", action="store_true")
     parser.add_argument("--dvp", action="store_true")
+    parser.add_argument("--hw-tool", type=Path)
+    parser.add_argument("--mpg", type=Path)
+    parser.add_argument("--vu-unit", choices=("vu0", "vu1"))
+    parser.add_argument("--cycle", nargs=2, type=int)
     args = parser.parse_args()
     try:
         result = collect_elf(args.elf_tool, read_bounded(args.elf),
                              read_bounded(args.ccc) if args.ccc else None,
                              args.calls, args.flow, args.gp, args.switches, args.dvp)
+        if args.mpg is not None:
+            if args.hw_tool is None or args.vu_unit is None:
+                raise ValueError("--mpg requires --hw-tool and --vu-unit")
+            attach_mpg(result, args.hw_tool, read_bounded(args.mpg), args.vu_unit, args.cycle)
+        elif args.hw_tool is not None or args.vu_unit is not None or args.cycle is not None:
+            raise ValueError("MPG options require --mpg")
         encoded = json.dumps(result, ensure_ascii=True, separators=(",", ":"))
         if len(encoded) > MAX_REPORT:
             raise ValueError("aggregate evidence bundle exceeds limit")
