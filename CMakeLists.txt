@@ -74,6 +74,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_encoding_observation_tests)
     add_test(NAME reference_encoding_observations COMMAND ee_encoding_observation_tests)
 
+    add_executable(ee_coprocessor_access_tests tests/coprocessor_access.cpp)
+    ee_reference_strict(ee_coprocessor_access_tests)
+    add_test(NAME reference_coprocessor_access COMMAND ee_coprocessor_access_tests)
+
     add_executable(ee_metadata_tests tests/metadata.cpp)
     ee_reference_strict(ee_metadata_tests)
     add_test(NAME reference_metadata COMMAND ee_metadata_tests)

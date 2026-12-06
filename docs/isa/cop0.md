@@ -9,3 +9,19 @@ References: [EE Core User Manual v6.0](https://docs.alexrp.com/mips/ee.pdf) (pri
 ## Register, exception and counter inventories
 
 [Register slots and bitfields](../../data/isa/coprocessor-registers.json) distinguish peer storage names from the runtime's named register subset. [Performance event selectors](../../data/isa/cop0-performance-events.json) enumerate both counters separately (32 selectors each). [Level 1 exceptions](../../data/isa/cop0-exceptions.json) record 14 codes and refill/common/interrupt vectors. The cause code alone cannot distinguish TLB invalid from refill; preserve EPC/BD on nested entry. ERET selects ErrorEPC with ERL set, otherwise EPC. Level 2 and debug/reset routing still require separate evidence. No calibrated timing is asserted.
+
+
+## Scoped write-policy reference
+
+[The pinned runtime write helper, lines 157–192](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_exceptions.cpp#L157-L192)
+ignores writes to Random, BadVAddr, Cause and PRId, assigns Compare
+with timer acknowledgment, resets Random to 47 for Wired values below
+48, and otherwise assigns storage without additional audited masks.
+`coprocessor_access.hpp` represents these source observations as a
+pure local update description, including a Cause.IP7 clear mask and
+optional Random update. Unknown register semantics are not made valid
+by the fallback assignment. No complete TLB, exception, interrupt or
+scheduler model follows; the clock-synchronized path at lines 199–253
+is explicitly outside this query. Test all 32 indices, invalid indices,
+and the Wired boundary independently. Primary manual claims in the
+source comments have not been newly verified here.

@@ -519,3 +519,6 @@ for exact DVP payload revalidation.
 
 `ee_reference/encoding_observations.hpp` exposes source-pinned fixed-field
 constraints separately from selector recognition and decoder support.
+
+`ee_reference/coprocessor_access.hpp` exposes separate scoped COP0 direct
+write effects and PCSX2 FCR access observations; not architectural masks.

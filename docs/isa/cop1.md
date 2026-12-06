@@ -3,3 +3,20 @@
 Use raw bit patterns. EE floating point is not interchangeable with host IEEE-754; explicitly model exponent range, denormals, signed zero, overflow/underflow, rounding, ACC and FCR31. Exponent-255 words are not automatically host NaNs. Prior work records DIV.S zero-exponent divisor results as signed 0x7fffffff/0xffffffff and SQRT.S finite exponent-255 handling. Separate accumulator and register destinations; test condition, cause and sticky bits independently. These are scoped findings, not complete arithmetic proof.
 
 References: [alignment/COP1 audit](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/M1_B_EE_MEMORY_ALIGNMENT_COP1.md), [original sqrt.expected](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/cpu/ee_fpu/sqrt.expected), [PCSX2 FPU](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/FPU.cpp), [test history](https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/docs/PS2AUTOTESTS.md).
+
+
+## Scoped control-register access reference
+
+[PCSX2 FPU.cpp lines 234–246](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/FPU.cpp#L234-L246)
+implements CFC1 reads of indices 0–15 as a revision alias and indices
+16–31 as FCR31 masked by 0x0083c078 with forced bits 0x01000001.
+Destination GPR zero suppresses the write. CTC1 assigns raw FCR31
+only at index 31; other indices are ignored by this handler.
+The pure queries in `coprocessor_access.hpp` expose these observations
+and accept the revision value as caller input, rather than selecting
+one. The masked read is not a writable-mask claim. Test all encoded
+indices, zero/all-one FCR31, index bounds and suppressed writes.
+These are interpreter access policies, not primary-spec legality,
+control-state reset, floating-point arithmetic or a complete GPR
+writeback model. Keep the separate recompiler decoder support rules
+(including the observed CTC1 index-0/31 restriction) independent.
