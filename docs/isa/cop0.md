@@ -29,3 +29,5 @@ source comments have not been newly verified here.
 ## Independent specification checks
 
 See [primary audit](primary-manual-audit.md#cop0-interrupt-and-exception-routing) for verified interrupt gates, effective modes, vector addresses, restart and return queries. Existing generic Status/Cause layout rows retain historical provenance; their full IM/IP fields do not establish implemented interrupt lines. BEM and reserved FR handling require separate register-layout work. See the manual-internal conflicts in the [ledger](../discrepancies.md).
+
+The [address-fault and NMI audit](primary-manual-audit.md#cop0-address-fault-and-nmi-state) adds bounded state projections for recognized address faults and NMI. Undefined fields are not inferred to be preserved; reset and other level-2 recognition remain open.

@@ -330,4 +330,67 @@ constexpr std::optional<s_spec_div_zero> specified_div_zero(std::uint32_t fs,
     const auto raised = specified_fpu_zero(fs) ? 0x00020000u : 0x00010000u;
     return s_spec_div_zero{bits, specified_fpu_flags(previous_flags, 0x00030000u, raised)};
 }
+// EE-CORE v6.0 pp.66,71,100–103. An already classified fault,
+// not a TLB search, alignment check or privilege decision.
+enum class e_spec_address_fault { refill, invalid, modified, address_error };
+
+struct s_spec_address_fault
+{
+    unsigned exception_code;
+    e_spec_exception_vector vector;
+    std::uint32_t bad_vaddr;
+    // Empty fields are undefined in this fault class, not preserved.
+    std::optional<std::uint32_t> context;
+    std::optional<std::uint32_t> entry_hi;
+};
+
+constexpr std::optional<s_spec_address_fault> specified_address_fault(
+    e_spec_address_fault kind, bool store, std::uint32_t address,
+    std::uint32_t prior_context, std::uint8_t asid)
+{
+    unsigned code = 0;
+    switch (kind)
+    {
+    case e_spec_address_fault::refill:
+    case e_spec_address_fault::invalid:
+        code = store ? 3u : 2u;
+        break;
+    case e_spec_address_fault::modified:
+        if (!store)
+        {
+            return {};
+        }
+        code = 1u;
+        break;
+    case e_spec_address_fault::address_error:
+        return s_spec_address_fault{store ? 5u : 4u,
+            e_spec_exception_vector::common, address, {}, {}};
+    default:
+        return {};
+    }
+    return s_spec_address_fault{code,
+        kind == e_spec_address_fault::refill ? e_spec_exception_vector::refill :
+            e_spec_exception_vector::common,
+        address, (prior_context & 0xff800000u) | ((address >> 9u) & 0x007ffff0u),
+        (address & 0xffffe000u) | asid};
+}
+
+// EE-CORE v6.0 pp.75,96. Input is an NMI edge at the cancelled
+// instruction; recognition is suppressed by ERL, irrespective of IE/EXL.
+struct s_spec_nmi
+{
+    std::uint32_t pc, status, cause, error_epc;
+};
+
+constexpr std::optional<s_spec_nmi> specified_nmi(std::uint32_t status,
+    std::uint32_t cause, std::uint32_t pc, bool delay)
+{
+    if ((status & 4u) != 0)
+    {
+        return {};
+    }
+    return s_spec_nmi{0xbfc00000u, status | 0x00400004u,
+        (cause & ~0x40070000u) | 0x00010000u | (delay ? 0x40000000u : 0u),
+        delay ? pc - 4u : pc};
+}
 }

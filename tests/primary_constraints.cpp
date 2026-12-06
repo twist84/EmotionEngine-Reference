@@ -351,5 +351,64 @@ int main()
             }
         }
     }
+    using fault = ee::e_spec_address_fault;
+    constexpr fault kinds[] = {fault::refill, fault::invalid, fault::modified, fault::address_error};
+    for (unsigned index = 0; index < 4; ++index)
+    {
+        for (unsigned store = 0; store < 2; ++store)
+        {
+            for (unsigned bit = 0; bit < 32; ++bit)
+            {
+                const auto address = std::uint32_t{1} << bit;
+                const auto result = ee::specified_address_fault(kinds[index], store != 0,
+                    address, 0xffffffffu, 0xabu);
+                if (result.has_value() != (index != 2 || store != 0))
+                {
+                    return 28;
+                }
+                if (!result)
+                {
+                    continue;
+                }
+                const auto expected_code = index == 2 ? 1u : index == 3 ? 4u + store : 2u + store;
+                if (result->exception_code != expected_code || result->bad_vaddr != address ||
+                    result->vector != (index == 0 ? vec::refill : vec::common) ||
+                    result->context.has_value() != (index != 3) ||
+                    result->entry_hi.has_value() != (index != 3))
+                {
+                    return 29;
+                }
+                if (index != 3)
+                {
+                    const auto vpn2 = address / 8192u;
+                    if (*result->context != 0xff800000u + vpn2 * 16u ||
+                        *result->entry_hi != vpn2 * 8192u + 0xabu)
+                    {
+                        return 30;
+                    }
+                }
+            }
+        }
+    }
+    for (unsigned bit = 0; bit < 32; ++bit)
+    {
+        const auto raw = std::uint32_t{1} << bit;
+        for (unsigned delay = 0; delay < 2; ++delay)
+        {
+            const auto result = ee::specified_nmi(raw, raw, 0, delay != 0);
+            if (result.has_value() != (bit != 2))
+            {
+                return 31;
+            }
+            if (result && (result->pc != 0xbfc00000u ||
+                result->status != (raw | 0x00400004u) ||
+                result->cause != ((raw & ~0x40070000u) | 0x10000u |
+                    (delay != 0 ? 0x40000000u : 0u)) ||
+                result->error_epc != (delay != 0 ? 0xfffffffcu : 0u)))
+            {
+                return 32;
+            }
+        }
+    }
     return 0;
 }

@@ -139,8 +139,34 @@ Each report: pinned revision, file and line references, minimal synthetic reprod
 
 ### Phase F — Reference completeness
 
-- [ ] Reserved encoding and operand legality; complete COP0/COP1 register semantics; VU unit-specific availability, dependency and timing evidence. Initial independent fixed-field observations implemented for selected EE and COP1 constructors; scoped COP0 direct write and COP1 FCR access observations implemented. Selected VU lane projections and 18 per-unit dispatch wrapper observations implemented. Direct manual audit now confirms selected FCR, Wired and VU unit/context constraints and several ledger findings; see [primary audit](isa/primary-manual-audit.md). Expand direct primary-manual review before closing Phase F. COP0 EntryLo0/1, PageMask and EntryHi layouts independently checked; ordinary page-size/cache/global queries and local scratchpad constraints added. VU micro VF interlock granularity and whole-register simultaneous write priority independently checked; FMAC/DIV example spacing recorded. Primary COP0 interrupt gating, mode selection, EI/DI, six vector classes, level-1 restart and ERET verified; manual-internal inconsistencies tracked as EE-023/024. COP1 FCR readback and field layout independently checked; raw CVT.W.S and DIV.S zero-divisor reference queries added. Complete translation, exception side effects, general FPU arithmetic, legality, dependencies and hardware timing remain open.
-- [ ] ERX libraries/relocations (selected range correlation and DVP_27_S4 field projection implemented, record semantics open); GS transfers and swizzling (13 page-local formats and host payload sizing implemented; general addressing and state remain open); IPU/SIF behaviour (fixed-input, completion gate and mailbox/reboot projections implemented; codec/FIFO/RPC open); DMA/IRQ ordering (latch/line and deferred VIF1 publication projections implemented; scheduler/arbitration open); VIF alignment and V3 fourth-component behaviour (independent source-model W candidates and per-lane mask/mode projection implemented; packet-context and hardware validation open).
-- [ ] Hardware test indexing and independent differential fixtures. Complete pinned ps2autotests tree inventory implemented (78 expected-output records with source/executable identities); 21 explicit CVT.W.S historical pairs independently matched. Broader differential fixtures and per-test scope/evidence mapping remain open.
+Track completed **bounded** deliverables separately from residual research. A checked item confirms its stated scope only; it does not imply complete architectural or hardware accuracy. Evidence and limitations are in the [primary audit](isa/primary-manual-audit.md), [validation ledger](validation/index.md) and [discrepancy ledger](discrepancies.md).
+
+#### F1 — EE encodings and COP0/COP1
+
+- [x] 42 source-pinned fixed-field observations, 17 selected primary-manual patterns, signed IADDI/VIADDI immediate checks and mutation fixtures (validated through d47b30aa).
+- [x] COP0 scoped direct-write observations, TLB field layouts, page-size/cache/global and scratchpad configuration queries (f8b20414).
+- [x] COP0 interrupt gating, effective mode, EI/DI, exception vector classes, level-1 restart and ERET (bafc4271).
+- [x] COP1 FCR access observations, specified readback, CVT.W.S saturation and DIV.S zero-divisor subset (d47b30aa).
+- [ ] COP0 recognized address-fault and NMI state projections implemented; verify new cross-platform CI.
+- [ ] Remaining EE encoding/operand legality; complete COP0 register, translation and exception side effects; remaining level-2/reset/counter/debug and COP1 numerical/flag semantics.
+
+#### F2 — COP2 and VU
+
+- [x] Selected VU unit/context constraints, 18 dispatch observations, scoped VF lane projections and independently specified VF interlock/write priority with FMAC/DIV spacing (cd3f9d04).
+- [ ] Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
+
+#### F3 — Formats and devices
+
+- [x] ERX range correlation and DVP_27_S4 field projection; GS 13 page-local permutations and logical host payload sizing (60827c44).
+- [x] IPU fixed-input/completion gate and SIF mailbox/reboot projections; INTC/DMAC latch and pending-line projections, deferred VIF1 publication (CI 47664128170/47664278470).
+- [x] VIF V3 source-model W candidates and mask/mode lane projection (CI 47664888315).
+- [ ] Full ERX record/relocation semantics, general GS surface addressing/state, IPU codec/FIFO, SIF RPC, DMA/IRQ scheduling/arbitration and VIF packet-context/hardware verification.
+
+#### F4 — Evidence and closure
+
+- [x] Complete pinned ps2autotests expected-file inventory: 78 source/executable/transcript identities, structural validation (21513597, CI 47667005652).
+- [x] Independent historical differential spot checks: 320 MMI tuples and 21 explicit CVT.W.S pairs; not new hardware tests.
+- [ ] Map individual test scopes to claims and discrepancies; expand independent differential fixtures and identify essential physical hardware probes.
+- [ ] Consolidated completeness audit, residual evidence dispositions and final acceptance. Do not declare Phase F complete solely because CI passes or a partial query exists.
 
 Prioritise useful, independently testable features over broad speculative implementation. R0–R7 remain research stages, not claims of full correctness.
