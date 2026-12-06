@@ -44,7 +44,20 @@ correction alone does not implement a TLB.
 See `primary_constraints.hpp` for limited independent queries. They
 do not replace selector decode, observed implementation policy,
 full context legality or physical measurements. Further audit:
-encoding diagrams for the fixed-field inventory, VIADDI signed
-immediate, complete register semantics, VU latency/issue and hardware
+remaining encoding diagrams, complete register semantics, VU latency/issue and hardware
 test indexing. The three manuals do not constitute the entire EE/GS
 device documentation set.
+
+
+## Selected fixed fields and signed immediates
+
+The independent specified encoding query now covers twelve selected
+patterns. EE-ISA pp.51, 53, 78, 211, 293, 338, 342, 353, 354, 376
+and EE-VU pp.159, 258 were visually checked. DIV and DIVU specify
+the same zero field in bits 15–6; ABS.S and SQRT.S use distinct
+source fields. This is a diagram match, not a trap prediction.
+Tests independently mutate all 32 bits of each pattern. EE-VU
+pp.159 and 258 confirm signed Imm5 at bits 10–6 for IADDI and
+VIADDI. Both existing operand descriptions are exercised over all
+32 values. EE-003's sign-extension discrepancy is now specified;
+live IDA verification is still outstanding.

@@ -545,3 +545,6 @@ selected mask/mode lane observations. It is not a hardware oracle.
 `ee_reference/primary_constraints.hpp` exposes selected independently
 checked manual constraints (FCR index, Wired range, VU unit, XITOP and
 E-delay restrictions). See [primary audit](isa/primary-manual-audit.md).
+
+The specified encoding query also checks twelve selected fixed-field
+patterns without changing the existing decoder or support predicates.

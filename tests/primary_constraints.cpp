@@ -52,5 +52,50 @@ int main()
             return 4;
         }
     }
+    for (const auto& row : ee::specified_encodings)
+    {
+        const auto decoded = ee::decode(row.domain, row.value);
+        if (!decoded.instruction || decoded.instruction->name != row.name ||
+            (row.mask & decoded.instruction->mask) != decoded.instruction->mask ||
+            (row.value & decoded.instruction->mask) != decoded.instruction->value)
+        {
+            return 5;
+        }
+        for (unsigned bit = 0; bit < 32; ++bit)
+        {
+            const auto mask = std::uint32_t{1} << bit;
+            const auto word = row.value ^ mask;
+            if (ee::specified_encoding_fields(*decoded.instruction, word) !=
+                ((row.mask & mask) ? constraint::outside : constraint::matches))
+            {
+                return 6;
+            }
+        }
+        if (row.name == "iaddi" || row.name == "viaddi")
+        {
+            const auto operands = ee::instruction_operands(*decoded.instruction);
+            bool found = false;
+            for (const auto& operand : operands)
+            {
+                if (operand.kind != ee::e_operand_kind::signed_immediate)
+                {
+                    continue;
+                }
+                found = true;
+                for (unsigned imm = 0; imm < 32; ++imm)
+                {
+                    const auto expected = static_cast<std::int64_t>(imm) - (imm >= 16 ? 32 : 0);
+                    if (ee::immediate_value(row.value | (imm << 6u), operand) != expected)
+                    {
+                        return 7;
+                    }
+                }
+            }
+            if (!found)
+            {
+                return 8;
+            }
+        }
+    }
     return 0;
 }

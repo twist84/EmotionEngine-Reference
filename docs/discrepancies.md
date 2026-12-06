@@ -6,7 +6,7 @@ These are evidence-backed source observations, not verified bugs in released too
 | --- | --- | --- |
 | EE-001 | PS2SDK VU code/data aperture labels are reversed relative to PCSX2 and our runtime | Primary manual or independent hardware read/write probe |
 | EE-002 | IDA public ELF header omits Sony relocatable variants defined by PS2SDK | Test synthetic IRX/ERX variants in a supported IDA version |
-| EE-003 | Original and forked IDA COP2 plugins extract VIADDI immediate without sign extension | Compare signed immediate output against specification and hardware semantics |
+| EE-003 | Original and forked IDA COP2 plugins extract VIADDI immediate without sign extension | EE-VU v6.0 pp.159/258 confirms signed Imm5; live IDA regression outstanding |
 | EE-004 | Fork BC0 positive displacement truncates scaled offset to 16 bits | Synthetic branch cases across 0x3fff/0x4000 and negative boundaries |
 | EE-005 | Fork branch-likely delay-slot analysis incomplete; CACHE displacement unfinished | Directed IDA regression with delay-slot flow and signed displacement |
 | EE-006 | PCSX2 labels COP2 SPECIAL2 index 31 vclipw; IDA fork labels it vclip | Check preferred manual mnemonic and explicit W lane operand |
