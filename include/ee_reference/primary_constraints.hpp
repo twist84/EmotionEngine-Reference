@@ -48,6 +48,8 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "sqrt_s", 0xffe0f83fu, 0x46000004u, 376},
     {e_domain::vu_lower, "jalr", 0xffe007ffu, 0x4a000000u, 175},
     {e_domain::vu_lower, "jr", 0xffff07ffu, 0x48000000u, 176},
+    {e_domain::vu_lower, "rinit", 0xff9f07ffu, 0x8000043eu, 186},
+    {e_domain::vu_lower, "rnext", 0xfe00ffffu, 0x8000043cu, 187},
     {e_domain::vu_lower, "waitp", 0xffffffffu, 0x800007bfu, 194},
     {e_domain::vu_lower, "waitq", 0xffffffffu, 0x800003bfu, 195},
     {e_domain::vu_lower, "iaddi", 0xffe0003fu, 0x80000032u, 159},

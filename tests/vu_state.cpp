@@ -1,0 +1,148 @@
+#include <ee_reference/vu_state.hpp>
+
+namespace ee = ee_reference;
+
+int main()
+{
+    using op = ee::e_vu_integer_op;
+    for (unsigned a = 0; a <= 65535u; ++a)
+    {
+        const auto v = static_cast<std::uint16_t>(a);
+        if (ee::specified_vu_integer(op::add, v, 1, 1) != static_cast<std::uint16_t>(a + 1u) ||
+            ee::specified_vu_integer(op::sub, v, 1, 1) != static_cast<std::uint16_t>(a - 1u) ||
+            ee::specified_vu_integer(op::bit_and, v, 0xaaaa, 1) != (a & 0xaaaau) ||
+            ee::specified_vu_integer(op::bit_or, v, 0x5555, 1) != (a | 0x5555u))
+        {
+            return 1;
+        }
+        for (int imm = -16; imm <= 15; ++imm)
+        {
+            if (ee::specified_vu_integer(op::addi, v, imm, 1) !=
+                static_cast<std::uint16_t>(a + static_cast<unsigned>(imm)))
+            {
+                return 2;
+            }
+        }
+    }
+    if (ee::specified_vu_integer(op::addi, 0, -17, 1) ||
+        ee::specified_vu_integer(op::addiu, 0, 32768, 1) ||
+        ee::specified_vu_integer(op::add, 1, 2, 16) ||
+        ee::specified_vu_integer(op::add, 1, 2, 0) != 0u)
+    {
+        return 3;
+    }
+    for (unsigned mask = 0; mask < 16; ++mask)
+    {
+        for (unsigned raw = 0; raw < 65536u; ++raw)
+        {
+            std::array<ee::s_vu_lane_flags, 4> lanes{};
+            unsigned expected = 0;
+            for (unsigned i = 0; i < 4; ++i)
+            {
+                const unsigned v = (raw >> (i * 4u)) & 15u;
+                lanes[i] = {(v & 1u) != 0, (v & 2u) != 0, (v & 4u) != 0, (v & 8u) != 0};
+                if ((mask & (8u >> i)) != 0)
+                {
+                    expected |= v;
+                }
+            }
+            const auto actual = ee::specified_vu_fmac_flags(mask, lanes, 0x30u, lanes);
+            if (actual.status != (0x30u | expected | (expected << 6u)))
+            {
+                return 4;
+            }
+            for (unsigned flag = 0; flag < 4; ++flag)
+            {
+                for (unsigned i = 0; i < 4; ++i)
+                {
+                    const auto bit = 8u >> i;
+                    const auto actual_bit = (actual.mac >> (flag * 4u)) & bit;
+                    const auto expected_bit = (raw & (1u << (i * 4u + flag))) != 0 ? (mask & bit) : 0u;
+                    if (actual_bit != expected_bit)
+                    {
+                        return 5;
+                    }
+                }
+            }
+        }
+        const ee::s_vu_vector a{1, 2, 3, 4}, b{5, 6, 7, 8};
+        const auto result = ee::specified_vu_vector_write(a, b, mask, 1);
+        for (unsigned i = 0; i < 4; ++i)
+        {
+            if (result[i] != ((mask & (8u >> i)) != 0 ? b[i] : a[i]) ||
+                ee::specified_vu_vector_write(a, b, mask, 0) != ee::specified_vf0)
+            {
+                return 6;
+            }
+        }
+    }
+    for (unsigned prior = 0; prior < 4096; ++prior)
+    {
+        for (unsigned bits = 0; bits < 4; ++bits)
+        {
+            if (ee::specified_vu_fdiv_flags(prior, (bits & 1u) != 0, (bits & 2u) != 0) !=
+                ((prior & ~0x30u) | (bits << 4u) | (bits << 10u)))
+            {
+                return 7;
+            }
+        }
+        if (ee::specified_vu_fsset(prior, 0xaaa) != ((prior & 63u) | 0xa80u))
+        {
+            return 8;
+        }
+    }
+    for (unsigned outcome = 0; outcome < 27; ++outcome)
+    {
+        auto v = outcome;
+        unsigned expected = 0;
+        ee::s_vu_vector xyz{};
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            const auto sign = v % 3u;
+            xyz[i] = sign == 0 ? 0x3f800000u : sign == 1 ? 0x40000000u : 0xc0000000u;
+            expected |= sign << (i * 2u);
+            v /= 3;
+        }
+        if (ee::specified_vu_clip(0xffffffu, xyz, 0xbf800000u) != (0xffffc0u | expected))
+        {
+            return 9;
+        }
+    }
+    // Verify the entire nonzero LFSR period, not just four sample steps.
+    std::uint32_t r = 1;
+    for (unsigned i = 1; i <= 0x7fffffu; ++i)
+    {
+        r = ee::specified_vu_rnext(r);
+        if (r == 0 || ((r == 1) != (i == 0x7fffffu)))
+        {
+            return 10;
+        }
+    }
+    if (ee::specified_vu_rnext(0) != 0 || ee::specified_vu_rget(0) != 0x3f800000u ||
+        ee::specified_vu_rinit(0xffffffffu) != 0x7fffffu ||
+        ee::specified_vu_rxor(0x7fffffu, 0xffffffffu) != 0)
+    {
+        return 11;
+    }
+    for (const unsigned fractional : {0u, 4u, 12u, 15u})
+    {
+        for (unsigned i = 0; i < 65536u; ++i)
+        {
+            const auto positive = ee::evaluate_vu_fixed_candidate(true, i, fractional);
+            const auto negative = ee::evaluate_vu_fixed_candidate(true, 0u - i, fractional);
+            if (!positive || !negative ||
+                ee::evaluate_vu_fixed_candidate(false, *positive, fractional) != i ||
+                ee::evaluate_vu_fixed_candidate(false, *negative, fractional) != 0u - i)
+            {
+                return 12;
+            }
+        }
+    }
+    if (ee::evaluate_vu_fixed_candidate(false, 0x7fffffffu, 15) != 0x7fffffffu ||
+        ee::evaluate_vu_fixed_candidate(false, 0xffffffffu, 15) != 0x80000000u ||
+        ee::evaluate_vu_fixed_candidate(true, 0, 1))
+    {
+        return 13;
+    }
+    return 0;
+}

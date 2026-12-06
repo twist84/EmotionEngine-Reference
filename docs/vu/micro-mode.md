@@ -9,3 +9,7 @@ References: [PCSX2 VU ops](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd
 ## Leaf selectors and operands
 
 [Micro-mode leaf inventory](../../data/isa/vu-micro-leaves.json) records 164 patterns, including separate upper and lower selector masks. Relative branches use a signed 11-bit displacement in eight-byte instruction-pair units from the next pair, with VU-specific address wrap. Data-memory displacement uses signed 11-bit quadword units for LQ/SQ/ILW/ISW; IADDIU/ISUBIU use split unsigned 15-bit immediates. Flag operations include split 12-bit and contiguous 24-bit immediates. The integer register field is four bits within its corresponding five-bit register field. These are source-inspected observations, not complete legality or dependency rules; upper I control changes the lower word to literal data, not a lower instruction. Pair-level scheduling and hardware-specific availability still need separate verification.
+
+## Bounded numerical/register state reference
+
+`vu_state.hpp` provides VI arithmetic, masked VF writeback, MAC/STATUS assembly from lane outcomes, FDIV flag updates, sticky flag writes, CLIP history, R register transitions and four fixed-point conversion candidates. See [primary audit](../isa/primary-manual-audit.md#vu-integer-flag-clip-random-and-conversion-state). It is not a full pair executor, physical scheduling model or bit-accurate FMAC/EFU implementation.
