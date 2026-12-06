@@ -2,6 +2,8 @@
 
 Implementation baseline [c1e33b3](https://github.com/twist84/EmotionEngine-Reference/commit/c1e33b3a6f70d79ebffcc281d484920147829cf2); historical evidence automation [d851bcb](https://github.com/twist84/EmotionEngine-Reference/commit/d851bcbad9b1a6728c9e06070de8ba73ec2ccff4). This is a bounded architectural reference acceptance, not an emulator, complete primary-spec review or hardware correctness claim. No new physical or local execution.
 
+**Scoped Phase F acceptance: 16/16 original deliverables complete.** Final evidence and ledger validation [47701222517](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47701222517) passed Linux at 802e6a0fc39356e15a6bf005db9f9c413c12a26c (job 146245497992). Both platforms passed 64/64 CTest and both consumer modes at the integrated implementation baseline.
+
 ## Original deliverables
 
 | Phase | Scope and acceptance evidence | Status |
@@ -9,7 +11,7 @@ Implementation baseline [c1e33b3](https://github.com/twist84/EmotionEngine-Refer
 | F1 (6 items) | [EE/COP0/COP1 audit](../isa/f1-reference-acceptance.md); 267 scalar selector leaves, 60 primary patterns, specialized transfer context; selected control/state and numerical projections; integrated CI 47700582800 Linux/Windows | 6/6 |
 | F2 (2 items; 17 substeps) | [COP2/VU audit](../isa/vu-reference-acceptance.md); 288 fixed-pattern rows, all 164 micro leaves represented; bounded pair execution, register/control/flag/pipeline state; CI 47689768941/47691357168 both platforms | 2/2 |
 | F3 (4 items) | [Formats/device audit](../hardware/f3-reference-acceptance.md); ERX, relocation, GS, VIF, DMA, GIF, IPU, SIF candidates and explicit boundaries; integrated CI 47696336762 both platforms | 4/4 |
-| F4 (4 items) | Corpus index and source scope review, exact offline checker, native historical subsets, final residual audit and restored discrepancy ledger | 3/4 until audit validation |
+| F4 (4 items) | Corpus index and source scope review, exact offline checker, native historical subsets, final residual audit and restored discrepancy ledger | 4/4; structural CI 47701222517 passed |
 
 The 551 selector inventory, version 0.1.0/interface 1/interchange 1, generated metadata and standalone package remain independently usable. F1 scalar bit coverage mixes primary diagrams, operand metadata and peer support; never equate structural bit accounting with primary proof. The 288 VU patterns include four specialized transfers already present in the broad scalar inventory; do not add pattern counts to selector totals.
 
@@ -17,7 +19,7 @@ The 551 selector inventory, version 0.1.0/interface 1/interchange 1, generated m
 
 | Evidence | Scope | Result and limit |
 | --- | --- | --- |
-| Integrated library CI [47700582800](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47700582800) | Linux 146243480587, Windows 146243480701 | Both successful; Linux 64/64 CTest, installed/relocated and embedded consumers; no console execution |
+| Integrated library CI [47700582800](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47700582800) | Linux 146243480587, Windows 146243480701 | Both successful; both 64/64 CTest, installed/relocated and embedded consumers; no console execution |
 | Reference CI [47700978736](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47700978736) | Linux 146244748929 | 78 transcript identities, 234 indexed Git object references, 34 source-only + 13 historical-subset + 31 deferred |
 | Independent offline checker | 1273 selected historical result values, 10 distinct transcript IDs | 1272 matches; exact EE-029 RSQRT difference 3e4ccccc vs 3e4ccccd retained |
 | Native EFU | Same 208 words in direct and integrated replay | Mathematical 141/208, observed 208/208; no double count |
