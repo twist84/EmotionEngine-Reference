@@ -116,6 +116,51 @@ inline std::expected<s_mhi16_chain, e_chain_error> inspect_mhi16_chain(
         address = static_cast<std::uint32_t>(next);
     }
 }
+// PS2SDK srxgen.c (pinned 50896537), lines 467–479: the
+// source-model chain projection uses a common carry-adjusted high
+// half of base + ADDEND. The ADDEND is not a relocation site.
+constexpr std::uint16_t project_sony_signed_low_hi(std::uint32_t value)
+{
+    return static_cast<std::uint16_t>((std::uint64_t{value} + 0x8000u) >> 16u);
+}
+
+struct s_mhi16_projected_word
+{
+    std::uint32_t address, before, after;
+};
+
+struct s_mhi16_projection
+{
+    s_mhi16_pair pair;
+    std::uint32_t relocated_addend;
+    std::vector<s_mhi16_projected_word> words;
+};
+
+// Inspect the whole chain before producing any projected word. This
+// does not mutate image bytes, assume valid LUI destinations or
+// choose associated LO16 sites. Unsigned addition models 32-bit wrap.
+inline std::expected<s_mhi16_projection,e_chain_error> project_mhi16_chain(
+    s_mhi16_pair pair, std::uint32_t range_address,
+    std::span<const std::uint8_t> bytes, std::uint32_t base,
+    std::size_t max_entries = 4096)
+{
+    const auto chain = inspect_mhi16_chain(pair,range_address,bytes,max_entries);
+    if (!chain)
+    {
+        return std::unexpected(chain.error());
+    }
+    const std::uint32_t relocated = base + pair.addend_raw;
+    const auto high = project_sony_signed_low_hi(relocated);
+    s_mhi16_projection result{pair,relocated,{}};
+    result.words.reserve(chain->links.size());
+    for (const auto& link : chain->links)
+    {
+        result.words.push_back({link.address,link.word,
+            (link.word & 0xffff0000u) | high});
+    }
+    return result;
+}
+
 // Syntactic grouping for the peer's observed 250/251/LO16 stream.
 // No symbol interpretation, relocation application, or claim that
 // these LO16 entries exhaust all users of the MHI16 chain.

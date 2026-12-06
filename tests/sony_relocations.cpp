@@ -256,5 +256,52 @@ int main()
     {
         return 24;
     }
+    // Source-observed MHI16 projection walks every signed chain
+    // step before exposing any result; it does not alter the bytes.
+    put(bytes,8,0x3c01fffeu);
+    put(bytes,0,0x3c020001u);
+    put(bytes,4,0x3c030000u);
+    const auto unmodified = bytes;
+    const auto projected = elf::project_mhi16_chain({0x1008u,0x7fffu},
+        0x1000u,bytes,1u);
+    if (!projected || projected->relocated_addend != 0x8000u ||
+        projected->words.size() != 3u || bytes != unmodified ||
+        projected->words[0].address != 0x1008u ||
+        projected->words[0].before != 0x3c01fffeu ||
+        projected->words[0].after != 0x3c010001u ||
+        projected->words[1].after != 0x3c020001u ||
+        projected->words[2].after != 0x3c030001u)
+    {
+        return 25;
+    }
+    const auto wrapped = elf::project_mhi16_chain({0x1008u,0xffff8000u},
+        0x1000u,bytes,0x10000u);
+    if (!wrapped || wrapped->relocated_addend != 0x8000u ||
+        wrapped->words[2].after != 0x3c030001u ||
+        !failed_with(elf::project_mhi16_chain({0x1008u,0u},0x1000u,bytes,0u,2u),
+            elf::e_chain_error::entry_limit))
+    {
+        return 26;
+    }
+    put(bytes,4,0x3c030001u);
+    if (!failed_with(elf::project_mhi16_chain({0x1008u,0u},0x1000u,bytes,0u),
+            elf::e_chain_error::cycle))
+    {
+        return 27;
+    }
+    // Independently reconstruct every signed low-half pattern at
+    // representative upper boundaries (including modulo-32-bit carry).
+    for (unsigned high : {0u,1u,0x7fffu,0x8000u,0xfffeu,0xffffu})
+    {
+        for (unsigned low = 0; low <= 0xffffu; ++low)
+        {
+            const std::uint32_t value = (high << 16u) | low;
+            const auto expected = static_cast<std::uint16_t>(high + (low >= 0x8000u ? 1u : 0u));
+            if (elf::project_sony_signed_low_hi(value) != expected)
+            {
+                return 28;
+            }
+        }
+    }
     return 0;
 }
