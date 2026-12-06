@@ -1,4 +1,5 @@
 #include <ee_reference/vu_micro_execution.hpp>
+#include <ee_reference/vu_observed_arithmetic.hpp>
 
 namespace ee = ee_reference;
 
@@ -204,6 +205,38 @@ int main()
                 }
             }
         }
+    }
+    // Source-observed contrasts, not newly measured hardware results.
+    const auto underflow = ee::vu_observed_fp::add_word(0x00800001u,0x80800000u);
+    if (!underflow.underflow || underflow.overflow ||
+        ee::vu_observed_fp::exponent(underflow.bits) != 0)
+    {
+        return 8;
+    }
+    const auto ordinary = ee::evaluate_vu_observed_mac_lane(
+        {0x7fffffffu,false},0x7fffffffu,0xbf800000u,false);
+    const auto latched = ee::evaluate_vu_observed_mac_lane(
+        {0x7fffffffu,true},0x7fffffffu,0xbf800000u,false);
+    if (ordinary.final.overflow || !latched.final.overflow ||
+        ordinary.final.bits == latched.final.bits || latched.final.bits != 0x7fffffffu)
+    {
+        return 9;
+    }
+    const auto product_overflow = ee::evaluate_vu_observed_mac_lane(
+        {0x7fffffffu,true},0x7fffffffu,0x40000000u,true);
+    if (!product_overflow.final.overflow || product_overflow.final.bits != 0xffffffffu)
+    {
+        return 10;
+    }
+    const auto zero_root = ee::evaluate_vu_observed_fdiv(op::sqrt,0,0x80000000u);
+    const auto zero_reciprocal = ee::evaluate_vu_observed_fdiv(op::rsqrt,0x3f800000u,0x80000000u);
+    const auto mathematical = ee::evaluate_vu_fdiv_candidate(op::rsqrt,0x3f800000u,0x80000000u);
+    if (!zero_root || zero_root->bits != 0 || !zero_root->invalid || zero_root->zero_division ||
+        !zero_reciprocal || zero_reciprocal->bits != 0x7fffffffu ||
+        !zero_reciprocal->invalid || !zero_reciprocal->zero_division ||
+        !mathematical || mathematical->invalid || !mathematical->zero_division)
+    {
+        return 11;
     }
     return 0;
 }

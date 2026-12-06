@@ -54,11 +54,13 @@ def main():
             raise ValueError(f"{name}: input mismatch")
         matches = sum(a == b for a, b in zip(got[4:], expected[4:]))
         print(f"{name}: {matches}/8 arithmetic words exact (4/4 input words)")
+        if name == "source-observed primitives" and matches != 8:
+            raise ValueError("source-observed historical sequence regression")
         for index, (a, b) in enumerate(zip(got[4:], expected[4:])):
             if a != b:
                 print(f"VF{2+index//4}.{'xyzw'[index%4]}: {a:08x} != {b:08x}")
-    # Numerical differences are evidence; do not silently turn them into passes.
-    # This initial baseline reports them without failing the build.
+    # Keep mathematical differences visible without requiring that baseline to match.
+    # The independently reproduced source-observed result is now gated exactly.
 
 
 if __name__ == "__main__":

@@ -31,7 +31,13 @@ constexpr std::uint32_t encode(std::uint32_t sign, int exp, std::uint32_t fracti
 
 // Alignment discards all but one guard bit. Cancellation underflow
 // retains a raw exponent-zero fraction; subsequent inputs flush it.
-constexpr std::uint32_t add(std::uint32_t a, std::uint32_t b)
+struct s_fmac_word
+{
+    std::uint32_t bits;
+    bool overflow, underflow;
+};
+
+constexpr s_fmac_word add_word(std::uint32_t a, std::uint32_t b)
 {
     const auto ea = exponent(a);
     const auto eb = exponent(b);
@@ -47,7 +53,7 @@ constexpr std::uint32_t add(std::uint32_t a, std::uint32_t b)
     const auto total = aligned(a) + aligned(b);
     if (total == 0)
     {
-        return a & b & 0x80000000u;
+        return {a & b & 0x80000000u,false,false};
     }
     const auto sign = total < 0 ? 0x80000000u : 0u;
     auto magnitude = static_cast<std::uint64_t>(total < 0 ? -total : total);
@@ -55,7 +61,12 @@ constexpr std::uint32_t add(std::uint32_t a, std::uint32_t b)
     magnitude = shift >= 0 ? magnitude << shift : magnitude >> -shift;
     const auto exp = static_cast<int>(high) - shift;
     const auto fraction = static_cast<std::uint32_t>(magnitude >> 1u) & 0x7fffffu;
-    return exp <= 0 ? sign | fraction : encode(sign, exp, fraction);
+    return {exp <= 0 ? sign | fraction : encode(sign, exp, fraction),exp > 255,exp <= 0};
+}
+
+constexpr std::uint32_t add(std::uint32_t a,std::uint32_t b)
+{
+    return add_word(a,b).bits;
 }
 
 using s_compressed = std::array<std::uint32_t, 2>;
@@ -69,12 +80,12 @@ constexpr s_compressed compress(std::uint32_t a, std::uint32_t b, std::uint32_t 
 // Negative digits use one's-complement partial rows plus a separate
 // correction at the row's least significant position. All wires are
 // modulo 2^32, and only the final correction bit affects the full product.
-constexpr std::uint32_t multiply(std::uint32_t a, std::uint32_t b)
+constexpr s_fmac_word multiply_word(std::uint32_t a, std::uint32_t b)
 {
     const auto sign = (a ^ b) & 0x80000000u;
     if (exponent(a) == 0 || exponent(b) == 0)
     {
-        return sign;
+        return {sign,false,false};
     }
     const auto x = significand(a);
     const auto y = significand(b);
@@ -102,8 +113,14 @@ constexpr std::uint32_t multiply(std::uint32_t a, std::uint32_t b)
     const auto exact = static_cast<std::uint64_t>(x) * y;
     const auto corrected = exact - ((low ^ static_cast<std::uint32_t>(exact)) & 0x8000u);
     const auto wide = (corrected >> 47u) != 0;
-    return encode(sign, static_cast<int>(exponent(a) + exponent(b)) - 127 +
-        static_cast<int>(wide), static_cast<std::uint32_t>(corrected >> (wide ? 24u : 23u)));
+    const int exp = static_cast<int>(exponent(a) + exponent(b)) - 127 + static_cast<int>(wide);
+    return {encode(sign,exp,static_cast<std::uint32_t>(corrected >> (wide ? 24u : 23u))),
+        exp > 255,exp <= 0};
+}
+
+constexpr std::uint32_t multiply(std::uint32_t a,std::uint32_t b)
+{
+    return multiply_word(a,b).bits;
 }
 
 struct s_remainder
