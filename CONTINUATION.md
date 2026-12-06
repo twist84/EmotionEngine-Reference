@@ -60,3 +60,5 @@ Outer/FDIV 10168389 CI 47675199237 and EFU/pair 9ec63b22 CI 47675410908 passed b
 Observed-model initial CI 47676127628 Linux build failed on a template declaration typo (atan<observed> rather than atan); fixed in follow-up. Structural 47676127632 passed. Verify repaired native builds and historical comparisons before claiming native results.
 
 Local execution batch adds all ten VU local memory forms and branch/link projections, synthetic tests across masks and signed branch values, and historical JALR alias fixture projection. Verify CI. The exact source-observed EFU native corpus comparison is still pending after template repair d90d4aab. Next integrate VF/VI scoreboard with Q/P clock and actual delay-pair execution; maintain 12/16 until acceptance is satisfied.
+
+Linux native repair CI 47676205851 completed: 55/55 native CTest, mathematical EFU 141/208, source-observed EFU 208/208, both zero nominal-latency differences. Windows /WX rejected unreachable branches in template specialization; add explicit else branches to discard the alternative model at instantiation, no warnings disabled. Recheck combined CI.

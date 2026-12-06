@@ -437,10 +437,13 @@ constexpr std::uint32_t mul(std::uint32_t a, std::uint32_t b)
     {
         return vu_observed_fp::multiply(a, b);
     }
-    const auto x = fpu_candidate_detail::unpack(a);
-    const auto y = fpu_candidate_detail::unpack(b);
-    return fpu_candidate_detail::pack({x.significand * y.significand,
-        x.exponent + y.exponent, x.negative != y.negative}).bits;
+    else
+    {
+        const auto x = fpu_candidate_detail::unpack(a);
+        const auto y = fpu_candidate_detail::unpack(b);
+        return fpu_candidate_detail::pack({x.significand * y.significand,
+            x.exponent + y.exponent, x.negative != y.negative}).bits;
+    }
 }
 
 template<bool observed>
@@ -450,8 +453,11 @@ constexpr std::uint32_t add(std::uint32_t a, std::uint32_t b)
     {
         return vu_observed_fp::add(a, b);
     }
-    return fpu_candidate_detail::add(fpu_candidate_detail::unpack(a),
-        fpu_candidate_detail::unpack(b)).bits;
+    else
+    {
+        return fpu_candidate_detail::add(fpu_candidate_detail::unpack(a),
+            fpu_candidate_detail::unpack(b)).bits;
+    }
 }
 
 template<bool observed>
@@ -461,7 +467,10 @@ constexpr std::uint32_t div(std::uint32_t a, std::uint32_t b)
     {
         return vu_observed_fp::quotient(a, b);
     }
-    return evaluate_vu_fdiv_candidate(e_vu_fdiv_op::div, a, b)->bits;
+    else
+    {
+        return evaluate_vu_fdiv_candidate(e_vu_fdiv_op::div, a, b)->bits;
+    }
 }
 
 template<bool observed>
@@ -471,7 +480,10 @@ constexpr std::uint32_t root(std::uint32_t a)
     {
         return vu_observed_fp::root(a);
     }
-    return fpu_candidate_detail::square_root(fpu_candidate_detail::unpack(a)).bits;
+    else
+    {
+        return fpu_candidate_detail::square_root(fpu_candidate_detail::unpack(a)).bits;
+    }
 }
 
 constexpr bool nonnegative(std::uint32_t a)
