@@ -45,6 +45,9 @@ struct s_pointer_flow_boundaries
     std::size_t returns = 0, unresolved = 0, unknown_selector = 0,
         recognized_stop = 0, missing = 0, missing_delay = 0,
         complex_delay = 0, undefined_link = 0;
+    std::size_t selector_unknown = 0, selector_outside_support = 0, selector_literal = 0;
+    std::size_t stop_transfer_fields = 0, stop_exception_effect = 0,
+        stop_system_context = 0, stop_other = 0;
     std::optional<std::uint32_t> first_incomplete_pc, first_incomplete_word;
 };
 
@@ -72,16 +75,55 @@ inline s_pointer_flow_boundaries observe_pointer_flow_boundaries(const s_ee_flow
             }
             break;
         case e_ee_boundary::stop:
-            if (node.word && decode_ee(*node.word).status == e_selector_status::recognized)
+        {
+            const auto word = node.word.value_or(0);
+            const auto decoded = decode_ee(word);
+            if (node.word && decoded.status == e_selector_status::recognized)
             {
                 ++result.recognized_stop;
+                const auto name = decoded.instruction ? decoded.instruction->name : std::string_view{};
+                const auto effects = decoded.instruction ? decoded.instruction->effect_hints : std::string_view{};
+                const auto op = word >> 26;
+                if (((name == "jr" || name == "jalr") && ((word & 0x001f07c0u) != 0 ||
+                    (name == "jr" && (word & 0x0000f800u) != 0))) ||
+                    ((op == 6u || op == 7u || op == 22u || op == 23u) && (word & 0x001f0000u) != 0))
+                {
+                    ++result.stop_transfer_fields;
+                }
+                else if (name == "eret" || name == "tlbwi" || name == "tlbwr" || name == "mtc0")
+                {
+                    ++result.stop_system_context;
+                }
+                else if (name == "syscall" || name == "break" ||
+                    effects.find("exception") != std::string_view::npos ||
+                    effects.find("trap") != std::string_view::npos)
+                {
+                    ++result.stop_exception_effect;
+                }
+                else
+                {
+                    ++result.stop_other;
+                }
             }
             else
             {
                 ++result.unknown_selector;
+                if (node.word && decoded.status == e_selector_status::outside_observed_support)
+                {
+                    ++result.selector_outside_support;
+                }
+                else if (node.word && decoded.status == e_selector_status::literal)
+                {
+                    ++result.selector_literal;
+                }
+                else
+                {
+                    ++result.selector_unknown;
+                }
             }
             incomplete = true;
             break;
+        }
         case e_ee_boundary::missing:
             ++result.missing;
             incomplete = true;

@@ -157,6 +157,27 @@ def incoming_entry_context(relations, audit):
     return roles
 
 
+def candidate_evidence_tier(row, reviewed):
+    """Disjoint evidence categories, not calibrated confidence or code verdicts."""
+    if row["disposition"] != "retain_candidate":
+        raise ValueError("tier requires retained candidate")
+    if row["elf_entries"] or row["symbols"] or row["calls"]:
+        return "elf_or_direct_call"
+    if row["frames"] or row["leaves"] or row.get("tail_stubs", 0):
+        return "entry_pattern"
+    if row["pointer_only"]:
+        flow = row["pointer_flow"]
+        if flow == "return_candidate":
+            return "pointer_return"
+        if flow == "unresolved_transfer":
+            return "pointer_unresolved"
+        if flow in ("node_limit", "no_return"):
+            return "pointer_bounded"
+        if flow == "incomplete_flow":
+            return "pointer_review" if reviewed else "pointer_incomplete_other"
+    return "other_retained"
+
+
 def summarise(reports, archived, include_addresses=False):
     def hints(name):
         return {address(row["address"]) for row in rows(reports[name]["hints"])}
@@ -192,6 +213,10 @@ def summarise(reports, archived, include_addresses=False):
     storage_review = {pc for pc in storage if pointer_storage_review(audit[pc])}
     structured_review = storage_review & (arrays | families)
     all_review = combined_review | storage_review
+    tiers = collections.defaultdict(set)
+    for pc in retained:
+        tiers[candidate_evidence_tier(audit[pc], pc in all_review)].add(pc)
+    unreviewed_incomplete = tiers.get("pointer_incomplete_other", set())
     withheld = groups["withhold_data_hint"]
     conflicts = groups["conflicting_evidence"]
     for field, group in (("retained", retained), ("withheld", withheld), ("conflicts", conflicts)):
@@ -246,6 +271,9 @@ def summarise(reports, archived, include_addresses=False):
         },
         "independent_entry_context": {key: overlap(group & retained, archived)
                                       for key, group in sorted(incoming.items())},
+        "candidate_evidence_tiers": {key: overlap(group, archived) for key, group in sorted(tiers.items())},
+        "unreviewed_incomplete_boundaries": {key: overlap(group & unreviewed_incomplete, archived)
+                                            for key, group in sorted(boundaries.items())},
         "pointer_only_flow": {key: overlap(group, archived) for key, group in sorted(flow.items())},
         "pointer_boundary_candidates": {key: overlap(group, archived) for key, group in sorted(boundaries.items())},
         "relationships": {key: rel[key] for key in ("ordinary_pcs", "delay_pcs", "combined_pcs",

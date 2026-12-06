@@ -986,6 +986,13 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
                       << ",\"unresolved\":" << boundaries.unresolved
                       << ",\"unknown_selector\":" << boundaries.unknown_selector
                       << ",\"recognized_stop\":" << boundaries.recognized_stop
+                      << ",\"selector_unknown\":" << boundaries.selector_unknown
+                      << ",\"selector_outside_support\":" << boundaries.selector_outside_support
+                      << ",\"selector_literal\":" << boundaries.selector_literal
+                      << ",\"stop_transfer_fields\":" << boundaries.stop_transfer_fields
+                      << ",\"stop_exception_effect\":" << boundaries.stop_exception_effect
+                      << ",\"stop_system_context\":" << boundaries.stop_system_context
+                      << ",\"stop_other\":" << boundaries.stop_other
                       << ",\"missing\":" << boundaries.missing
                       << ",\"missing_delay\":" << boundaries.missing_delay
                       << ",\"complex_delay\":" << boundaries.complex_delay

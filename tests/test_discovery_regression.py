@@ -67,8 +67,23 @@ def test_storage_context():
             "ordinary_entry": {0x1000}, "delay_entry": set()}
 
 
+def test_evidence_tiers():
+    from discovery_regression import candidate_evidence_tier
+    row = {"disposition": "retain_candidate", "elf_entries": 0, "symbols": 0, "calls": 0,
+           "frames": 0, "leaves": 0, "tail_stubs": 0, "pointer_only": True,
+           "pointer_flow": "incomplete_flow"}
+    assert candidate_evidence_tier(row, True) == "pointer_review"
+    assert candidate_evidence_tier(row, False) == "pointer_incomplete_other"
+    for flow, tier in (("return_candidate", "pointer_return"), ("unresolved_transfer", "pointer_unresolved"),
+                       ("node_limit", "pointer_bounded"), ("no_return", "pointer_bounded")):
+        assert candidate_evidence_tier({**row, "pointer_flow": flow}, False) == tier
+    assert candidate_evidence_tier({**row, "calls": 1}, True) == "elf_or_direct_call"
+    assert candidate_evidence_tier({**row, "tail_stubs": 1}, True) == "entry_pattern"
+
+
 def main():
     test_review_policy()
+    test_evidence_tiers()
     test_storage_context()
     tool, image = (Path(value).resolve() for value in sys.argv[1:])
     script = Path(__file__).resolve().parents[1] / "integrations/discovery_regression.py"
@@ -91,6 +106,9 @@ def main():
             assert report["review_profiles"][profile]["review"]["candidates"] == 0
             assert report["review_profiles"][profile]["remaining"] == report["stages"]["retained"]
         assert len(report["wall_ms_including_process_io"]) == 7
+        tiers = report["candidate_evidence_tiers"]
+        assert sum(x["candidates"] for x in tiers.values()) == report["stages"]["retained"]["candidates"]
+        assert sum(x["matches"] for x in tiers.values()) == report["stages"]["retained"]["matches"]
         private = json.loads(subprocess.check_output(args + ["--include-addresses"], timeout=120))
         assert private["private_residuals"]["missing_archived"] == [0x2000]
         assert private["private_residuals"]["selector_stop_review"] == []

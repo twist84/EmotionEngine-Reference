@@ -306,3 +306,5 @@ Stage 7.5 local native discovery and CLI interchange passed, seven-mode pinned p
 Stage 7.6 local native discovery, CLI interchange, synthetic private runner and seven-mode pinned retail regression passed; combined review 2556/0 archived matches, native inventory unchanged. Stage 7.5 Linux CI 47709448181 passed; new full CI pending.
 
 Stage 7.7 private runner synthetic and full seven-mode pinned retail regression passed. Native inventory/relationship metrics unchanged; mapped-storage review and combined profile 2671/0 archived matches. Stage 7.6 Linux CI 47710119487 passed, Windows pending at initial inspection; new CI pending.
+
+Stage 7.8 local native discovery, CLI interchange, synthetic runner and full seven-mode pinned retail regression passed. Exact prior residual sets and coverage unchanged. Stage 7.7 Linux CI 47710658753 passed; new CI pending.

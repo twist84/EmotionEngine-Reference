@@ -470,7 +470,8 @@ int main(int argc, char** argv)
         diagnostic.nodes.push_back(node);
     }
     const auto reasons = a::observe_pointer_flow_boundaries(diagnostic);
-    if (reasons.recognized_stop != 1 || reasons.missing != 1 || reasons.missing_delay != 1 ||
+    if (reasons.recognized_stop != 1 || reasons.stop_exception_effect != 1 ||
+        reasons.missing != 1 || reasons.missing_delay != 1 ||
         reasons.complex_delay != 1 || reasons.returns != 1 || reasons.first_incomplete_pc != 0x1000u)
     {
         return 43;
@@ -695,6 +696,23 @@ int main(int argc, char** argv)
         a::observe_identifier_prefix(numeric) || a::observe_identifier_prefix(invalid))
     {
         return 68;
+    }
+    // Subcounts partition the two original stop counters.
+    a::s_ee_flow stop_graph{0x1000u, {}, {}};
+    for (const auto word : {0x0000000cu, 0x42000018u, 0x1ce10000u, 0x00000001u})
+    {
+        a::s_ee_flow_node node{};
+        node.pc = 0x1000u + static_cast<std::uint32_t>(stop_graph.nodes.size()) * 4u;
+        node.word = word;
+        node.boundary = a::e_ee_boundary::stop;
+        stop_graph.nodes.push_back(node);
+    }
+    const auto detailed = a::observe_pointer_flow_boundaries(stop_graph);
+    if (detailed.stop_exception_effect != 1 || detailed.stop_system_context != 1 ||
+        detailed.stop_transfer_fields != 1 || detailed.selector_unknown != 1 ||
+        detailed.recognized_stop != 3 || detailed.unknown_selector != 1)
+    {
+        return 69;
     }
     return 0;
 }

@@ -261,6 +261,8 @@ def main():
             if expected == "incomplete_flow":
                 assert boundaries["recognized_stop"] == 1 and boundaries["first_incomplete_pc"] == 0x1004
                 assert boundaries["first_incomplete_word"] == word
+                assert boundaries["stop_exception_effect"] == 1
+                assert boundaries["stop_transfer_fields"] == boundaries["stop_system_context"] == 0
             elif expected == "unresolved_transfer":
                 assert boundaries["unresolved"] == 1
             else:
