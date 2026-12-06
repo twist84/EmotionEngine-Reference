@@ -28,3 +28,5 @@ jobs:
         run: python3 -W error tools/test_selectors.py
       - name: Check reference arithmetic cases
         run: python3 -W error tools/test_reference_cases.py
+      - name: Check device metadata cases
+        run: python3 -W error tools/test_device_cases.py

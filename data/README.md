@@ -60,3 +60,12 @@ These are partial source-derived descriptions, not hardware measurements or a co
 - [MIPS/Sony relocation identifiers](formats/mips-relocations.json): 23 SDK identifiers, including two Sony extensions unsupported by the pinned module loader.
 
 Run `python tools/test_reference_cases.py` for directed synthetic lane and relocation examples. These are reference-model regressions, not production-loader tests or new hardware measurements.
+
+## Device stream metadata
+
+- [VIF UNPACK](hardware/vif-unpack.json): 16 selector slots, 13 defined formats in the peer table.
+- [DMA source chains](hardware/dma-chain.json): eight tag IDs and ten channels.
+- [GIF packet types](hardware/gif-packets.json): four packet formats.
+- [MMIO access observations](hardware/mmio-access-observations.json): 29 runtime write policies.
+
+Run `python tools/test_device_cases.py` for synthetic packet-size, chain-address and register-mask examples. These are metadata/model regressions, not production device tests.

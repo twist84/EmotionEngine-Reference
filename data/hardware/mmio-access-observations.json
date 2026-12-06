@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "pinned EE MMIO write handling observations",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_intc.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vif1.cpp"
+  ],
+  "limitations": "This is a subset of runtime behavior, not a hardware access/reset specification. Accepted access widths, reserved bits and per-unit restrictions may be incomplete. FBRST command effects depend on state and deferred execution.",
+  "records": [
+    {
+      "name": "intc_stat",
+      "address": "0x1000f000",
+      "write_policy": "write_one_clear",
+      "mask": "0xffffffff",
+      "width_bytes": 4,
+      "notes": "Pinned implementation latches pending bits independently of mask; syncs Cause.IP2."
+    },
+    {
+      "name": "intc_mask",
+      "address": "0x1000f010",
+      "write_policy": "write_one_toggle",
+      "mask": "0xffffffff",
+      "width_bytes": 4
+    },
+    {
+      "name": "d_stat",
+      "address": "0x1000e010",
+      "write_policy": "split",
+      "width_bytes": 4,
+      "fields": [
+        {
+          "mask": "0x0000ffff",
+          "policy": "write_one_clear"
+        },
+        {
+          "mask": "0xffff0000",
+          "policy": "write_one_toggle"
+        }
+      ]
+    },
+    {
+      "name": "d_pcr",
+      "address": "0x1000e020",
+      "write_policy": "masked_replace",
+      "mask": "0x83ff03ff",
+      "width_bytes": 4
+    },
+    {
+      "name": "d_sqwc",
+      "address": "0x1000e030",
+      "write_policy": "replace",
+      "width_bytes": 4
+    },
+    {
+      "name": "vif0_stat",
+      "address": "0x10003800",
+      "write_policy": "preserve_except_mask",
+      "mask": "0x00800000",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_fbrst",
+      "address": "0x10003810",
+      "write_policy": "command",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_err",
+      "address": "0x10003820",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_mark",
+      "address": "0x10003830",
+      "write_policy": "replace_and_ack_mrk",
+      "mask": "0x0000ffff",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_row0",
+      "address": "0x10003900",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_row1",
+      "address": "0x10003910",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_row2",
+      "address": "0x10003920",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_row3",
+      "address": "0x10003930",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_col0",
+      "address": "0x10003940",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_col1",
+      "address": "0x10003950",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_col2",
+      "address": "0x10003960",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif0_col3",
+      "address": "0x10003970",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_stat",
+      "address": "0x10003c00",
+      "write_policy": "preserve_except_mask",
+      "mask": "0x00800000",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_fbrst",
+      "address": "0x10003c10",
+      "write_policy": "command",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_err",
+      "address": "0x10003c20",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_mark",
+      "address": "0x10003c30",
+      "write_policy": "replace_and_ack_mrk",
+      "mask": "0x0000ffff",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_row0",
+      "address": "0x10003d00",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_row1",
+      "address": "0x10003d10",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_row2",
+      "address": "0x10003d20",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_row3",
+      "address": "0x10003d30",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_col0",
+      "address": "0x10003d40",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_col1",
+      "address": "0x10003d50",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_col2",
+      "address": "0x10003d60",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    },
+    {
+      "name": "vif1_col3",
+      "address": "0x10003d70",
+      "write_policy": "replace",
+      "width_bytes": 4,
+      "notes": "Shared write_register policy; actual aperture and unit-specific acceptance require verification."
+    }
+  ]
+}

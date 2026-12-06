@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "VIF UNPACK format and payload observations",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Vif_Unpack.cpp",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_vif1.cpp",
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/vif_codes.h"
+  ],
+  "limitations": "Defined formats reflect peer tables; V3 W, zero-cycle edge cases, fill values and hardware timing need directed verification. VIF0/1 command support differs.",
+  "records": [
+    {
+      "selector": 0,
+      "vn": 0,
+      "vl": 0,
+      "name": "s-32",
+      "source_bytes": 4,
+      "defined_in_peer": true,
+      "expansion": "xxxx"
+    },
+    {
+      "selector": 1,
+      "vn": 0,
+      "vl": 1,
+      "name": "s-16",
+      "source_bytes": 2,
+      "defined_in_peer": true,
+      "expansion": "xxxx"
+    },
+    {
+      "selector": 2,
+      "vn": 0,
+      "vl": 2,
+      "name": "s-8",
+      "source_bytes": 1,
+      "defined_in_peer": true,
+      "expansion": "xxxx"
+    },
+    {
+      "selector": 3,
+      "vn": 0,
+      "vl": 3,
+      "name": null,
+      "source_bytes": 0,
+      "defined_in_peer": false,
+      "expansion": null
+    },
+    {
+      "selector": 4,
+      "vn": 1,
+      "vl": 0,
+      "name": "v2-32",
+      "source_bytes": 8,
+      "defined_in_peer": true,
+      "expansion": "xyxy"
+    },
+    {
+      "selector": 5,
+      "vn": 1,
+      "vl": 1,
+      "name": "v2-16",
+      "source_bytes": 4,
+      "defined_in_peer": true,
+      "expansion": "xyxy"
+    },
+    {
+      "selector": 6,
+      "vn": 1,
+      "vl": 2,
+      "name": "v2-8",
+      "source_bytes": 2,
+      "defined_in_peer": true,
+      "expansion": "xyxy"
+    },
+    {
+      "selector": 7,
+      "vn": 1,
+      "vl": 3,
+      "name": null,
+      "source_bytes": 0,
+      "defined_in_peer": false,
+      "expansion": null
+    },
+    {
+      "selector": 8,
+      "vn": 2,
+      "vl": 0,
+      "name": "v3-32",
+      "source_bytes": 12,
+      "defined_in_peer": true,
+      "expansion": "xyz_w_alignment_review"
+    },
+    {
+      "selector": 9,
+      "vn": 2,
+      "vl": 1,
+      "name": "v3-16",
+      "source_bytes": 6,
+      "defined_in_peer": true,
+      "expansion": "xyz_w_alignment_review"
+    },
+    {
+      "selector": 10,
+      "vn": 2,
+      "vl": 2,
+      "name": "v3-8",
+      "source_bytes": 3,
+      "defined_in_peer": true,
+      "expansion": "xyz_w_alignment_review"
+    },
+    {
+      "selector": 11,
+      "vn": 2,
+      "vl": 3,
+      "name": null,
+      "source_bytes": 0,
+      "defined_in_peer": false,
+      "expansion": null
+    },
+    {
+      "selector": 12,
+      "vn": 3,
+      "vl": 0,
+      "name": "v4-32",
+      "source_bytes": 16,
+      "defined_in_peer": true,
+      "expansion": "xyzw"
+    },
+    {
+      "selector": 13,
+      "vn": 3,
+      "vl": 1,
+      "name": "v4-16",
+      "source_bytes": 8,
+      "defined_in_peer": true,
+      "expansion": "xyzw"
+    },
+    {
+      "selector": 14,
+      "vn": 3,
+      "vl": 2,
+      "name": "v4-8",
+      "source_bytes": 4,
+      "defined_in_peer": true,
+      "expansion": "xyzw"
+    },
+    {
+      "selector": 15,
+      "vn": 3,
+      "vl": 3,
+      "name": "v4-5",
+      "source_bytes": 2,
+      "defined_in_peer": true,
+      "expansion": "rgb5a1_shifted",
+      "mode_override": 0,
+      "packed_fields": [
+        {
+          "lane": "x",
+          "lsb": 0,
+          "width": 5,
+          "output_shift": 3
+        },
+        {
+          "lane": "y",
+          "lsb": 5,
+          "width": 5,
+          "output_shift": 3
+        },
+        {
+          "lane": "z",
+          "lsb": 10,
+          "width": 5,
+          "output_shift": 3
+        },
+        {
+          "lane": "w",
+          "lsb": 15,
+          "width": 1,
+          "output_shift": 7
+        }
+      ]
+    }
+  ],
+  "count_rules": {
+    "num_zero": 256,
+    "wl_zero": 256,
+    "cl_zero": "literal_zero_in_observed_models",
+    "skip": "if WL <= CL, consume NUM source vectors",
+    "fill": "if WL > CL, consume floor(NUM/WL)*CL + min(NUM%WL, CL)",
+    "payload_words": "ceil(consumed_vectors * source_bytes / 4)",
+    "address_units": "16-byte quadwords",
+    "vif0_address_mask": 255,
+    "vif1_address_mask": 1023
+  },
+  "mask_choices": [
+    "data",
+    "row_component",
+    "column_cycle_clamped_3",
+    "preserve_destination"
+  ],
+  "mode_choices": [
+    "data",
+    "data_plus_row",
+    "data_plus_row_update_row",
+    "data_update_row"
+  ],
+  "notes": [
+    "V4-5 bypasses mode arithmetic; masking remains applicable.",
+    "Current runtime generic V3 fills W with zero; PCSX2 models source-alignment-dependent W.",
+    "TOPS-relative addressing applies to VIF1 in the observed runtime."
+  ]
+}

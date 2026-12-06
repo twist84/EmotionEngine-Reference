@@ -171,6 +171,28 @@ def validate():
     assert unique([x["id"] for x in relocations])
     assert unique([x["name"] for x in relocations])
     assert {x["id"] for x in relocations if x["irx_loader_supported"]} == {0, 2, 4, 5, 6}
+    unpack = read("hardware/vif-unpack.json")["records"]
+    assert [x["selector"] for x in unpack] == list(range(16))
+    assert sum(x["defined_in_peer"] for x in unpack) == 13
+    for entry in unpack:
+        assert entry["selector"] == entry["vn"] * 4 + entry["vl"]
+        assert (entry["source_bytes"] > 0) == entry["defined_in_peer"]
+    dma = read("hardware/dma-chain.json")
+    assert [x["id"] for x in dma["records"]] == list(range(8))
+    assert [x["id"] for x in dma["channels"]] == list(range(10))
+    gif = read("hardware/gif-packets.json")["records"]
+    assert [x["flg"] for x in gif] == list(range(4))
+    mmio = read("hardware/mmio-access-observations.json")["records"]
+    assert unique([x["name"] for x in mmio])
+    assert unique([x["address"] for x in mmio])
+    for entry in mmio:
+        assert int(entry["address"], 16) % entry["width_bytes"] == 0
+        if "fields" in entry:
+            used = 0
+            for field in entry["fields"]:
+                mask = int(field["mask"], 16)
+                assert not used & mask
+                used |= mask
     print("Reference observation structure: OK")
 
 

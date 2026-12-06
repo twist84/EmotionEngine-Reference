@@ -40,3 +40,7 @@ R1/R2 now have 267 non-macro R5900 and 164 VU micro leaf descriptions, in additi
 ## Writeback and dependency checkpoint
 
 Added 128 selected GPR writeback records, 61 packed lane descriptions, ten offline EE timing categories and 13 VU model observations. HI/LO banks, complete operand dependencies, physical timing and primary-spec verification remain open. No production consumer changes.
+
+## Device stream checkpoint
+
+Added source-chain tags and channel identities, the VIF UNPACK selector/payload model, GIF packet formats and 29 MMIO write observations. Full hardware access semantics, stall/IRQ timing, VIF V3 fourth-component behaviour and remaining IPU/SIF/GS/timer coverage are outstanding. Standalone tools remain separate from production consumers.

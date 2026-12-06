@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "GIF payload-length and register stream observations",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_gif.cpp"
+  ],
+  "limitations": "Parser-level packet structure only, not path arbitration, GS drawing semantics or hardware FIFO timing.",
+  "records": [
+    {
+      "flg": 0,
+      "name": "packed",
+      "payload": "nloop_times_nreg_qwords",
+      "pre_prim": true
+    },
+    {
+      "flg": 1,
+      "name": "reglist",
+      "payload": "ceil_nloop_times_nreg_div_2_qwords",
+      "pre_prim": false
+    },
+    {
+      "flg": 2,
+      "name": "image",
+      "payload": "nloop_qwords",
+      "pre_prim": false
+    },
+    {
+      "flg": 3,
+      "name": "image2",
+      "payload": "nloop_qwords",
+      "pre_prim": false
+    }
+  ],
+  "nreg_zero": 16,
+  "nloop_zero_payload": 0,
+  "tag_bytes": 16,
+  "register_descriptor_bits": 4,
+  "notes": [
+    "REGLIST odd final register uses the low 64 bits; high half is padding.",
+    "PRE/PRIM is applied for PACKED in the pinned parser.",
+    "IMAGE/IMAGE2 payload count ignores NREG and REGS.",
+    "EOP is packet boundary information; it does not by itself describe DMA completion."
+  ]
+}

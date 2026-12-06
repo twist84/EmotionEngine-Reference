@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "EE DMA source-chain tag traversal and channel names",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Dmac.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_dmac.cpp"
+  ],
+  "limitations": "Source-chain only; destination chains, MFIFO, interleave, channel-specific restrictions, SPR range and stall timing are separate. Terminal TADR publication is implementation-specific.",
+  "records": [
+    {
+      "id": 0,
+      "name": "refe",
+      "payload": "external",
+      "next_tag": "sequential_tag",
+      "terminal": true,
+      "pinned_vif1_chain_supported": true
+    },
+    {
+      "id": 1,
+      "name": "cnt",
+      "payload": "inline",
+      "next_tag": "after_payload",
+      "terminal": false,
+      "pinned_vif1_chain_supported": true
+    },
+    {
+      "id": 2,
+      "name": "next",
+      "payload": "inline",
+      "next_tag": "external",
+      "terminal": false,
+      "pinned_vif1_chain_supported": true
+    },
+    {
+      "id": 3,
+      "name": "ref",
+      "payload": "external",
+      "next_tag": "sequential_tag",
+      "terminal": false,
+      "pinned_vif1_chain_supported": true
+    },
+    {
+      "id": 4,
+      "name": "refs",
+      "payload": "external",
+      "next_tag": "sequential_tag",
+      "terminal": false,
+      "extra": "stall_control",
+      "pinned_vif1_chain_supported": false
+    },
+    {
+      "id": 5,
+      "name": "call",
+      "payload": "inline",
+      "next_tag": "external",
+      "terminal": false,
+      "extra": "push_after_payload",
+      "pinned_vif1_chain_supported": true
+    },
+    {
+      "id": 6,
+      "name": "ret",
+      "payload": "inline",
+      "next_tag": "stack_or_end",
+      "terminal": false,
+      "extra": "pop_or_end",
+      "pinned_vif1_chain_supported": true
+    },
+    {
+      "id": 7,
+      "name": "end",
+      "payload": "inline",
+      "next_tag": "after_payload",
+      "terminal": true,
+      "pinned_vif1_chain_supported": true
+    }
+  ],
+  "channels": [
+    {
+      "id": 0,
+      "name": "vif0",
+      "chcr": "0x10008000"
+    },
+    {
+      "id": 1,
+      "name": "vif1",
+      "chcr": "0x10009000"
+    },
+    {
+      "id": 2,
+      "name": "gif",
+      "chcr": "0x1000a000"
+    },
+    {
+      "id": 3,
+      "name": "from_ipu",
+      "chcr": "0x1000b000"
+    },
+    {
+      "id": 4,
+      "name": "to_ipu",
+      "chcr": "0x1000b400"
+    },
+    {
+      "id": 5,
+      "name": "sif0",
+      "chcr": "0x1000c000"
+    },
+    {
+      "id": 6,
+      "name": "sif1",
+      "chcr": "0x1000c400"
+    },
+    {
+      "id": 7,
+      "name": "sif2",
+      "chcr": "0x1000c800"
+    },
+    {
+      "id": 8,
+      "name": "from_spr",
+      "chcr": "0x1000d000"
+    },
+    {
+      "id": 9,
+      "name": "to_spr",
+      "chcr": "0x1000d400"
+    }
+  ],
+  "units": {
+    "tag_bytes": 16,
+    "qwc_bytes": 16,
+    "stack_entries": 2
+  },
+  "notes": [
+    "Inline data starts at TADR+16; after_payload adds QWC*16.",
+    "External ADDR/SPR is from the first 64 bits; upper 64 bits are tag data, not another address.",
+    "TIE plus tag IRQ terminates after the tag transfer in the pinned VIF1 chain implementation.",
+    "REFS stall-control tag is rejected by the pinned bounded VIF1 source-chain path."
+  ]
+}

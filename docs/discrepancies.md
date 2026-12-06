@@ -21,3 +21,5 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
 
 - **EE-009:** PS2SDK defines MHI16/ADDEND (250/251) and emits them for certain repeated-HI relocations. The pinned IOP loader only handles types 0/2/4/5/6. Determine whether generated IRX modules exercise these extensions and construct independent chain fixtures before adding support. See [ELF audit](formats/elf.md).
 - **EE-010:** PCSX2 interpreter signed PMADDW/PMSUBW arithmetic differs from the modular 64-bit model in our tests. The latter matched all 64 existing recorded signed MAC tuples in this batch; the broader ten-instruction set matched 320/320. Neither result proves behaviour outside the recorded inputs. See [MMI audit](isa/mmi.md).
+
+- **EE-011:** Generic V3 UNPACK in the pinned runtime leaves W zero, while PCSX2 models source-alignment-dependent W. Determine exact V3-32/16/8 behavior for source alignment, terminal vector, masking and fill cycles using independent console-recorded tests before changing the runtime. See [DMA/VIF/GIF audit](hardware/dma-vif-gif.md).
