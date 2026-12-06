@@ -386,3 +386,18 @@ raw JAL observations from executable allocated PROGBITS sections with
 matching segment/file mappings. Overlaps with all PT_LOAD memory
 ranges (including non-executable/BSS) reject ambiguity. No CFG traversal,
 function ownership or indirect target inference is performed.
+
+Use the optional standard-library discovery bundle adapter to associate
+native discovery results with SHA-256 of the exact inspected ELF bytes,
+and optionally attach separately identified CCC v15 observations:
+
+```sh
+python integrations/discovery_bundle.py --elf-tool /path/to/ee-elf --elf game.elf --calls --ccc symbols.json
+```
+
+Omit --ccc or --calls to use only the evidence needed. Each row retains
+its source index; aliases and conflicting hints are never coalesced.
+The CCC association remains caller-supplied and unverified. The
+adapter invokes a trusted local executable on a temporary byte snapshot,
+with timeout and report-size checks. It is not a sandbox for untrusted
+executables. No runtime code or database is modified.

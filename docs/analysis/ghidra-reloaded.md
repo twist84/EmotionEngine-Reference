@@ -88,10 +88,7 @@ The COP0 aliases select debug/performance subregisters within MFC0/ MTC0,
 not new instruction families. At 0x41030000 the peer displays BC0FL
 for the true-likely branch. The VMINIBC broadcast spelling yields
 vminibcx/y/z/w while the reference uses vminix/y/z/w. No decoder names
-or masks were changed. Separately, source inspection shows BC2FL/BC2TL
-execute their delay slot before testing the condition, unlike the
-COP0/COP1 likely model. This is an implementation discrepancy, not
-hardware testing. COP0 TLBR assigns PageMask from its EntryLo1 helper;
+or masks were changed. On reinspection, BC2FL/BC2TL test the condition before their delay-slot declaration. The earlier opposite-order observation is withdrawn; compiled SLEIGH semantics have not been tested. COP0 TLBR assigns PageMask from its EntryLo1 helper;
 do not import that p-code as a semantic reference. VF component register
 declarations also deserve a separate layout audit.
 

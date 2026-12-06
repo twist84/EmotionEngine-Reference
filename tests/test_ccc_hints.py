@@ -42,6 +42,10 @@ def main():
     struct.pack_into("<8I", image, 84, 1, 132, 0x1004, 0x1004, 4, 4, 5, 4)
     result = adapter.hints(image, database)
     assert [x["symbol_index"] for x in result["hints"]] == [1, 7]
+    # A non-executable BSS-only overlap is still an ambiguous mapping.
+    struct.pack_into("<8I", image, 84, 1, 132, 0x1004, 0x1004, 0, 4, 4, 4)
+    result = adapter.hints(image, database)
+    assert [x["symbol_index"] for x in result["hints"]] == [1, 7]
     database["version"] = 14
     try:
         adapter.hints(image, database)

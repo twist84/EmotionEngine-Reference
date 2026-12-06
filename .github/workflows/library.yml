@@ -95,6 +95,8 @@ jobs:
         run: python -W error tests/test_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
       - name: Validate ELF discovery interchange
         run: python -W error tests/test_discovery_interchange.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" build/discovery.elf
+      - name: Validate combined discovery bundle
+        run: python -W error tests/test_discovery_bundle.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-elf.exe' || 'build/ee-elf' }}" build/discovery.elf
       - name: Validate optional read-only bridge
         run: python -W error tests/test_ida_bridge.py "${{ matrix.os == 'windows-latest' && 'build/Release/ee-disasm.exe' || 'build/ee-disasm' }}"
       - name: Install to staging prefix

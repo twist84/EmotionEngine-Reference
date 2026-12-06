@@ -45,8 +45,8 @@ def executable_ranges(data):
         if (filesz > memsz or off + filesz > len(data) or vaddr + memsz > LIMIT or
                 (align > 1 and (align & (align - 1) or (vaddr - off) % align))):
             raise ValueError("invalid PT_LOAD")
-        if pflags & 1 and filesz:
-            ranges.append((vaddr, vaddr + filesz, off, i))
+        if memsz:
+            ranges.append((vaddr, vaddr + memsz, vaddr + filesz, off, i, pflags))
     return ranges
 
 
@@ -57,8 +57,8 @@ def hints(elf, database):
             not isinstance(database.get("functions"), list)):
         raise ValueError("expected CCC Symbol Database version 15")
     functions = database["functions"]
-    if len(functions) > MAX_FUNCTIONS:
-        raise ValueError("function count exceeds limit")
+    if len(functions) > MAX_FUNCTIONS or len(functions) * len(ranges) > 16000000:
+        raise ValueError("function count or mapping work exceeds limit")
     # Keep conflicting symbols and names as independent hints. Reject
     # overlapping segment mappings rather than selecting an arbitrary owner.
     accepted = []
@@ -73,15 +73,16 @@ def hints(elf, database):
             name = function.get("name")
             if not uint32(address) or address % 4:
                 reason = "invalid_address"
-            elif not uint32(size) or (size != 0 and (size % 4 or address + size > LIMIT)):
+            elif not uint32(size) or size % 4 or address + max(size, 4) > LIMIT:
                 reason = "invalid_size"
             elif name is not None and (not isinstance(name, str) or len(name) > 4096):
                 reason = "invalid_name"
             else:
                 end = address + max(size, 4)
-                matches = [(start, stop, offset, segment) for start, stop, offset, segment in ranges
-                           if start <= address and end <= stop]
-                overlaps = sum(start < end and address < stop for start, stop, _, _ in ranges)
+                matches = [(start, file_end, offset, segment)
+                           for start, _, file_end, offset, segment, flags in ranges
+                           if flags & 1 and start <= address and end <= file_end]
+                overlaps = sum(start < end and address < stop for start, stop, *_ in ranges)
                 if len(matches) != 1 or overlaps != 1:
                     reason = "not_unique_executable_file_range"
                 else:

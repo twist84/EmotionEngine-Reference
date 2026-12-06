@@ -84,3 +84,17 @@ rejected_calls, symbols_examined and words_examined describe the
 bounded scan. No hash is emitted by the native CLI; a caller must
 bind the result to its actual input image. A successful process exit
 is required. This does not assert that a candidate is a function.
+
+## Combined discovery bundle
+
+The optional discovery_bundle.py adapter emits kind discovery_hints,
+interchange_version 1, address_space ee_linked_virtual_byte, image_sha256
+and image_size. Sources are indexed by each hint's source field. Source 0
+contains native ELF evidence from a temporary file holding exactly the
+hashed bytes. Optional source 1 retains CCC v15 evidence and its input
+SHA-256, with caller_supplied_unverified association. Native names remain
+name_hex (raw bytes); CCC names remain JSON text. All hints are sorted
+by address and source, retaining separate aliases, sizes and evidence.
+Neither a shared address nor the image hash proves ownership or that
+the CCC database corresponds to this ELF. Consumers must reject unknown
+versions and independently validate candidates before use.
