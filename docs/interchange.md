@@ -57,3 +57,15 @@ No IDA-specific types, SDK dependencies, database changes or execution
 semantics are part of the interchange. The package is pre-1.0; pin the
 reference revision for reproducibility. All numeric fields fit within
 the exact integer range of ordinary JSON consumers.
+
+## File batches
+
+`ee-disasm --jsonl --pc ADDRESS ee|vu0|vu1 --file FILE` emits one
+version-1 record per line, in file order. Input is raw little-endian
+instruction bytes (EE words or VU lower/upper pairs), not an ELF
+container. ADDRESS is required and aligned; the range must not cross
+the EE 32-bit address limit or the selected VU micro-memory limit.
+Incomplete words/pairs and batches above 65536 records are rejected
+before output. On I/O failure a partial stream may have been emitted;
+consumers must require a successful process exit. Empty files emit
+zero records. No function discovery or instruction execution occurs.

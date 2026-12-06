@@ -1,6 +1,8 @@
 #include <ee_reference/disassembly.hpp>
 
 #include <charconv>
+#include <array>
+#include <fstream>
 #include <iostream>
 #include <system_error>
 
@@ -47,10 +49,88 @@ void print_line(const ee::s_disassembly& line)
     std::cout << '\n';
 }
 
+std::uint32_t read_word(const std::array<unsigned char, 8>& bytes, unsigned offset)
+{
+    return std::uint32_t{bytes[offset]} |
+        (std::uint32_t{bytes[offset + 1]} << 8) |
+        (std::uint32_t{bytes[offset + 2]} << 16) |
+        (std::uint32_t{bytes[offset + 3]} << 24);
+}
+
+int disassemble_file(std::string_view mode, const char* path, ee::s_disassembly_options options)
+{
+    const bool scalar = mode == "ee";
+    if (!scalar && mode != "vu0" && mode != "vu1")
+    {
+        std::cerr << "error: unknown file instruction domain\n";
+        return 2;
+    }
+    const unsigned stride = scalar ? 4u : 8u;
+    constexpr std::uint64_t max_records = 65536;
+    const std::uint64_t limit = scalar ? 0x100000000ULL : mode == "vu0" ? 4096u : 16384u;
+    options.vu_unit = mode == "vu1" ? ee::e_vu_unit::vu1 : ee::e_vu_unit::vu0;
+    if (!options.pc || *options.pc % stride != 0 || *options.pc >= limit)
+    {
+        std::cerr << "error: invalid or missing aligned file PC\n";
+        return 2;
+    }
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input)
+    {
+        std::cerr << "error: cannot open file\n";
+        return 1;
+    }
+    const auto end = input.tellg();
+    if (end < std::streampos{0})
+    {
+        std::cerr << "error: invalid file size\n";
+        return 1;
+    }
+    const auto size = static_cast<std::uint64_t>(static_cast<std::streamoff>(end));
+    if (size % stride != 0 || size / stride > max_records || size > limit - *options.pc)
+    {
+        std::cerr << "error: incomplete instruction, record limit or PC range overflow\n";
+        return 1;
+    }
+    input.seekg(0);
+    if (!input)
+    {
+        std::cerr << "error: cannot seek file\n";
+        return 1;
+    }
+    const auto base = *options.pc;
+    for (std::uint64_t offset = 0; offset < size; offset += stride)
+    {
+        std::array<unsigned char, 8> bytes{};
+        if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(stride)))
+        {
+            std::cerr << "error: cannot read complete instruction\n";
+            return 1;
+        }
+        options.pc = base + static_cast<std::uint32_t>(offset);
+        const auto lower = read_word(bytes, 0);
+        if (scalar)
+        {
+            std::cout << ee::disassembly_json(ee::disassemble(ee::decode_ee(lower), options), options.pc) << '\n';
+        }
+        else
+        {
+            std::cout << ee::vu_pair_json(ee::decode_vu_pair(lower, read_word(bytes, 4)), options) << '\n';
+        }
+        if (!std::cout)
+        {
+            std::cerr << "error: cannot write interchange record\n";
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int usage()
 {
     std::cerr << "Usage: ee-disasm [--json] [--pc ADDRESS] ee WORD\n"
               << "       ee-disasm [--json] [--pc ADDRESS] vu0|vu1 LOWER UPPER\n"
+              << "       ee-disasm --jsonl --pc ADDRESS ee|vu0|vu1 --file FILE\n"
               << "Numbers: decimal or 0x-prefixed hexadecimal; VU PC is a byte address.\n";
     return 2;
 }
@@ -60,6 +140,7 @@ int main(int argc, char** argv)
 {
     ee::s_disassembly_options options{};
     bool json = false;
+    bool jsonl = false;
     int index = 1;
     for (; index < argc; ++index)
     {
@@ -67,6 +148,10 @@ int main(int argc, char** argv)
         if (argument == "--json")
         {
             json = true;
+        }
+        else if (argument == "--jsonl")
+        {
+            jsonl = true;
         }
         else if (argument == "--pc")
         {
@@ -87,6 +172,14 @@ int main(int argc, char** argv)
         return usage();
     }
     const std::string_view mode = argv[index++];
+    if (jsonl)
+    {
+        if (json || argc - index != 2 || std::string_view(argv[index]) != "--file")
+        {
+            return usage();
+        }
+        return disassemble_file(mode, argv[index + 1], options);
+    }
     std::uint32_t lower = 0;
     if (mode == "ee")
     {

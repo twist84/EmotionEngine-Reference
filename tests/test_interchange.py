@@ -2,6 +2,9 @@
 import argparse
 import json
 import subprocess
+import struct
+import tempfile
+from pathlib import Path
 
 
 def invoke(tool, *args):
@@ -47,6 +50,29 @@ def check(tool):
     assert pair["lower"]["status"] == "literal"
     assert pair["lower"]["raw"] == 0x12345678 and pair["lower"]["identity"] is None
     assert pair["upper"]["pc"] == pair["lower"]["pc"] == pair["pc"]
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "capture.bin"
+        path.write_bytes(struct.pack("<III", 0x1043ffff, 0x4c000000, 0x4be31040))
+        result = subprocess.check_output([tool, "--jsonl", "--pc", "0x1000",
+                                          "ee", "--file", str(path)], text=True)
+        records = [json.loads(line) for line in result.splitlines()]
+        assert [x["pc"] for x in records] == [0x1000, 0x1004, 0x1008]
+        assert records[0]["target"] == 0x1000
+        assert records[1]["status"] == "unknown"
+        assert records[2]["domain"] == "cop2_macro"
+        path.write_bytes(struct.pack("<II", 0x12345678, 0x800002ff))
+        result = subprocess.check_output([tool, "--jsonl", "--pc", "0x3ff8",
+                                          "vu1", "--file", str(path)], text=True)
+        record = json.loads(result)
+        version(record, "vu_pair")
+        assert record["pc"] == 0x3ff8 and record["lower"]["status"] == "literal"
+        invalid = subprocess.run([tool, "--jsonl", "--pc", "0x4000", "vu1",
+                                  "--file", str(path)], capture_output=True, check=False)
+        assert invalid.returncode != 0 and not invalid.stdout
+        path.write_bytes(b"abc")
+        invalid = subprocess.run([tool, "--jsonl", "--pc", "0x1000", "ee",
+                                  "--file", str(path)], capture_output=True, check=False)
+        assert invalid.returncode != 0 and not invalid.stdout
     print("Versioned disassembly interchange: OK")
 
 

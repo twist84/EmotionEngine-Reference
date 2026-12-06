@@ -257,3 +257,13 @@ consumer. Installation is a local build facility, not a licence grant.
 Raw words and stable instruction identities are retained, including unknown
 selectors and literal VU lower words. All metadata is provisional
 source-inspected information; it does not imply execution or legality.
+
+For raw byte ranges, batch disassembly avoids a process per instruction:
+
+```sh
+ee-disasm --jsonl --pc 0x100000 ee --file text.bin
+ee-disasm --jsonl --pc 0 vu1 --file micro.bin
+```
+The CLI checks alignment, complete records, address boundaries and a
+65536-record batch limit. Output is JSON Lines, using the same
+interchange record shape. Unknown selectors are preserved.
