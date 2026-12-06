@@ -359,5 +359,49 @@ int main()
     {
         return 36;
     }
+    // Canonical aperture loads/stores reuse the same decoded transfer
+    // semantics, but require a caller-owned stopped physical snapshot.
+    regs.vi[1] = 0x402;
+    regs.vf[2] = previous;
+    const auto aperture_load = ee::execute_vu_local_memory(regs,memory,false,op::lqi,1,2,9,
+        0,{},false,policy::canonical,&aperture);
+    if (!aperture_load || aperture_load->region != region::vu1_vf ||
+        aperture_load->qword != 0x402u || aperture_load->byte_offset != 0x4020u ||
+        regs.read_vi(1) != 0x403u ||
+        regs.read_vf(2) != ee::s_vu_vector{words[0],2,3,words[3]})
+    {
+        return 37;
+    }
+    regs.vi[1] = 0x422;
+    regs.vi[2] = 0xabcd;
+    if (!ee::execute_vu_local_memory(regs,memory,false,op::iswr,1,2,8,
+        0,{},false,policy::canonical,&aperture) ||
+        aperture.registers.read_vi(2) != 0xabcd ||
+        ee::execute_vu_local_memory(regs,memory,false,op::iswr,1,2,4,
+            0,{},false,policy::canonical,&aperture))
+    {
+        return 38;
+    }
+    regs.vi[1] = 0x436;
+    const auto control_load = ee::execute_vu_local_memory(regs,memory,false,op::lq,1,2,15,
+        0,{},false,policy::canonical,&aperture);
+    if (!control_load || regs.read_vf(2) != ee::s_vu_vector{0x12345678u,0,0,0})
+    {
+        return 39;
+    }
+    // A failed external store cannot commit an auto-update.
+    regs.vi[1] = 0x437;
+    if (ee::execute_vu_local_memory(regs,memory,false,op::sqd,1,2,8,
+        0,{},false,policy::canonical,&aperture) || regs.read_vi(1) != 0x437u)
+    {
+        return 40;
+    }
+    aperture.vu1_stopped = false;
+    regs.vi[1] = 0x402;
+    if (ee::execute_vu_local_memory(regs,memory,false,op::lqi,1,2,15,
+        0,{},false,policy::canonical,&aperture) || regs.read_vi(1) != 0x402u)
+    {
+        return 41;
+    }
     return 0;
 }

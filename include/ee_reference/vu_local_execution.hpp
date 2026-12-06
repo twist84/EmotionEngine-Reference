@@ -145,24 +145,28 @@ constexpr bool write_vu1_aperture(s_vu1_aperture& aperture,
 
 // Explicit architectural x/y/z/w words, not host byte layout.
 enum class e_vu_memory_op { lq, lqd, lqi, sq, sqd, sqi, ilw, ilwr, isw, iswr };
-enum class e_vu_memory_error { invalid_operand, invalid_memory_size, outside_local, e_delay };
+enum class e_vu_memory_error { invalid_operand, invalid_memory_size, outside_local, e_delay, aperture_context };
 
 struct s_vu_memory_result
 {
     unsigned qword, byte_offset, latency;
     bool vf_discarded;
+    e_vu_address_region region{e_vu_address_region::local};
 };
 
 // The supplied span represents only the local VU data memory. Reject
 // other addresses by default; explicit observed_wrap opts into the
-// source-derived local alias projection, not aperture access. Operands are decoded register indices and signed Imm11.
+// source-derived local alias projection. Canonical nonlocal access
+// requires an explicitly supplied stopped-unit snapshot. This helper
+// projects an untimed transfer; callers own physical publication. Operands are decoded register indices and signed Imm11.
 // The upper destination, if present, suppresses the entire lower VF
 // write on register identity, including disjoint masks.
 constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_memory(
     s_vu_register_file& regs, std::span<s_vu_vector> memory, bool vu1,
     e_vu_memory_op op, unsigned base, unsigned data, unsigned mask,
     int offset = 0, std::optional<unsigned> upper_destination = {}, bool e_delay = false,
-    e_vu_address_policy policy = e_vu_address_policy::canonical)
+    e_vu_address_policy policy = e_vu_address_policy::canonical,
+    s_vu1_aperture* aperture = nullptr)
 {
     using o = e_vu_memory_op;
     using err = e_vu_memory_error;
@@ -195,7 +199,9 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
         pre && base != 0 ? old_base - 1u : old_base);
     const int address = static_cast<int>(pre_base) + offset;
     const auto mapped = project_vu_memory_address(vu1 ? e_vu_unit::vu1 : e_vu_unit::vu0, address, policy);
-    if (mapped.region != e_vu_address_region::local)
+    const bool local = mapped.region == e_vu_address_region::local;
+    if (!local && (!aperture || mapped.region == e_vu_address_region::unresolved ||
+        mapped.region == e_vu_address_region::reserved))
     {
         return std::unexpected(err::outside_local);
     }
@@ -204,15 +210,35 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
     const auto integer_input = store_integer ? regs.read_vi(data) : std::uint16_t{0};
     const bool discard = load_vector &&
         (data == 0 || (upper_destination && *upper_destination == data));
+    s_vu_vector value{};
+    if (local)
+    {
+        value = memory[qword];
+    }
+    else
+    {
+        const auto read = read_vu1_aperture(*aperture,mapped);
+        if (!read)
+        {
+            return std::unexpected(err::aperture_context);
+        }
+        value = *read;
+        if ((store_vector || store_integer) &&
+            !write_vu1_aperture(*aperture,mapped,store_vector ? vector_input :
+                s_vu_vector{integer_input,integer_input,integer_input,integer_input},mask))
+        {
+            return std::unexpected(err::aperture_context);
+        }
+    }
     if (pre)
     {
         regs.write_vi(base, pre_base);
     }
     if (load_vector && !discard)
     {
-        regs.vf[data] = specified_vu_vector_write(regs.read_vf(data), memory[qword], mask, data);
+        regs.vf[data] = specified_vu_vector_write(regs.read_vf(data), value, mask, data);
     }
-    if (store_vector)
+    if (local && store_vector)
     {
         memory[qword] = specified_vu_vector_write(memory[qword], vector_input, mask, 1);
     }
@@ -222,11 +248,11 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
         {
             if ((mask & (8u >> lane)) != 0)
             {
-                regs.write_vi(data, static_cast<std::uint16_t>(memory[qword][lane]));
+                regs.write_vi(data, static_cast<std::uint16_t>(value[lane]));
             }
         }
     }
-    if (store_integer)
+    if (local && store_integer)
     {
         for (unsigned lane = 0; lane < 4; ++lane)
         {
@@ -240,7 +266,7 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
     {
         regs.write_vi(base, static_cast<std::uint16_t>(old_base + 1u));
     }
-    return s_vu_memory_result{qword, qword * 16u, 4, discard};
+    return s_vu_memory_result{mapped.byte_address / 16u, mapped.byte_address, 4, discard, mapped.region};
 }
 
 enum class e_vu_branch_op { b, bal, jr, jalr, ibeq, ibne, ibgez, ibgtz, iblez, ibltz };

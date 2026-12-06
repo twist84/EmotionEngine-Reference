@@ -176,3 +176,5 @@ Final cross-platform CI checkpoint: 47678844272 and 47678967930 passed Linux and
 F2.10 address projection tests enumerate all 65536 raw VI values for both observed wrap policies, exercise VU1 predecrement wrap, canonical aperture VF/VI masks, stopped-state requirements, supplied control words and reserved/padding rejection. CI pending. Source-observed wrap is not hardware validation.
 
 F2.10 raw-word store queue fixtures: masked SQ/ISW to same qword, subsequent LQ ordered view, external latency, rejected pair atomicity, resource-stall drain, explicit wrap and canonical rejection. Queue stores masks and data, not stale full destination words. CI pending; hardware LSU forwarding and external visibility edge remain candidate semantics.
+
+Aperture transfer integration fixtures exercise LQI masked VF load and base update, ISWR low VI write, control snapshot LQ, padding/control store rejection and busy VU1 rejection without decrement/increment. No implicit aperture context or timing assumed. CI pending.
