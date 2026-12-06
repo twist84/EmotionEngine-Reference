@@ -403,5 +403,31 @@ int main()
     {
         return 41;
     }
+    // Pinned VU0 and VU1 sources disagree on VI0 predecrement
+    // address selection. The observed policy keeps the distinction;
+    // VU0's resulting noncanonical bit-14 window is rejected.
+    regs.vi[0] = 0;
+    memory1[0] = previous;
+    if (ee::execute_vu_local_memory(regs,memory,false,op::lqd,0,2,15,
+        0,{},false,policy::observed_wrap) ||
+        !ee::execute_vu_local_memory(regs,memory1,true,op::lqd,0,2,15,
+            0,{},false,policy::observed_wrap) ||
+        regs.read_vf(2) != previous || regs.read_vi(0) != 0)
+    {
+        return 42;
+    }
+    // Each canonical aperture qword has exactly one explicit class.
+    for (unsigned q = 0x400u; q < 0x440u; ++q)
+    {
+        const auto address = ee::project_vu_memory_address(unit::vu0,static_cast<int>(q));
+        const bool control = q == 0x430u || q == 0x431u || q == 0x432u ||
+            (q >= 0x434u && q <= 0x437u) || q == 0x43au;
+        const auto expected = q < 0x420u ? region::vu1_vf : q < 0x430u ? region::vu1_vi :
+            control ? region::vu1_control : region::reserved;
+        if (address.region != expected || address.byte_address != q * 16u || address.alias)
+        {
+            return 43;
+        }
+    }
     return 0;
 }

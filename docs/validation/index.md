@@ -178,3 +178,5 @@ F2.10 address projection tests enumerate all 65536 raw VI values for both observ
 F2.10 raw-word store queue fixtures: masked SQ/ISW to same qword, subsequent LQ ordered view, external latency, rejected pair atomicity, resource-stall drain, explicit wrap and canonical rejection. Queue stores masks and data, not stale full destination words. CI pending; hardware LSU forwarding and external visibility edge remain candidate semantics.
 
 Aperture transfer integration fixtures exercise LQI masked VF load and base update, ISWR low VI write, control snapshot LQ, padding/control store rejection and busy VU1 rejection without decrement/increment. No implicit aperture context or timing assumed. CI pending.
+
+Additional F2.10 residual/malformed fixtures preserve source-observed VU0/VU1 VI0 predecrement address distinction, enumerate all 64 canonical aperture regions, and verify invalid pending address/unit/zero-cycle rejection or no-op and long-cycle store drain. CI pending. No hardware disposition inferred for differing VI0 address behavior.

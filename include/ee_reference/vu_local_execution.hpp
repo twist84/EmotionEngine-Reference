@@ -197,7 +197,12 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
     // VI0 is immutable even when used as an auto-update base.
     const auto pre_base = static_cast<std::uint16_t>(
         pre && base != 0 ? old_base - 1u : old_base);
-    const int address = static_cast<int>(pre_base) + offset;
+    // The pinned VU0 address calculator subtracts before checking
+    // VI0 writeback; VU1's interpreter reads VI0 after the discarded
+    // decrement. Preserve the canonical bounded behavior by default.
+    const int address = pre && base == 0 && !vu1 &&
+        policy == e_vu_address_policy::observed_wrap ? -1 :
+        static_cast<int>(pre_base) + offset;
     const auto mapped = project_vu_memory_address(vu1 ? e_vu_unit::vu1 : e_vu_unit::vu0, address, policy);
     const bool local = mapped.region == e_vu_address_region::local;
     if (!local && (!aperture || mapped.region == e_vu_address_region::unresolved ||

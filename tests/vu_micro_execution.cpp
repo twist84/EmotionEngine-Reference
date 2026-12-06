@@ -202,5 +202,24 @@ int main()
     {
         return 26;
     }
+    // A malformed pending store or a different unit cannot publish.
+    state = {};
+    state.store_unit = unit;
+    state.stores[0] = ee::s_vu_pending_store{256,8,{1,2,3,4}};
+    const auto before = memory[0];
+    if (ee::advance_vu_micro_memory(state,memory,unit,1) ||
+        issue(lower_nop) || memory[0] != before || !state.stores[0])
+    {
+        return 27;
+    }
+    state.stores[0] = ee::s_vu_pending_store{0,8,{99,0,0,0}};
+    if (ee::advance_vu_micro_memory(state,memory1,vu1,1) ||
+        !ee::advance_vu_micro_memory(state,memory,unit,0) ||
+        memory[0] != before || !state.stores[0] ||
+        !ee::advance_vu_micro_memory(state,memory,unit,100) ||
+        memory[0][0] != 99 || state.store_unit)
+    {
+        return 28;
+    }
     return 0;
 }
