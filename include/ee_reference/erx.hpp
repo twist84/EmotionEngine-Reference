@@ -281,4 +281,72 @@ inline std::optional<s_erx_library_words> observe_erx_library_words(
     }
     return result;
 }
+// The caller selects a file-backed address range in the same raw
+// coordinate space as the record. No base relocation or ELF lookup.
+struct s_erx_address_window
+{
+    std::uint32_t address;
+    std::span<const std::uint8_t> bytes;
+};
+
+constexpr std::optional<std::span<const std::uint8_t>> erx_window_bytes(
+    s_erx_address_window window, std::uint32_t address, std::uint64_t size)
+{
+    constexpr std::uint64_t limit = 0x100000000ULL;
+    if (window.bytes.size() > limit - window.address || address < window.address ||
+        !detail::fits(window.bytes, address - window.address, size))
+    {
+        return {};
+    }
+    return window.bytes.subspan(address - window.address, static_cast<std::size_t>(size));
+}
+
+// Preserve arbitrary name bytes; require a nonempty terminated name
+// within both the caller's window and an explicit inspection limit.
+inline std::optional<std::string_view> observe_erx_name(const s_erx_record_header& header,
+    s_erx_address_window window, std::size_t max_bytes = 256)
+{
+    const auto first = erx_window_bytes(window, header.name_address(), 1);
+    if (!first)
+    {
+        return {};
+    }
+    const auto tail = window.bytes.subspan(header.name_address() - window.address);
+    const auto bounded = tail.first(max_bytes < tail.size() ? max_bytes : tail.size());
+    const auto name = detail::string_at(bounded, 0);
+    return name && !name->empty() ? name : std::nullopt;
+}
+
+struct s_erx_addressed_slot
+{
+    std::uint32_t address;
+    s_erx_stub_slot slot;
+};
+
+// Include padding and unknown slots, with their original addresses.
+// Reject partial ranges rather than silently scanning a prefix.
+inline std::optional<std::vector<s_erx_addressed_slot>> observe_erx_stub_slots(
+    const s_erx_record_header& header, s_erx_address_window window,
+    std::size_t max_slots = 4096)
+{
+    const auto range = observe_erx_stub_range(header);
+    if (!range || range->slot_count > max_slots)
+    {
+        return {};
+    }
+    const auto bytes = erx_window_bytes(window, range->begin, range->end - range->begin);
+    if (!bytes)
+    {
+        return {};
+    }
+    std::vector<s_erx_addressed_slot> result;
+    result.reserve(range->slot_count);
+    for (std::size_t i = 0; i < range->slot_count; ++i)
+    {
+        const auto offset = i * 8u;
+        result.push_back({range->begin + static_cast<std::uint32_t>(offset),
+            observe_erx_stub_slot(detail::u32(*bytes, offset), detail::u32(*bytes, offset + 4u))});
+    }
+    return result;
+}
 }

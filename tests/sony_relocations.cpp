@@ -142,5 +142,55 @@ int main()
     {
         return 14;
     }
+    std::array<std::uint8_t, 40> window{};
+    window[0] = 0x80u;
+    window[1] = 'A';
+    put(window, 8, 0x4du);
+    put(window, 12, 0x24000007u);
+    put(window, 24, 0x03e00008u);
+    put(window, 28, 0x24000009u);
+    auto stub_header = *header;
+    stub_header.raw[4] = 0x1000u;
+    stub_header.raw[6] = 0x1008u;
+    stub_header.raw[7] = 0x1020u;
+    const elf::s_erx_address_window source_window{0x1000u, window};
+    const auto name = elf::observe_erx_name(stub_header, source_window);
+    const auto slots = elf::observe_erx_stub_slots(stub_header, source_window);
+    if (!name || name->size() != 2u ||
+        static_cast<unsigned char>((*name)[0]) != 0x80u || (*name)[1] != 'A' ||
+        !slots || slots->size() != 3u ||
+        (*slots)[0].address != 0x1008u || (*slots)[0].slot.ordinal != 7u ||
+        (*slots)[1].slot.kind != slot::padding ||
+        (*slots)[2].slot.kind != slot::unknown)
+    {
+        return 15;
+    }
+    if (elf::observe_erx_name(stub_header, source_window, 2u) ||
+        elf::observe_erx_stub_slots(stub_header, source_window, 2u) ||
+        elf::observe_erx_stub_slots(stub_header, {0x1000u, std::span(window).first(31)}) ||
+        elf::erx_window_bytes({0xfffffff0u, window}, 0xfffffff0u, 4) ||
+        elf::erx_window_bytes(source_window, 0xfffu, 1) ||
+        elf::erx_window_bytes(source_window, 0x1000u, 0x100000000ULL))
+    {
+        return 16;
+    }
+    constexpr elf::s_relocation lo{0x1004u, 6u, 0u, 6u, std::nullopt, sony};
+    constexpr elf::s_relocation other_symbol{0x100cu, 0x106u, 1u, 6u, std::nullopt, sony};
+    const std::array stream{first, second, lo, lo, other_symbol, lo, first, second};
+    const auto group = elf::observe_erx_mhi16_group(stream, 0);
+    const auto last = elf::observe_erx_mhi16_group(stream, 6);
+    if (!group || group->pair.addend_raw != 0xdeadbeefu || group->following_lo16_count != 2u ||
+        !last || last->following_lo16_count != 0u ||
+        elf::observe_erx_mhi16_group(stream, 1) || elf::observe_erx_mhi16_group(stream, 7) ||
+        elf::observe_erx_mhi16_group(stream, stream.size()))
+    {
+        return 17;
+    }
+    auto bad_stream = stream;
+    bad_stream[1].symbol_field = 1u;
+    if (elf::observe_erx_mhi16_group(bad_stream, 0))
+    {
+        return 18;
+    }
     return 0;
 }

@@ -116,4 +116,40 @@ inline std::expected<s_mhi16_chain, e_chain_error> inspect_mhi16_chain(
         address = static_cast<std::uint32_t>(next);
     }
 }
+// Syntactic grouping for the peer's observed 250/251/LO16 stream.
+// No symbol interpretation, relocation application, or claim that
+// these LO16 entries exhaust all users of the MHI16 chain.
+struct s_erx_mhi16_group
+{
+    s_mhi16_pair pair;
+    std::size_t first_index;
+    std::size_t following_lo16_count;
+};
+
+constexpr std::optional<s_erx_mhi16_group> observe_erx_mhi16_group(
+    std::span<const s_relocation> entries, std::size_t first_index)
+{
+    if (first_index >= entries.size() || entries.size() - first_index < 2u)
+    {
+        return {};
+    }
+    const auto& first = entries[first_index];
+    const auto& second = entries[first_index + 1u];
+    const auto pair = mhi16_pair(first, second);
+    if (!pair || first.symbol_field != second.symbol_field)
+    {
+        return {};
+    }
+    std::size_t count = 0;
+    for (std::size_t i = first_index + 2u; i < entries.size(); ++i)
+    {
+        const auto& next = entries[i];
+        if (next.domain != e_relocation_domain::sony_module || next.type != 6u ||
+            next.explicit_addend || next.symbol_field != first.symbol_field)
+        {
+            break;
+        }
+        ++count;
+    }
+    return s_erx_mhi16_group{*pair, first_index, count};
 }
