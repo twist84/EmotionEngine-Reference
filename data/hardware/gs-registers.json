@@ -1,0 +1,1655 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "GS A+D register identities, privileged addresses and SDK packing fields",
+  "sources": [
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/gs_gp.h",
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/gs_privileged.h",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/GS/GSRegs.h"
+  ],
+  "limitations": "SDK aliases retained. Layouts describe fields exposed by selected SDK packers, not a normative register map, access/reset policies or GS rendering semantics. Fixed constants and unexposed fields omitted. Suspicious SDK DIMX, SYNCHV, FMSK16 and PMODE_EXT packers excluded pending verification.",
+  "records": [
+    {
+      "name": "prim",
+      "id": 0
+    },
+    {
+      "name": "rgbaq",
+      "id": 1
+    },
+    {
+      "name": "st",
+      "id": 2
+    },
+    {
+      "name": "uv",
+      "id": 3
+    },
+    {
+      "name": "xyzf2",
+      "id": 4
+    },
+    {
+      "name": "xyz2",
+      "id": 5
+    },
+    {
+      "name": "tex0",
+      "id": 6
+    },
+    {
+      "name": "tex0_1",
+      "id": 6
+    },
+    {
+      "name": "tex0_2",
+      "id": 7
+    },
+    {
+      "name": "clamp",
+      "id": 8
+    },
+    {
+      "name": "clamp_1",
+      "id": 8
+    },
+    {
+      "name": "clamp_2",
+      "id": 9
+    },
+    {
+      "name": "fog",
+      "id": 10
+    },
+    {
+      "name": "xyzf3",
+      "id": 12
+    },
+    {
+      "name": "xyz3",
+      "id": 13
+    },
+    {
+      "name": "tex1",
+      "id": 20
+    },
+    {
+      "name": "tex1_1",
+      "id": 20
+    },
+    {
+      "name": "tex1_2",
+      "id": 21
+    },
+    {
+      "name": "tex2",
+      "id": 22
+    },
+    {
+      "name": "tex2_1",
+      "id": 22
+    },
+    {
+      "name": "tex2_2",
+      "id": 23
+    },
+    {
+      "name": "xyoffset",
+      "id": 24
+    },
+    {
+      "name": "xyoffset_1",
+      "id": 24
+    },
+    {
+      "name": "xyoffset_2",
+      "id": 25
+    },
+    {
+      "name": "prmodecont",
+      "id": 26
+    },
+    {
+      "name": "prmode",
+      "id": 27
+    },
+    {
+      "name": "texclut",
+      "id": 28
+    },
+    {
+      "name": "scanmsk",
+      "id": 34
+    },
+    {
+      "name": "miptbp1",
+      "id": 52
+    },
+    {
+      "name": "miptbp1_1",
+      "id": 52
+    },
+    {
+      "name": "miptbp1_2",
+      "id": 53
+    },
+    {
+      "name": "miptbp2",
+      "id": 54
+    },
+    {
+      "name": "miptbp2_1",
+      "id": 54
+    },
+    {
+      "name": "miptbp2_2",
+      "id": 55
+    },
+    {
+      "name": "texa",
+      "id": 59
+    },
+    {
+      "name": "fogcol",
+      "id": 61
+    },
+    {
+      "name": "texflush",
+      "id": 63
+    },
+    {
+      "name": "scissor",
+      "id": 64
+    },
+    {
+      "name": "scissor_1",
+      "id": 64
+    },
+    {
+      "name": "scissor_2",
+      "id": 65
+    },
+    {
+      "name": "alpha",
+      "id": 66
+    },
+    {
+      "name": "alpha_1",
+      "id": 66
+    },
+    {
+      "name": "alpha_2",
+      "id": 67
+    },
+    {
+      "name": "dimx",
+      "id": 68
+    },
+    {
+      "name": "dthe",
+      "id": 69
+    },
+    {
+      "name": "colclamp",
+      "id": 70
+    },
+    {
+      "name": "test",
+      "id": 71
+    },
+    {
+      "name": "test_1",
+      "id": 71
+    },
+    {
+      "name": "test_2",
+      "id": 72
+    },
+    {
+      "name": "pabe",
+      "id": 73
+    },
+    {
+      "name": "fba",
+      "id": 74
+    },
+    {
+      "name": "fba_1",
+      "id": 74
+    },
+    {
+      "name": "fba_2",
+      "id": 75
+    },
+    {
+      "name": "frame",
+      "id": 76
+    },
+    {
+      "name": "frame_1",
+      "id": 76
+    },
+    {
+      "name": "frame_2",
+      "id": 77
+    },
+    {
+      "name": "zbuf",
+      "id": 78
+    },
+    {
+      "name": "zbuf_1",
+      "id": 78
+    },
+    {
+      "name": "zbuf_2",
+      "id": 79
+    },
+    {
+      "name": "bitbltbuf",
+      "id": 80
+    },
+    {
+      "name": "trxpos",
+      "id": 81
+    },
+    {
+      "name": "trxreg",
+      "id": 82
+    },
+    {
+      "name": "trxdir",
+      "id": 83
+    },
+    {
+      "name": "hwreg",
+      "id": 84
+    },
+    {
+      "name": "signal",
+      "id": 96
+    },
+    {
+      "name": "finish",
+      "id": 97
+    },
+    {
+      "name": "label",
+      "id": 98
+    },
+    {
+      "name": "nop",
+      "id": 127
+    }
+  ],
+  "privileged": [
+    {
+      "name": "pmode",
+      "address": "0x12000000"
+    },
+    {
+      "name": "smode1",
+      "address": "0x12000010"
+    },
+    {
+      "name": "smode2",
+      "address": "0x12000020"
+    },
+    {
+      "name": "srfsh",
+      "address": "0x12000030"
+    },
+    {
+      "name": "synch1",
+      "address": "0x12000040"
+    },
+    {
+      "name": "synch2",
+      "address": "0x12000050"
+    },
+    {
+      "name": "synchv",
+      "address": "0x12000060"
+    },
+    {
+      "name": "dispfb1",
+      "address": "0x12000070"
+    },
+    {
+      "name": "display1",
+      "address": "0x12000080"
+    },
+    {
+      "name": "dispfb2",
+      "address": "0x12000090"
+    },
+    {
+      "name": "display2",
+      "address": "0x120000a0"
+    },
+    {
+      "name": "extbuf",
+      "address": "0x120000b0"
+    },
+    {
+      "name": "extdata",
+      "address": "0x120000c0"
+    },
+    {
+      "name": "extwrite",
+      "address": "0x120000d0"
+    },
+    {
+      "name": "bgcolor",
+      "address": "0x120000e0"
+    },
+    {
+      "name": "csr",
+      "address": "0x12001000"
+    },
+    {
+      "name": "imr",
+      "address": "0x12001010"
+    },
+    {
+      "name": "busdir",
+      "address": "0x12001040"
+    },
+    {
+      "name": "siglblid",
+      "address": "0x12001080"
+    }
+  ],
+  "layouts": [
+    {
+      "name": "alpha",
+      "width": 64,
+      "fields": [
+        {
+          "name": "a",
+          "lsb": 0,
+          "width": 2
+        },
+        {
+          "name": "b",
+          "lsb": 2,
+          "width": 2
+        },
+        {
+          "name": "c",
+          "lsb": 4,
+          "width": 2
+        },
+        {
+          "name": "d",
+          "lsb": 6,
+          "width": 2
+        },
+        {
+          "name": "alpha",
+          "lsb": 32,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "bitbltbuf",
+      "width": 64,
+      "fields": [
+        {
+          "name": "sba",
+          "lsb": 0,
+          "width": 14
+        },
+        {
+          "name": "sbw",
+          "lsb": 16,
+          "width": 6
+        },
+        {
+          "name": "spsm",
+          "lsb": 24,
+          "width": 6
+        },
+        {
+          "name": "dba",
+          "lsb": 32,
+          "width": 14
+        },
+        {
+          "name": "dbw",
+          "lsb": 48,
+          "width": 6
+        },
+        {
+          "name": "dpsm",
+          "lsb": 56,
+          "width": 6
+        }
+      ]
+    },
+    {
+      "name": "colclamp",
+      "width": 64,
+      "fields": [
+        {
+          "name": "clamp",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "dthe",
+      "width": 64,
+      "fields": [
+        {
+          "name": "enable",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "fba",
+      "width": 64,
+      "fields": [
+        {
+          "name": "alpha",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "fog",
+      "width": 64,
+      "fields": [
+        {
+          "name": "fog",
+          "lsb": 56,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "fogcol",
+      "width": 64,
+      "fields": [
+        {
+          "name": "r",
+          "lsb": 0,
+          "width": 8
+        },
+        {
+          "name": "g",
+          "lsb": 8,
+          "width": 8
+        },
+        {
+          "name": "b",
+          "lsb": 16,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "frame",
+      "width": 64,
+      "fields": [
+        {
+          "name": "fba",
+          "lsb": 0,
+          "width": 9
+        },
+        {
+          "name": "fbw",
+          "lsb": 16,
+          "width": 6
+        },
+        {
+          "name": "psm",
+          "lsb": 24,
+          "width": 6
+        },
+        {
+          "name": "fmsk",
+          "lsb": 32,
+          "width": 32
+        }
+      ]
+    },
+    {
+      "name": "label",
+      "width": 64,
+      "fields": [
+        {
+          "name": "id",
+          "lsb": 0,
+          "width": 32
+        },
+        {
+          "name": "msk",
+          "lsb": 32,
+          "width": 32
+        }
+      ]
+    },
+    {
+      "name": "miptbp1",
+      "width": 64,
+      "fields": [
+        {
+          "name": "tba1",
+          "lsb": 0,
+          "width": 14
+        },
+        {
+          "name": "tbw1",
+          "lsb": 14,
+          "width": 6
+        },
+        {
+          "name": "tba2",
+          "lsb": 20,
+          "width": 14
+        },
+        {
+          "name": "tbw2",
+          "lsb": 34,
+          "width": 6
+        },
+        {
+          "name": "tba3",
+          "lsb": 40,
+          "width": 14
+        },
+        {
+          "name": "tbw3",
+          "lsb": 54,
+          "width": 6
+        }
+      ]
+    },
+    {
+      "name": "miptbp2",
+      "width": 64,
+      "fields": [
+        {
+          "name": "tba4",
+          "lsb": 0,
+          "width": 14
+        },
+        {
+          "name": "tbw4",
+          "lsb": 14,
+          "width": 6
+        },
+        {
+          "name": "tba5",
+          "lsb": 20,
+          "width": 14
+        },
+        {
+          "name": "tbw5",
+          "lsb": 34,
+          "width": 6
+        },
+        {
+          "name": "tba6",
+          "lsb": 40,
+          "width": 14
+        },
+        {
+          "name": "tbw6",
+          "lsb": 54,
+          "width": 6
+        }
+      ]
+    },
+    {
+      "name": "pabe",
+      "width": 64,
+      "fields": [
+        {
+          "name": "enable",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "prmode",
+      "width": 64,
+      "fields": [
+        {
+          "name": "iip",
+          "lsb": 3,
+          "width": 1
+        },
+        {
+          "name": "tme",
+          "lsb": 4,
+          "width": 1
+        },
+        {
+          "name": "fge",
+          "lsb": 5,
+          "width": 1
+        },
+        {
+          "name": "abe",
+          "lsb": 6,
+          "width": 1
+        },
+        {
+          "name": "aa1",
+          "lsb": 7,
+          "width": 1
+        },
+        {
+          "name": "fst",
+          "lsb": 8,
+          "width": 1
+        },
+        {
+          "name": "ctxt",
+          "lsb": 9,
+          "width": 1
+        },
+        {
+          "name": "fix",
+          "lsb": 10,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "prmodecont",
+      "width": 64,
+      "fields": [
+        {
+          "name": "ctrl",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "scanmsk",
+      "width": 64,
+      "fields": [
+        {
+          "name": "msk",
+          "lsb": 0,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "scissor",
+      "width": 64,
+      "fields": [
+        {
+          "name": "x0",
+          "lsb": 0,
+          "width": 11
+        },
+        {
+          "name": "x1",
+          "lsb": 16,
+          "width": 11
+        },
+        {
+          "name": "y0",
+          "lsb": 32,
+          "width": 11
+        },
+        {
+          "name": "y1",
+          "lsb": 48,
+          "width": 11
+        }
+      ]
+    },
+    {
+      "name": "signal",
+      "width": 64,
+      "fields": [
+        {
+          "name": "id",
+          "lsb": 0,
+          "width": 32
+        },
+        {
+          "name": "msk",
+          "lsb": 32,
+          "width": 32
+        }
+      ]
+    },
+    {
+      "name": "st",
+      "width": 64,
+      "fields": [
+        {
+          "name": "s",
+          "lsb": 0,
+          "width": 32
+        },
+        {
+          "name": "t",
+          "lsb": 32,
+          "width": 32
+        }
+      ]
+    },
+    {
+      "name": "test",
+      "width": 64,
+      "fields": [
+        {
+          "name": "aten",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "atmeth",
+          "lsb": 1,
+          "width": 3
+        },
+        {
+          "name": "atref",
+          "lsb": 4,
+          "width": 8
+        },
+        {
+          "name": "atfail",
+          "lsb": 12,
+          "width": 2
+        },
+        {
+          "name": "daten",
+          "lsb": 14,
+          "width": 1
+        },
+        {
+          "name": "datmd",
+          "lsb": 15,
+          "width": 1
+        },
+        {
+          "name": "zten",
+          "lsb": 16,
+          "width": 1
+        },
+        {
+          "name": "ztmeth",
+          "lsb": 17,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "tex1",
+      "width": 64,
+      "fields": [
+        {
+          "name": "lcm",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "mxl",
+          "lsb": 2,
+          "width": 3
+        },
+        {
+          "name": "mmag",
+          "lsb": 5,
+          "width": 1
+        },
+        {
+          "name": "mmin",
+          "lsb": 6,
+          "width": 3
+        },
+        {
+          "name": "mtba",
+          "lsb": 9,
+          "width": 1
+        },
+        {
+          "name": "l",
+          "lsb": 19,
+          "width": 2
+        },
+        {
+          "name": "k",
+          "lsb": 32,
+          "width": 12
+        }
+      ]
+    },
+    {
+      "name": "tex2",
+      "width": 64,
+      "fields": [
+        {
+          "name": "psm",
+          "lsb": 20,
+          "width": 6
+        },
+        {
+          "name": "cba",
+          "lsb": 37,
+          "width": 14
+        },
+        {
+          "name": "cpsm",
+          "lsb": 51,
+          "width": 4
+        },
+        {
+          "name": "csm",
+          "lsb": 55,
+          "width": 1
+        },
+        {
+          "name": "csa",
+          "lsb": 56,
+          "width": 5
+        },
+        {
+          "name": "cld",
+          "lsb": 61,
+          "width": 3
+        }
+      ]
+    },
+    {
+      "name": "texa",
+      "width": 64,
+      "fields": [
+        {
+          "name": "a0",
+          "lsb": 0,
+          "width": 8
+        },
+        {
+          "name": "am",
+          "lsb": 15,
+          "width": 1
+        },
+        {
+          "name": "a1",
+          "lsb": 32,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "texclut",
+      "width": 64,
+      "fields": [
+        {
+          "name": "cbw",
+          "lsb": 0,
+          "width": 6
+        },
+        {
+          "name": "cu",
+          "lsb": 6,
+          "width": 6
+        },
+        {
+          "name": "cv",
+          "lsb": 12,
+          "width": 12
+        }
+      ]
+    },
+    {
+      "name": "trxdir",
+      "width": 64,
+      "fields": [
+        {
+          "name": "dir",
+          "lsb": 0,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "trxpos",
+      "width": 64,
+      "fields": [
+        {
+          "name": "sx",
+          "lsb": 0,
+          "width": 11
+        },
+        {
+          "name": "sy",
+          "lsb": 16,
+          "width": 11
+        },
+        {
+          "name": "dx",
+          "lsb": 32,
+          "width": 11
+        },
+        {
+          "name": "dy",
+          "lsb": 48,
+          "width": 11
+        },
+        {
+          "name": "dir",
+          "lsb": 59,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "trxreg",
+      "width": 64,
+      "fields": [
+        {
+          "name": "w",
+          "lsb": 0,
+          "width": 12
+        },
+        {
+          "name": "h",
+          "lsb": 32,
+          "width": 12
+        }
+      ]
+    },
+    {
+      "name": "uv",
+      "width": 64,
+      "fields": [
+        {
+          "name": "u",
+          "lsb": 0,
+          "width": 14
+        },
+        {
+          "name": "v",
+          "lsb": 16,
+          "width": 14
+        }
+      ]
+    },
+    {
+      "name": "xyoffset",
+      "width": 64,
+      "fields": [
+        {
+          "name": "x",
+          "lsb": 0,
+          "width": 16
+        },
+        {
+          "name": "y",
+          "lsb": 32,
+          "width": 16
+        }
+      ]
+    },
+    {
+      "name": "xyz",
+      "width": 64,
+      "fields": [
+        {
+          "name": "x",
+          "lsb": 0,
+          "width": 16
+        },
+        {
+          "name": "y",
+          "lsb": 16,
+          "width": 16
+        },
+        {
+          "name": "z",
+          "lsb": 32,
+          "width": 32
+        }
+      ]
+    },
+    {
+      "name": "xyzf",
+      "width": 64,
+      "fields": [
+        {
+          "name": "x",
+          "lsb": 0,
+          "width": 16
+        },
+        {
+          "name": "y",
+          "lsb": 16,
+          "width": 16
+        },
+        {
+          "name": "z",
+          "lsb": 32,
+          "width": 24
+        },
+        {
+          "name": "f",
+          "lsb": 56,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "zbuf",
+      "width": 64,
+      "fields": [
+        {
+          "name": "zba",
+          "lsb": 0,
+          "width": 9
+        },
+        {
+          "name": "zsm",
+          "lsb": 24,
+          "width": 4
+        },
+        {
+          "name": "zmsk",
+          "lsb": 32,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "bgcolor",
+      "width": 64,
+      "fields": [
+        {
+          "name": "r",
+          "lsb": 0,
+          "width": 8
+        },
+        {
+          "name": "g",
+          "lsb": 8,
+          "width": 8
+        },
+        {
+          "name": "b",
+          "lsb": 16,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "busdir",
+      "width": 64,
+      "fields": [
+        {
+          "name": "dir",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "csr",
+      "width": 64,
+      "fields": [
+        {
+          "name": "signal",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "finish",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "hsint",
+          "lsb": 2,
+          "width": 1
+        },
+        {
+          "name": "vsint",
+          "lsb": 3,
+          "width": 1
+        },
+        {
+          "name": "edwint",
+          "lsb": 4,
+          "width": 1
+        },
+        {
+          "name": "flush",
+          "lsb": 8,
+          "width": 1
+        },
+        {
+          "name": "reset",
+          "lsb": 9,
+          "width": 1
+        },
+        {
+          "name": "nfield",
+          "lsb": 12,
+          "width": 1
+        },
+        {
+          "name": "field",
+          "lsb": 13,
+          "width": 1
+        },
+        {
+          "name": "fifo",
+          "lsb": 14,
+          "width": 2
+        },
+        {
+          "name": "rev",
+          "lsb": 16,
+          "width": 8
+        },
+        {
+          "name": "id",
+          "lsb": 24,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "dispfb",
+      "width": 64,
+      "fields": [
+        {
+          "name": "fbp",
+          "lsb": 0,
+          "width": 9
+        },
+        {
+          "name": "fbw",
+          "lsb": 9,
+          "width": 6
+        },
+        {
+          "name": "psm",
+          "lsb": 15,
+          "width": 5
+        },
+        {
+          "name": "dbx",
+          "lsb": 32,
+          "width": 11
+        },
+        {
+          "name": "dby",
+          "lsb": 43,
+          "width": 11
+        }
+      ]
+    },
+    {
+      "name": "display",
+      "width": 64,
+      "fields": [
+        {
+          "name": "dx",
+          "lsb": 0,
+          "width": 12
+        },
+        {
+          "name": "dy",
+          "lsb": 12,
+          "width": 11
+        },
+        {
+          "name": "magh",
+          "lsb": 23,
+          "width": 4
+        },
+        {
+          "name": "magv",
+          "lsb": 27,
+          "width": 2
+        },
+        {
+          "name": "dw",
+          "lsb": 32,
+          "width": 12
+        },
+        {
+          "name": "dh",
+          "lsb": 44,
+          "width": 11
+        }
+      ]
+    },
+    {
+      "name": "extbuf",
+      "width": 64,
+      "fields": [
+        {
+          "name": "exbp",
+          "lsb": 0,
+          "width": 14
+        },
+        {
+          "name": "exbw",
+          "lsb": 14,
+          "width": 6
+        },
+        {
+          "name": "fbin",
+          "lsb": 20,
+          "width": 2
+        },
+        {
+          "name": "wffmd",
+          "lsb": 22,
+          "width": 1
+        },
+        {
+          "name": "emoda",
+          "lsb": 23,
+          "width": 2
+        },
+        {
+          "name": "emodc",
+          "lsb": 25,
+          "width": 2
+        },
+        {
+          "name": "wdx",
+          "lsb": 32,
+          "width": 11
+        },
+        {
+          "name": "wdy",
+          "lsb": 43,
+          "width": 11
+        }
+      ]
+    },
+    {
+      "name": "extdata",
+      "width": 64,
+      "fields": [
+        {
+          "name": "sx",
+          "lsb": 0,
+          "width": 12
+        },
+        {
+          "name": "sy",
+          "lsb": 12,
+          "width": 11
+        },
+        {
+          "name": "smph",
+          "lsb": 23,
+          "width": 4
+        },
+        {
+          "name": "smpv",
+          "lsb": 27,
+          "width": 2
+        },
+        {
+          "name": "ww",
+          "lsb": 32,
+          "width": 12
+        },
+        {
+          "name": "wh",
+          "lsb": 44,
+          "width": 11
+        }
+      ]
+    },
+    {
+      "name": "extwrite",
+      "width": 64,
+      "fields": [
+        {
+          "name": "write",
+          "lsb": 0,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "imr",
+      "width": 64,
+      "fields": [
+        {
+          "name": "sigmsk",
+          "lsb": 8,
+          "width": 1
+        },
+        {
+          "name": "finmsk",
+          "lsb": 9,
+          "width": 1
+        },
+        {
+          "name": "hsmsk",
+          "lsb": 10,
+          "width": 1
+        },
+        {
+          "name": "vsmsk",
+          "lsb": 11,
+          "width": 1
+        },
+        {
+          "name": "edwmsk",
+          "lsb": 12,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "pmode",
+      "width": 64,
+      "fields": [
+        {
+          "name": "en1",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "en2",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "mmod",
+          "lsb": 5,
+          "width": 1
+        },
+        {
+          "name": "amod",
+          "lsb": 6,
+          "width": 1
+        },
+        {
+          "name": "slbg",
+          "lsb": 7,
+          "width": 1
+        },
+        {
+          "name": "alp",
+          "lsb": 8,
+          "width": 8
+        }
+      ]
+    },
+    {
+      "name": "siglblid",
+      "width": 64,
+      "fields": [
+        {
+          "name": "sigid",
+          "lsb": 0,
+          "width": 32
+        },
+        {
+          "name": "lblid",
+          "lsb": 32,
+          "width": 32
+        }
+      ]
+    },
+    {
+      "name": "smode1",
+      "width": 64,
+      "fields": [
+        {
+          "name": "rc",
+          "lsb": 0,
+          "width": 3
+        },
+        {
+          "name": "lc",
+          "lsb": 3,
+          "width": 7
+        },
+        {
+          "name": "t1248",
+          "lsb": 10,
+          "width": 2
+        },
+        {
+          "name": "slck",
+          "lsb": 12,
+          "width": 1
+        },
+        {
+          "name": "cmod",
+          "lsb": 13,
+          "width": 2
+        },
+        {
+          "name": "ex",
+          "lsb": 15,
+          "width": 1
+        },
+        {
+          "name": "prst",
+          "lsb": 16,
+          "width": 1
+        },
+        {
+          "name": "sint",
+          "lsb": 17,
+          "width": 1
+        },
+        {
+          "name": "xpck",
+          "lsb": 18,
+          "width": 1
+        },
+        {
+          "name": "pck2",
+          "lsb": 19,
+          "width": 2
+        },
+        {
+          "name": "spml",
+          "lsb": 21,
+          "width": 4
+        },
+        {
+          "name": "gcont",
+          "lsb": 25,
+          "width": 1
+        },
+        {
+          "name": "phs",
+          "lsb": 26,
+          "width": 1
+        },
+        {
+          "name": "pvs",
+          "lsb": 27,
+          "width": 1
+        },
+        {
+          "name": "pehs",
+          "lsb": 28,
+          "width": 1
+        },
+        {
+          "name": "pevs",
+          "lsb": 29,
+          "width": 1
+        },
+        {
+          "name": "clksel",
+          "lsb": 30,
+          "width": 2
+        },
+        {
+          "name": "nvck",
+          "lsb": 32,
+          "width": 1
+        },
+        {
+          "name": "slck2",
+          "lsb": 33,
+          "width": 1
+        },
+        {
+          "name": "vcksel",
+          "lsb": 34,
+          "width": 2
+        },
+        {
+          "name": "vhp",
+          "lsb": 36,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "smode2",
+      "width": 64,
+      "fields": [
+        {
+          "name": "int",
+          "lsb": 0,
+          "width": 1
+        },
+        {
+          "name": "ffmd",
+          "lsb": 1,
+          "width": 1
+        },
+        {
+          "name": "dpms",
+          "lsb": 2,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "synch1",
+      "width": 64,
+      "fields": [
+        {
+          "name": "hfp",
+          "lsb": 0,
+          "width": 11
+        },
+        {
+          "name": "hbp",
+          "lsb": 11,
+          "width": 11
+        },
+        {
+          "name": "hseq",
+          "lsb": 22,
+          "width": 10
+        },
+        {
+          "name": "hsvs",
+          "lsb": 32,
+          "width": 11
+        },
+        {
+          "name": "hs",
+          "lsb": 43,
+          "width": 16
+        }
+      ]
+    },
+    {
+      "name": "synch2",
+      "width": 64,
+      "fields": [
+        {
+          "name": "hf",
+          "lsb": 0,
+          "width": 11
+        },
+        {
+          "name": "hb",
+          "lsb": 11,
+          "width": 16
+        }
+      ]
+    }
+  ],
+  "pixel_storage_modes": [
+    {
+      "id": 0,
+      "name": "psmct32"
+    },
+    {
+      "id": 1,
+      "name": "psmct24"
+    },
+    {
+      "id": 2,
+      "name": "psmct16"
+    },
+    {
+      "id": 10,
+      "name": "psmct16s"
+    },
+    {
+      "id": 18,
+      "name": "psgpu24"
+    },
+    {
+      "id": 19,
+      "name": "psmt8"
+    },
+    {
+      "id": 20,
+      "name": "psmt4"
+    },
+    {
+      "id": 27,
+      "name": "psmt8h"
+    },
+    {
+      "id": 36,
+      "name": "psmt4hl"
+    },
+    {
+      "id": 44,
+      "name": "psmt4hh"
+    },
+    {
+      "id": 48,
+      "name": "psmz32"
+    },
+    {
+      "id": 49,
+      "name": "psmz24"
+    },
+    {
+      "id": 50,
+      "name": "psmz16"
+    },
+    {
+      "id": 58,
+      "name": "psmz16s"
+    }
+  ],
+  "peer_memory_geometry": {
+    "vram_bytes": 4194304,
+    "page_bytes": 8192,
+    "block_bytes": 256,
+    "column_bytes": 64
+  }
+}

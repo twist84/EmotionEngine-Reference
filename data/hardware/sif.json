@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "EE/IOP SIF mailbox and software protocol identities",
+  "sources": [
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ee_sif.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/iop/iop_sif_mmio_link.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/iop/iop_hw.h",
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/sifcmd-common.h"
+  ],
+  "limitations": "Mailbox write policies describe pinned runtime only. SIF command/RPC headers are software protocol, not hardware registers. Full SIF control, DMA tags and reboot ordering remain separate.",
+  "records": [
+    {
+      "name": "mscom",
+      "ee_address": "0x1000f200",
+      "iop_address": "0x1d000000",
+      "syscall_id": 1,
+      "ee_write": "replace",
+      "iop_write": "reject"
+    },
+    {
+      "name": "smcom",
+      "ee_address": "0x1000f210",
+      "iop_address": "0x1d000010",
+      "syscall_id": 2,
+      "ee_write": "reject",
+      "iop_write": "replace"
+    },
+    {
+      "name": "msflag",
+      "ee_address": "0x1000f220",
+      "iop_address": "0x1d000020",
+      "syscall_id": 3,
+      "ee_write": "set_bits",
+      "iop_write": "clear_bits"
+    },
+    {
+      "name": "smflag",
+      "ee_address": "0x1000f230",
+      "iop_address": "0x1d000030",
+      "syscall_id": 4,
+      "ee_write": "clear_bits",
+      "iop_write": "set_bits"
+    }
+  ],
+  "commands": [
+    {
+      "id": "0x80000000",
+      "name": "change_saddr"
+    },
+    {
+      "id": "0x80000001",
+      "name": "set_sreg"
+    },
+    {
+      "id": "0x80000002",
+      "name": "init_cmd"
+    },
+    {
+      "id": "0x80000003",
+      "name": "reset_cmd"
+    },
+    {
+      "id": "0x80000008",
+      "name": "rpc_end"
+    },
+    {
+      "id": "0x80000009",
+      "name": "rpc_bind"
+    },
+    {
+      "id": "0x8000000a",
+      "name": "rpc_call"
+    },
+    {
+      "id": "0x8000000c",
+      "name": "rpc_rdata"
+    }
+  ],
+  "command_header": {
+    "size_bytes": 16,
+    "fields": [
+      {
+        "name": "psize",
+        "offset": 0,
+        "lsb": 0,
+        "width": 8
+      },
+      {
+        "name": "dsize",
+        "offset": 0,
+        "lsb": 8,
+        "width": 24
+      },
+      {
+        "name": "dest",
+        "offset": 4,
+        "width": 32
+      },
+      {
+        "name": "cid",
+        "offset": 8,
+        "width": 32
+      },
+      {
+        "name": "opt",
+        "offset": 12,
+        "width": 32
+      }
+    ]
+  },
+  "software_sysreg_ids": [
+    "0x80000000",
+    "0x80000001",
+    "0x80000002"
+  ],
+  "dma": {
+    "sif0": 5,
+    "sif1": 6,
+    "sif2": 7
+  }
+}

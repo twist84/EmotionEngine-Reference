@@ -69,3 +69,10 @@ Run `python tools/test_reference_cases.py` for directed synthetic lane and reloc
 - [MMIO access observations](hardware/mmio-access-observations.json): 29 runtime write policies.
 
 Run `python tools/test_device_cases.py` for synthetic packet-size, chain-address and register-mask examples. These are metadata/model regressions, not production device tests.
+
+## Additional device metadata
+
+- [IPU](hardware/ipu.json): ten command identities, seven layouts.
+- [SIF](hardware/sif.json): four mailbox identities, eight software command IDs and command header layout.
+- [EE timers](hardware/ee-timers.json): four counter blocks and mode fields.
+- [GS registers](hardware/gs-registers.json): 68 A+D names including aliases, 19 privileged addresses, 46 selected SDK packing layouts and 14 peer PSM IDs.

@@ -193,6 +193,31 @@ def validate():
                 mask = int(field["mask"], 16)
                 assert not used & mask
                 used |= mask
+    ipu = read("hardware/ipu.json")
+    assert [x["selector"] for x in ipu["records"]] == list(range(10))
+    assert sum(x["pinned_runtime_handler"] for x in ipu["records"]) == 9
+    sif = read("hardware/sif.json")
+    assert unique([x["ee_address"] for x in sif["records"]])
+    assert unique([x["iop_address"] for x in sif["records"]])
+    assert unique([x["id"] for x in sif["commands"]])
+    assert sif["command_header"]["size_bytes"] == 16
+    timers = read("hardware/ee-timers.json")
+    assert [x["index"] for x in timers["records"]] == list(range(4))
+    assert [x["intc_cause"] for x in timers["records"]] == list(range(9, 13))
+    gs = read("hardware/gs-registers.json")
+    assert unique([x["name"] for x in gs["records"]])
+    assert unique([x["address"] for x in gs["privileged"]])
+    assert unique([x["id"] for x in gs["pixel_storage_modes"]])
+    for dataset in (ipu, timers, gs):
+        assert unique([x["name"] for x in dataset["layouts"]])
+        for layout in dataset["layouts"]:
+            used = 0
+            for field in layout["fields"]:
+                lsb, width = field["lsb"], field["width"]
+                assert lsb >= 0 and width > 0 and lsb + width <= layout["width"]
+                mask = ((1 << width) - 1) << lsb
+                assert not used & mask, layout["name"]
+                used |= mask
     print("Reference observation structure: OK")
 
 

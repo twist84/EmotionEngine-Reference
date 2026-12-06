@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "IPU commands and selected bitfields",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/IPU/IPU.h",
+    "https://github.com/twist84/R5900-LLVM-IR/blob/5493a60a04d8483de0f90c64d47806e4b40bc755/src/runtime/ipu/ee_ipu.cpp"
+  ],
+  "limitations": "Source-observed command semantics only; PACK lacks a handler in the pinned runtime. Colour conversion rounding, VLC tables, FIFO timing and reset require independent verification.",
+  "records": [
+    {
+      "name": "bclr",
+      "selector": 0,
+      "pinned_runtime_handler": true,
+      "description": "reset input and set bit offset"
+    },
+    {
+      "name": "idec",
+      "selector": 1,
+      "pinned_runtime_handler": true,
+      "description": "intra macroblock decode"
+    },
+    {
+      "name": "bdec",
+      "selector": 2,
+      "pinned_runtime_handler": true,
+      "description": "macroblock decode"
+    },
+    {
+      "name": "vdec",
+      "selector": 3,
+      "pinned_runtime_handler": true,
+      "description": "variable-length decode"
+    },
+    {
+      "name": "fdec",
+      "selector": 4,
+      "pinned_runtime_handler": true,
+      "description": "fixed-length lookahead"
+    },
+    {
+      "name": "setiq",
+      "selector": 5,
+      "pinned_runtime_handler": true,
+      "description": "load quantization matrix"
+    },
+    {
+      "name": "setvq",
+      "selector": 6,
+      "pinned_runtime_handler": true,
+      "description": "load vector quantization table"
+    },
+    {
+      "name": "csc",
+      "selector": 7,
+      "pinned_runtime_handler": true,
+      "description": "colour-space conversion"
+    },
+    {
+      "name": "pack",
+      "selector": 8,
+      "pinned_runtime_handler": false,
+      "description": "vector quantization packing"
+    },
+    {
+      "name": "setth",
+      "selector": 9,
+      "pinned_runtime_handler": true,
+      "description": "set thresholds"
+    }
+  ],
+  "layouts": [
+    {
+      "name": "ctrl",
+      "width": 32,
+      "fields": [
+        {
+          "name": "ifc",
+          "lsb": 0,
+          "width": 4
+        },
+        {
+          "name": "ofc",
+          "lsb": 4,
+          "width": 4
+        },
+        {
+          "name": "cbp",
+          "lsb": 8,
+          "width": 6
+        },
+        {
+          "name": "ecd",
+          "lsb": 14,
+          "width": 1
+        },
+        {
+          "name": "scd",
+          "lsb": 15,
+          "width": 1
+        },
+        {
+          "name": "idp",
+          "lsb": 16,
+          "width": 2
+        },
+        {
+          "name": "as",
+          "lsb": 20,
+          "width": 1
+        },
+        {
+          "name": "ivf",
+          "lsb": 21,
+          "width": 1
+        },
+        {
+          "name": "qst",
+          "lsb": 22,
+          "width": 1
+        },
+        {
+          "name": "mp1",
+          "lsb": 23,
+          "width": 1
+        },
+        {
+          "name": "pct",
+          "lsb": 24,
+          "width": 3
+        },
+        {
+          "name": "rst",
+          "lsb": 30,
+          "width": 1
+        },
+        {
+          "name": "busy",
+          "lsb": 31,
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "bp",
+      "width": 32,
+      "fields": [
+        {
+          "name": "bp",
+          "lsb": 0,
+          "width": 7
+        },
+        {
+          "name": "ifc",
+          "lsb": 8,
+          "width": 4
+        },
+        {
+          "name": "fp",
+          "lsb": 16,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "idec",
+      "width": 32,
+      "fields": [
+        {
+          "name": "fb",
+          "lsb": 0,
+          "width": 6
+        },
+        {
+          "name": "qsc",
+          "lsb": 16,
+          "width": 5
+        },
+        {
+          "name": "dtd",
+          "lsb": 24,
+          "width": 1
+        },
+        {
+          "name": "sgn",
+          "lsb": 25,
+          "width": 1
+        },
+        {
+          "name": "dte",
+          "lsb": 26,
+          "width": 1
+        },
+        {
+          "name": "ofm",
+          "lsb": 27,
+          "width": 1
+        },
+        {
+          "name": "cmd",
+          "lsb": 28,
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "bdec",
+      "width": 32,
+      "fields": [
+        {
+          "name": "fb",
+          "lsb": 0,
+          "width": 6
+        },
+        {
+          "name": "qsc",
+          "lsb": 16,
+          "width": 5
+        },
+        {
+          "name": "dt",
+          "lsb": 25,
+          "width": 1
+        },
+        {
+          "name": "dcr",
+          "lsb": 26,
+          "width": 1
+        },
+        {
+          "name": "mbi",
+          "lsb": 27,
+          "width": 1
+        },
+        {
+          "name": "cmd",
+          "lsb": 28,
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "vdec",
+      "width": 32,
+      "fields": [
+        {
+          "name": "fb",
+          "lsb": 0,
+          "width": 6
+        },
+        {
+          "name": "table",
+          "lsb": 26,
+          "width": 2
+        },
+        {
+          "name": "cmd",
+          "lsb": 28,
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "csc_pack",
+      "width": 32,
+      "fields": [
+        {
+          "name": "mbc",
+          "lsb": 0,
+          "width": 11
+        },
+        {
+          "name": "dte",
+          "lsb": 26,
+          "width": 1
+        },
+        {
+          "name": "ofm",
+          "lsb": 27,
+          "width": 1
+        },
+        {
+          "name": "cmd",
+          "lsb": 28,
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "setth",
+      "width": 32,
+      "fields": [
+        {
+          "name": "th0",
+          "lsb": 0,
+          "width": 9
+        },
+        {
+          "name": "th1",
+          "lsb": 16,
+          "width": 9
+        },
+        {
+          "name": "cmd",
+          "lsb": 28,
+          "width": 4
+        }
+      ]
+    }
+  ],
+  "registers": {
+    "cmd": "0x10002000",
+    "ctrl": "0x10002010",
+    "bp": "0x10002020",
+    "top": "0x10002030",
+    "out_fifo": "0x10007000",
+    "in_fifo": "0x10007010"
+  },
+  "dma": {
+    "from_ipu": 3,
+    "to_ipu": 4
+  },
+  "intc_cause": 8,
+  "notes": [
+    "SETIQ consumes 64 bytes after FB in the observed handler; SETVQ consumes 16 halfwords.",
+    "VDEC table selectors: macroblock address increment, macroblock type, motion code, differential motion vector.",
+    "FDEC skips FB then peeks 32 bits without consuming those result bits.",
+    "Pinned runtime CTRL write mask 0x3fff0000 differs from PCSX2 0x47f30000; reset and reserved-bit behavior need review."
+  ]
+}

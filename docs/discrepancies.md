@@ -23,3 +23,7 @@ A nomenclature discrepancy is not necessarily a semantic defect. No upstream iss
 - **EE-010:** PCSX2 interpreter signed PMADDW/PMSUBW arithmetic differs from the modular 64-bit model in our tests. The latter matched all 64 existing recorded signed MAC tuples in this batch; the broader ten-instruction set matched 320/320. Neither result proves behaviour outside the recorded inputs. See [MMI audit](isa/mmi.md).
 
 - **EE-011:** Generic V3 UNPACK in the pinned runtime leaves W zero, while PCSX2 models source-alignment-dependent W. Determine exact V3-32/16/8 behavior for source alignment, terminal vector, masking and fill cycles using independent console-recorded tests before changing the runtime. See [DMA/VIF/GIF audit](hardware/dma-vif-gif.md).
+
+- **EE-012:** IPU PACK is defined by the peer command enum but has no handler in our pinned runtime; the default logs the unsupported command and returns completion. Retail applicability is unverified.
+- **EE-013:** Pinned IPU CTRL accepts bits 16–29 (mask 0x3fff0000), whereas PCSX2's peer write mask is 0x47f30000 with separate reset handling. Verify reserved/read-only bits and reset behavior before changing either policy.
+- **EE-014:** Selected PS2SDK GS packing macros merit independent audit: SYNCHV exposes overlapping bit masks, DIMX masks entries to two bits, FMSK16 references G twice, and PMODE_EXT uses a mismatched parameter spelling. Record these as source findings, not verified hardware defects; excluded from generated layout observations.

@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "evidence": "source-inspected",
+  "kind": "EE timer register locations and observed peer mode fields",
+  "sources": [
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Counters.h",
+    "https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Counters.cpp",
+    "https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/common/include/ee_regs.h"
+  ],
+  "limitations": "Peer model observations, not calibrated timing or complete gate behaviour. Counter flag setting and zero-return dependencies require independent verification.",
+  "records": [
+    {
+      "index": 0,
+      "base": "0x10000000",
+      "intc_cause": 9,
+      "count_bits": 16,
+      "register_offsets": {
+        "count": 0,
+        "mode": 16,
+        "comp": 32,
+        "hold": 48
+      }
+    },
+    {
+      "index": 1,
+      "base": "0x10000800",
+      "intc_cause": 10,
+      "count_bits": 16,
+      "register_offsets": {
+        "count": 0,
+        "mode": 16,
+        "comp": 32,
+        "hold": 48
+      }
+    },
+    {
+      "index": 2,
+      "base": "0x10001000",
+      "intc_cause": 11,
+      "count_bits": 16,
+      "register_offsets": {
+        "count": 0,
+        "mode": 16,
+        "comp": 32
+      }
+    },
+    {
+      "index": 3,
+      "base": "0x10001800",
+      "intc_cause": 12,
+      "count_bits": 16,
+      "register_offsets": {
+        "count": 0,
+        "mode": 16,
+        "comp": 32
+      }
+    }
+  ],
+  "layouts": [
+    {
+      "name": "mode",
+      "width": 32,
+      "fields": [
+        {
+          "name": "clock_source",
+          "lsb": 0,
+          "width": 2
+        },
+        {
+          "name": "enable_gate",
+          "lsb": 2,
+          "width": 1
+        },
+        {
+          "name": "gate_source",
+          "lsb": 3,
+          "width": 1
+        },
+        {
+          "name": "gate_mode",
+          "lsb": 4,
+          "width": 2
+        },
+        {
+          "name": "zero_return",
+          "lsb": 6,
+          "width": 1
+        },
+        {
+          "name": "count_enable",
+          "lsb": 7,
+          "width": 1
+        },
+        {
+          "name": "target_irq_enable",
+          "lsb": 8,
+          "width": 1
+        },
+        {
+          "name": "overflow_irq_enable",
+          "lsb": 9,
+          "width": 1
+        },
+        {
+          "name": "target_flag",
+          "lsb": 10,
+          "width": 1
+        },
+        {
+          "name": "overflow_flag",
+          "lsb": 11,
+          "width": 1
+        }
+      ]
+    }
+  ],
+  "clock_sources": [
+    "bus_clock",
+    "bus_clock_div_16",
+    "bus_clock_div_256",
+    "hblank"
+  ],
+  "gate_modes": [
+    "count_while_low",
+    "reset_rising",
+    "reset_falling",
+    "reset_both"
+  ],
+  "mode_write": {
+    "control_mask": "0x000003ff",
+    "flag_w1c_mask": "0x00000c00"
+  }
+}
