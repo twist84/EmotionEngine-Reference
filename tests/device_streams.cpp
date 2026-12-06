@@ -174,10 +174,10 @@ int main(int argc, char** argv)
     start.chcr = 0x105u;
     put(chain,0,0x20000000u);
     put(chain,4,0x100u);
-    const auto cyclic = d::plan_vif1_chain(chain,0x100u,start,tte::disabled);
+    const auto cyclic_plan = d::plan_vif1_chain(chain,0x100u,start,tte::disabled);
     put(chain,0,0x40000000u);
     const auto refs = d::plan_vif1_chain(chain,0x100u,start,tte::disabled);
-    if (cyclic || cyclic.error() != error::cyclic_chain ||
+    if (cyclic_plan || cyclic_plan.error() != error::cyclic_chain ||
         refs || refs.error() != error::unsupported_stall)
     {
         return 17;
