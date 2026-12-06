@@ -190,3 +190,5 @@ F2.10 combined CI 47680467109 passed Linux but Windows /WX C4456 shadowed a loca
 F2.12 first batch: physical VI and rounded ACC publication distinct from forwarded micro values, ordered S-stage queue, initial snapshot compatibility and remaining physical delay. Tests inspect two consecutive writes before/between/after retirement without clobbering younger forwarded values. Existing unresolved VI load/IALU WAW rejection retained. CI pending.
 
 F2.11 combined CI 47681097437 passed both platforms; bounded acceptance complete, 11/17. Live streaming/global arbitration remain F3 and E/FLUSH hazard F2.16.
+
+F2.12 raw transfer fixtures cover physical old/new VI, interlock wait/release, cross-bank macro waits independent of I, full VF round trip, VI/VF/GPR zero, CCR masks and sign extension, supplied control snapshots, command projections, busy CMSAR1, flag timing and malformed words/wrong unit. CI pending.

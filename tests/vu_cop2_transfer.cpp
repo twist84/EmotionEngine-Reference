@@ -1,0 +1,115 @@
+#include <ee_reference/vu_cop2_transfer.hpp>
+
+namespace ee = ee_reference;
+
+int main()
+{
+    using o = ee::e_vu_cop2_outcome;
+    constexpr auto unit = ee::e_vu_unit::vu0;
+    ee::s_vu_micro_state state{};
+    std::array<ee::s_vu_vector,256> memory{};
+    ee::s_vu_cop2_context context{};
+    constexpr ee::s_vu_vector gpr{0xdeadbeefu,0x12345678u,0x11223344u,0x55667788u};
+    constexpr auto encode = [](unsigned selector,unsigned rt,unsigned reg,bool interlocked = false)
+    {
+        return 0x48000000u | (selector<<21u) | (rt<<16u) | (reg<<11u) |
+            static_cast<unsigned>(interlocked);
+    };
+    const auto transfer = [&](unsigned selector,unsigned rt,unsigned reg,bool interlocked = false)
+    {
+        return ee::execute_vu_cop2_transfer(state,unit,encode(selector,rt,reg,interlocked),gpr,context);
+    };
+    state.timed.registers.vi[1] = 0x8001u;
+    if (!ee::execute_vu_micro_pair(state,memory,unit,0x80000032u|(1u<<16u)|(5u<<6u),0x2ffu))
+    {
+        return 1;
+    }
+    context.micro_active = true;
+    if (transfer(2,2,1).gpr != ee::s_vu_vector{0x8001u,0,gpr[2],gpr[3]} ||
+        transfer(2,2,1,true).outcome != o::wait_completion ||
+        transfer(6,2,1).outcome != o::conflicting_write ||
+        transfer(6,2,2,true).outcome != o::wait_m_release)
+    {
+        return 2;
+    }
+    context.m_release = true;
+    if (transfer(6,2,2,true).outcome != o::completed ||
+        state.timed.registers.read_vi(2) != 0xbeefu)
+    {
+        return 3;
+    }
+    context.micro_active = false;
+    if (transfer(2,2,1,true).outcome != o::wait_retirement ||
+        !ee::advance_vu_micro_memory(state,memory,unit,3) ||
+        transfer(2,2,1,true).gpr != ee::s_vu_vector{5,0,gpr[2],gpr[3]})
+    {
+        return 4;
+    }
+    context.macro_remaining[2] = 3;
+    if (transfer(1,2,2).outcome != o::wait_macro ||
+        transfer(6,2,2,true).remaining != 3 || transfer(2,2,0).outcome != o::completed)
+    {
+        return 5;
+    }
+    context.macro_remaining[2] = 0;
+    if (transfer(5,2,2).outcome != o::completed || transfer(1,2,2).gpr != gpr ||
+        transfer(5,2,0).outcome != o::completed ||
+        transfer(1,2,0).gpr != ee::specified_vf0 ||
+        transfer(5,0,2).outcome != o::completed ||
+        transfer(1,2,2).gpr != ee::s_vu_vector{} ||
+        transfer(1,0,2).gpr)
+    {
+        return 6;
+    }
+    state.timed.clock.external.q.status = 0x15u;
+    if (transfer(6,2,16).outcome != o::completed ||
+        state.timed.clock.external.q.status != ee::specified_vu_status_write(0x15u,gpr[0]) ||
+        transfer(6,2,17).outcome != o::unsupported ||
+        transfer(6,2,21).outcome != o::completed ||
+        transfer(2,2,21).gpr != ee::s_vu_vector{gpr[0],0xffffffffu,gpr[2],gpr[3]} ||
+        transfer(6,2,20).outcome != o::completed ||
+        transfer(2,2,20).gpr != ee::s_vu_vector{gpr[0]&0x7fffffu,0,gpr[2],gpr[3]} ||
+        transfer(2,2,26).outcome != o::unsupported)
+    {
+        return 7;
+    }
+    context.tpc = 0x12345u;
+    const auto reset = transfer(6,2,28);
+    if (transfer(2,2,26).gpr != ee::s_vu_vector{0x2345u,0,gpr[2],gpr[3]} ||
+        transfer(6,2,27).cmsar0 != 0xbeefu ||
+        !reset.fbrst || reset.fbrst->enable_readback != (gpr[0]&0xc0cu) ||
+        transfer(6,2,31).outcome != o::unsupported)
+    {
+        return 8;
+    }
+    context.vu1_running = true;
+    if (transfer(6,2,31).outcome != o::completed || transfer(6,2,31).launch_vu1_byte ||
+        transfer(2,2,31).outcome != o::unsupported)
+    {
+        return 9;
+    }
+    context.vu1_running = false;
+    const auto launch = ee::execute_vu_cop2_transfer(state,unit,encode(6,2,31),{0x100u,0,0,0},context);
+    if (launch.launch_vu1_byte != 0x100u)
+    {
+        return 10;
+    }
+    context.micro_active = true;
+    if (transfer(2,2,16).outcome != o::unsupported ||
+        transfer(2,2,21).outcome != o::unsupported)
+    {
+        return 11;
+    }
+    context.flag_timing_safe = true;
+    if (transfer(2,2,16).outcome != o::completed)
+    {
+        return 12;
+    }
+    if (ee::decode_vu_cop2_transfer(encode(2,2,1)|2u) ||
+        ee::decode_vu_cop2_transfer(encode(3,2,1)) ||
+        ee::execute_vu_cop2_transfer(state,ee::e_vu_unit::vu1,encode(2,2,1),gpr).outcome != o::unsupported)
+    {
+        return 13;
+    }
+    return 0;
+}
