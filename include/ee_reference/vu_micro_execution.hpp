@@ -130,12 +130,10 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     const auto lm = extract_bits(lower, {21,4});
     const auto imm11 = static_cast<int>(sign_extend(lower & 0x7ffu, 11));
     const bool end = (upper & 0x40000000u) != 0;
-    // Same-pair use of I while loading a literal is intentionally
-    // refused; p.33 documents use by the following instruction.
-    if (literal && effects->reads_i)
-    {
-        return {};
-    }
+    // EE-VU p.33: a literal is available to subsequent pairs. The
+    // pinned historical triace sequence also consumes the previous I
+    // in the upper half of a literal-loading pair. Evaluation below
+    // reads staged.i before the new literal is committed.
     constexpr std::array<std::string_view, 10> branch_names{
         "b","bal","jr","jalr","ibeq","ibne","ibgez","ibgtz","iblez","ibltz"};
     constexpr std::array<std::string_view, 10> memory_names{

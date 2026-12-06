@@ -31,4 +31,4 @@ The 95 upper-equivalent macro leaves plus 25 additional macro leaves are distinc
 - Missing primary page-image responses during macro review were handled by extracted binary diagrams with selected visual cross-checks; no claim of every macro page visually inspected. Manual prose discrepancies retained in the discrepancy ledger. No proprietary figures or captured retail code included.
 - Physical outcomes for noncanonical fields, reserved combinations and timing-sensitive interactions remain hardware-probe work; no synthetic test establishes exceptions or exact silicon behavior.
 
-This matrix is scoped encoding acceptance, not a claim of complete architectural legality or physical execution. Final combined CI required before roadmap completion.
+This matrix is scoped encoding acceptance, not a claim of complete architectural legality or physical execution. Final combined CI [47685108626](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47685108626) passed Linux and Windows; scoped F2.13 accepted.
