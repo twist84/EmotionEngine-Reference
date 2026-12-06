@@ -77,3 +77,24 @@ an arithmetic implementation. Numeric GPR/FPR/VF/VI names, component
 selection, raw destination masks and VU0/VU1 byte-address branch wrap are
 available from the core header. The VU branch helper is source-inspected;
 no new console test was performed.
+
+## Initial standalone disassembly
+
+The `ee-disasm` target accepts numeric EE words or lower/upper VU pairs:
+
+```sh
+ee-disasm --pc 0x1000 ee 0x1043ffff
+ee-disasm --json vu1 0x12345678 0x800002ff
+```
+
+Include `<ee_reference/disassembly.hpp>` to use the rendering API directly.
+The current renderer produces assembly-like, source-inspected operand text,
+not an assembler round-trip guarantee. It preserves unknown and unsupported
+words, literal lower words, source effect hints, destination masks, broadcast
+components, address updates and immediate values. Direct targets are
+calculated only when a byte PC is supplied. Numeric register names avoid ABI
+aliases, control bits are returned raw, and source-described implicit scalar
+control operands are shown separately. Some VU control operands, mnemonic
+aliases, special immediate syntax and reserved-field checks still need
+independent formatting/architectural review. The JSON output preserves raw
+words and operand metadata for inspection. No execution or timing is implied.
