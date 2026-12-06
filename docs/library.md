@@ -592,3 +592,5 @@ correlates explicit END candidates without invoking services or dereferencing gu
 For opt-in EE entry pattern observations, include `<ee_reference/entry_patterns.hpp>` and call `discover_entry_patterns(file, limits)`, or run `ee-elf --entry-patterns-json FILE`. See [pattern boundaries](analysis/discovery.md#opt-in-stack-frame-and-leaf-entry-patterns); no change to legacy discovery defaults.
 
 Opt-in raw pointer entry observations: `<ee_reference/pointer_entries.hpp>`, `discover_pointer_entries(file, limits)`, or `ee-elf --pointer-entries-json FILE`. Source and target mappings remain separate; contiguous runs are provisional array evidence, not registration semantics.
+
+For the opt-in combined evidence audit use `<ee_reference/entry_audit.hpp>`, `audit_entry_candidates(file, limits)` or `ee-elf --entry-audit-json FILE`. It combines source counts and data/section evidence while retaining all unique addresses, including withheld and conflicting candidates. Original scan APIs remain independent.

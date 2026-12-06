@@ -1,0 +1,243 @@
+#pragma once
+
+#include <ee_reference/entry_patterns.hpp>
+#include <ee_reference/pointer_entries.hpp>
+#include <ee_reference/table_data.hpp>
+
+#include <map>
+
+namespace ee_reference::analysis
+{
+enum class e_entry_disposition { retain_candidate, withhold_data_hint, conflicting_evidence };
+
+constexpr std::string_view entry_disposition_name(e_entry_disposition value)
+{
+    switch (value)
+    {
+    case e_entry_disposition::retain_candidate: return "retain_candidate";
+    case e_entry_disposition::withhold_data_hint: return "withhold_data_hint";
+    case e_entry_disposition::conflicting_evidence: return "conflicting_evidence";
+    }
+    return "unknown";
+}
+
+struct s_entry_audit_record
+{
+    std::uint32_t address = 0;
+    std::size_t elf_entries = 0, symbols = 0, calls = 0, frames = 0, leaves = 0;
+    std::size_t pointers = 0, array_slots = 0, family_memberships = 0;
+    std::size_t executable_sections = 0, data_sections = 0, section_conflicts = 0;
+    std::optional<std::size_t> program;
+    std::optional<std::uint64_t> file_offset;
+    std::optional<std::uint32_t> first_word;
+    std::optional<e_selector_status> selector;
+    std::optional<std::size_t> path_bytes, text_bytes;
+    e_entry_disposition disposition = e_entry_disposition::retain_candidate;
+};
+
+struct s_entry_audit
+{
+    std::vector<s_entry_audit_record> records;
+    std::size_t retained = 0, withheld = 0, conflicts = 0;
+};
+
+// Narrow NUL-terminated printable ASCII prose hint. Do not infer that
+// arbitrary printable bytes, identifiers or unterminated data are text.
+inline std::optional<std::size_t> observe_text_prefix(std::span<const std::uint8_t> bytes)
+{
+    std::size_t letters = 0, spaces = 0;
+    for (std::size_t i = 0; i < bytes.size() && i < 128u; ++i)
+    {
+        const auto ch = bytes[i];
+        if (ch == 0)
+        {
+            if (i >= 12u && letters >= 8u && spaces != 0)
+            {
+                return i;
+            }
+            break;
+        }
+        if (ch < 32u || ch > 126u)
+        {
+            break;
+        }
+        letters += ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) ? 1u : 0u;
+        spaces += ch == ' ' ? 1u : 0u;
+    }
+    return {};
+}
+
+// Independent source scans each receive the caller's limits. The union
+// has its own entry and mapping/section-work budget. No source evidence
+// is deleted and no inferred owner or reachability is introduced.
+inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
+    const elf::c_file& file, s_discovery_limits limits = {})
+{
+    const auto entries = discover_entries(file, true, limits);
+    if (!entries)
+    {
+        return std::unexpected(entries.error());
+    }
+    const auto patterns = discover_entry_patterns(file, limits);
+    if (!patterns)
+    {
+        return std::unexpected(patterns.error());
+    }
+    const auto pointers = discover_pointer_entries(file, limits);
+    if (!pointers)
+    {
+        return std::unexpected(pointers.error());
+    }
+    std::map<std::uint32_t, s_entry_audit_record> records;
+    const auto record = [&](std::uint32_t address) -> s_entry_audit_record*
+    {
+        const auto existing = records.find(address);
+        if (existing != records.end())
+        {
+            return &existing->second;
+        }
+        if (records.size() >= limits.entries)
+        {
+            return nullptr;
+        }
+        auto& item = records[address];
+        item.address = address;
+        return &item;
+    };
+    const auto add = [&](const s_entry_candidates& candidates)
+    {
+        for (const auto& entry : candidates.entries)
+        {
+            auto* item = record(entry.address);
+            if (!item)
+            {
+                return false;
+            }
+            switch (entry.evidence)
+            {
+            case e_entry_evidence::elf_entry: ++item->elf_entries; break;
+            case e_entry_evidence::elf_function_symbol: ++item->symbols; break;
+            case e_entry_evidence::direct_jal: ++item->calls; break;
+            case e_entry_evidence::stack_frame: ++item->frames; break;
+            case e_entry_evidence::leaf_return: ++item->leaves; break;
+            }
+        }
+        return true;
+    };
+    if (!add(*entries) || !add(*patterns))
+    {
+        return std::unexpected(e_discovery_error::work_limit);
+    }
+    std::map<std::pair<std::size_t, std::uint32_t>, std::uint32_t> slots;
+    for (const auto& pointer : pointers->entries)
+    {
+        auto* item = record(pointer.target);
+        if (!item)
+        {
+            return std::unexpected(e_discovery_error::work_limit);
+        }
+        ++item->pointers;
+        if (pointer.run_address)
+        {
+            ++item->array_slots;
+        }
+        slots.emplace(std::pair{pointer.source_section, pointer.source_address}, pointer.target);
+    }
+    for (const auto& family : pointers->families)
+    {
+        for (std::size_t row = 0; row < family.rows; ++row)
+        {
+            const auto slot = family.first_slot + static_cast<std::uint32_t>(row) * family.stride_bytes;
+            const auto found = slots.find({family.source_section, slot});
+            if (found != slots.end())
+            {
+                ++records.at(found->second).family_memberships;
+            }
+        }
+    }
+    s_entry_audit result;
+    auto budget = limits.mapping_work;
+    const auto cost = std::size_t{file.header().phnum} * 2u + file.header().shnum;
+    for (auto& [address, item] : records)
+    {
+        if (budget < cost)
+        {
+            return std::unexpected(e_discovery_error::work_limit);
+        }
+        budget -= cost;
+        const auto mapping = map_executable(file, address, 4);
+        if (mapping)
+        {
+            item.program = mapping->program_index;
+            item.file_offset = mapping->file_offset;
+            item.first_word = elf::detail::u32(mapping->bytes, 0);
+            item.selector = decode_ee(*item.first_word).status;
+            const auto program = *file.program(mapping->program_index);
+            const auto bytes = file.program_bytes(mapping->program_index)->subspan(
+                static_cast<std::size_t>(address - program.vaddr));
+            const auto path = observe_path_prefix(bytes);
+            const auto text = observe_text_prefix(bytes);
+            const auto length = path ? path : text;
+            if (length)
+            {
+                const auto rounded = static_cast<std::uint32_t>((*length + 4u) & ~std::size_t{3});
+                const auto whole = map_executable(file, address, rounded);
+                if (whole && whole->program_index == mapping->program_index &&
+                    whole->file_offset == mapping->file_offset)
+                {
+                    item.path_bytes = path;
+                    item.text_bytes = text;
+                }
+            }
+            const auto end = std::uint64_t{address} + 4u;
+            for (unsigned i = 0; i < file.header().shnum; ++i)
+            {
+                const auto section = *file.section(i);
+                const auto stop = std::uint64_t{section.addr} + section.size;
+                if ((section.flags & 2u) == 0 || section.size == 0 ||
+                    section.addr >= end || address >= stop)
+                {
+                    continue;
+                }
+                if (section.type != 1u || section.addr > address || stop < end ||
+                    stop > 0x100000000ULL ||
+                    std::uint64_t{section.offset} + (address - section.addr) != mapping->file_offset)
+                {
+                    ++item.section_conflicts;
+                }
+                else if ((section.flags & 4u) != 0)
+                {
+                    ++item.executable_sections;
+                }
+                else
+                {
+                    ++item.data_sections;
+                }
+            }
+        }
+        const bool positive = item.elf_entries != 0 || item.symbols != 0 ||
+            item.frames != 0 || item.leaves != 0;
+        const bool negative = item.path_bytes || item.text_bytes ||
+            (item.data_sections != 0 && item.executable_sections == 0);
+        const bool conflict = !mapping || item.section_conflicts != 0 ||
+            (item.data_sections != 0 && item.executable_sections != 0) ||
+            (negative && positive);
+        if (conflict)
+        {
+            item.disposition = e_entry_disposition::conflicting_evidence;
+            ++result.conflicts;
+        }
+        else if (negative)
+        {
+            item.disposition = e_entry_disposition::withhold_data_hint;
+            ++result.withheld;
+        }
+        else
+        {
+            ++result.retained;
+        }
+        result.records.push_back(item);
+    }
+    return result;
+}
+}

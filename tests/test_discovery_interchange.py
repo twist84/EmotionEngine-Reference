@@ -121,6 +121,43 @@ def main():
         broken = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--pointer-entries-json", str(image)], timeout=30))
         assert broken["families"] == [] and len(broken["hints"]) == 2
+        # Independent audit fixture with embedded text and non-code section targets.
+        audit_image = bytearray(data)
+        struct.pack_into("<II", audit_image, 68, 56, 56)
+        struct.pack_into("<I", audit_image, 164+20, 32)
+        struct.pack_into("<10I", audit_image, 204, 17, 1, 2, 0x1020, 368, 24, 0, 0, 4, 0)
+        struct.pack_into("<4I", audit_image, 336, 0x0c000404, 0x0c000408, 0, 0)
+        audit_image[352:368] = b"asset/test.bin\x00\x00"
+        struct.pack_into("<6I", audit_image, 368, 0x1010, 1, 0x1000, 3, 0x1010, 5)
+        image.write_bytes(audit_image)
+        audit = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        assert audit["kind"] == "ee_entry_audit" and audit["interchange_version"] == 1
+        assert (audit["retained"], audit["withheld"], audit["conflicts"]) == (1, 2, 0)
+        records = {item["address"]: item for item in audit["records"]}
+        assert records[0x1010]["path_bytes"] == 14 and records[0x1010]["calls"] == 1
+        assert records[0x1010]["pointers"] == records[0x1010]["family_memberships"] == 2
+        assert records[0x1020]["data_sections"] == 1
+        assert records[0x1010]["disposition"] == records[0x1020]["disposition"] == "withhold_data_hint"
+        struct.pack_into("<I", audit_image, 24, 0x1010)
+        image.write_bytes(audit_image)
+        conflict = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        assert conflict["conflicts"] == 1 and conflict["withheld"] == 1
+        assert next(x for x in conflict["records"] if x["address"] == 0x1010)["disposition"] == "conflicting_evidence"
+        # A prose hint is also bounded and validated against the complete range.
+        struct.pack_into("<I", audit_image, 24, 0x1000)
+        audit_image[352:368] = b"hello world text"  # no NUL in the code section
+        image.write_bytes(audit_image)
+        # A following pointer starts with 0x10; it is not a string terminator.
+        no_text = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        assert "text_bytes" not in next(x for x in no_text["records"] if x["address"] == 0x1010)
+        audit_image[352:368] = b"hello world ok\x00\x00"
+        image.write_bytes(audit_image)
+        prose = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        assert next(x for x in prose["records"] if x["address"] == 0x1010)["text_bytes"] == 14
         image.write_bytes(data)
         gp = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--gp-json", str(image)], timeout=30))

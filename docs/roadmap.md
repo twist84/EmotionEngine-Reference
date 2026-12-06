@@ -204,3 +204,5 @@ Stage 2 frame extension: bounded eight-word RA-save lookahead, distinct disjoint
 Stage 2 Linux acceptance: 724ce06 and f2ea344 passed; extended Windows pending at inspection. Stage 3 initial pointer-slot/contiguous-run evidence implemented with provenance and bounds; structured registration rows, data discrimination and private metrics remain open. CI pending.
 
 Stage 3 extension: fixed-stride registration-like pointer families (8–32 byte strides, at least three accepted slots and two distinct targets), distinct from contiguous arrays. Synthetic validation pending; no actual registration schema inferred. Stage 2 both platforms passed.
+
+Stage 3 accepted cross-platform (47703343250, 47703500369). Combined stage 3/4 audit implementation merges independent source evidence and applies explicit non-destructive lexical/section data dispositions. CI pending. Historical reference-only classification and measured retail coverage remain stage 7 evidence tasks; next shared-body/alternate-entry/thunk evidence.

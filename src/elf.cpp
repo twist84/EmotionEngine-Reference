@@ -6,6 +6,7 @@
 #include <ee_reference/ee_flow.hpp>
 #include <ee_reference/entry_patterns.hpp>
 #include <ee_reference/pointer_entries.hpp>
+#include <ee_reference/entry_audit.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
@@ -936,6 +937,53 @@ bool inspect_pointer_entries(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_entry_audit(const elf::c_file& file)
+{
+    namespace analysis = ee_reference::analysis;
+    const auto result = analysis::audit_entry_candidates(file);
+    if (!result)
+    {
+        std::cerr << "error: entry audit unsupported, malformed symbols or work limit exceeded\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"ee_entry_audit\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"records\":[";
+    bool comma = false;
+    for (const auto& item : result->records)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"address\":" << item.address
+                  << ",\"elf_entries\":" << item.elf_entries << ",\"symbols\":" << item.symbols
+                  << ",\"calls\":" << item.calls << ",\"frames\":" << item.frames
+                  << ",\"leaves\":" << item.leaves << ",\"pointers\":" << item.pointers
+                  << ",\"array_slots\":" << item.array_slots << ",\"family_memberships\":" << item.family_memberships
+                  << ",\"executable_sections\":" << item.executable_sections
+                  << ",\"data_sections\":" << item.data_sections << ",\"section_conflicts\":" << item.section_conflicts
+                  << ",\"disposition\":\"" << analysis::entry_disposition_name(item.disposition) << '"';
+        if (item.program)
+        {
+            std::cout << ",\"program_header\":" << *item.program << ",\"file_offset\":" << *item.file_offset
+                      << ",\"first_word\":" << *item.first_word;
+        }
+        if (item.path_bytes)
+        {
+            std::cout << ",\"path_bytes\":" << *item.path_bytes;
+        }
+        if (item.text_bytes)
+        {
+            std::cout << ",\"text_bytes\":" << *item.text_bytes;
+        }
+        std::cout << '}';
+    }
+    std::cout << "],\"retained\":" << result->retained << ",\"withheld\":" << result->withheld
+              << ",\"conflicts\":" << result->conflicts << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
@@ -1070,6 +1118,7 @@ int main(int argc, char** argv)
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
     const bool pointers = argc == 3 && std::string_view(argv[1]) == "--pointer-entries-json";
+    const bool audit = argc == 3 && std::string_view(argv[1]) == "--entry-audit-json";
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool intra_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-intraprocedural-json";
@@ -1083,9 +1132,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--entry-audit-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1096,7 +1145,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1291,6 +1340,10 @@ int main(int argc, char** argv)
         return inspect_dvp_vu(*file, table, index,
             unit == "vu0" ? ee_reference::e_vu_unit::vu0 : ee_reference::e_vu_unit::vu1,
             base, dvp_flow ? std::optional<std::uint32_t>{entry} : std::nullopt) ? 0 : 1;
+    }
+    if (audit)
+    {
+        return inspect_entry_audit(*file) ? 0 : 1;
     }
     if (pointers)
     {

@@ -1,6 +1,7 @@
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/entry_patterns.hpp>
 #include <ee_reference/pointer_entries.hpp>
+#include <ee_reference/entry_audit.hpp>
 
 #include <array>
 #include <fstream>
@@ -306,6 +307,50 @@ int main(int argc, char** argv)
     if (!broken || broken->entries.size() != 2 || !broken->families.empty())
     {
         return 31;
+    }
+    // Audit a JAL into an embedded path, a JAL into a data section and
+    // pointer corroboration without dropping the original observations.
+    put(bytes, 320, 0x0c000404u);
+    put(bytes, 324, 0x0c000408u);
+    put(bytes, 328, 0);
+    put(bytes, 332, 0);
+    constexpr std::string_view path_text = "asset/test.bin";
+    for (std::size_t i = 0; i < path_text.size(); ++i)
+    {
+        bytes[336 + i] = static_cast<std::uint8_t>(path_text[i]);
+    }
+    bytes[350] = 0; bytes[351] = 0;
+    put(bytes, 352, 0x1010); put(bytes, 356, 1);
+    put(bytes, 360, 0x1000); put(bytes, 364, 3);
+    put(bytes, 368, 0x1010); put(bytes, 372, 5);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 32;
+    }
+    const auto audit = a::audit_entry_candidates(*file);
+    if (!audit || audit->records.size() != 3 || audit->retained != 1 ||
+        audit->withheld != 2 || audit->conflicts != 0 ||
+        audit->records[1].address != 0x1010u || audit->records[1].path_bytes != 14u ||
+        audit->records[1].calls != 1 || audit->records[1].pointers != 2 ||
+        audit->records[1].family_memberships != 2 ||
+        audit->records[2].data_sections != 1 ||
+        audit->records[2].disposition != a::e_entry_disposition::withhold_data_hint)
+    {
+        return 33;
+    }
+    // An explicit ELF entry conflicting with the path must not be withheld.
+    put(bytes, 24, 0x1010);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 34;
+    }
+    const auto conflict = a::audit_entry_candidates(*file);
+    if (!conflict || conflict->conflicts != 1 || conflict->withheld != 1 ||
+        conflict->records[1].disposition != a::e_entry_disposition::conflicting_evidence)
+    {
+        return 35;
     }
     return 0;
 }
