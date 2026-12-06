@@ -22,6 +22,8 @@ Primary manuals and published ABI specifications are the starting point for arch
 | [R5900-LLVM-IR](https://github.com/twist84/R5900-LLVM-IR/tree/5493a60a04d8483de0f90c64d47806e4b40bc755) | EE implementation and tests | Own project; review third-party-derived components separately |
 | [MIPS-To-LLVM-IR-To-C](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/tree/62b273f900c841460d09d9957284ef0d2cf19728) | Runtime experiments, discovery evidence and integration | Own project; retain provenance |
 
+| [UFE3 recompilation project](https://github.com/idiazraz/ufe3-recomp/tree/88d0e29cf0272bffe5d0e849a9c6937e44d40c68) | Scoped ERX prelinker record observations and reported single-title results | GPL-3.0; reference only, no implementation, binary or manifest imported |
+
 This initial index is not an exhaustive literature review. Primary Sony manual titles, revisions, section/page references and rights must be recorded individually when used. The PS2Tek entry is community documentation, not an official Sony publication. No manual or third-party source is vendored.
 
 ## Contribution boundary

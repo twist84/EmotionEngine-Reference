@@ -1,4 +1,5 @@
 #include <ee_reference/sony_relocations.hpp>
+#include <ee_reference/erx.hpp>
 
 #include <array>
 
@@ -71,6 +72,75 @@ int main()
             std::span<const std::uint8_t>(bytes).first(4)), elf::e_chain_error::address_outside_range))
     {
         return 7;
+    }
+    std::array<std::uint8_t, 72> erx{};
+    put(erx, 0, 0x4c785265u); // eRxL
+    put(erx, 4, 0x01004269u); // iB plus two unknown bytes
+    put(erx, 16, 0x12345678u);
+    put(erx, 20, 0xabcd0102u);
+    put(erx, 32, 0u);
+    put(erx, 36, 0x2000u);
+    put(erx, 40, 0xffffffffu);
+    const auto library = elf::observe_erx_library_words(erx);
+    using stop = elf::e_erx_library_stop;
+    if (!library || library->header.name_address() != 0x12345678u ||
+        library->header.version_raw() != 0xabcd0102u ||
+        library->header.version_candidate() != 0x0102u ||
+        library->header.raw[1] != 0x01004269u ||
+        library->words != std::vector<std::uint32_t>{0u, 0x2000u} ||
+        library->stop != stop::sentinel || library->next_offset != 44u)
+    {
+        return 8;
+    }
+    const auto limited = elf::observe_erx_library_words(erx, 1);
+    const auto short_record = elf::observe_erx_library_words(std::span(erx).first(39));
+    const auto range_end = elf::observe_erx_library_words(std::span(erx).first(40));
+    if (!limited || limited->stop != stop::word_limit || limited->next_offset != 36u ||
+        !short_record || short_record->stop != stop::truncated ||
+        !range_end || range_end->stop != stop::range_end ||
+        elf::observe_erx_record_header(std::span(erx).first(31)))
+    {
+        return 9;
+    }
+    put(erx, 36, 0x4c785265u);
+    put(erx, 40, 0x00004269u);
+    const auto next = elf::observe_erx_library_words(erx);
+    if (!next || next->stop != stop::next_marker || next->next_offset != 36u ||
+        next->words.size() != 1u)
+    {
+        return 10;
+    }
+    put(erx, 0, 0x73587245u); // ErXs
+    put(erx, 4, 0x00427554u); // TuB NUL
+    put(erx, 24, 0x1004u);
+    put(erx, 28, 0x1014u);
+    const auto header = elf::observe_erx_record_header(erx);
+    const auto range = header ? elf::observe_erx_stub_range(*header) : std::nullopt;
+    if (!range || range->begin != 0x1004u || range->end != 0x1014u ||
+        range->slot_count != 2u || elf::observe_erx_library_words(erx))
+    {
+        return 11;
+    }
+    put(erx, 28, 0x1000u);
+    if (elf::observe_erx_stub_range(*elf::observe_erx_record_header(erx)))
+    {
+        return 12;
+    }
+    using slot = elf::e_erx_stub_slot;
+    for (unsigned ordinal = 0; ordinal <= 65535u; ++ordinal)
+    {
+        const auto result = elf::observe_erx_stub_slot(0x4du, 0x24000000u | ordinal);
+        if (result.kind != slot::ordinal_candidate || !result.ordinal || *result.ordinal != ordinal)
+        {
+            return 13;
+        }
+    }
+    if (elf::observe_erx_stub_slot(0, 0).kind != slot::padding ||
+        elf::observe_erx_stub_slot(0x4du, 0x24200000u).kind != slot::unknown ||
+        elf::observe_erx_stub_slot(0x4du, 0x24010000u).kind != slot::unknown ||
+        elf::observe_erx_stub_slot(0x03e00008u, 0x24000001u).ordinal)
+    {
+        return 14;
     }
     return 0;
 }
