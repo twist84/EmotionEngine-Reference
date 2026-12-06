@@ -527,9 +527,12 @@ write effects and PCSX2 FCR access observations; not architectural masks.
 selected VU1 scoreboard lane observations, including per-half masks
 and literal suppression. It is not a complete dependency or timing model.
 
-`ee_reference/gs_address.hpp` exposes page-local pixel payload locations
-and raw GS transfer descriptors with logical host payload extent. No
-surface wrapping, general base addressing or GS state machine is provided.
+`ee_reference/gs_address.hpp` exposes page-local and normalized surface pixel
+locations, raw GS transfer descriptors, logical host extent and nominal local-copy
+coordinates. `ee_reference/gs_transfer.hpp` adds exact payload access to caller-owned
+4 MiB VRAM, bounded local-copy overlap planning, explicit comparison policies and
+logical host transfer state. See the [GS transfer audit](hardware/gs-transfer-audit.md).
+This is not a GS renderer or physical FIFO/arbitration model.
 
 `ee_reference/ipu_observations.hpp` and `ee_reference/sif_observations.hpp`
 provide bounded fixed-input and mailbox/reboot projections, not device emulation.

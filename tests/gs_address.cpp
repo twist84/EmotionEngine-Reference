@@ -452,5 +452,71 @@ int main()
     {
         return 37;
     }
+    // Direction-sensitive vertical overlap; destination aliases
+    // physical source bits even when colour/depth base fields differ.
+    blit = {{0u,1u,0u},{0u,1u,0u},0u,0u,0u,1u,0u,2u,2u,2u};
+    for (unsigned order = 0u; order < 4u; ++order)
+    {
+        blit.order = order;
+        const auto plan = d::plan_gs_local_copy(blit);
+        if (!plan || !plan->overlap || plan->repeated_destination ||
+            plan->read_after_write != ((order & 1u) == 0u))
+        {
+            return 38;
+        }
+        // An independent interval oracle compares all source/dest
+        // pairs, not the planner's accumulated byte masks.
+        bool any = false, hazard = false, repeated_dst = false;
+        const auto intersect = [](d::s_gs_pixel_location a,d::s_gs_pixel_location b)
+        {
+            const auto begin_a = std::uint64_t{a.byte_offset} * 8u + a.bit_offset;
+            const auto begin_b = std::uint64_t{b.byte_offset} * 8u + b.bit_offset;
+            return begin_a < begin_b + b.payload_bits &&
+                begin_b < begin_a + a.payload_bits;
+        };
+        for (std::size_t a = 0; a < plan->pixels.size(); ++a)
+        {
+            for (std::size_t b = 0; b < plan->pixels.size(); ++b)
+            {
+                const bool same = intersect(plan->pixels[a].destination,plan->pixels[b].source);
+                any |= same;
+                hazard |= same && a < b;
+                repeated_dst |= a < b &&
+                    intersect(plan->pixels[a].destination,plan->pixels[b].destination);
+            }
+        }
+        if (any != plan->overlap || hazard != plan->read_after_write ||
+            repeated_dst != plan->repeated_destination)
+        {
+            return 39;
+        }
+    }
+    blit = {{0u,1u,0u},{24u,1u,0x30u},0u,0u,0u,0u,0u,1u,1u,2u};
+    const auto depth_alias = d::plan_gs_local_copy(blit);
+    if (!depth_alias || !depth_alias->overlap || depth_alias->read_after_write ||
+        depth_alias->pixels[0].source.byte_offset != depth_alias->pixels[0].destination.byte_offset)
+    {
+        return 40;
+    }
+    // Ownership transfer of a partially staged upload must not leave
+    // a second active stream or duplicate a commit.
+    host24.destination = {0u,1u,1u};
+    if (!host.begin(host24,vram) || !host.push(vram,std::span(packed24).first(1u)))
+    {
+        return 41;
+    }
+    d::c_gs_host_transfer moved(std::move(host));
+    if (host.direction() != 3u || host.remaining_bytes() != 0u ||
+        moved.direction() != 0u || moved.remaining_bytes() != 5u ||
+        host.push(vram,std::span(packed24).subspan(1u)))
+    {
+        return 42;
+    }
+    host = std::move(moved);
+    if (moved.direction() != 3u || !host.push(vram,std::span(packed24).subspan(1u)) ||
+        host.direction() != 3u || vram[4] != 4u || vram[5] != 5u || vram[6] != 6u)
+    {
+        return 43;
+    }
     return 0;
 }

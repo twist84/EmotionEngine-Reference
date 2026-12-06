@@ -293,6 +293,30 @@ inline void unpack_host_payload(std::span<std::uint8_t> vram,
 class c_gs_host_transfer
 {
 public:
+    c_gs_host_transfer() = default;
+    c_gs_host_transfer(const c_gs_host_transfer&) = delete;
+    c_gs_host_transfer& operator=(const c_gs_host_transfer&) = delete;
+
+    // Moving a staged transfer hands off its logical payload and
+    // resets the source to idle, rather than leave an active empty plan.
+    c_gs_host_transfer(c_gs_host_transfer&& other) noexcept
+    {
+        *this = std::move(other);
+    }
+
+    c_gs_host_transfer& operator=(c_gs_host_transfer&& other) noexcept
+    {
+        if (this != &other)
+        {
+            m_plan = std::move(other.m_plan);
+            m_bytes = std::move(other.m_bytes);
+            m_read_offset = other.m_read_offset;
+            m_direction = other.m_direction;
+            other.cancel();
+        }
+        return *this;
+    }
+
     unsigned direction() const
     {
         return m_direction;

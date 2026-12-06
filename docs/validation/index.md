@@ -242,3 +242,5 @@ Deferred retail evidence: [SDBZ USA discovery regression](../analysis/sdbz-disco
 F3 ERX candidate and MHI16 combined CI 47691464281/47691575955 passed Linux/Windows; F2 expanded package consumer CI 47691357168 also passed. GS local-copy batch adds exact field accesses for all 13 formats, bit-level overlap and earlier-write classification, directed nominal-vs-snapshot candidate comparison, reversed traversal, disjoint high nibbles, wrapped aliases and repeated destination rejection. CI pending; synthetic only.
 
 F3 GS host logical-byte fixture: all 13 formats, nine pixels per format across row boundaries, split pixel chunks, little-endian bit oracle, final nibble padding, explicit download snapshot, exact upload completion, 24-bit alpha and contiguous byte preservation, cancel/invalid/oversize rejection. No new hardware observations. CI pending.
+
+F3 GS audit fixtures: four vertical traversal orders compared with pairwise interval oracle, colour/depth XOR physical alias across distinct bases, and move construction/assignment of staged upload. No physical observations. CI pending.
