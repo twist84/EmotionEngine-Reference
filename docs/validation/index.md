@@ -186,3 +186,7 @@ F2.11 raw XGKICK fixtures cover VU0/missing context/busy rejection, wrapped EOP 
 F2.11 corrected primary p.52 successor hold: second XGKICK/ABS pair issues with no extra busy stall; following NOP rejected without advancing cursor while predecessor remains published. Explicit elapsed cycles retire ABS, matching predecessor consumption and successor grant release held pair. External-predecessor cancellation and replay protection tested. CI pending; initial busy-rejection statement superseded.
 
 F2.10 combined CI 47680467109 passed Linux but Windows /WX C4456 shadowed a local fixture variable; repair 405d1ec CI 47680808354 passed Linux and Windows. F2.10 scoped acceptance complete; 10/17 F2 milestones. F2.11 initial build omitted shared devices namespace qualification; fixed in 93792391 after primary successor-hold follow-up. CI 47681097437 pending. No new hardware measurements.
+
+F2.12 first batch: physical VI and rounded ACC publication distinct from forwarded micro values, ordered S-stage queue, initial snapshot compatibility and remaining physical delay. Tests inspect two consecutive writes before/between/after retirement without clobbering younger forwarded values. Existing unresolved VI load/IALU WAW rejection retained. CI pending.
+
+F2.11 combined CI 47681097437 passed both platforms; bounded acceptance complete, 11/17. Live streaming/global arbitration remain F3 and E/FLUSH hazard F2.16.

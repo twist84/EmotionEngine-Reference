@@ -666,8 +666,8 @@ constexpr bool retire_vu_control_pair(s_vu_control_cursor& cursor, bool vu1,
 }
 
 // The register file here is the microinstruction-visible view. Ordinary
-// IALU forwarding is reflected after one cycle; physical S-stage CCR
-// transfers are deliberately outside this view.
+// IALU forwarding is reflected after one cycle; separately tracked
+// S-stage publication supplies physical CCR and rounded ACC snapshots.
 struct s_vu_vf_value
 {
     unsigned reg, mask;
@@ -704,6 +704,8 @@ struct s_vu_value_batch
     std::optional<s_vu_vf_value> upper{}, lower{};
     std::optional<s_vu_vi_value> vi{};
     s_vu_flag_effects flags{};
+    bool vi_forwarded{};
+    std::optional<s_vu_vector> acc{};
 };
 
 struct s_vu_timed_state
@@ -713,7 +715,36 @@ struct s_vu_timed_state
     // Index zero retires at the next cycle. Separate issue batches
     // preserve older writes even when a later pair targets that lane.
     std::array<s_vu_value_batch, 4> pending{};
+    // Overrides exist only while an issued write is pending. This
+    // retains compatibility with caller-initialized register snapshots.
+    std::array<std::optional<std::uint16_t>,16> physical_vi{};
+    std::optional<s_vu_vector> physical_acc{};
 };
+
+constexpr std::uint16_t read_vu_physical_vi(const s_vu_timed_state& state, unsigned reg)
+{
+    return reg == 0 || reg >= 16 ? 0 : state.physical_vi[reg].value_or(state.registers.read_vi(reg));
+}
+
+constexpr s_vu_vector read_vu_physical_acc(const s_vu_timed_state& state)
+{
+    return state.physical_acc.value_or(state.registers.acc);
+}
+
+// Maximum remaining physical publication delay for a register, not
+// the micro-visible IALU readiness. Caller provides a valid index.
+constexpr unsigned vu_physical_vi_remaining(const s_vu_timed_state& state, unsigned reg)
+{
+    unsigned remaining = 0;
+    for (unsigned slot = 0; slot < state.pending.size(); ++slot)
+    {
+        if (state.pending[slot].vi && state.pending[slot].vi->reg == reg)
+        {
+            remaining = slot + 1u;
+        }
+    }
+    return remaining;
+}
 
 constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cycles)
 {
@@ -732,7 +763,32 @@ constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cyc
         write(batch.upper);
         if (batch.vi)
         {
-            state.registers.write_vi(batch.vi->reg, batch.vi->value);
+            const auto reg = batch.vi->reg;
+            bool younger = false, younger_forwarded = false;
+            for (unsigned slot = 1; slot < state.pending.size(); ++slot)
+            {
+                const auto& next = state.pending[slot];
+                if (next.vi && next.vi->reg == reg)
+                {
+                    younger = true;
+                    younger_forwarded |= next.vi_forwarded;
+                }
+            }
+            state.physical_vi[reg] = younger ?
+                std::optional<std::uint16_t>{batch.vi->value} : std::nullopt;
+            if (!younger_forwarded)
+            {
+                state.registers.write_vi(reg,batch.vi->value);
+            }
+        }
+        if (batch.acc)
+        {
+            bool younger = false;
+            for (unsigned slot = 1; slot < state.pending.size(); ++slot)
+            {
+                younger |= state.pending[slot].acc.has_value();
+            }
+            state.physical_acc = younger ? batch.acc : std::nullopt;
         }
         const auto& flags = batch.flags;
         auto& status = state.clock.external.q.status;
@@ -867,8 +923,17 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
     {
         lower.reset();
     }
-    staged.pending.back() = {values->upper, lower,
-        effects.ordinary.vi_load_writes != 0 ? values->vi : std::nullopt, values->flags};
+    const bool forwarded_vi = effects.ordinary.vi_load_writes == 0;
+    if (values->vi && !staged.physical_vi[values->vi->reg])
+    {
+        staged.physical_vi[values->vi->reg] = staged.registers.read_vi(values->vi->reg);
+    }
+    if (values->acc && !staged.physical_acc)
+    {
+        staged.physical_acc = staged.registers.acc;
+    }
+    staged.pending.back() = {values->upper, lower, values->vi, values->flags,
+        forwarded_vi, values->acc};
     advance_vu_value_writebacks(staged, 1);
     if (values->vi && effects.ordinary.vi_load_writes == 0)
     {

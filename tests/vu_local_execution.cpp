@@ -289,7 +289,8 @@ int main()
             values.vi = ee::s_vu_vi_value{3,9};
             return values;
         });
-    if (!forwarded || timed.registers.read_vi(3) != 9)
+    if (!forwarded || timed.registers.read_vi(3) != 9 ||
+        ee::read_vu_physical_vi(timed,3) != 7 || ee::vu_physical_vi_remaining(timed,3) != 3)
     {
         return 27;
     }
@@ -428,6 +429,45 @@ int main()
         {
             return 43;
         }
+    }
+    // Consecutive forwarded IALU results retain distinct S-stage values.
+    timed = {};
+    timed.registers.vi[3] = 0x1234;
+    timed.registers.acc = previous;
+    const auto write_pair = [&](std::uint16_t value, const ee::s_vu_vector& acc)
+    {
+        return ee::issue_vu_timed_values(timed,alu,qop::other,{},false,false,
+            [&](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+                -> std::optional<ee::s_vu_pair_values>
+            {
+                ee::s_vu_pair_values values{};
+                values.vi = ee::s_vu_vi_value{3,value};
+                values.acc = acc;
+                return values;
+            });
+    };
+    if (!write_pair(0x5678,words) || !write_pair(0xabcd,previous) ||
+        timed.registers.read_vi(3) != 0xabcd ||
+        ee::read_vu_physical_vi(timed,3) != 0x1234 ||
+        ee::read_vu_physical_acc(timed) != previous)
+    {
+        return 44;
+    }
+    ee::advance_vu_timed(timed,2);
+    if (ee::read_vu_physical_vi(timed,3) != 0x5678 ||
+        timed.registers.read_vi(3) != 0xabcd ||
+        ee::read_vu_physical_acc(timed) != words || timed.registers.acc != previous)
+    {
+        return 45;
+    }
+    ee::advance_vu_timed(timed,1);
+    if (ee::read_vu_physical_vi(timed,3) != 0xabcd ||
+        ee::read_vu_physical_acc(timed) != previous ||
+        timed.physical_vi[3] || timed.physical_acc ||
+        ee::vu_physical_vi_remaining(timed,3) != 0 ||
+        ee::read_vu_physical_vi(timed,0) != 0)
+    {
+        return 46;
     }
     return 0;
 }
