@@ -192,3 +192,5 @@ F2.12 first batch: physical VI and rounded ACC publication distinct from forward
 F2.11 combined CI 47681097437 passed both platforms; bounded acceptance complete, 11/17. Live streaming/global arbitration remain F3 and E/FLUSH hazard F2.16.
 
 F2.12 raw transfer fixtures cover physical old/new VI, interlock wait/release, cross-bank macro waits independent of I, full VF round trip, VI/VF/GPR zero, CCR masks and sign extension, supplied control snapshots, command projections, busy CMSAR1, flag timing and malformed words/wrong unit. CI pending.
+
+F2.12 timing/priority fixtures cover nominal one/two-cycle documented successor stalls, nonhazard examples and unknown contexts, then explicit coincident S-stage COP2 VF/VI writes over retiring upper/IALU results. Physical VI/ACC batch 20bc0829 CI 47681448466 passed both platforms; raw transfer CI 47681739627 pending. Latest combined CI pending.

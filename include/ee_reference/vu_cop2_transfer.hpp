@@ -31,6 +31,91 @@ constexpr std::optional<s_vu_cop2_instruction> decode_vu_cop2_transfer(std::uint
     return s_vu_cop2_instruction{op,(word >> 16u)&31u,(word >> 11u)&31u,(word&1u)!=0};
 }
 
+// Nominal immediate-successor timing in the EE macro pipeline.
+// Caller establishes absence of cache misses/store-buffer blockage.
+// The two-cycle RAW example is same-bank; cross-bank transfer-only
+// interactions are not inferred from the macro arithmetic hazard rule.
+enum class e_vu_macro_successor { arithmetic, transfer_from, transfer_to };
+
+constexpr std::optional<unsigned> vu_cop2_successor_stall(
+    e_vu_cop2_transfer prior, unsigned prior_reg,
+    e_vu_macro_successor next, unsigned next_reg = 0,
+    bool next_vector = false, bool normal_conditions = true)
+{
+    using op = e_vu_cop2_transfer;
+    if (!normal_conditions || prior_reg >= 32 || next_reg >= 32)
+    {
+        return {};
+    }
+    const bool to_vu = prior == op::ctc2 || prior == op::qmtc2;
+    const bool prior_vector = prior == op::qmfc2 || prior == op::qmtc2;
+    if (next == e_vu_macro_successor::arithmetic)
+    {
+        return to_vu ? 1u : 0u;
+    }
+    if (next == e_vu_macro_successor::transfer_to || !to_vu ||
+        prior_reg == 0 || next_reg == 0 || prior_reg != next_reg)
+    {
+        return 0u;
+    }
+    if (prior_vector != next_vector)
+    {
+        return {}; // transfer-only cross-bank RAW not established
+    }
+    return 2u;
+}
+
+// A boundary collision is different from an arbitrary asynchronous
+// overwrite. The primary priority rule (p.44) applies only at a
+// simultaneous register writeback. Resolve that known event by
+// suppressing the retiring write; refuse any younger same-register
+// pending writes or forwarded state that needs separate arbitration.
+constexpr bool prepare_vu_cop2_same_s_write(s_vu_timed_state& state,
+    bool vector,unsigned reg)
+{
+    if (reg == 0 || reg >= (vector ? 32u : 16u))
+    {
+        return false;
+    }
+    auto matches = [&](const s_vu_value_batch& batch)
+    {
+        return vector ? (batch.upper && batch.upper->reg == reg) ||
+            (batch.lower && batch.lower->reg == reg) :
+            batch.vi && batch.vi->reg == reg;
+    };
+    if (!matches(state.pending[0]))
+    {
+        return false;
+    }
+    for (unsigned slot = 1; slot < state.pending.size(); ++slot)
+    {
+        if (matches(state.pending[slot]))
+        {
+            return false;
+        }
+    }
+    // Caller must perform the COP2 write at this exact S boundary,
+    // then advance elapsed time once. No suppression of other effects.
+    auto& batch = state.pending[0];
+    if (vector)
+    {
+        if (batch.upper && batch.upper->reg == reg)
+        {
+            batch.upper.reset();
+        }
+        if (batch.lower && batch.lower->reg == reg)
+        {
+            batch.lower.reset();
+        }
+    }
+    else
+    {
+        batch.vi.reset();
+        state.physical_vi[reg].reset();
+    }
+    return true;
+}
+
 enum class e_vu_cop2_outcome
 {
     completed, wait_macro, wait_completion, wait_m_release, wait_retirement,
@@ -43,6 +128,7 @@ enum class e_vu_cop2_outcome
 struct s_vu_cop2_context
 {
     bool micro_active{}, m_release{}, vu1_running{}, flag_timing_safe{};
+    bool same_s_write{};
     std::array<unsigned,32> macro_remaining{};
     std::optional<std::uint32_t> tpc{}, cmsar0{}, fbrst{}, vpu_stat{};
 };
@@ -120,7 +206,9 @@ constexpr s_vu_cop2_result execute_vu_cop2_transfer(s_vu_micro_state& state,
     {
         return {outcome::wait_retirement,pending};
     }
-    if (to_vu && pending != 0)
+    if (to_vu && pending != 0 &&
+        (!context.same_s_write || pending != 1 || (!vector && reg >= 16) ||
+         !prepare_vu_cop2_same_s_write(timed,vector,reg)))
     {
         return {outcome::conflicting_write,pending};
     }

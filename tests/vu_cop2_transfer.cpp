@@ -111,5 +111,45 @@ int main()
     {
         return 13;
     }
+    // Direct manual timing examples, no invented cache/bus durations.
+    using op = ee::e_vu_cop2_transfer;
+    using successor = ee::e_vu_macro_successor;
+    if (ee::vu_cop2_successor_stall(op::qmtc2,2,successor::arithmetic) != 1u ||
+        ee::vu_cop2_successor_stall(op::qmtc2,2,successor::transfer_from,2,true) != 2u ||
+        ee::vu_cop2_successor_stall(op::qmtc2,2,successor::transfer_from,3,true) != 0u ||
+        ee::vu_cop2_successor_stall(op::qmfc2,2,successor::transfer_to,2,true) != 0u ||
+        ee::vu_cop2_successor_stall(op::qmtc2,2,successor::transfer_from,2,false) ||
+        ee::vu_cop2_successor_stall(op::ctc2,2,successor::arithmetic,0,false,false))
+    {
+        return 14;
+    }
+    // Known coincident S-stage transfer takes whole-register priority
+    // over upper/lower writes, but unrelated effects remain intact.
+    state = {};
+    context = {};
+    state.timed.registers.vi[1] = 0x1234;
+    state.timed.registers.vf[2] = {0xbf800000u,0,0,0};
+    const unsigned abs = 0x1fdu | (8u<<21u) | (3u<<16u) | (2u<<11u);
+    if (!ee::execute_vu_micro_pair(state,memory,unit,
+        0x80000032u|(1u<<16u)|(5u<<6u),abs) ||
+        !ee::advance_vu_micro_memory(state,memory,unit,2))
+    {
+        return 15;
+    }
+    context.micro_active = true;
+    if (transfer(5,2,3).outcome != o::conflicting_write ||
+        transfer(6,2,1).outcome != o::conflicting_write)
+    {
+        return 16;
+    }
+    context.same_s_write = true;
+    if (transfer(5,2,3).outcome != o::completed ||
+        transfer(6,2,1).outcome != o::completed ||
+        !ee::advance_vu_micro_memory(state,memory,unit,1) ||
+        state.timed.registers.read_vf(3) != gpr ||
+        ee::read_vu_physical_vi(state.timed,1) != 0xbeefu)
+    {
+        return 17;
+    }
     return 0;
 }
