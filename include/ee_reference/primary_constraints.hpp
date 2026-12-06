@@ -30,6 +30,10 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "eret", 0xffffffffu, 0x42000018u, 316},
     {e_domain::r5900, "tlbr", 0xffffffffu, 0x42000001u, 338},
     {e_domain::r5900, "abs_s", 0xffff003fu, 0x46000005u, 342},
+    {e_domain::r5900, "c_eq", 0xffe007ffu, 0x46000032u, 349},
+    {e_domain::r5900, "c_f", 0xffe007ffu, 0x46000030u, 350},
+    {e_domain::r5900, "c_le", 0xffe007ffu, 0x46000036u, 351},
+    {e_domain::r5900, "c_lt", 0xffe007ffu, 0x46000034u, 352},
     {e_domain::r5900, "cfc1", 0xffe007ffu, 0x44400000u, 353},
     {e_domain::r5900, "ctc1", 0xffe007ffu, 0x44c00000u, 354},
     {e_domain::r5900, "cvt_w", 0xffff003fu, 0x46000024u, 356},
@@ -392,5 +396,38 @@ constexpr std::optional<s_spec_nmi> specified_nmi(std::uint32_t status,
     return s_spec_nmi{0xbfc00000u, status | 0x00400004u,
         (cause & ~0x40070000u) | 0x00010000u | (delay ? 0x40000000u : 0u),
         delay ? pc - 4u : pc};
+}
+// EE-ISA v6.0 pp.349–352; EE-CORE p.156.
+// Map the finite EE format to an ordered unsigned key. Exponent-zero
+// inputs, including both zero signs, share one key.
+constexpr std::uint32_t specified_fpu_order_key(std::uint32_t bits)
+{
+    if (specified_fpu_zero(bits))
+    {
+        bits = 0;
+    }
+    return (bits & 0x80000000u) != 0 ? ~bits : bits ^ 0x80000000u;
+}
+
+enum class e_spec_fpu_compare { always_false, equal, less, less_equal };
+
+// Returns FCR31 readback after an already executable comparison.
+// No arithmetic cause/sticky flags are modified.
+constexpr std::optional<std::uint32_t> specified_fpu_compare(e_spec_fpu_compare op,
+    std::uint32_t fs, std::uint32_t ft, std::uint32_t prior)
+{
+    const auto a = specified_fpu_order_key(fs);
+    const auto b = specified_fpu_order_key(ft);
+    bool condition = false;
+    switch (op)
+    {
+    case e_spec_fpu_compare::always_false: break;
+    case e_spec_fpu_compare::equal: condition = a == b; break;
+    case e_spec_fpu_compare::less: condition = a < b; break;
+    case e_spec_fpu_compare::less_equal: condition = a <= b; break;
+    default: return {};
+    }
+    return specified_fcr31_readback((prior & ~0x00800000u) |
+        (condition ? 0x00800000u : 0u));
 }
 }

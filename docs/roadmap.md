@@ -147,8 +147,8 @@ Track completed **bounded** deliverables separately from residual research. A ch
 - [x] COP0 scoped direct-write observations, TLB field layouts, page-size/cache/global and scratchpad configuration queries (f8b20414).
 - [x] COP0 interrupt gating, effective mode, EI/DI, exception vector classes, level-1 restart and ERET (bafc4271).
 - [x] COP1 FCR access observations, specified readback, CVT.W.S saturation and DIV.S zero-divisor subset (d47b30aa).
-- [ ] COP0 recognized address-fault and NMI state projections implemented; verify new cross-platform CI.
-- [ ] Remaining EE encoding/operand legality; complete COP0 register, translation and exception side effects; remaining level-2/reset/counter/debug and COP1 numerical/flag semantics.
+- [x] COP0 recognized address-fault and NMI state projections (ea100ede, CI 47667347453).
+- [ ] COP1 comparison queries and four additional fixed-field patterns implemented, pending native CI. Remaining EE encoding/operand legality; complete COP0 register, translation and exception side effects; remaining level-2/reset/counter/debug and COP1 numerical/flag semantics.
 
 #### F2 — COP2 and VU
 
@@ -165,7 +165,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 #### F4 — Evidence and closure
 
 - [x] Complete pinned ps2autotests expected-file inventory: 78 source/executable/transcript identities, structural validation (21513597, CI 47667005652).
-- [x] Independent historical differential spot checks: 320 MMI tuples and 21 explicit CVT.W.S pairs; not new hardware tests.
+- [x] Independent historical differential spot checks: 320 MMI tuples, 21 explicit CVT.W.S pairs and 92 explicit COP1 comparisons; not new hardware tests.
 - [ ] Map individual test scopes to claims and discrepancies; expand independent differential fixtures and identify essential physical hardware probes.
 - [ ] Consolidated completeness audit, residual evidence dispositions and final acceptance. Do not declare Phase F complete solely because CI passes or a partial query exists.
 

@@ -50,3 +50,7 @@ The complete non-truncated Git tree for [97469ffb](https://github.com/unknownbra
 ### COP1 historical differential spot check
 
 Independently evaluated all 21 explicit hexadecimal CVT.W.S input/result pairs in [convert.expected](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/cpu/ee_fpu/convert.expected) with a separate BigInt sign/exponent/significand model (21/21 match). Symbolic input labels were excluded; CVT.S.W was not evaluated. This is a differential comparison with historical expected outputs, not execution of the C++ library or new console validation. No original output text stored. The pinned [fcr.expected](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/cpu/ee_fpu/fcr.expected) also records index aliasing and the revision value 0x30 for the observed setup; these are not specification legality or universal revision claims.
+
+### COP1 comparison cross-check
+
+All 92 explicit hexadecimal input pairs in pinned [compare.expected](https://github.com/unknownbrackets/ps2autotests/blob/97469ffbed8631277b94e28d01dabd702aa97ef3/tests/cpu/ee_fpu/compare.expected) matched an independent exact scaled BigInt value comparison (23 each for EQ/F/LE/LT). Exponent-zero inputs map to zero; normal values, including exponent 255, are signed integer significands scaled to a shared exponent. Symbolic inputs excluded. This is an independent evaluation of historical output, not execution of the C++ implementation or new console measurements.

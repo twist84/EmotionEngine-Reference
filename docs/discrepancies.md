@@ -61,3 +61,5 @@ ledger entries remain individually open until justified verification.
 
 - **EE-023:** EE-CORE v6.0 p.94 Table 4-3 lists debug EXC2=4, while the Cause layout p.75 and detailed debug entry p.98 give 3. Retain both observations; 3 is the corroborated manual interpretation, not a new hardware result. No level-2 cause write API yet.
 - **EE-024:** EE-CORE v6.0 p.109 trap operation paragraph gives ExcCode=12, but its heading table, p.75 Cause layout and p.94 Table 4-3 give 13; p.110 assigns 12 to overflow. Existing level-1 source inventory retains 13 for trap. Hardware confirmation remains independent.
+
+- **EE-025:** EE-ISA v6.0 p.351 C.LE.S prose omits equality, while its mathematical description and operation explicitly include equality. The pinned ps2autotests comparison output also includes true equal cases. Use inclusive comparison; retain the prose discrepancy as documentation evidence, not a hardware fault.

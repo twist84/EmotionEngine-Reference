@@ -410,5 +410,35 @@ int main()
             }
         }
     }
+    using compare = ee::e_spec_fpu_compare;
+    constexpr compare comparisons[] = {compare::always_false, compare::equal,
+        compare::less, compare::less_equal};
+    // Strictly ordered groups, including exponent-255 finite magnitudes
+    // and four encodings of the same zero value.
+    constexpr std::uint32_t values[] = {0xffffffffu, 0xff800000u, 0xbf800000u,
+        0x80800000u, 0x807fffffu, 0x80000000u, 0u, 0x007fffffu,
+        0x00800000u, 0x3f800000u, 0x7f800000u, 0x7fffffffu};
+    constexpr unsigned ranks[] = {0, 1, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8};
+    for (unsigned i = 0; i < 12; ++i)
+    {
+        for (unsigned j = 0; j < 12; ++j)
+        {
+            const bool expected[] = {false, ranks[i] == ranks[j],
+                ranks[i] < ranks[j], ranks[i] <= ranks[j]};
+            for (unsigned op = 0; op < 4; ++op)
+            {
+                for (unsigned old = 0; old < 2; ++old)
+                {
+                    const auto result = ee::specified_fpu_compare(comparisons[op],
+                        values[i], values[j], 0x0103c079u | (old << 23u));
+                    if (!result || *result !=
+                        (0x0103c079u | (expected[op] ? 0x00800000u : 0u)))
+                    {
+                        return 33;
+                    }
+                }
+            }
+        }
+    }
     return 0;
 }
