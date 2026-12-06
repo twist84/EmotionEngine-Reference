@@ -144,5 +144,75 @@ int main()
     {
         return 10;
     }
+    auto copy = transfer;
+    copy.direction = 2;
+    copy.source_x = 2047;
+    copy.source_y = 2046;
+    copy.destination_x = 10;
+    copy.destination_y = 20;
+    for (unsigned order = 0; order < 4; ++order)
+    {
+        copy.order = order;
+        for (unsigned i = 0; i < 9; ++i)
+        {
+            const auto actual = d::observe_gs_copy_coordinates(copy, i);
+            const auto x = order >= 2 ? 2u - i % 3u : i % 3u;
+            const auto y = order % 2u == 1u ? 2u - i / 3u : i / 3u;
+            if (!actual || actual->source_x != (2047u + x) % 2048u ||
+                actual->source_y != (2046u + y) % 2048u ||
+                actual->destination_x != 10u + x || actual->destination_y != 20u + y)
+            {
+                return 11;
+            }
+        }
+    }
+    if (d::observe_gs_copy_coordinates(copy, 9) ||
+        d::observe_gs_copy_coordinates(transfer, 0))
+    {
+        return 12;
+    }
+    constexpr std::uint32_t storage = 0xa5c3e781u;
+    for (unsigned psm = 0; psm < 64; ++psm)
+    {
+        const auto g = d::gs_pixel_geometry(psm);
+        if (!g)
+        {
+            continue;
+        }
+        for (unsigned nibble = 0; nibble < (psm == 0x14u ? 2u : 1u); ++nibble)
+        {
+            const auto shift = g->payload_shift + nibble * 4u;
+            for (unsigned bit = 0; bit < 32; ++bit)
+            {
+                const auto raw = std::uint32_t{1} << bit;
+                const auto extracted = d::observe_gs_extract_payload(psm, raw, nibble);
+                const auto expected = bit >= shift && bit - shift < g->payload_bits ?
+                    raw >> shift : 0u;
+                const auto merged = d::observe_gs_merge_payload(psm, storage, raw, nibble);
+                if (!extracted || *extracted != expected || !merged)
+                {
+                    return 13;
+                }
+                for (unsigned target = 0; target < 32; ++target)
+                {
+                    const bool selected = target >= shift && target - shift < g->payload_bits;
+                    const bool expected_bit = selected ? target - shift == bit :
+                        ((storage >> target) & 1u) != 0;
+                    if (((*merged >> target) & 1u) != (expected_bit ? 1u : 0u))
+                    {
+                        return 14;
+                    }
+                }
+            }
+        }
+    }
+    if (d::observe_gs_merge_payload(0x01, storage, 0x12345678u) != 0xa5345678u ||
+        d::observe_gs_merge_payload(0x2c, storage, 2u) != 0x25c3e781u ||
+        d::observe_gs_merge_payload(0x14, storage, 6u, 1) != 0xa5c3e761u ||
+        d::observe_gs_extract_payload(0x00, storage, 1) ||
+        d::observe_gs_merge_payload(0x12, storage, 0))
+    {
+        return 15;
+    }
     return 0;
 }

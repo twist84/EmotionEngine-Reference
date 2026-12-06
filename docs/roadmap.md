@@ -153,14 +153,14 @@ Track completed **bounded** deliverables separately from residual research. A ch
 #### F2 — COP2 and VU
 
 - [x] Selected VU unit/context constraints, 18 dispatch observations, scoped VF lane projections and independently specified VF interlock/write priority with FMAC/DIV spacing (cd3f9d04).
-- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, validated (ff8a4a1e, CI 47668155226). Macro register-number hazards, Q wait, EFU final-stage release/WAITP and VU0 micro transfer gates validated (abab621e, CI 47668676975). Control-register access/read masks, FBRST and CMSAR address units implemented, pending CI. Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
+- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, validated (ff8a4a1e, CI 47668155226). Macro register-number hazards, Q wait, EFU final-stage release/WAITP and VU0 micro transfer gates validated (abab621e, CI 47668676975). Control-register access/read masks, FBRST and CMSAR address units validated (14cee396, CI 47669166265). Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
 
 #### F3 — Formats and devices
 
 - [x] ERX range correlation and DVP_27_S4 field projection; GS 13 page-local permutations and logical host payload sizing (60827c44).
 - [x] IPU fixed-input/completion gate and SIF mailbox/reboot projections; INTC/DMAC latch and pending-line projections, deferred VIF1 publication (CI 47664128170/47664278470).
 - [x] VIF V3 source-model W candidates and mask/mode lane projection (CI 47664888315).
-- [ ] Full ERX record/relocation semantics; GS raw surface addressing and normalized wrap projection implemented (pending CI), transfer/state and hardware validation open; IPU codec/FIFO, SIF RPC, DMA/IRQ scheduling/arbitration and VIF packet-context/hardware verification.
+- [ ] Full ERX record/relocation semantics; GS raw surface addressing and normalized wrap validated (1dd9682c, CI 47669260034); nominal copy traversal and raw payload field operations implemented, pending CI. GS overlap, transfer/state and hardware validation open; IPU codec/FIFO, SIF RPC, DMA/IRQ scheduling/arbitration and VIF packet-context/hardware verification.
 
 #### F4 — Evidence and closure
 

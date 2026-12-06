@@ -205,4 +205,83 @@ constexpr std::optional<s_gs_transfer_extent> gs_host_transfer_extent(const s_gs
     const auto bits = pixels * g->payload_bits;
     return s_gs_transfer_extent{pixels, bits, (bits + 7u) / 8u, (bits + 127u) / 128u};
 }
+// Nominal local-to-local rectangle order, not PCSX2's special
+// overlapping-copy heuristics or a hardware transfer scheduler.
+struct s_gs_copy_coordinates
+{
+    unsigned source_x, source_y, destination_x, destination_y;
+};
+
+constexpr std::optional<s_gs_copy_coordinates> observe_gs_copy_coordinates(
+    const s_gs_transfer_descriptor& transfer, std::uint64_t index)
+{
+    if (transfer.direction != 2u || transfer.order >= 4u ||
+        transfer.width == 0 || transfer.width > 4095u ||
+        transfer.height == 0 || transfer.height > 4095u ||
+        transfer.source_x >= 2048u || transfer.source_y >= 2048u ||
+        transfer.destination_x >= 2048u || transfer.destination_y >= 2048u ||
+        index >= std::uint64_t{transfer.width} * transfer.height)
+    {
+        return {};
+    }
+    auto x = static_cast<unsigned>(index % transfer.width);
+    auto y = static_cast<unsigned>(index / transfer.width);
+    if ((transfer.order & 2u) != 0)
+    {
+        x = transfer.width - 1u - x;
+    }
+    if ((transfer.order & 1u) != 0)
+    {
+        y = transfer.height - 1u - y;
+    }
+    return s_gs_copy_coordinates{(transfer.source_x + x) % 2048u,
+        (transfer.source_y + y) % 2048u,
+        (transfer.destination_x + x) % 2048u,
+        (transfer.destination_y + y) % 2048u};
+}
+
+// The storage word contains the pixel's storage unit in its low bits.
+// For PSMT4, packed_nibble chooses the low/high nibble of the low byte.
+// High-index formats use their own fixed bit shifts instead.
+struct s_gs_payload_field
+{
+    unsigned shift;
+    std::uint32_t mask;
+};
+
+constexpr std::optional<s_gs_payload_field> gs_payload_field(unsigned psm,
+    unsigned packed_nibble = 0)
+{
+    const auto g = gs_pixel_geometry(psm);
+    if (!g || packed_nibble > 1u || (packed_nibble != 0 && psm != 0x14u))
+    {
+        return {};
+    }
+    const auto shift = g->payload_shift + packed_nibble * 4u;
+    const auto mask = static_cast<std::uint32_t>((std::uint64_t{1} << g->payload_bits) - 1u);
+    return s_gs_payload_field{shift, mask};
+}
+
+constexpr std::optional<std::uint32_t> observe_gs_extract_payload(unsigned psm,
+    std::uint32_t storage, unsigned packed_nibble = 0)
+{
+    const auto field = gs_payload_field(psm, packed_nibble);
+    if (!field)
+    {
+        return {};
+    }
+    return (storage >> field->shift) & field->mask;
+}
+
+constexpr std::optional<std::uint32_t> observe_gs_merge_payload(unsigned psm,
+    std::uint32_t storage, std::uint32_t payload, unsigned packed_nibble = 0)
+{
+    const auto field = gs_payload_field(psm, packed_nibble);
+    if (!field)
+    {
+        return {};
+    }
+    return (storage & ~(field->mask << field->shift)) |
+        ((payload & field->mask) << field->shift);
+}
 }
