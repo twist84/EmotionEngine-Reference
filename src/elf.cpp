@@ -8,6 +8,7 @@
 #include <ee_reference/pointer_entries.hpp>
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/entry_relationships.hpp>
+#include <ee_reference/loaded_transfers.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
@@ -1086,6 +1087,91 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_indirect_evidence(const elf::c_file& file)
+{
+    namespace analysis = ee_reference::analysis;
+    const auto result = analysis::scan_indirect_evidence(file);
+    if (!result)
+    {
+        std::cerr << "error: indirect evidence scan failed or exceeded work limit\n";
+        return false;
+    }
+    const auto slot = [](const analysis::s_table_target& item)
+    {
+        std::cout << "{\"slot_address\":" << item.slot_address
+                  << ",\"slot_file_offset\":" << item.slot_file_offset
+                  << ",\"raw\":" << item.raw << ",\"status\":\""
+                  << analysis::table_target_status_name(item.status) << '"';
+        if (item.target)
+        {
+            std::cout << ",\"target\":" << *item.target;
+        }
+        if (item.target_program)
+        {
+            std::cout << ",\"target_program\":" << *item.target_program
+                      << ",\"target_file_offset\":" << *item.target_file_offset
+                      << ",\"target_word\":" << *item.target_word
+                      << ",\"recognized_selector\":"
+                      << (item.target_selector == ee_reference::e_selector_status::recognized ? "true" : "false");
+        }
+        std::cout << '}';
+    };
+    std::cout << "{\"kind\":\"ee_indirect_evidence\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"loads\":[";
+    bool comma = false;
+    for (const auto& load : result->loads)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"start\":" << load.start << ",\"load_pc\":" << load.load_pc
+                  << ",\"jump_pc\":" << load.jump_pc << ",\"link\":" << (load.link ? "true" : "false")
+                  << ",\"source_program\":" << load.source_program
+                  << ",\"source_file_offset\":" << load.source_file_offset
+                  << ",\"table_program\":" << load.slot.table_program
+                  << ",\"table_program_flags\":" << load.slot.table_program_flags << ",\"slot\":";
+        slot(load.slot.entries.front());
+        std::cout << '}';
+    }
+    std::cout << "],\"switches\":[";
+    comma = false;
+    for (const auto& site : result->switches.sites)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"start\":" << site.start << ",\"jump_pc\":" << site.jump_pc
+                  << ",\"fallback\":" << site.fallback << ",\"table_address\":" << site.table.address
+                  << ",\"encoding\":\"" << (site.table.relative_base ? "relative" : "absolute") << "\""
+                  << ",\"table_program\":" << site.table.table_program
+                  << ",\"table_program_flags\":" << site.table.table_program_flags;
+        if (site.table.relative_base)
+        {
+            std::cout << ",\"relative_base\":" << *site.table.relative_base;
+        }
+        std::cout << ",\"slots\":[";
+        bool separator = false;
+        for (const auto& item : site.table.entries)
+        {
+            if (separator)
+            {
+                std::cout << ',';
+            }
+            separator = true;
+            slot(item);
+        }
+        std::cout << "]}";
+    }
+    std::cout << "],\"words_examined\":" << result->words_examined
+              << ",\"sections_rejected\":" << result->sections_rejected
+              << ",\"switch_words_examined\":" << result->switches.words_examined << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
@@ -1220,6 +1306,7 @@ int main(int argc, char** argv)
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
     const bool mixed_pointers = argc == 3 && std::string_view(argv[1]) == "--mixed-pointer-entries-json";
+    const bool indirect_evidence = argc == 3 && std::string_view(argv[1]) == "--indirect-evidence-json";
     const bool relationships = argc == 3 && std::string_view(argv[1]) == "--entry-relationships-json";
     const bool mixed_audit = argc == 3 && std::string_view(argv[1]) == "--mixed-entry-audit-json";
     const bool pointers = mixed_pointers || (argc == 3 && std::string_view(argv[1]) == "--pointer-entries-json");
@@ -1237,9 +1324,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !indirect_evidence && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--indirect-evidence-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1250,7 +1337,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || indirect_evidence || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1445,6 +1532,10 @@ int main(int argc, char** argv)
         return inspect_dvp_vu(*file, table, index,
             unit == "vu0" ? ee_reference::e_vu_unit::vu0 : ee_reference::e_vu_unit::vu1,
             base, dvp_flow ? std::optional<std::uint32_t>{entry} : std::nullopt) ? 0 : 1;
+    }
+    if (indirect_evidence)
+    {
+        return inspect_indirect_evidence(*file) ? 0 : 1;
     }
     if (relationships)
     {

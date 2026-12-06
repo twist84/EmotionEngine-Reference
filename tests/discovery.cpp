@@ -3,6 +3,7 @@
 #include <ee_reference/pointer_entries.hpp>
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/entry_relationships.hpp>
+#include <ee_reference/loaded_transfers.hpp>
 
 #include <array>
 #include <fstream>
@@ -488,6 +489,33 @@ int main(int argc, char** argv)
         stub->walks[0].thunk_transfer != 0x1000u || stub->walks[0].thunk_target)
     {
         return 49;
+    }
+    // Static pointer load followed by JR; slot bytes are not runtime proof.
+    bytes = fixture();
+    put(bytes, 320, 0x3c080000u); // LUI T0,0
+    put(bytes, 324, 0x8d081018u); // LW T0,0x1018(T0)
+    put(bytes, 328, 0x01000008u);
+    put(bytes, 332, 0);
+    put(bytes, 336, 0x03e00008u);
+    put(bytes, 340, 0);
+    put(bytes, 344, 0x1010u);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 50;
+    }
+    const auto loaded = a::inspect_loaded_transfer(*file, 0x1000u);
+    if (!loaded || loaded->load_pc != 0x1004u || loaded->jump_pc != 0x1008u ||
+        loaded->link || loaded->slot.address != 0x1018u ||
+        loaded->slot.entries[0].target != 0x1010u)
+    {
+        return 51;
+    }
+    put(bytes, 328, 0x01200008u); // Wrong source register.
+    file = elf::c_file::open(bytes);
+    if (!file || a::inspect_loaded_transfer(*file, 0x1000u))
+    {
+        return 52;
     }
     return 0;
 }

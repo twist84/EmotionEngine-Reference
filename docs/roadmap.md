@@ -227,3 +227,5 @@ See [retail regression evidence](analysis/sdbz-discovery-regression.md#owner-rep
 Stage 4 reason-specific diagnostics implemented; CI and private breakdown pending. No candidate-set change. Stage 5 follows.
 
 Stage 5 initial implementation: independent bounded entry relationships, shared ordinary/delay coverage and structural short-jump thunk candidates. Native/CLI validation pending; no exclusive ownership or retail thunk reclassification yet.
+
+Stage 4 diagnostic and Stage 5 initial CI passed both platforms. Stage 6 first batch adds static loaded-transfer observations and combines guarded absolute/relative switch evidence (CI pending). Correlation with entry/registration evidence and private metrics remain open; no runtime-value or function-boundary proof.

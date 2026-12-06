@@ -126,6 +126,39 @@ with tempfile.TemporaryDirectory() as directory:
         switch(success=False)
 
 
+    def indirect_evidence():
+        return json.loads(subprocess.check_output(
+            [str(exe), "--indirect-evidence-json", str(path)], timeout=30))
+
+    # Allocated executable section with static LUI/LW/JR and writable slot.
+    for extended in (False, True):
+        data = fixture([0x1018])
+        data.extend(bytes(120))
+        struct.pack_into("<I", data, 32, 320)
+        struct.pack_into("<HHH", data, 46, 40, 3, 0)
+        struct.pack_into("<10I", data, 360, 0, 1, 6, 0x1000, 160, 32, 0, 0, 4, 0)
+        struct.pack_into("<10I", data, 400, 0, 1, 3, 0x2000, 224, 32, 0, 0, 4, 0)
+        code = [0x3c080000]
+        if extended:
+            code.append(0x25082000)
+        code += [0x8d080000 if extended else 0x8d082000, 0x01000008, 0]
+        struct.pack_into(f"<{len(code)}I", data, 160, *code)
+        struct.pack_into("<I", data, 184, 0x03e00008)
+        path.write_bytes(data)
+        evidence = indirect_evidence()
+        assert evidence["kind"] == "ee_indirect_evidence"
+        assert len(evidence["loads"]) == 1 and evidence["switches"] == []
+        load = evidence["loads"][0]
+        assert load["start"] == 0x1000 and load["jump_pc"] == (0x100c if extended else 0x1008)
+        assert load["slot"]["target"] == 0x1018 and load["slot"]["recognized_selector"]
+        assert load["table_program_flags"] == 6 and not load["link"]
+        struct.pack_into("<I", data, 160 + (12 if extended else 8), 0x0100f809)
+        path.write_bytes(data)
+        assert indirect_evidence()["loads"][0]["link"]
+        struct.pack_into("<I", data, 160 + (12 if extended else 8), 0x01200008)
+        path.write_bytes(data)
+        assert indirect_evidence()["loads"] == []
+
     # Ordinary linked R_MIPS_32 with an explicit target section.
     data = fixture([0x1000, 0x1004, 0x2000])
     data.extend(bytes(400))
@@ -181,6 +214,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert len(records) == 2 and records[0]["source_words"] == code
     assert records[-1]["sites"] == 1 and records[-1]["entries"] == 3
     assert records[-1]["words_examined"] == 32
+    combined = indirect_evidence()
+    assert len(combined["switches"]) == 1
+    assert [x["target"] for x in combined["switches"][0]["slots"]] == [0x1000, 0x1004, 0x2000]
     assert "relocations" not in records[0]
     # Conflicting section-to-segment offset and non-executable section.
     struct.pack_into("<I", data, 360 + 16, 164)
