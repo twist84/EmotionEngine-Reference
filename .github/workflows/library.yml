@@ -12,6 +12,7 @@ on:
       - 'tests/**'
       - 'src/**'
       - 'CMakeLists.txt'
+      - 'cmake/**'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -28,6 +29,7 @@ on:
       - 'tests/**'
       - 'src/**'
       - 'CMakeLists.txt'
+      - 'cmake/**'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -67,3 +69,19 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Install to staging prefix
+        run: cmake --install build --config Release --prefix stage
+      - name: Relocate installation
+        run: cmake -E rename stage relocated
+      - name: Configure installed-package consumer
+        run: cmake -S tests/consumer -B consumer-build -DEE_CONSUMER_MODE=installed -DCMAKE_PREFIX_PATH=${{ github.workspace }}/relocated
+      - name: Build installed-package consumer
+        run: cmake --build consumer-build --config Release
+      - name: Test installed-package consumer
+        run: ctest --test-dir consumer-build -C Release --output-on-failure
+      - name: Configure embedded consumer
+        run: cmake -S tests/consumer -B embedded-build -DEE_CONSUMER_MODE=embedded -DEE_REFERENCE_SOURCE=${{ github.workspace }}
+      - name: Build embedded consumer
+        run: cmake --build embedded-build --config Release
+      - name: Test embedded consumer
+        run: ctest --test-dir embedded-build -C Release --output-on-failure

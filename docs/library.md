@@ -219,3 +219,33 @@ memory changes are outside the model. The optional TIE value is 0 or 1.
 The capture is limited to 64 MiB. All addresses are raw model addresses;
 the tool does not translate guest virtual addresses or publish terminal
 TADR. The library exposes read_dma_capture_entry for independent callers.
+
+## Downstream package use
+
+The initial package version is 0.1.0; the C++ interface contract and JSON
+interchange version are independently declared in `ee_reference/version.hpp`.
+This is a pre-1.0 source interface, not a binary ABI or a promise that
+provisional reference observations will never change. Package version matching
+is restricted to the same minor series.
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=OFF
+cmake --build build --config Release
+cmake --install build --config Release --prefix /path/to/prefix
+```
+
+Downstream CMake:
+```cmake
+find_package(EmotionEngineReference 0.1 CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE ee_reference::ee_reference)
+```
+
+Set CMAKE_PREFIX_PATH to the install prefix. The exported header-only target
+propagates C++23 and its installed include directory. Tools are installed
+only when enabled. add_subdirectory defaults to library-only, with tests,
+tools and install rules disabled; EE_REFERENCE_BUILD_TESTS,
+EE_REFERENCE_BUILD_TOOLS and EE_REFERENCE_INSTALL allow explicit opt-in.
+Standalone builds retain the previous defaults. CI compiles a separate
+consumer using both a relocated installation and the embedded target.
+No source tree, Python, LLVM or external SDK is required by the installed
+consumer. Installation is a local build facility, not a licence grant.

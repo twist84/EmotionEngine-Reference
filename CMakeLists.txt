@@ -4,7 +4,19 @@ project(EmotionEngineReference VERSION 0.1.0 LANGUAGES CXX)
 add_library(ee_reference INTERFACE)
 add_library(ee_reference::ee_reference ALIAS ee_reference)
 target_compile_features(ee_reference INTERFACE cxx_std_23)
-target_include_directories(ee_reference INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+target_include_directories(ee_reference INTERFACE
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+
+set(ee_reference_top_level OFF)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    set(ee_reference_top_level ON)
+endif()
+option(EE_REFERENCE_INSTALL "Install the reference library and selected tools" ${ee_reference_top_level})
+option(EE_REFERENCE_BUILD_TESTS "Build reference tests" ${ee_reference_top_level})
 
 function(ee_reference_strict target)
     target_link_libraries(${target} PRIVATE ee_reference::ee_reference)
@@ -15,7 +27,7 @@ function(ee_reference_strict target)
     endif()
 endfunction()
 
-option(EE_REFERENCE_BUILD_TOOLS "Build standalone inspection tools" ON)
+option(EE_REFERENCE_BUILD_TOOLS "Build standalone inspection tools" ${ee_reference_top_level})
 if(EE_REFERENCE_BUILD_TOOLS)
     add_executable(ee-disasm src/disasm.cpp)
     ee_reference_strict(ee-disasm)
@@ -25,8 +37,35 @@ if(EE_REFERENCE_BUILD_TOOLS)
     ee_reference_strict(ee-hw)
 endif()
 
-include(CTest)
-if(BUILD_TESTING)
+if(EE_REFERENCE_INSTALL)
+    set(ee_reference_package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/EmotionEngineReference")
+    install(TARGETS ee_reference EXPORT EmotionEngineReferenceTargets)
+    install(DIRECTORY include/ee_reference DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+    install(EXPORT EmotionEngineReferenceTargets
+        NAMESPACE ee_reference::
+        DESTINATION "${ee_reference_package_dir}")
+    configure_package_config_file(
+        cmake/EmotionEngineReferenceConfig.cmake.in
+        "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfig.cmake"
+        INSTALL_DESTINATION "${ee_reference_package_dir}")
+    write_basic_package_version_file(
+        "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfigVersion.cmake"
+        VERSION "${PROJECT_VERSION}"
+        COMPATIBILITY SameMinorVersion
+        ARCH_INDEPENDENT)
+    install(FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfigVersion.cmake"
+        DESTINATION "${ee_reference_package_dir}")
+    if(EE_REFERENCE_BUILD_TOOLS)
+        install(TARGETS ee-disasm ee-elf ee-hw RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    endif()
+endif()
+
+if(EE_REFERENCE_BUILD_TESTS)
+    include(CTest)
+endif()
+if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_executable(ee_reference_tests tests/reference.cpp)
     ee_reference_strict(ee_reference_tests)
     add_test(NAME reference_selectors COMMAND ee_reference_tests)
