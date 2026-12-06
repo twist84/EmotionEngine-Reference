@@ -290,3 +290,5 @@ Phase F final scoped acceptance: Linux structural CI 47701222517 at 802e6a0 pass
 ## Post-Phase-F discovery regression
 
 Combined audit 2340254, mixed WAX 428c1e6 and pointer-flow c9afe5a passed both platforms in CI 47704244202, 47704408762 and 47704557321 respectively. The [owner-reported original SDBZ regression](../analysis/sdbz-discovery-regression.md#owner-reported-original-retail-regression-at-c9afe5a--2026-12-06) records 3 selected tests passing, 98.20% archived recovery and zero archived matches among 823 withheld candidates; distinct from CI and independent reproduction. Stage 3 accepted, stage 4 refinements remain open.
+
+Stage 5/6 owner-reported original retail validation at fb285d8: all three selected tests passed, 8 absolute switch sites/215 slots/81 destinations, 7 zero linked slots and unchanged entry overlap. CI 47706050097/47706243377 independently passed both platforms. Stage 7 generic pinned runner synthetic integration CI pending; private results not yet reproduced by agent.

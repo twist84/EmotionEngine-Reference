@@ -602,3 +602,5 @@ Stage 5 independent entry relationship observations: `<ee_reference/entry_relati
 Stage 6 linked indirect evidence: `<ee_reference/loaded_transfers.hpp>`, `inspect_loaded_transfer(file, start)` or `scan_indirect_evidence(file, gp, limits)`; CLI `--indirect-evidence-json FILE` (no GP seed). Static slot load and existing guarded-switch observations remain independent of entry ownership.
 
 Use `<ee_reference/indirect_target_audit.hpp>` and `audit_indirect_targets(indirect, pointers, entries, ...)`, or `--indirect-target-audit-json FILE`, to correlate loaded/guarded-table target observations with mixed pointer arrays/families and entry dispositions. Entry relationships retain separate linked-slot evidence for exact static load thunks.
+
+Private staged comparison: `python integrations/discovery_regression.py --help`. Explicit local tool, ELF, archived `discovered_entries` export, both SHA-256 pins and full caller-attested revision required. Seven native modes, aggregate default, opt-in residual addresses; no uploads. See [retail regression](analysis/sdbz-discovery-regression.md). CI uses only synthetic inputs.

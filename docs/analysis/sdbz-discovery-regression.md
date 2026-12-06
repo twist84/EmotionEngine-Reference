@@ -105,3 +105,33 @@ Stage 5 initial: independent bounded entry walks with separate ordinary/delay co
 Stage 4 diagnostic 59a6981 (47705220708) and Stage 5 initial 6818fe4 (47705390198) passed both platforms. Stage 6 first batch: exact static pointer-load register transfer and combined guarded switch evidence, native/CLI fixtures; CI pending. No retail rerun or confirmed Videl target; loaded values are linked bytes, not runtime memory.
 
 Stage 5/6 extension: exact linked pointer-load thunk slot/raw/mapped-target evidence and unique indirect destination correlation with mixed entry dispositions and exact source slot/target array/family corroboration. Synthetic tests include unrelated same-target slot refusal; CI pending. No retail rerun or automatic target promotion.
+
+## Owner-reported Stage 5/6 retail validation at fb285d8
+
+Original SDBZ USA ELF, unchanged source and executable, three selected local regressions passed. Both Stage 6 modes worked. Independent repository CI 47706050097 and 47706243377 passed Linux and Windows.
+
+| Metric | Reported value |
+| --- | ---: |
+| Instruction words | 1048992 |
+| Static pointer load transfers | 7 |
+| Valid linked load destinations | 0 |
+| Absolute / relative switch tables | 8 / 0 |
+| Switch slots / unique destinations | 215 / 81 |
+| Array-corroborated destinations | 81 |
+| Additional destinations | 0 |
+| Indirect evidence scan | approximately 10 ms |
+| Indirect target audit | approximately 260 ms |
+
+All seven linked slots were zero; runtime population is possible but not established. Videl 0x00230D10 remains an unresolved object-dependent dispatch candidate, consistent with a double load through a receiver and table (owner-reported instruction inspection). No vtable destination inferred; defer object analysis/runtime resolution.
+
+Retained 23063, matched 15320, unmatched 7743, withheld 823, missing 281, recovery 98.20%, agreement 66.43% unchanged. Stage 5 scoped acceptance, Stage 6 partial with residual deferred. Do not expand static transfer scope merely to resolve this case. Stage 7 is now the immediate priority.
+
+## Private staged regression runner
+
+The archived export was recovered and its original SHA-256 and 15601 distinct entries rechecked by the agent. The original ELF did not surface in the Library search; local Git access still failed DNS resolution. No independent latest retail run claimed. The generic opt-in runner `integrations/discovery_regression.py` requires exact input hashes and caller-attested full source revision, hashes the tool, snapshots the ELF, invokes seven actual native CLI modes, validates source union and relationship seeds, compares unique addresses and reports per-stage overlap, pointer-only classes/boundaries, ordinary/delay/shared coverage and indirect evidence. Aggregate output by default; `--include-addresses` adds local residual address sets, no raw words or bytes. Process timings include launch/IO, not comparable to the earlier in-process measurements. Keep output outside the repository. Synthetic CI added; pending.
+
+Example (Windows cmd, paths are placeholders, revision must identify the actual built tool):
+
+```cmd
+python integrations\discovery_regression.py --elf-tool build\Release\ee-elf.exe --elf "D:\private\SLUS_214.42" --archive "D:\private\ee_functions(4).json" --elf-sha256 1b213a85a2c305dc0f893c007a502c93e0851d1bb7db6164f9e0b72adb074a16 --archive-sha256 2f7864e3be4a919db38135169809e83396614ce8bda5e63b8292378b2c1a0714 --reference-revision FULL_BUILT_COMMIT_SHA --include-addresses > "D:\private\discovery-regression.json"
+```

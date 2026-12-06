@@ -1,0 +1,200 @@
+"""Private staged EE discovery comparison. No uploads, no inferred ground truth."""
+import argparse
+import collections
+import hashlib
+import json
+import re
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from ccc.function_hints import read_bounded
+
+MODES = (
+    ("calls", "--calls-json", "elf_function_hints", "hints"),
+    ("patterns", "--entry-patterns-json", "ee_entry_pattern_hints", "hints"),
+    ("mixed_pointers", "--mixed-pointer-entries-json", "ee_mixed_pointer_entry_hints", "hints"),
+    ("audit", "--mixed-entry-audit-json", "ee_mixed_entry_audit", "records"),
+    ("relationships", "--entry-relationships-json", "ee_entry_relationships", "walks"),
+    ("indirect", "--indirect-evidence-json", "ee_indirect_evidence", "loads"),
+    ("targets", "--indirect-target-audit-json", "ee_indirect_target_audit", "records"),
+)
+MAX_RECORDS = 1000000
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def address(value):
+    if isinstance(value, str) and re.fullmatch(r"0x[0-9a-fA-F]{1,8}", value):
+        value = int(value, 16)
+    if type(value) is not int or not 0 <= value <= 0xffffffff or value % 4:
+        raise ValueError("invalid aligned linked address")
+    return value
+
+
+def rows(value):
+    if not isinstance(value, list) or len(value) > MAX_RECORDS:
+        raise ValueError("invalid or excessive record list")
+    return value
+
+
+def keyed(report, key, field="address"):
+    result = {}
+    for row in rows(report[key]):
+        pc = address(row[field])
+        if pc in result:
+            raise ValueError("duplicate unique-address record")
+        result[pc] = row
+    return result
+
+
+def archived_entries(raw):
+    data = json.loads(raw)
+    return {address(item) for item in rows(data["discovered_entries"])}
+
+
+def overlap(candidates, archived):
+    matches = len(candidates & archived)
+    return {"candidates": len(candidates), "matches": matches,
+            "unmatched": len(candidates - archived), "missing": len(archived - candidates),
+            "recovery": matches / len(archived) if archived else None,
+            "agreement": matches / len(candidates) if candidates else None}
+
+
+def run_reports(tool, image):
+    reports, timings = {}, {}
+    with tempfile.TemporaryDirectory(prefix="ee-private-regression-") as directory:
+        snapshot = Path(directory) / "image.elf"
+        snapshot.write_bytes(image)
+        for name, mode, kind, field in MODES:
+            output = Path(directory) / "report.json"
+            start = time.perf_counter()
+            with output.open("wb") as stream:
+                subprocess.run([str(tool), mode, str(snapshot)], stdout=stream,
+                               check=True, timeout=180)
+            timings[name] = round((time.perf_counter() - start) * 1000, 3)
+            report = json.loads(read_bounded(output))
+            if report.get("kind") != kind or report.get("interchange_version") != 1:
+                raise ValueError(f"unexpected interchange: {name}")
+            rows(report[field])
+            reports[name] = report
+    return reports, timings
+
+
+def summarise(reports, archived, include_addresses=False):
+    def hints(name):
+        return {address(row["address"]) for row in rows(reports[name]["hints"])}
+
+    calls = hints("calls")
+    patterns = calls | hints("patterns")
+    mixed = patterns | hints("mixed_pointers")
+    audit = keyed(reports["audit"], "records")
+    if set(audit) != mixed:
+        raise ValueError("audit union disagrees with independent source scans")
+    groups = collections.defaultdict(set)
+    flow = collections.defaultdict(set)
+    boundaries = collections.defaultdict(set)
+    for pc, row in audit.items():
+        disposition = row["disposition"]
+        if disposition not in ("retain_candidate", "withhold_data_hint", "conflicting_evidence"):
+            raise ValueError("unknown disposition")
+        groups[disposition].add(pc)
+        if row["pointer_only"]:
+            flow[row["pointer_flow"]].add(pc)
+            for reason, count in row["pointer_boundaries"].items():
+                if reason.startswith("first_"):
+                    continue
+                if type(count) is not int or count < 0:
+                    raise ValueError("invalid boundary count")
+                if count:
+                    boundaries[reason].add(pc)
+    retained = groups["retain_candidate"]
+    withheld = groups["withhold_data_hint"]
+    conflicts = groups["conflicting_evidence"]
+    for field, group in (("retained", retained), ("withheld", withheld), ("conflicts", conflicts)):
+        if reports["audit"][field] != len(group):
+            raise ValueError("audit disposition count mismatch")
+    rel = reports["relationships"]
+    walks = keyed(rel, "walks", "entry")
+    if set(walks) != retained:
+        raise ValueError("relationship seeds differ from retained audit")
+    targets = keyed(reports["targets"], "records")
+    indirect = reports["indirect"]
+    result = {
+        "archived_entries": len(archived),
+        "stages": {name: overlap(group, archived) for name, group in
+                   (("direct", calls), ("frame_leaf", patterns), ("mixed", mixed),
+                    ("retained", retained), ("withheld", withheld), ("conflicts", conflicts))},
+        "incremental_archived_matches": {
+            "frame_leaf": len((patterns - calls) & archived),
+            "mixed": len((mixed - patterns) & archived),
+        },
+        "pointer_only_flow": {key: overlap(group, archived) for key, group in sorted(flow.items())},
+        "pointer_boundary_candidates": {key: overlap(group, archived) for key, group in sorted(boundaries.items())},
+        "relationships": {key: rel[key] for key in ("ordinary_pcs", "delay_pcs", "combined_pcs",
+            "shared_ordinary_pcs", "shared_delay_pcs", "node_limited")},
+        "relation_counts": dict(collections.Counter(row["kind"] for row in rows(rel["relations"]))),
+        "thunk_candidates": sum("thunk_transfer" in row for row in walks.values()),
+        "indirect": {"static_loads": len(rows(indirect["loads"])),
+                     "switch_tables": len(rows(indirect["switches"])),
+                     "switch_encodings": dict(collections.Counter(row["encoding"] for row in indirect["switches"])),
+                     "mapped_slots": reports["targets"]["mapped_slots"],
+                     "invalid_slots": reports["targets"]["invalid_slots"],
+                     "targets": overlap(set(targets), archived),
+                     "additional_targets": len(set(targets) - mixed),
+                     "array_corroborated_targets": sum(row["array_slots"] > 0 for row in targets.values())},
+    }
+    if include_addresses:
+        # No raw instruction words or ELF bytes in this optional local report.
+        result["private_residuals"] = {
+            "missing_archived": sorted(archived - retained),
+            "unmatched_retained": sorted(retained - archived),
+            "withheld_archived": sorted(withheld & archived),
+            "conflicting_archived": sorted(conflicts & archived),
+            "incomplete_archived": sorted(flow["incomplete_flow"] & archived),
+            "additional_indirect_targets": sorted(set(targets) - mixed),
+        }
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--elf-tool", type=Path, required=True)
+    parser.add_argument("--elf", type=Path, required=True)
+    parser.add_argument("--archive", type=Path, required=True)
+    parser.add_argument("--elf-sha256", required=True)
+    parser.add_argument("--archive-sha256", required=True)
+    parser.add_argument("--reference-revision", required=True,
+                        help="caller-attested full source commit of the local executable")
+    parser.add_argument("--include-addresses", action="store_true")
+    args = parser.parse_args()
+    try:
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", args.reference_revision):
+            raise ValueError("reference revision must be a full Git SHA")
+        image, raw = read_bounded(args.elf), read_bounded(args.archive)
+        image_hash, archive_hash = digest(image), digest(raw)
+        if image_hash != args.elf_sha256.lower() or archive_hash != args.archive_sha256.lower():
+            raise ValueError("pinned input SHA-256 mismatch")
+        tool = args.elf_tool.resolve(strict=True)
+        tool_hash = digest(read_bounded(tool))
+        archived = archived_entries(raw)
+        reports, timings = run_reports(tool, image)
+        if digest(read_bounded(tool)) != tool_hash:
+            raise ValueError("native executable changed during regression")
+        result = summarise(reports, archived, args.include_addresses)
+        result.update({"kind": "ee_private_discovery_regression", "interchange_version": 1,
+                       "reference_revision": args.reference_revision.lower(),
+                       "revision_association": "caller_attested",
+                       "elf_sha256": image_hash, "elf_size": len(image),
+                       "archive_sha256": archive_hash, "tool_sha256": tool_hash,
+                       "wall_ms_including_process_io": timings})
+        print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"error: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

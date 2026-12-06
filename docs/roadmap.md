@@ -231,3 +231,5 @@ Stage 5 initial implementation: independent bounded entry relationships, shared 
 Stage 4 diagnostic and Stage 5 initial CI passed both platforms. Stage 6 first batch adds static loaded-transfer observations and combines guarded absolute/relative switch evidence (CI pending). Correlation with entry/registration evidence and private metrics remain open; no runtime-value or function-boundary proof.
 
 Stage 5/6 correlation implementation: linked-slot thunk evidence and unique indirect-target audit with exact absolute pointer-slot and array/family provenance. CI and retail regression pending. Additional mapped switch destinations are not presumed function entries.
+
+Stage 5 scoped acceptance at fb285d8 (owner retail validation and cross-platform CI); stage 6 partial/deferred (7 zero linked slots, 8 absolute tables, 215 slots/81 destinations, no additional targets, object-dependent dispatch unresolved). Retained 23063/15320 matches unchanged. Proceed to stage 7 private comparison rather than expanding vtable recovery. Generic pinned regression runner and synthetic CI added; actual private run outstanding.
