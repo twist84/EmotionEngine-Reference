@@ -143,4 +143,30 @@ constexpr e_spec_constraint specified_spram_mapping(std::uint32_t virtual_base,
         ((entry_lo0 ^ entry_lo1) & 6u) == 0
         ? e_spec_constraint::matches : e_spec_constraint::outside;
 }
+
+// EE-VU v6.0 pp.44–46, sections 3.4.1–3.4.4.
+// Caller supplies lanes read and still pending from earlier instructions
+// for one VF register, not the two halves of the same instruction pair.
+constexpr bool specified_vu_micro_vf_read_stall(unsigned reg,
+    unsigned pending_lanes, unsigned read_lanes)
+{
+    return reg > 0 && reg < 32 && (pending_lanes & read_lanes & 15u) != 0;
+}
+
+enum class e_spec_vu_write_source { none, lower, upper, cop2_transfer };
+
+// Applies to actual simultaneous writes to the same register, independent
+// of overlapping lanes. Caller resolves whether a write really occurs.
+constexpr e_spec_vu_write_source specified_vu_write_source(bool lower,
+    bool upper, bool cop2_transfer)
+{
+    return cop2_transfer ? e_spec_vu_write_source::cop2_transfer :
+        upper ? e_spec_vu_write_source::upper :
+        lower ? e_spec_vu_write_source::lower : e_spec_vu_write_source::none;
+}
+
+// T-stage distance to availability in the documented unstalled examples,
+// not an instruction scheduler or measured hardware latency.
+inline constexpr unsigned specified_vu_fmac_read_spacing = 4;
+inline constexpr unsigned specified_vu_div_read_spacing = 7;
 }

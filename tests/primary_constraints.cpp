@@ -10,6 +10,9 @@ static_assert(ee::specified_wired_value(48) == constraint::outside);
 static_assert(ee::specified_xitop(ee::e_vu_unit::vu0, 0xffffu) == 0xffu);
 static_assert(ee::specified_xitop(ee::e_vu_unit::vu1, 0xffffu) == 0x3ffu);
 
+static_assert(ee::specified_vu_fmac_read_spacing == ee::observed_vu1_vf_ready_delay);
+static_assert(ee::specified_vu_div_read_spacing == 7);
+
 int main()
 {
     for (unsigned index = 0; index < 32; ++index)
@@ -153,6 +156,49 @@ int main()
         ee::specified_spram_mapping(0xffffc000u, 0, 0x83fffffeu, 6u) != constraint::matches)
     {
         return 13;
+    }
+    for (unsigned reg = 0; reg < 32; ++reg)
+    {
+        for (unsigned pending = 0; pending < 16; ++pending)
+        {
+            for (unsigned read = 0; read < 16; ++read)
+            {
+                bool expected = false;
+                for (unsigned lane = 1; lane <= 8; lane *= 2)
+                {
+                    if (reg != 0 && (pending & lane) != 0 && (read & lane) != 0)
+                    {
+                        expected = true;
+                    }
+                }
+                if (ee::specified_vu_micro_vf_read_stall(reg, pending, read) != expected)
+                {
+                    return 14;
+                }
+            }
+        }
+    }
+    using source = ee::e_spec_vu_write_source;
+    constexpr source expected_writers[] =
+    {
+        source::none, source::lower, source::upper, source::upper,
+        source::cop2_transfer, source::cop2_transfer,
+        source::cop2_transfer, source::cop2_transfer
+    };
+    for (unsigned bits = 0; bits < 8; ++bits)
+    {
+        if (ee::specified_vu_write_source((bits & 1u) != 0,
+                (bits & 2u) != 0, (bits & 4u) != 0) != expected_writers[bits])
+        {
+            return 15;
+        }
+    }
+    // Disjoint x/w lanes do not create a VF read hazard, but simultaneous
+    // writes to one register still select the upper result.
+    if (ee::specified_vu_micro_vf_read_stall(1, 8, 1) ||
+        ee::specified_vu_write_source(true, true, false) != source::upper)
+    {
+        return 16;
     }
     return 0;
 }
