@@ -1,4 +1,5 @@
 #include <ee_reference/irx.hpp>
+#include <ee_reference/sony_relocations.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -198,7 +199,47 @@ bool scan_irx(const elf::c_file& file)
     return true;
 }
 
-bool inspect(const elf::c_file& file)
+bool inspect_chain(const elf::c_file& file, const elf::s_section& section,
+                   unsigned section_index, std::size_t index, const elf::s_relocation& relocation,
+                   std::size_t& remaining)
+{
+    const auto second = file.relocation(section_index, index + 1);
+    if (!second)
+    {
+        return report_error(second.error());
+    }
+    const auto pair = elf::mhi16_pair(relocation, *second);
+    if (!pair)
+    {
+        std::cerr << "error: " << elf::chain_error_name(pair.error()) << '\n';
+        return false;
+    }
+    const auto target = file.section(section.info);
+    const auto bytes = file.section_bytes(section.info);
+    if (section.info == 0 || !target || !bytes)
+    {
+        std::cerr << "error: MHI16 requires explicit file-backed sh_info target\n";
+        return false;
+    }
+    const std::size_t cap = remaining < 4096 ? remaining : 4096;
+    const auto chain = elf::inspect_mhi16_chain(*pair, target->addr, *bytes, cap);
+    if (!chain)
+    {
+        std::cerr << "error: " << elf::chain_error_name(chain.error()) << '\n';
+        return false;
+    }
+    remaining -= chain->links.size();
+    std::cout << "  MHI16_CHAIN addend_raw=" << hex32(pair->addend_raw)
+              << " links=" << chain->links.size() << '\n';
+    for (const auto& link : chain->links)
+    {
+        std::cout << "    address=" << hex32(link.address) << " word=" << hex32(link.word)
+                  << " step_words=" << link.step_words << '\n';
+    }
+    return true;
+}
+
+bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
     std::cout << elf::kind_name(header.kind()) << " type=" << hex32(header.type)
@@ -219,6 +260,7 @@ bool inspect(const elf::c_file& file)
         }
     }
     std::size_t remaining = max_entries;
+    std::size_t remaining_chain_links = max_entries;
     for (unsigned i = 0; i < header.shnum; ++i)
     {
         const auto s = *file.section(i);
@@ -277,7 +319,9 @@ bool inspect(const elf::c_file& file)
                 }
                 const auto* kind = elf::find_relocation_kind(relocation->type);
                 const bool sony = relocation->domain == elf::e_relocation_domain::sony_module;
-                std::cout << "  REL[" << index << "] offset=" << hex32(relocation->offset)
+                std::cout << "  REL[" << index << "]"
+                          << (sony && relocation->type == elf::sony_addend ? " addend_raw=" : " offset=")
+                          << hex32(relocation->offset)
                           << " info=" << hex32(relocation->info)
                           << " domain=" << (sony ? "sony" : "ordinary")
                           << " type=" << static_cast<unsigned>(relocation->type)
@@ -293,6 +337,11 @@ bool inspect(const elf::c_file& file)
                     std::cout << " pinned_irx_support=" << (kind->pinned_irx_loader_supported ? "yes" : "no");
                 }
                 std::cout << '\n';
+                if (chains && sony && relocation->type == elf::sony_mhi16 &&
+                    !inspect_chain(file, s, i, index, *relocation, remaining_chain_links))
+                {
+                    return false;
+                }
             }
         }
     }
@@ -303,12 +352,13 @@ bool inspect(const elf::c_file& file)
 int main(int argc, char** argv)
 {
     const bool scan = argc == 3 && std::string_view(argv[1]) == "--irx-libraries";
-    if (argc != 2 && !scan)
+    const bool chains = argc == 3 && std::string_view(argv[1]) == "--sony-chains";
+    if (argc != 2 && !scan && !chains)
     {
-        std::cerr << "Usage: ee-elf [--irx-libraries] FILE\n";
+        std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains] FILE\n";
         return 2;
     }
-    std::ifstream stream(argv[scan ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -335,5 +385,5 @@ int main(int argc, char** argv)
         report_error(file.error());
         return 1;
     }
-    return inspect(*file) && (!scan || scan_irx(*file)) ? 0 : 1;
+    return inspect(*file, chains) && (!scan || scan_irx(*file)) ? 0 : 1;
 }

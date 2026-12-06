@@ -137,3 +137,13 @@ raw and never followed; no symbol binding occurs. A scan is capped at
 4096 candidate magic words, 4096 entries per candidate and 256 MiB of
 combined scanned ranges. ERX-specific libraries are not inferred from IRX
 signatures. See the pinned source observations in docs/formats/elf.md.
+
+`ee-elf --sony-chains FILE` additionally inspects adjacent Sony REL MHI16
+and ADDEND records. ADDEND's offset is printed as raw addend data, not
+an address. The chain walker requires an explicit file-backed target
+section via sh_info and follows signed low-16-bit word-relative steps
+within that section; zero terminates. Cycles, unaligned/out-of-range
+addresses, integer wrap and resource limits are rejected. The tool does
+not guess a mapping if sh_info is absent, patch instructions, infer a
+loader's full acceptance rules or claim compatibility with all modules.
+The cap is 4096 links per chain and one million total links per inspection.

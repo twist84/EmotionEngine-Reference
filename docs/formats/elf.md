@@ -61,3 +61,18 @@ uses a stricter register pattern as a candidate filter; this is not a
 claim that other runtime stubs are invalid. Export addresses and next
 pointers are not trusted, dereferenced or relocated. No ERX layout
 equivalence or hardware validation is implied.
+
+## MHI16 chain inspection
+
+The pinned [srxgen.c](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxgen.c#L1756-L1850)
+generator handles successive same-addend HI16 records by preserving each
+instruction's high 16 bits and replacing the low 16 bits with a word-relative
+link. The final link is zero. The generator bounds the byte distance by its
+sign-extended 18-bit check, then stores the shifted distance in the low
+16 bits. The first relocation becomes MHI16 with its offset adjusted by
+the section address; the second becomes ADDEND with the reconstructed raw
+32-bit addend in r_offset. The standalone reader implements a conservative
+signed-16-bit link model with range, alignment and cycle checks, without
+applying relocations. This is a source-inspected generator model, not a
+new console observation or a complete loader contract. A target section
+must be explicitly identified; cross-section chains are not inferred.
