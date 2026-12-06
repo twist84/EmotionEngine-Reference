@@ -60,6 +60,23 @@ struct s_timer
     bool has_hold;
 };
 
+struct s_mmio_policy_field
+{
+    std::uint32_t mask;
+    std::string_view policy;
+};
+
+struct s_mmio_policy
+{
+    std::string_view name;
+    std::uint32_t address;
+    unsigned width_bytes;
+    std::string_view policy;
+    std::optional<std::uint32_t> mask;
+    std::size_t field_offset, field_count;
+    std::string_view notes;
+};
+
 namespace detail
 {
 #include "detail/devices.inc"
@@ -90,6 +107,30 @@ constexpr auto all_timers() { return std::span<const s_timer>(detail::timers); }
 constexpr auto all_gs_ad() { return std::span<const s_named_id>(detail::gs_ad); }
 constexpr auto all_gs_privileged() { return std::span<const s_named_id>(detail::gs_privileged); }
 constexpr auto all_gs_pixel_modes() { return std::span<const s_named_id>(detail::gs_pixel_modes); }
+
+constexpr auto all_mmio_policies() { return std::span<const s_mmio_policy>(detail::mmio_policies); }
+
+constexpr const s_mmio_policy* find_mmio_policy(std::uint32_t address)
+{
+    for (const auto& policy : all_mmio_policies())
+    {
+        if (policy.address == address)
+        {
+            return &policy;
+        }
+    }
+    return nullptr;
+}
+
+constexpr std::span<const s_mmio_policy_field> mmio_policy_fields(const s_mmio_policy& policy)
+{
+    const std::span<const s_mmio_policy_field> all = detail::mmio_policy_fields;
+    if (policy.field_offset > all.size() || policy.field_count > all.size() - policy.field_offset)
+    {
+        return {};
+    }
+    return all.subspan(policy.field_offset, policy.field_count);
+}
 
 struct s_dma_tag
 {
@@ -352,4 +393,55 @@ constexpr s_timer_mode decode_timer_mode(std::uint32_t word)
 constexpr const s_named_id* find_gs_ad(unsigned id) { return find_id(detail::gs_ad, id); }
 constexpr const s_named_id* find_gs_privileged(std::uint32_t address) { return find_id(detail::gs_privileged, address); }
 constexpr const s_named_id* find_gs_pixel_mode(unsigned id) { return find_id(detail::gs_pixel_modes, id); }
+
+constexpr const s_register_layout* gs_ad_layout(unsigned id)
+{
+    const auto* record = find_gs_ad(id);
+    if (!record)
+    {
+        return nullptr;
+    }
+    auto name = record->name;
+    if (name.ends_with("_1") || name.ends_with("_2"))
+    {
+        name.remove_suffix(2);
+    }
+    if (name == "prim") { return find_register_layout("hardware/bitfields.json", "gs_prim"); }
+    if (name == "rgbaq") { return find_register_layout("hardware/bitfields.json", "gs_rgbaq"); }
+    if (name == "tex0") { return find_register_layout("hardware/bitfields.json", "gs_tex0"); }
+    if (name == "clamp") { return find_register_layout("hardware/bitfields.json", "gs_clamp"); }
+    if (name == "xyz2" || name == "xyz3") { name = "xyz"; }
+    if (name == "xyzf2" || name == "xyzf3") { name = "xyzf"; }
+    return find_register_layout("hardware/gs-registers.json", name);
+}
+
+constexpr const s_register_layout* gs_privileged_layout(std::uint32_t address)
+{
+    const auto* record = find_gs_privileged(address);
+    if (!record)
+    {
+        return nullptr;
+    }
+    auto name = record->name;
+    if (name == "dispfb1" || name == "dispfb2" || name == "display1" || name == "display2")
+    {
+        name.remove_suffix(1);
+    }
+    return find_register_layout("hardware/gs-registers.json", name);
+}
+
+constexpr const s_register_layout* ipu_command_layout(std::uint32_t word)
+{
+    const auto* record = decode_ipu(word);
+    if (!record)
+    {
+        return nullptr;
+    }
+    auto name = record->name;
+    if (name == "csc" || name == "pack")
+    {
+        name = "csc_pack";
+    }
+    return find_register_layout("hardware/ipu.json", name);
+}
 }

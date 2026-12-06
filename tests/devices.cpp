@@ -2,6 +2,15 @@
 
 namespace d = ee_reference::devices;
 
+static_assert(d::all_mmio_policies().size() == 29);
+static_assert(d::find_mmio_policy(0x1000e010u)->policy == "split");
+static_assert(d::mmio_policy_fields(*d::find_mmio_policy(0x1000e010u)).size() == 2);
+static_assert(!d::find_mmio_policy(0x1000e030u)->mask);
+static_assert(d::gs_ad_layout(7)->name == "gs_tex0");
+static_assert(d::gs_ad_layout(67)->name == "alpha");
+static_assert(d::gs_ad_layout(127) == nullptr);
+static_assert(d::gs_privileged_layout(0x120000a0u)->name == "display");
+static_assert(d::ipu_command_layout(0x80000000u)->name == "csc_pack");
 static_assert(d::all_dma_kinds().size() == 8);
 static_assert(d::all_dma_channels().size() == 10);
 static_assert(d::all_vif_commands().size() == 20);

@@ -166,3 +166,27 @@ the payload or establish hardware timing. GIF length excludes the tag.
 The high DMA/GIF word is preserved. SIF header fields are software protocol,
 not mailbox MMIO. Timer flags are decoded, not simulated.
 Regenerate with tools/generate_devices.py. No hardware tests were run.
+
+The `ee-hw` executable provides read-only numeric inspection. Examples:
+
+```sh
+ee-hw dma 0x0000080050000002 0
+ee-hw vif 0x6c000000 1 1
+ee-hw gif 2 0
+ee-hw gs-ad 7 0
+ee-hw gs-priv 0x120000a0 0
+ee-hw ipu 0x80000000
+ee-hw sif 0x12345610 0 0x8000000a 0
+ee-hw timer 0xfc3
+ee-hw mmio 0x1000e010
+ee-hw layout hardware/bitfields.json vif_stat 0
+```
+
+The CLI uses explicit unsigned word inputs (low before high) and does not
+access actual hardware. GS context aliases share observed base layouts where
+available; unmapped registers remain visible with no layout. All 29 observed
+MMIO write policies are exposed separately from field descriptions and
+include optional masks and split policies. They are pinned implementation
+observations, not general writable masks. IPU PACK remains identified but
+unimplemented in the pinned runtime. Unknown commands and absent layouts
+are reported rather than synthesized.

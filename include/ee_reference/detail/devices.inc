@@ -232,3 +232,42 @@ inline constexpr s_named_id gs_pixel_modes[] =
     {50, "psmz16"},
     {58, "psmz16s"},
 };
+
+inline constexpr s_mmio_policy_field mmio_policy_fields[] =
+{
+    {0x0000ffffu, "write_one_clear"},
+    {0xffff0000u, "write_one_toggle"},
+};
+
+inline constexpr s_mmio_policy mmio_policies[] =
+{
+    {"intc_stat", 0x1000f000u, 4, "write_one_clear", 0xffffffffu, 0, 0, "Pinned implementation latches pending bits independently of mask; syncs Cause.IP2."},
+    {"intc_mask", 0x1000f010u, 4, "write_one_toggle", 0xffffffffu, 0, 0, ""},
+    {"d_stat", 0x1000e010u, 4, "split", std::nullopt, 0, 2, ""},
+    {"d_pcr", 0x1000e020u, 4, "masked_replace", 0x83ff03ffu, 2, 0, ""},
+    {"d_sqwc", 0x1000e030u, 4, "replace", std::nullopt, 2, 0, ""},
+    {"vif0_stat", 0x10003800u, 4, "preserve_except_mask", 0x00800000u, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_fbrst", 0x10003810u, 4, "command", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_err", 0x10003820u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_mark", 0x10003830u, 4, "replace_and_ack_mrk", 0x0000ffffu, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_row0", 0x10003900u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_row1", 0x10003910u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_row2", 0x10003920u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_row3", 0x10003930u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_col0", 0x10003940u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_col1", 0x10003950u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_col2", 0x10003960u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif0_col3", 0x10003970u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_stat", 0x10003c00u, 4, "preserve_except_mask", 0x00800000u, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_fbrst", 0x10003c10u, 4, "command", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_err", 0x10003c20u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_mark", 0x10003c30u, 4, "replace_and_ack_mrk", 0x0000ffffu, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_row0", 0x10003d00u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_row1", 0x10003d10u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_row2", 0x10003d20u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_row3", 0x10003d30u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_col0", 0x10003d40u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_col1", 0x10003d50u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_col2", 0x10003d60u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+    {"vif1_col3", 0x10003d70u, 4, "replace", std::nullopt, 2, 0, "Shared write_register policy; actual aperture and unit-specific acceptance require verification."},
+};

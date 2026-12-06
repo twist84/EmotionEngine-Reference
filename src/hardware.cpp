@@ -1,0 +1,276 @@
+#include <ee_reference/devices.hpp>
+
+#include <charconv>
+#include <iostream>
+#include <limits>
+#include <system_error>
+
+namespace ee = ee_reference;
+namespace d = ee_reference::devices;
+
+namespace
+{
+template<typename t_number>
+bool parse(std::string_view text, t_number& value)
+{
+    int base = 10;
+    if (text.starts_with("0x") || text.starts_with("0X"))
+    {
+        text.remove_prefix(2);
+        base = 16;
+    }
+    if (text.empty())
+    {
+        return false;
+    }
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), value, base);
+    return result.ec == std::errc{} && result.ptr == text.data() + text.size();
+}
+
+void fields(const ee::s_register_layout* layout, ee::s_u128 value)
+{
+    if (!layout)
+    {
+        std::cout << "layout=unavailable\n";
+        return;
+    }
+    std::cout << "layout=" << layout->source << ':' << layout->name << '\n';
+    for (const auto& field : ee::register_fields(*layout))
+    {
+        if (const auto extracted = ee::extract_register_field(value, field))
+        {
+            std::cout << "  " << field.name << '=' << *extracted << " (0x"
+                      << std::hex << *extracted << std::dec << ")\n";
+        }
+    }
+}
+
+int usage()
+{
+    std::cerr << "Usage: ee-hw dma|gif LOW64 HIGH64\n"
+              << "       ee-hw vif WORD [CL WL]\n"
+              << "       ee-hw gs-ad ID VALUE | gs-priv ADDRESS VALUE\n"
+              << "       ee-hw ipu WORD | timer WORD | mmio ADDRESS\n"
+              << "       ee-hw sif WORD0 WORD1 WORD2 WORD3\n"
+              << "       ee-hw layout SOURCE NAME LOW64 [HIGH64]\n"
+              << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
+    return 2;
+}
+
+int inspect_mmio(std::uint32_t address)
+{
+    const auto* reg = ee::find_mmio(address);
+    const auto* policy = d::find_mmio_policy(address);
+    const auto* privileged = d::find_gs_privileged(address);
+    if (reg)
+    {
+        std::cout << "register=" << reg->name << '\n';
+    }
+    if (privileged)
+    {
+        std::cout << "gs_privileged=" << privileged->name << '\n';
+    }
+    if (policy)
+    {
+        std::cout << "observed_policy=" << policy->policy << " width_bytes=" << policy->width_bytes << '\n';
+        if (policy->mask)
+        {
+            std::cout << "mask=0x" << std::hex << *policy->mask << std::dec << '\n';
+        }
+        for (const auto& field : d::mmio_policy_fields(*policy))
+        {
+            std::cout << "  mask=0x" << std::hex << field.mask << std::dec
+                      << " policy=" << field.policy << '\n';
+        }
+        if (!policy->notes.empty())
+        {
+            std::cout << policy->notes << '\n';
+        }
+    }
+    for (const auto& mailbox : d::all_sif_mailboxes())
+    {
+        if (address == mailbox.ee_address || address == mailbox.iop_address)
+        {
+            std::cout << "sif_mailbox=" << mailbox.name << " side="
+                      << (address == mailbox.ee_address ? "ee" : "iop")
+                      << " observed_write="
+                      << (address == mailbox.ee_address ? mailbox.ee_write : mailbox.iop_write) << '\n';
+            return 0;
+        }
+    }
+    if (!reg && !policy && !privileged)
+    {
+        std::cout << "register=unknown\n";
+    }
+    return 0;
+}
+}
+
+int main(int argc, char** argv)
+{
+    if (argc < 2)
+    {
+        return usage();
+    }
+    const std::string_view mode = argv[1];
+    std::uint32_t word = 0;
+    if (mode == "dma" || mode == "gif")
+    {
+        ee::s_u128 raw{};
+        if (argc != 4 || !parse(argv[2], raw.low) || !parse(argv[3], raw.high))
+        {
+            return usage();
+        }
+        if (mode == "dma")
+        {
+            const auto tag = d::decode_dma_tag(raw);
+            std::cout << "tag=" << tag.kind()->name << " qwc=" << tag.qwc
+                      << " irq=" << tag.irq << " spr=" << tag.spr
+                      << " pinned_vif1_support=" << tag.kind()->pinned_vif1_chain_supported << '\n';
+            fields(ee::find_register_layout("hardware/bitfields.json", "dmac_tag"), raw);
+        }
+        else
+        {
+            const auto tag = d::decode_gif(raw);
+            std::cout << "format=" << tag.kind()->name << " nreg=" << tag.nreg()
+                      << " payload_qwords=" << *d::gif_payload_qwords(tag) << '\n';
+            fields(ee::find_register_layout("hardware/bitfields.json", "gif_tag"), raw);
+            if (tag.flg < 2)
+            {
+                for (unsigned i = 0; i < tag.nreg(); ++i)
+                {
+                    std::cout << "  descriptor[" << i << "]=" << *tag.descriptor(i) << '\n';
+                }
+            }
+        }
+        return 0;
+    }
+    if (mode == "layout")
+    {
+        ee::s_u128 raw{};
+        if ((argc != 5 && argc != 6) || !parse(argv[4], raw.low) ||
+            (argc == 6 && !parse(argv[5], raw.high)))
+        {
+            return usage();
+        }
+        const auto* layout = ee::find_register_layout(argv[2], argv[3]);
+        fields(layout, raw);
+        return layout ? 0 : 1;
+    }
+    if (mode == "sif")
+    {
+        std::array<std::uint32_t, 4> words{};
+        if (argc != 6)
+        {
+            return usage();
+        }
+        for (unsigned i = 0; i < words.size(); ++i)
+        {
+            if (!parse(argv[2 + i], words[i]))
+            {
+                return usage();
+            }
+        }
+        const auto sif = d::decode_sif_header(words);
+        const auto* command = sif.command();
+        std::cout << "command=" << (command ? command->name : "unknown")
+                  << " psize=" << sif.psize << " dsize=" << sif.dsize
+                  << " dest=0x" << std::hex << sif.dest << " cid=0x" << sif.cid
+                  << " opt=0x" << sif.opt << std::dec << '\n';
+        return 0;
+    }
+    if (argc < 3 || !parse(argv[2], word))
+    {
+        return usage();
+    }
+    if (mode == "vif")
+    {
+        std::optional<d::s_vif_cycle> cycle;
+        if (argc == 5)
+        {
+            d::s_vif_cycle state{};
+            if (!parse(argv[3], state.cl) || !parse(argv[4], state.wl) ||
+                state.cl > 255 || state.wl > 255)
+            {
+                return usage();
+            }
+            cycle = state;
+        }
+        else if (argc != 3)
+        {
+            return usage();
+        }
+        const auto code = d::decode_vif(word);
+        const auto* kind = code.kind();
+        const auto* unpack = code.unpack();
+        std::cout << "command=" << (code.is_unpack() ? "UNPACK" : kind ? kind->name : "unknown") << '\n';
+        if (unpack)
+        {
+            std::cout << "format=" << (unpack->defined_in_peer ? unpack->name : "undefined_in_peer")
+                      << " source_bytes=" << unpack->source_bytes << '\n';
+        }
+        fields(ee::find_register_layout("hardware/bitfields.json", "vif_code"), {word, 0});
+        if (code.is_unpack())
+        {
+            fields(ee::find_register_layout("hardware/bitfields.json", "vif_unpack_immediate"),
+                   {code.immediate, 0});
+        }
+        if (const auto payload = d::vif_payload(code, cycle))
+        {
+            std::cout << "payload_words=" << payload->words << " consumed_vectors="
+                      << payload->consumed_vectors << '\n';
+        }
+        else
+        {
+            std::cout << "payload_words=unknown\n";
+        }
+        return 0;
+    }
+    if (mode == "gs-ad" || mode == "gs-priv")
+    {
+        std::uint64_t value = 0;
+        if (argc != 4 || !parse(argv[3], value))
+        {
+            return usage();
+        }
+        const auto* reg = mode == "gs-ad" ? d::find_gs_ad(word) : d::find_gs_privileged(word);
+        std::cout << "register=" << (reg ? reg->name : "unknown") << '\n';
+        if (mode == "gs-ad")
+        {
+            for (const auto& alias : d::all_gs_ad())
+            {
+                if (alias.id == word && &alias != reg)
+                {
+                    std::cout << "alias=" << alias.name << '\n';
+                }
+            }
+        }
+        fields(mode == "gs-ad" ? d::gs_ad_layout(word) : d::gs_privileged_layout(word), {value, 0});
+        return 0;
+    }
+    if (argc != 3)
+    {
+        return usage();
+    }
+    if (mode == "ipu")
+    {
+        const auto* command = d::decode_ipu(word);
+        std::cout << "command=" << (command ? command->name : "unknown") << '\n';
+        if (command)
+        {
+            std::cout << "pinned_runtime_handler=" << command->pinned_runtime_handler << '\n';
+        }
+        fields(d::ipu_command_layout(word), {word, 0});
+        return 0;
+    }
+    if (mode == "timer")
+    {
+        fields(ee::find_register_layout("hardware/ee-timers.json", "mode"), {word, 0});
+        return 0;
+    }
+    if (mode == "mmio")
+    {
+        return inspect_mmio(word);
+    }
+    return usage();
+}
