@@ -482,5 +482,73 @@ int main()
     {
         return 37;
     }
+    using bank = ee::e_spec_vu_reg_bank;
+    constexpr bank banks[] = {bank::vf, bank::vi};
+    for (unsigned p = 0; p < 2; ++p)
+    {
+        for (unsigned n = 0; n < 2; ++n)
+        {
+            for (unsigned a = 0; a < 33; ++a)
+            {
+                for (unsigned b = 0; b < 33; ++b)
+                {
+                    const bool expected = a != 0 && a == b &&
+                        a < (p == 0 ? 32u : 16u) && b < (n == 0 ? 32u : 16u);
+                    if (ee::specified_vu_macro_register_hazard(banks[p], a, banks[n], b) != expected)
+                    {
+                        return 38;
+                    }
+                }
+            }
+        }
+    }
+    unsigned efu_count = 0;
+    unsigned macro_q_count = 0;
+    for (const auto& instruction : ee::all_instructions())
+    {
+        const auto name = instruction.name;
+        const bool efu = ee::specified_vu_efu_operation(instruction);
+        const bool macro = instruction.domain == ee::e_domain::cop2_macro;
+        const bool macro_q = macro && (name == "vdiv" || name == "vsqrt" ||
+            name == "vrsqrt" || name == "vwaitq");
+        efu_count += efu ? 1u : 0u;
+        macro_q_count += macro_q ? 1u : 0u;
+        for (unsigned remaining = 0; remaining <= 55; ++remaining)
+        {
+            const auto stall = ee::specified_vu_macro_q_stall(instruction, remaining);
+            if (stall.has_value() != macro || (stall && *stall != (macro_q ? remaining : 0u)))
+            {
+                return 39;
+            }
+            const auto p = ee::specified_vu_p_stall(instruction, ee::e_vu_unit::vu1, remaining);
+            const bool waitp = instruction.domain == ee::e_domain::vu_lower && name == "waitp";
+            const bool mfp = instruction.domain == ee::e_domain::vu_lower && name == "mfp";
+            if (ee::specified_vu_p_stall(instruction, ee::e_vu_unit::vu0, remaining) ||
+                p.has_value() != (efu || waitp || mfp) ||
+                (p && *p != (mfp || remaining == 0 ? 0u : remaining - 1u)))
+            {
+                return 40;
+            }
+        }
+    }
+    if (efu_count != 13u || macro_q_count != 4u)
+    {
+        return 41;
+    }
+    using gate = ee::e_spec_vu_transfer_gate;
+    for (unsigned bits = 0; bits < 16; ++bits)
+    {
+        const bool to_vu = (bits & 1u) != 0;
+        const bool interlocked = (bits & 2u) != 0;
+        const bool active = (bits & 4u) != 0;
+        const bool release = (bits & 8u) != 0;
+        const auto expected = !interlocked || !active ? gate::available :
+            !to_vu ? gate::wait_completion :
+            release ? gate::available : gate::wait_m_release;
+        if (ee::specified_vu0_transfer_gate(to_vu, interlocked, active, release) != expected)
+        {
+            return 42;
+        }
+    }
     return 0;
 }

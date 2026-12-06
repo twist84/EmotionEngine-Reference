@@ -153,7 +153,7 @@ Track completed **bounded** deliverables separately from residual research. A ch
 #### F2 — COP2 and VU
 
 - [x] Selected VU unit/context constraints, 18 dispatch observations, scoped VF lane projections and independently specified VF interlock/write priority with FMAC/DIV spacing (cd3f9d04).
-- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, pending native CI. Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
+- [ ] Expanded E-delay placement, three fixed-field patterns and FDIV/WAITQ readiness queries implemented; bounded flow now rejects specified forbidden E-delay operations, validated (ff8a4a1e, CI 47668155226). Macro register-number hazards, Q wait, EFU final-stage release/WAITP and VU0 micro transfer gates implemented, pending native CI. Remaining macro/micro encoding, unit-specific availability, control-flow restrictions, dependencies and timing; hardware corroboration.
 
 #### F3 — Formats and devices
 

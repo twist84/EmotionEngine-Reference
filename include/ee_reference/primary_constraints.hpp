@@ -41,6 +41,7 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "sqrt_s", 0xffe0f83fu, 0x46000004u, 376},
     {e_domain::vu_lower, "jalr", 0xffe007ffu, 0x4a000000u, 175},
     {e_domain::vu_lower, "jr", 0xffff07ffu, 0x48000000u, 176},
+    {e_domain::vu_lower, "waitp", 0xffffffffu, 0x800007bfu, 194},
     {e_domain::vu_lower, "waitq", 0xffffffffu, 0x800003bfu, 195},
     {e_domain::vu_lower, "iaddi", 0xffe0003fu, 0x80000032u, 159},
     {e_domain::cop2_macro, "viaddi", 0xffe0003fu, 0x4a000032u, 258},
@@ -475,5 +476,93 @@ constexpr unsigned specified_vu_branch_operand_gap(const s_instruction& producer
         (name == "fcand" || name == "fceq" || name == "fcget" || name == "fcor" ||
          name == "fmand" || name == "fmeq" || name == "fmor" ||
          name == "fsand" || name == "fseq" || name == "fsor") ? 0u : 1u;
+}
+// EE-VU v6.0 p.211, section 5.4.2. Only ordinary VF/VI registers;
+// control registers and special-register transfer timing are separate.
+enum class e_spec_vu_reg_bank { vf, vi };
+
+constexpr bool specified_vu_macro_register_hazard(e_spec_vu_reg_bank pending_bank,
+    unsigned pending_reg, e_spec_vu_reg_bank next_bank, unsigned next_reg)
+{
+    const auto valid = [](e_spec_vu_reg_bank bank, unsigned reg)
+    {
+        return reg != 0 && ((bank == e_spec_vu_reg_bank::vf && reg < 32) ||
+            (bank == e_spec_vu_reg_bank::vi && reg < 16));
+    };
+    return valid(pending_bank, pending_reg) && valid(next_bank, next_reg) &&
+        pending_reg == next_reg;
+}
+
+// The pending operand is a prior outstanding write; next operand is
+// either a read (RAW) or a write (WAW). Lanes do not enter this predicate.
+
+// EE-VU v6.0 pp.210,218. Caller supplies time until Q writeback;
+// no automatic synchronization for ordinary Q consumers.
+constexpr std::optional<unsigned> specified_vu_macro_q_stall(
+    const s_instruction& instruction, unsigned remaining)
+{
+    if (instruction.domain != e_domain::cop2_macro)
+    {
+        return {};
+    }
+    const auto name = instruction.name;
+    return name == "vwaitq" || name == "vdiv" || name == "vsqrt" ||
+        name == "vrsqrt" ? remaining : 0u;
+}
+
+constexpr bool specified_vu_efu_operation(const s_instruction& instruction)
+{
+    if (instruction.domain != e_domain::vu_lower)
+    {
+        return false;
+    }
+    const auto name = instruction.name;
+    return name == "esadd" || name == "ersadd" || name == "eleng" ||
+        name == "erleng" || name == "eatanxy" || name == "eatanxz" ||
+        name == "esum" || name == "ercpr" || name == "esqrt" ||
+        name == "ersqrt" || name == "esin" || name == "eatan" || name == "eexp";
+}
+
+// EE-VU v6.0 pp.48–49,194. Remaining is the distance from the
+// candidate T stage to pending P writeback. EFU and WAITP can issue
+// in the final execution stage; the following pair can read P.
+// MFP does not interlock. Empty means outside this scoped VU1 query.
+constexpr std::optional<unsigned> specified_vu_p_stall(
+    const s_instruction& instruction, e_vu_unit unit, unsigned remaining)
+{
+    if (unit != e_vu_unit::vu1 || instruction.domain != e_domain::vu_lower)
+    {
+        return {};
+    }
+    if (instruction.name == "mfp")
+    {
+        return 0u;
+    }
+    if (instruction.name == "waitp" || specified_vu_efu_operation(instruction))
+    {
+        return remaining > 0 ? remaining - 1u : 0u;
+    }
+    return {};
+}
+
+// EE-VU v6.0 pp.216–218, section 5.4.6. Only interlock against
+// an ongoing VU0 micro subroutine, not other pipeline/cache hazards.
+// M-release is the caller's established transfer-permission state,
+// not a sample of an arbitrary fetched microinstruction.
+enum class e_spec_vu_transfer_gate { available, wait_completion, wait_m_release };
+
+constexpr e_spec_vu_transfer_gate specified_vu0_transfer_gate(bool to_vu,
+    bool interlocked, bool micro_active, bool m_release)
+{
+    if (!interlocked || !micro_active)
+    {
+        return e_spec_vu_transfer_gate::available;
+    }
+    if (!to_vu)
+    {
+        return e_spec_vu_transfer_gate::wait_completion;
+    }
+    return m_release ? e_spec_vu_transfer_gate::available :
+        e_spec_vu_transfer_gate::wait_m_release;
 }
 }
