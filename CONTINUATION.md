@@ -62,3 +62,5 @@ Observed-model initial CI 47676127628 Linux build failed on a template declarati
 Local execution batch adds all ten VU local memory forms and branch/link projections, synthetic tests across masks and signed branch values, and historical JALR alias fixture projection. Verify CI. The exact source-observed EFU native corpus comparison is still pending after template repair d90d4aab. Next integrate VF/VI scoreboard with Q/P clock and actual delay-pair execution; maintain 12/16 until acceptance is satisfied.
 
 Linux native repair CI 47676205851 completed: 55/55 native CTest, mathematical EFU 141/208, source-observed EFU 208/208, both zero nominal-latency differences. Windows /WX rejected unreachable branches in template specialization; add explicit else branches to discard the alternative model at instantiation, no warnings disabled. Recheck combined CI.
+
+Local execution CI 47676385233 Linux build identified missing direct <expected> include; corrected without changing behaviour. Verify latest combined CI.

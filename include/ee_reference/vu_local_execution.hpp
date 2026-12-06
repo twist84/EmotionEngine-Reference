@@ -2,6 +2,7 @@
 
 #include <ee_reference/vu_state.hpp>
 
+#include <expected>
 #include <span>
 
 namespace ee_reference
