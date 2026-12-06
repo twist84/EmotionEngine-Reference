@@ -151,3 +151,18 @@ The cap is 4096 links per chain and one million total links per inspection.
 The generated format tables also expose all eight recorded serialized
 layouts and 13 field-scoped ELF identifiers. DVP overlay-table and overlay
 section types are recognized by name only; their payloads are not parsed.
+
+## Hardware inspection library
+
+Include `<ee_reference/devices.hpp>` for typed DMA source tags, flat
+source-chain address arithmetic, VIF command and UNPACK payload lengths,
+GIF tags and packet lengths, IPU command identities, SIF software headers,
+timer mode fields and distinct GS A+D, privileged and pixel-format namespaces.
+Generated tables retain the source-inspected support and alias information.
+DMA address arithmetic does not access memory, map SPR, simulate stalls or
+establish channel legality. VIF lengths use the pinned model (including
+literal CL=0), require explicit cycle state for UNPACK, and do not decode
+the payload or establish hardware timing. GIF length excludes the tag.
+The high DMA/GIF word is preserved. SIF header fields are software protocol,
+not mailbox MMIO. Timer flags are decoded, not simulated.
+Regenerate with tools/generate_devices.py. No hardware tests were run.

@@ -49,6 +49,10 @@ if(BUILD_TESTING)
     ee_reference_strict(ee_sony_relocation_tests)
     add_test(NAME reference_sony_relocations COMMAND ee_sony_relocation_tests)
 
+    add_executable(ee_device_tests tests/devices.cpp)
+    ee_reference_strict(ee_device_tests)
+    add_test(NAME reference_devices COMMAND ee_device_tests)
+
     add_executable(ee_disassembly_tests tests/disassembly.cpp)
     ee_reference_strict(ee_disassembly_tests)
     add_test(NAME reference_disassembly COMMAND ee_disassembly_tests)
