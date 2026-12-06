@@ -28,7 +28,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 2. Phase C is implemented and validated at 2b2b8c36 (CI 47659911466, Linux/Windows success). See the documented [acceptance boundary](docs/analysis/discovery.md#phase-c-acceptance-boundary).
 3. Phase D is scoped complete and validated at 8797bd16 (CI 47661218579, Linux/Windows success). Existing native interfaces preserved; no runtime pairing or ownership proof.
 4. Phase E report scope complete at 59463f6f, library and reference CI 47661905201/47661905296 successful. Individual discrepancies remain open as applicable. No submissions.
-5. Phase F underway: 42 source-pinned independent fixed-field observations and bit-mutation tests added. Scoped COP0 write and COP1 FCR access observations with all-index tests added. Continue VU unit/dependency evidence, then format/device coverage and hardware-test indexing. Keep primary legality and hardware behaviour open where not independently established. Verify CI and stop at meaningful checkpoints.
+5. Phase F underway: 42 source-pinned independent fixed-field observations and bit-mutation tests added. Scoped COP0 write and COP1 FCR access observations with all-index tests added. Selected VU unit wrapper evidence, partial lane projections, shared write-mask evidence and model readiness delays added. Next verify batch CI, continue format/device coverage and hardware-test indexing. Primary legality and complete dependencies/timing remain research tasks. Keep primary legality and hardware behaviour open where not independently established. Verify CI and stop at meaningful checkpoints.
 
 ## Validation
 
