@@ -712,6 +712,16 @@ struct s_vu_timed_state
     std::optional<s_vu_vector> physical_acc{};
 };
 
+// An older FDIV operation can publish I/D and sticky I/D in the
+// same S cycle as a later FSSET. This is not a same-pair issue conflict.
+// The current reference orders FDIV before FSSET provisionally.
+constexpr bool vu_fdiv_fsset_coincident(const s_vu_timed_state& state)
+{
+    const auto& q = state.clock.external.q;
+    return q.pending && q.remaining > 0 && q.remaining <= state.pending.size() &&
+        state.pending[q.remaining - 1u].flags.status_set.has_value();
+}
+
 constexpr std::uint16_t read_vu_physical_vi(const s_vu_timed_state& state, unsigned reg)
 {
     return reg == 0 || reg >= 16 ? 0 : state.physical_vi[reg].value_or(state.registers.read_vi(reg));
@@ -887,6 +897,13 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
         !vu_value_matches(values->lower, effects.ordinary.lower_writes) ||
         values->efu.has_value() != efu_latency.has_value() ||
         (values->efu && values->efu->latency != *efu_latency))
+    {
+        return {};
+    }
+    // The raw executor and the public value interface must agree on
+    // unresolved same-pair current STATUS precedence. Do not commit
+    // stalls, older retirements or either half of this rejected pair.
+    if (values->flags.fmac && values->flags.status_set)
     {
         return {};
     }

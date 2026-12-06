@@ -478,5 +478,35 @@ int main()
     {
         return 47;
     }
+    // The public value API also rejects unresolved same-pair FMAC
+    // and FSSET. Even caller-supplied stalls cannot commit on failure.
+    timed = {};
+    const ee::s_vu_decoded_dependencies flag_only{};
+    const auto emit_flags = [](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+        -> std::optional<ee::s_vu_pair_values>
+    {
+        ee::s_vu_pair_values values{};
+        values.flags.fmac = ee::s_vu_arithmetic_flags{8u,0x41u};
+        return values;
+    };
+    if (!ee::issue_vu_timed_values(timed,flag_only,qop::other,{},false,false,emit_flags) ||
+        ee::issue_vu_timed_values(timed,flag_only,qop::other,{},false,false,
+            [](const ee::s_vu_register_file&, std::uint32_t, std::uint32_t)
+                -> std::optional<ee::s_vu_pair_values>
+            {
+                ee::s_vu_pair_values values{};
+                values.flags.fmac = ee::s_vu_arithmetic_flags{0u,0u};
+                values.flags.status_set = 0u;
+                return values;
+            },3u) ||
+        timed.registers.status != 0u || !timed.pending[2].flags.fmac)
+    {
+        return 48;
+    }
+    ee::advance_vu_timed(timed,3);
+    if (timed.registers.status != 0x41u || timed.registers.mac != 8u)
+    {
+        return 49;
+    }
     return 0;
 }

@@ -325,5 +325,155 @@ int main()
     {
         return 35;
     }
+    // Synthetic flag timing: an operand RAW stall moves the common T
+    // stage of the lower flag read, but the flag read alone never waits.
+    state = {};
+    state.timed.registers.vf[1][0] = 0x40000000u;
+    const unsigned sub_zero = 0x2cu | (8u << 21u) | (1u << 11u) |
+        (1u << 16u) | (4u << 6u);
+    const unsigned read_after_stall = 0x1fdu | (8u << 21u) |
+        (5u << 16u) | (4u << 11u);
+    if (!issue(lower_nop,sub_zero) || !issue(fsand) ||
+        state.timed.registers.read_vi(5) != 0)
+    {
+        return 38;
+    }
+    const auto flag_stall = issue(fsand,read_after_stall);
+    if (!flag_stall || flag_stall->stall != 2u ||
+        state.timed.registers.read_vi(5) != 0x41u ||
+        state.timed.registers.mac != 8u)
+    {
+        return 39;
+    }
+    // Same-pair FMAC/FSSET remains unresolved and transactional, even
+    // if the rejected pair would have waited for an older VF result.
+    state = {};
+    state.timed.registers.vf[1][0] = 0x40000000u;
+    constexpr unsigned clear_sticky = 0x2a000000u;
+    const unsigned dependent_sub = 0x2cu | (8u << 21u) |
+        (4u << 11u) | (4u << 16u) | (6u << 6u);
+    if (!issue(lower_nop,sub_zero))
+    {
+        return 40;
+    }
+    const auto flag_pc = state.cursor.pc;
+    if (issue(clear_sticky,dependent_sub) || state.cursor.pc != flag_pc ||
+        state.timed.registers.status != 0u ||
+        state.timed.clock.vf_remaining[4][0] != 3u ||
+        !state.timed.pending[2].flags.fmac ||
+        state.timed.registers.read_vf(6)[0] != 0u)
+    {
+        return 41;
+    }
+    // Older FMAC then FSSET, or FSSET then younger FMAC: current
+    // remains independent and sticky effects merge at retirement.
+    for (unsigned order = 0; order < 2; ++order)
+    {
+        state = {};
+        state.timed.registers.vf[1][0] = 0x40000000u;
+        if (!(order == 0 ? issue(lower_nop,sub_zero) : issue(clear_sticky)) ||
+            !(order == 0 ? issue(clear_sticky) : issue(lower_nop,sub_zero)))
+        {
+            return 42;
+        }
+        ee::advance_vu_timed(state.timed,2);
+        if (state.timed.registers.status != (order == 0 ? 0x41u : 0u))
+        {
+            return 43;
+        }
+        ee::advance_vu_timed(state.timed,1);
+        if (state.timed.registers.status != (order == 0 ? 1u : 0x41u) ||
+            state.timed.registers.mac != 8u)
+        {
+            return 44;
+        }
+    }
+    // Negative product, positive final MADD result. Product sign is
+    // sticky only, not part of current STATUS or per-lane MAC.
+    state = {};
+    state.timed.registers.vf[1][0] = 0x40000000u;
+    state.timed.registers.vf[2][0] = 0xbf800000u;
+    state.timed.registers.acc[0] = 0x40800000u;
+    if (!issue(lower_nop,0x29u | fields | (3u << 6u)) ||
+        state.timed.registers.status != 0u)
+    {
+        return 45;
+    }
+    ee::advance_vu_timed(state.timed,3);
+    if (state.timed.registers.read_vf(3)[0] != 0x40000000u ||
+        state.timed.registers.mac != 0u || state.timed.registers.status != 0x80u)
+    {
+        return 46;
+    }
+    // CLIP and FCSET on adjacent issue cycles retain their chronology;
+    // the same-pair replacement case was tested above.
+    for (unsigned order = 0; order < 2; ++order)
+    {
+        state = {};
+        state.timed.registers.vf[1][0] = 0x40000000u;
+        constexpr unsigned set_clip = 0x22001234u;
+        if (!(order == 0 ? issue(lower_nop,clip) : issue(set_clip)) ||
+            !(order == 0 ? issue(set_clip) : issue(lower_nop,clip)))
+        {
+            return 47;
+        }
+        ee::advance_vu_timed(state.timed,2);
+        if (state.timed.registers.clip != (order == 0 ? 1u : 0x1234u))
+        {
+            return 48;
+        }
+        ee::advance_vu_timed(state.timed,1);
+        if (state.timed.registers.clip != (order == 0 ? 0x1234u : 0x48d01u))
+        {
+            return 49;
+        }
+    }
+    // FDIV at T=0, FSSET at T=2/3/4, so S is at 6/7/8.
+    // Only T=3 creates coincident retirement. Q-before-FSSET is
+    // an explicit provisional model, not a hardware timing verdict.
+    for (unsigned offset = 2; offset <= 4; ++offset)
+    {
+        state = {};
+        state.timed.registers.vf[1][0] = 0x3f800000u;
+        if (!issue(0x800003bcu | (1u << 11u)))
+        {
+            return 50;
+        }
+        ee::advance_vu_timed(state.timed,offset - 1u);
+        if (!issue(clear_sticky) ||
+            ee::vu_fdiv_fsset_coincident(state.timed) != (offset == 3u))
+        {
+            return 51;
+        }
+        ee::advance_vu_timed(state.timed,6u - offset);
+        if (state.timed.registers.status != (offset == 3u ? 0x20u : 0x820u) ||
+            state.timed.clock.external.q.pending)
+        {
+            return 52;
+        }
+        ee::advance_vu_timed(state.timed,1);
+        if (state.timed.registers.status != (offset == 2u ? 0x820u : 0x20u) ||
+            ee::vu_fdiv_fsset_coincident(state.timed))
+        {
+            return 53;
+        }
+    }
+    // WAITQ consumes a resource stall and publishes the outstanding
+    // FDIV flags; the following FSAND sees both current and sticky D.
+    state = {};
+    state.timed.registers.vf[1][0] = 0x3f800000u;
+    const unsigned read_div_flags = 0x2c000000u | (5u << 16u) |
+        (1u << 21u) | 0x20u;
+    if (!issue(0x800003bcu | (1u << 11u)) || !issue(read_div_flags) ||
+        state.timed.registers.read_vi(5) != 0u)
+    {
+        return 54;
+    }
+    const auto flag_wait = issue(0x800003bfu);
+    if (!flag_wait || flag_wait->stall != 5u || !issue(read_div_flags) ||
+        state.timed.registers.read_vi(5) != 0x820u)
+    {
+        return 55;
+    }
     return 0;
 }
