@@ -162,3 +162,5 @@ F4 final audit draft: historical CI 47700978736 passed exact 1272/1273 and 234 o
 Phase F accepted (16/16): final reference CI 47701222517 Linux passed, ledger restored, exact historical discrepancy retained. Both library platforms 64/64 CTest and package consumer modes passed at c1e33b3. Next action now deferred SDBZ discovery regression; inspect concurrent work first. No new hardware runs.
 
 Post-Phase-F discovery first batch: reproduce empty linked symbol/name tables through independent library and CLI synthetic fixtures; accept valid zero-count tables only, preserve malformed-input rejection and relocation checks. CI pending; next separate intraprocedural call continuation from call target edges. No retail data or production changes.
+
+Discovery stage 1 batch: add opt-in intraprocedural policy and separate CLI kind, explicit nontraversed call targets and PC+8 possible returns, conditional likely paths, missing/complex delay and undefined link refusal. Default traversal and JSON unchanged. CI pending. Next inspect parser and flow Linux gates, then generic stack/leaf evidence. No retail or ownership claims.

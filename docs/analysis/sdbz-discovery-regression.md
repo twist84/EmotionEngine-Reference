@@ -54,3 +54,5 @@ Use the private SDBZ ELF and archived export as an optional regression target, w
 ## Post-Phase-F implementation — empty table correction
 
 Independent synthetic fixtures now cover empty SHT_SYMTAB/SHT_DYNSYM with empty linked SHT_STRTAB, distinct valid section names, mapped ELF entry/JAL and empty GP candidates. Correct only symbol-count validation; invalid link/type/range/stride, nonempty malformed strings, nonempty symbols with empty strings and empty section-name table remain rejected. Ordinary relocation symbol lookup cannot invent an index. CI pending; earlier retail metrics have not been rerun.
+
+Stage 1: opt-in intraprocedural candidate walk with separate nontraversed call targets and possible return continuations, conditional likely annulment and conservative delay/undefined-link refusals. Legacy flow behavior unchanged. Native synthetic and distinct JSON mode fixtures; CI pending. No retail coverage measurements yet.

@@ -186,3 +186,7 @@ No production changes or retail/hardware validation were performed.
 ## Deferred private retail regression
 
 See [SDBZ USA discovery regression](sdbz-discovery-regression.md) for the earlier reported local baseline, the empty symbol/string table compatibility issue and measured post-Phase-F improvement priorities. The original Phase C acceptance statement describes its historical scope; the later private run is separate evidence, not complete function discovery or hardware validation.
+
+## Opt-in intraprocedural call continuation candidates
+
+`inspect_ee_flow` and `inspect_ee_elf_flow` retain the existing direct-edge default. The explicit `intraprocedural_candidates` policy records direct call targets without traversing them, and follows possible PC+8 return continuations from JAL, nonaliased linking JALR and conditional links with ordinary delay slots. Conditional links retain the separate not-taken path (including likely annulment). Calls with missing/complex delays do not acquire continuations; undefined aliased JALR/REGIMM-RA links do not acquire a return candidate. Neither a possible continuation nor a bounded walk establishes actual return, exclusive ownership, or a complete CFG. No low-word constant or GP propagation across call edges. `--ee-intraprocedural-json` uses a distinct kind, leaving legacy JSON unchanged.

@@ -56,5 +56,74 @@ int main()
     {
         return 5;
     }
+    using policy = a::e_ee_flow_policy;
+    using edge = a::e_ee_edge;
+    // Ordinary call, indirect call, conditional likely link, return.
+    // The callee is not traversed and a possible return is not a
+    // demonstrated edge. Neither call's delay is an ordinary node.
+    constexpr std::array<std::uint32_t, 12> calls{
+        0x0c00080au,0u,0x0320f809u,0u,0x04920005u,0u,
+        0x03e00008u,0u,0u,0u,0x03e00008u,0u};
+    const auto call_read = [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+    {
+        if (pc < 0x2000u || pc >= 0x2000u + calls.size() * 4u)
+        {
+            return {};
+        }
+        return calls[(pc-0x2000u)/4u];
+    };
+    const auto legacy = a::inspect_ee_flow(0x2000u,call_read);
+    const auto intra = a::inspect_ee_flow(0x2000u,call_read,{},4u,policy::intraprocedural_candidates);
+    if (!legacy || legacy->nodes.size() != 2u || legacy->nodes[1].pc != 0x2028u ||
+        !intra || intra->nodes.size() != 4u ||
+        intra->nodes[0].successors.size() != 2u ||
+        intra->nodes[0].successors[0].kind != edge::call_target ||
+        a::traversed_ee_edge(edge::call_target,policy::intraprocedural_candidates) ||
+        intra->nodes[0].successors[1].kind != edge::call_return_candidate ||
+        intra->nodes[1].pc != 0x2008u || intra->nodes[1].successors.size() != 1u ||
+        intra->nodes[1].successors[0].kind != edge::call_return_candidate ||
+        intra->nodes[2].pc != 0x2010u || intra->nodes[2].successors.size() != 3u ||
+        intra->nodes[2].successors[1].kind != edge::not_taken ||
+        intra->nodes[2].successors[1].executes_delay ||
+        intra->nodes[2].successors[2].kind != edge::call_return_candidate ||
+        !intra->nodes[2].successors[2].executes_delay ||
+        intra->nodes[3].pc != 0x2018u || !intra->nodes[3].successors.empty())
+    {
+        return 6;
+    }
+    for (const auto word : {0x03e0f809u,0x07f10001u,0x03200009u,0x03e00008u})
+    {
+        const auto one = a::inspect_ee_flow(0x3000u,[&](std::uint32_t pc) -> std::optional<std::uint32_t>
+        {
+            return pc == 0x3000u ? word : pc == 0x3004u ? std::optional<std::uint32_t>{0u} : std::nullopt;
+        },{},4u,policy::intraprocedural_candidates);
+        if (!one)
+        {
+            return 7;
+        }
+        for (const auto& successor : one->nodes[0].successors)
+        {
+            if (successor.kind == edge::call_return_candidate)
+            {
+                return 8;
+            }
+        }
+    }
+    // A recursive target is recorded without recursively expanding;
+    // a missing or nested delay does not create a continuation.
+    for (const auto delay : {std::optional<std::uint32_t>{0u},
+        std::optional<std::uint32_t>{0x08000c00u},std::optional<std::uint32_t>{}})
+    {
+        const auto recursive = a::inspect_ee_flow(0x3000u,[&](std::uint32_t pc) -> std::optional<std::uint32_t>
+        {
+            return pc == 0x3000u ? std::optional<std::uint32_t>{0x0c000c00u} :
+                pc == 0x3004u ? delay : std::nullopt;
+        },{},2u,policy::intraprocedural_candidates);
+        if (!recursive || recursive->nodes.size() != (delay == 0u ? 2u : 1u) ||
+            recursive->nodes[0].successors.size() != (delay == 0u ? 2u : 0u))
+        {
+            return 9;
+        }
+    }
     return 0;
 }

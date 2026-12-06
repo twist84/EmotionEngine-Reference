@@ -591,3 +591,7 @@ library and stub objects containing address_raw, size, status, nullable
 section and file_offset. Only section_match provides a file offset.
 A match is not a runtime address or parsed library record. No implicit
 selection between program and section metadata is made.
+
+### Intraprocedural candidate flow
+
+`ee-elf --ee-intraprocedural-json FILE ENTRY [GP]` emits `ee_intraprocedural_candidates`, interchange version 1. Node fields match `ee_flow_candidates`. Each successor additionally has `traversed` (false for call_target, true for walked edges). `call_return_candidate` is a possible PC+8 continuation after a linking transfer, not proof of a returning callee; `executes_delay` describes the associated call's original delay. Conditional calls retain separate not-taken and possible-return successors even if their target PCs coincide. Legacy `--ee-flow-json` output is unchanged. Neither kind claims exclusive ownership.

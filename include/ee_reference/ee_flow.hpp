@@ -80,7 +80,13 @@ constexpr s_ee_transfer ee_transfer(std::uint32_t pc, std::uint32_t word)
     return {e_ee_transfer::linear, false, false, {}, {}};
 }
 
-enum class e_ee_edge { linear, taken, not_taken, call_target };
+enum class e_ee_edge { linear, taken, not_taken, call_target, call_return_candidate };
+enum class e_ee_flow_policy { direct_edges, intraprocedural_candidates };
+
+constexpr bool traversed_ee_edge(e_ee_edge edge, e_ee_flow_policy policy)
+{
+    return policy != e_ee_flow_policy::intraprocedural_candidates || edge != e_ee_edge::call_target;
+}
 enum class e_ee_boundary { linear, transfer, indirect, stop, missing, missing_delay, complex_delay };
 
 struct s_ee_edge
@@ -113,12 +119,15 @@ struct s_ee_flow
 
 enum class e_ee_flow_error { invalid_entry, node_limit, mapping_limit, unsupported_file };
 
-// Traverse only direct edges. Calls do not guess a return edge;
-// exceptions and nested transfers in delay slots stop exploration.
+// Default: traverse direct edges without a guessed return edge.
+// Opt-in: retain call targets as nontraversed observations and follow
+// explicitly provisional return continuations. Neither proves ownership.
+// Exceptions and complex delay slots stop exploration.
 template<typename t_reader>
 inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
     std::uint32_t entry, t_reader read, std::optional<std::uint32_t> gp = {},
-    std::size_t max_nodes = 65536)
+    std::size_t max_nodes = 65536,
+    e_ee_flow_policy policy = e_ee_flow_policy::direct_edges)
 {
     if (entry % 4u != 0)
     {
@@ -174,11 +183,31 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
                     {
                         node.successors.push_back({node.pc + 8u, e_ee_edge::not_taken, !transfer.likely});
                     }
+                    // Conditional links also retain their distinct
+                    // not-taken path, including likely annulment.
+                    // Refuse an undefined aliased JALR continuation
+                    // and a REGIMM link using RA as its source.
+                    if (policy == e_ee_flow_policy::intraprocedural_candidates && transfer.link)
+                    {
+                        const auto rs = (*node.word >> 21u) & 31u;
+                        const auto rd = (*node.word >> 11u) & 31u;
+                        const bool undefined_link =
+                            (transfer.kind == e_ee_transfer::indirect && rs == rd) ||
+                            (transfer.kind == e_ee_transfer::conditional && rs == 31u);
+                        if (!undefined_link)
+                        {
+                            node.successors.push_back({node.pc + 8u, e_ee_edge::call_return_candidate, true});
+                        }
+                    }
                 }
             }
         }
         for (const auto& edge : node.successors)
         {
+            if (!traversed_ee_edge(edge.kind, policy))
+            {
+                continue;
+            }
             if (!indices.contains(edge.target))
             {
                 if (work.size() >= max_nodes)
@@ -200,6 +229,10 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
     {
         for (const auto& edge : result.nodes[i].successors)
         {
+            if (!traversed_ee_edge(edge.kind, policy))
+            {
+                continue;
+            }
             auto& p = predecessors[indices.at(edge.target)];
             ++p.count;
             p.index = i;
@@ -250,7 +283,8 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
 
 inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_elf_flow(
     const elf::c_file& file, std::uint32_t entry, std::optional<std::uint32_t> gp = {},
-    std::size_t max_nodes = 65536, std::size_t max_mapping_work = 16000000)
+    std::size_t max_nodes = 65536, std::size_t max_mapping_work = 16000000,
+    e_ee_flow_policy policy = e_ee_flow_policy::direct_edges)
 {
     if (file.header().kind() != elf::e_file_kind::executable)
     {
@@ -268,7 +302,7 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_elf_flow(
         max_mapping_work -= cost;
         const auto mapping = map_executable(file, pc, 4);
         return mapping ? std::optional<std::uint32_t>{elf::detail::u32(mapping->bytes, 0)} : std::nullopt;
-    }, gp, max_nodes);
+    }, gp, max_nodes, policy);
     if (exhausted)
     {
         return std::unexpected(e_ee_flow_error::mapping_limit);

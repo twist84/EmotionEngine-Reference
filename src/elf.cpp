@@ -728,10 +728,12 @@ bool inspect_gp_json(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
-bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::optional<std::uint32_t> gp)
+bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::optional<std::uint32_t> gp,
+                          bool intraprocedural)
 {
     namespace a = ee_reference::analysis;
-    const auto graph = a::inspect_ee_elf_flow(file, entry, gp);
+    const auto policy = intraprocedural ? a::e_ee_flow_policy::intraprocedural_candidates : a::e_ee_flow_policy::direct_edges;
+    const auto graph = a::inspect_ee_elf_flow(file, entry, gp, 65536, 16000000, policy);
     if (!graph)
     {
         std::cerr << "error: EE flow inspection failed (entry, mapping or node limit)\n";
@@ -748,7 +750,8 @@ bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::opt
             std::cout << "null";
         }
     };
-    std::cout << "{\"kind\":\"ee_flow_candidates\",\"interchange_version\":"
+    std::cout << "{\"kind\":\"" << (intraprocedural ? "ee_intraprocedural_candidates" : "ee_flow_candidates")
+              << "\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"entry\":" << entry << ",\"gp_seed\":";
     number(gp);
     std::cout << ",\"nodes\":[";
@@ -765,7 +768,7 @@ bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::opt
         constexpr std::string_view boundaries[]{"linear", "transfer", "indirect", "stop",
             "missing", "missing_delay", "complex_delay"};
         constexpr std::string_view transfers[]{"linear", "jump", "call", "conditional", "indirect", "stop"};
-        constexpr std::string_view edges[]{"linear", "taken", "not_taken", "call_target"};
+        constexpr std::string_view edges[]{"linear", "taken", "not_taken", "call_target", "call_return_candidate"};
         std::cout << ",\"boundary\":\"" << boundaries[static_cast<unsigned>(node.boundary)]
                   << "\",\"transfer\":\"" << transfers[static_cast<unsigned>(node.transfer.kind)]
                   << "\",\"likely\":" << (node.transfer.likely ? "true" : "false")
@@ -801,7 +804,13 @@ bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::opt
             separator = true;
             std::cout << "{\"target\":" << edge.target << ",\"kind\":\""
                       << edges[static_cast<unsigned>(edge.kind)] << "\",\"executes_delay\":"
-                      << (edge.executes_delay ? "true" : "false") << '}';
+                      << (edge.executes_delay ? "true" : "false");
+            if (intraprocedural)
+            {
+                std::cout << ",\"traversed\":"
+                          << (a::traversed_ee_edge(edge.kind, policy) ? "true" : "false");
+            }
+            std::cout << '}';
         }
         std::cout << "]}";
     }
@@ -1000,7 +1009,8 @@ int main(int argc, char** argv)
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
-    const bool ee_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json";
+    const bool intra_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-intraprocedural-json";
+    const bool ee_flow = intra_flow || ((argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-flow-json");
     const bool scan_switches = (argc == 3 || argc == 4) && std::string_view(argv[1]) == "--scan-switches-jsonl";
     const bool indexed_switch = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--indexed-switch-json";
     const bool jump_table = (argc == 6 || argc == 7) && std::string_view(argv[1]) == "--jump-table-json";
@@ -1016,6 +1026,7 @@ int main(int argc, char** argv)
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
+                  << "       ee-elf --ee-intraprocedural-json FILE ENTRY [GP]\n"
                   << "       ee-elf --jump-table-json FILE ADDRESS COUNT absolute|relative [BASE]\n"
                   << "       ee-elf --indexed-switch-json FILE ADDRESS [GP]\n"
                   << "       ee-elf --scan-switches-jsonl FILE [GP]\n"
@@ -1201,7 +1212,7 @@ int main(int argc, char** argv)
             return 2;
         }
         return inspect_ee_flow_json(*file, entry,
-            argc == 5 ? std::optional<std::uint32_t>{gp} : std::nullopt) ? 0 : 1;
+            argc == 5 ? std::optional<std::uint32_t>{gp} : std::nullopt, intra_flow) ? 0 : 1;
     }
     if (dvp_vu || dvp_flow)
     {
