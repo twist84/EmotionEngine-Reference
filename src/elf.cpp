@@ -4,6 +4,7 @@
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
 #include <ee_reference/ee_flow.hpp>
+#include <ee_reference/entry_patterns.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/vu_flow_json.hpp>
@@ -818,16 +819,17 @@ bool inspect_ee_flow_json(const elf::c_file& file, std::uint32_t entry, std::opt
     return static_cast<bool>(std::cout);
 }
 
-bool inspect_entries(const elf::c_file& file, bool calls)
+bool inspect_entries(const elf::c_file& file, bool calls, bool patterns)
 {
     namespace analysis = ee_reference::analysis;
-    const auto result = analysis::discover_entries(file, calls);
+    const auto result = patterns ? analysis::discover_entry_patterns(file) : analysis::discover_entries(file, calls);
     if (!result)
     {
         std::cerr << "error: discovery failed (unsupported ELF, malformed symbols or work limit)\n";
         return false;
     }
-    std::cout << "{\"kind\":\"elf_function_hints\",\"interchange_version\":"
+    std::cout << "{\"kind\":\"" << (patterns ? "ee_entry_pattern_hints" : "elf_function_hints")
+              << "\",\"interchange_version\":"
               << ee_reference::interchange_version
               << ",\"association\":\"embedded_elf\",\"hints\":[";
     bool comma = false;
@@ -1007,6 +1009,7 @@ int main(int argc, char** argv)
     const bool mdebug = argc == 3 && std::string_view(argv[1]) == "--mdebug";
     const bool entries = argc == 3 && std::string_view(argv[1]) == "--entries-json";
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
+    const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
     const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
     const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
     const bool intra_flow = (argc == 4 || argc == 5) && std::string_view(argv[1]) == "--ee-intraprocedural-json";
@@ -1020,9 +1023,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1033,7 +1036,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1229,9 +1232,9 @@ int main(int argc, char** argv)
             unit == "vu0" ? ee_reference::e_vu_unit::vu0 : ee_reference::e_vu_unit::vu1,
             base, dvp_flow ? std::optional<std::uint32_t>{entry} : std::nullopt) ? 0 : 1;
     }
-    if (entries || calls)
+    if (entries || calls || patterns)
     {
-        return inspect_entries(*file, calls) ? 0 : 1;
+        return inspect_entries(*file, calls, patterns) ? 0 : 1;
     }
     return inspect(*file, chains) && (!scan || scan_irx(*file)) && (!dvp || inspect_dvp(*file)) && (!mdebug || inspect_mdebug(*file, bytes)) ? 0 : 1;
 }

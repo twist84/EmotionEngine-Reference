@@ -164,3 +164,6 @@ Phase F accepted (16/16): final reference CI 47701222517 Linux passed, ledger re
 Post-Phase-F discovery first batch: reproduce empty linked symbol/name tables through independent library and CLI synthetic fixtures; accept valid zero-count tables only, preserve malformed-input rejection and relocation checks. CI pending; next separate intraprocedural call continuation from call target edges. No retail data or production changes.
 
 Discovery stage 1 batch: add opt-in intraprocedural policy and separate CLI kind, explicit nontraversed call targets and PC+8 possible returns, conditional likely paths, missing/complex delay and undefined link refusal. Default traversal and JSON unchanged. CI pending. Next inspect parser and flow Linux gates, then generic stack/leaf evidence. No retail or ownership claims.
+
+
+Discovery stage 2 initial batch: parser c7fc000 and intraprocedural 207768e passed Linux and Windows (47701707605 and 47701929648). New opt-in bounded frame/leaf pattern scan and distinct CLI JSON mode; synthetic library and CLI positives/negatives, mapping/limit guards. CI pending. Next verify Linux, inspect Windows opportunistically, broaden stage 2 as justified and proceed to pointer/registration evidence. Local Git access rechecked: DNS failure; no local compilation or retail run claimed. No production modifications or proprietary data.

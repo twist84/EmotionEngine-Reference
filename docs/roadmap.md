@@ -195,3 +195,6 @@ Prioritise useful, independently testable features over broad speculative implem
 ## Deferred post-Phase-F discovery regression
 
 Use the [private SDBZ USA retail regression baseline](analysis/sdbz-discovery-regression.md) after completing Phase F. Reproduce the empty-symbol/string-table parser defect and synthetic regression, then improve bounded function candidate and CFG discovery using call-return evidence, stack/leaf seeds, pointer and registration tables, embedded-data rejection, shared bodies/alternate entries and indirect/switch targets. Compare against the pinned archived production entry inventory without treating it as ground truth. Keep retail inputs private and reference logic independent; this is deferred work, not an additional Phase F acceptance item.
+
+
+Post-F discovery checkpoint: empty table correction and stage 1 intraprocedural flow passed Linux and Windows (47701707605, 47701929648). Stage 2 initial opt-in frame/leaf patterns and synthetic negatives implemented, CI pending. Continue broader pattern validation, pointer/registration candidates, data discrimination, shared entries/thunks and indirect transfers; private staged metrics remain outstanding.

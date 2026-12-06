@@ -595,3 +595,7 @@ selection between program and section metadata is made.
 ### Intraprocedural candidate flow
 
 `ee-elf --ee-intraprocedural-json FILE ENTRY [GP]` emits `ee_intraprocedural_candidates`, interchange version 1. Node fields match `ee_flow_candidates`. Each successor additionally has `traversed` (false for call_target, true for walked edges). `call_return_candidate` is a possible PC+8 continuation after a linking transfer, not proof of a returning callee; `executes_delay` describes the associated call's original delay. Conditional calls retain separate not-taken and possible-return successors even if their target PCs coincide. Legacy `--ee-flow-json` output is unchanged. Neither kind claims exclusive ownership.
+
+## EE entry pattern hints
+
+`ee-elf --entry-patterns-json FILE` emits the distinct kind `ee_entry_pattern_hints`, interchange version 1, using the ELF function-hint field layout. Evidence is `stack_frame` (source PC/word is adjacent RA save) or `leaf_return` (source PC/word is exact JR RA). Size is null, names empty, no symbol indices. The words counter counts mapped section words; rejected_entries counts eligible sections rejected for mapping, rejected_calls and symbols_examined are zero. No legacy ELF/symbol/JAL entries are included. A successful report is a bounded syntactic observation, not a function inventory.

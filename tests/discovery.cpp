@@ -1,4 +1,5 @@
 #include <ee_reference/discovery.hpp>
+#include <ee_reference/entry_patterns.hpp>
 
 #include <array>
 #include <fstream>
@@ -104,6 +105,74 @@ int main(int argc, char** argv)
     if (ambiguous || ambiguous.error() != a::e_mapping_error::ambiguous)
     {
         return 8;
+    }
+    // Separate synthetic mapped section: stack frame, then a leaf
+    // after a return. Neither changes legacy entry/JAL observations.
+    bytes = fixture();
+    put(bytes, 320, 0x27bdffe0u); // ADDIU SP,SP,-32
+    put(bytes, 324, 0xffbf0010u); // SD RA,16(SP)
+    put(bytes, 328, 0x03e00008u);
+    put(bytes, 332, 0);
+    put(bytes, 336, 0x24820001u); // ADDIU V0,A0,1
+    put(bytes, 340, 0x03e00008u);
+    put(bytes, 344, 0);
+    put(bytes, 348, 0x27bdfff0u); // truncated frame
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 9;
+    }
+    const auto patterns = a::discover_entry_patterns(*file);
+    if (!patterns || patterns->words_examined != 8 || patterns->entries.size() != 2 ||
+        patterns->entries[0].evidence != a::e_entry_evidence::stack_frame ||
+        patterns->entries[0].address != 0x1000u || patterns->entries[0].source_pc != 0x1004u ||
+        patterns->entries[1].evidence != a::e_entry_evidence::leaf_return ||
+        patterns->entries[1].address != 0x1010u || patterns->entries[1].source_pc != 0x1014u)
+    {
+        return 10;
+    }
+    limit.words = 8;
+    limit.entries = 1;
+    if (a::discover_entry_patterns(*file, limit))
+    {
+        return 11;
+    }
+    limit.entries = 10;
+    limit.mapping_work = 0;
+    if (a::discover_entry_patterns(*file, limit))
+    {
+        return 12;
+    }
+    // Out-of-frame save, leaf RA clobber and truncated frame.
+    put(bytes, 324, 0xffbf0020u);
+    put(bytes, 336, 0x249f0001u);
+    file = elf::c_file::open(bytes);
+    if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+    {
+        return 13;
+    }
+    // Allocation in a branch delay slot cannot seed a frame.
+    put(bytes, 320, 0x10000002u);
+    put(bytes, 324, 0x27bdffe0u);
+    put(bytes, 328, 0xffbf0010u);
+    put(bytes, 332, 0x2f746573u);
+    put(bytes, 336, 0x742e6269u);
+    put(bytes, 340, 0x0000006eu);
+    file = elf::c_file::open(bytes);
+    if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+    {
+        return 14;
+    }
+    // Mismatched and overlapping sections do not supply pattern evidence.
+    put(bytes, 320, 0x67bdffe0u);
+    put(bytes, 324, 0x7fbf0010u);
+    put(bytes, 44, 2, 2); put(bytes, 84, 1); put(bytes, 88, 352);
+    put(bytes, 92, 0x1008); put(bytes, 100, 0); put(bytes, 104, 4);
+    put(bytes, 108, 4);
+    file = elf::c_file::open(bytes);
+    if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+    {
+        return 15;
     }
     return 0;
 }

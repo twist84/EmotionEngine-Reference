@@ -588,3 +588,5 @@ correlates explicit END candidates without invoking services or dereferencing gu
 `ee_reference/cop1_execution.hpp` composes raw COP1 local retirement with the existing numerical candidate and explicit GPR/branch/memory boundaries.
 
 `ee_reference/ee_encoding_audit.hpp` provides scalar bit-evidence accounting and selected PMFHL, SYNC, register jump and SA setup queries.
+
+For opt-in EE entry pattern observations, include `<ee_reference/entry_patterns.hpp>` and call `discover_entry_patterns(file, limits)`, or run `ee-elf --entry-patterns-json FILE`. See [pattern boundaries](analysis/discovery.md#opt-in-stack-frame-and-leaf-entry-patterns); no change to legacy discovery defaults.

@@ -49,6 +49,33 @@ def main():
             if count == 2:
                 assert report["hints"][1]["address"] == 0x1008
                 assert report["hints"][1]["evidence"] == "direct_jal"
+        # Separate pattern mode; no legacy ELF or call hints are mixed in.
+        for words, evidence, source_pc in (
+            ((0x27bdffe0, 0xffbf0010, 0x03e00008, 0), "stack_frame", 0x1004),
+            ((0x24820001, 0x03e00008, 0, 0), "leaf_return", 0x1004),
+            ((0x67bdffe0, 0x7fbf0010, 0x03e00008, 0), "stack_frame", 0x1004),
+            ((0x27bdfff0, 0xffbf0010, 0x03e00008, 0), None, None),
+            ((0x10000002, 0x27bdffe0, 0xffbf0010, 0), None, None),
+            ((0x2f746573, 0x742e6269, 0x0000006e, 0), None, None),
+            ((0x03e00008, 0, 0, 0), None, None),
+        ):
+            pattern_image = bytearray(data)
+            struct.pack_into("<4I", pattern_image, 336, *words)
+            image.write_bytes(pattern_image)
+            report = json.loads(subprocess.check_output(
+                [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+            assert report["kind"] == "ee_entry_pattern_hints"
+            assert report["interchange_version"] == 1 and report["words_examined"] == 4
+            assert len(report["hints"]) == (1 if evidence else 0)
+            if evidence:
+                hint = report["hints"][0]
+                assert hint["evidence"] == evidence and hint["address"] == 0x1000
+                assert hint["size"] is None and hint["source_pc"] == source_pc
+                assert hint["source_word"] == words[1] and hint["file_offset"] == 336
+            legacy = json.loads(subprocess.check_output(
+                [str(tool.resolve()), "--entries-json", str(image)], timeout=30))
+            assert legacy["kind"] == "elf_function_hints" and len(legacy["hints"]) == 1
+        image.write_bytes(data)
         gp = json.loads(subprocess.check_output(
             [str(tool.resolve()), "--gp-json", str(image)], timeout=30))
         assert gp["candidates"] == []
