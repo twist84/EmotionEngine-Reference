@@ -79,7 +79,8 @@ inline t_result<std::string_view> resolve_dvp_name(s_dvp_overlay record,
 enum class e_dvp_mapping_error
 {
     not_linked_executable, missing_shadow, ambiguous_shadow, invalid_shadow,
-    bad_range, ambiguous_segment, not_file_backed
+    bad_range, ambiguous_segment, not_file_backed,
+    invalid_record, invalid_strings, ambiguous_strings
 };
 
 constexpr std::string_view dvp_mapping_error_name(e_dvp_mapping_error error)
@@ -93,6 +94,9 @@ constexpr std::string_view dvp_mapping_error_name(e_dvp_mapping_error error)
     case e_dvp_mapping_error::bad_range: return "bad_range";
     case e_dvp_mapping_error::ambiguous_segment: return "ambiguous_segment";
     case e_dvp_mapping_error::not_file_backed: return "not_file_backed";
+    case e_dvp_mapping_error::invalid_record: return "invalid_record";
+    case e_dvp_mapping_error::invalid_strings: return "invalid_strings";
+    case e_dvp_mapping_error::ambiguous_strings: return "ambiguous_strings";
     }
     return "unknown";
 }
@@ -190,6 +194,71 @@ inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload(
     }
     return s_dvp_payload{*shadow, *mapped, std::uint64_t{p.offset} + delta,
         bytes->subspan(delta, section.size)};
+}
+
+struct s_dvp_selection
+{
+    s_dvp_overlay record;
+    std::string_view name;
+    s_dvp_payload payload;
+};
+
+// Resolve one explicitly selected record without interpreting its VMA.
+inline std::expected<s_dvp_selection, e_dvp_mapping_error> select_dvp_payload(
+    const c_file& file, std::size_t table_index, std::size_t record_index)
+{
+    if (file.header().kind() != e_file_kind::executable)
+    {
+        return std::unexpected(e_dvp_mapping_error::not_linked_executable);
+    }
+    const auto table = file.section(table_index);
+    const auto bytes = file.section_bytes(table_index);
+    if (!table || table->type != sht_dvp_overlay_table || !bytes)
+    {
+        return std::unexpected(e_dvp_mapping_error::invalid_record);
+    }
+    const auto record = read_dvp_overlay(*bytes, record_index);
+    if (!record)
+    {
+        return std::unexpected(e_dvp_mapping_error::invalid_record);
+    }
+    std::optional<std::size_t> strings;
+    for (unsigned i = 0; i < file.header().shnum; ++i)
+    {
+        const auto name = file.section_name(i);
+        if (!name)
+        {
+            return std::unexpected(e_dvp_mapping_error::invalid_strings);
+        }
+        if (*name == dvp_overlay_strings_name)
+        {
+            if (strings)
+            {
+                return std::unexpected(e_dvp_mapping_error::ambiguous_strings);
+            }
+            strings = i;
+        }
+    }
+    if (!strings)
+    {
+        return std::unexpected(e_dvp_mapping_error::invalid_strings);
+    }
+    const auto text = file.section_bytes(*strings);
+    if (!text)
+    {
+        return std::unexpected(e_dvp_mapping_error::invalid_strings);
+    }
+    const auto name = resolve_dvp_name(*record, file.section(*strings)->addr, *text);
+    if (!name)
+    {
+        return std::unexpected(e_dvp_mapping_error::invalid_strings);
+    }
+    const auto payload = map_dvp_payload(file, *record, *name);
+    if (!payload)
+    {
+        return std::unexpected(payload.error());
+    }
+    return s_dvp_selection{*record, *name, *payload};
 }
 
 inline const s_dvp_identifier* find_dvp_symbol_other(unsigned id)

@@ -412,3 +412,12 @@ control combinations and indirect targets terminate traversal. Limits
 are 2048 nodes per image, 65536 aggregate nodes and 4096 markers for
 the launch CLI. No actual reachability, execution or call-return
 semantics are established.
+
+For a selected linked DVP overlay with an executable shadow, use
+`ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE` to disassemble
+the mapped pairs, or `ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY`
+to inspect flow. TABLE and RECORD are zero-based indices. BASE and ENTRY
+are explicitly supplied micro-memory byte addresses, not inferred
+from the raw overlay VMA. The payload must fit within the selected
+unit without wrapping, and flow entry must be inside the payload.
+Neither command changes ELF bytes or assumes an upload ran.

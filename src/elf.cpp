@@ -1,11 +1,15 @@
 #include <ee_reference/irx.hpp>
 #include <ee_reference/discovery.hpp>
+#include <ee_reference/disassembly.hpp>
+#include <ee_reference/vu_flow_json.hpp>
 #include <ee_reference/version.hpp>
 #include <ee_reference/dvp.hpp>
 #include <ee_reference/mdebug.hpp>
 #include <ee_reference/sony_relocations.hpp>
 
+#include <charconv>
 #include <fstream>
+#include <system_error>
 #include <iostream>
 #include <limits>
 #include <string>
@@ -394,6 +398,98 @@ bool inspect_dvp(const elf::c_file& file)
     return true;
 }
 
+bool parse_number(std::string_view value, std::uint32_t& number)
+{
+    int base = 10;
+    if (value.starts_with("0x") || value.starts_with("0X"))
+    {
+        value.remove_prefix(2);
+        base = 16;
+    }
+    if (value.empty())
+    {
+        return false;
+    }
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), number, base);
+    return result.ec == std::errc{} && result.ptr == value.data() + value.size();
+}
+
+bool inspect_dvp_vu(const elf::c_file& file, std::uint32_t table, std::uint32_t index,
+    ee_reference::e_vu_unit unit, std::uint32_t base, std::optional<std::uint32_t> entry)
+{
+    namespace ee = ee_reference;
+    const auto selected = elf::select_dvp_payload(file, table, index);
+    if (!selected)
+    {
+        std::cerr << "error: DVP selection: " << elf::dvp_mapping_error_name(selected.error()) << '\n';
+        return false;
+    }
+    const auto& payload = selected->payload;
+    const auto shadow = *file.section(payload.shadow_index);
+    const auto size = ee::analysis::vu_memory_size(unit);
+    if ((shadow.flags & 4u) == 0 || base >= size || base % 8u != 0 ||
+        payload.bytes.size() % 8u != 0 || payload.bytes.size() > size - base)
+    {
+        std::cerr << "error: expected executable shadow and aligned bounded VU byte range\n";
+        return false;
+    }
+    std::optional<ee::analysis::s_vu_flow> graph;
+    if (entry)
+    {
+        if (*entry < base || *entry - base >= payload.bytes.size())
+        {
+            std::cerr << "error: entry is outside selected payload\n";
+            return false;
+        }
+        auto result = ee::analysis::inspect_vu_bytes(payload.bytes, unit, base, *entry);
+        if (!result)
+        {
+            std::cerr << "error: invalid VU entry or graph limit\n";
+            return false;
+        }
+        graph = std::move(*result);
+    }
+    std::cout << "{\"kind\":\"dvp_vu_candidate\",\"interchange_version\":" << ee::interchange_version
+              << ",\"table_section\":" << table << ",\"record_index\":" << index
+              << ",\"name_hex\":\"";
+    for (const char ch : selected->name)
+    {
+        const auto byte = static_cast<unsigned char>(ch);
+        std::cout << "0123456789abcdef"[byte >> 4u] << "0123456789abcdef"[byte & 15u];
+    }
+    std::cout << "\",\"name_reference_raw\":" << selected->record.name_reference
+              << ",\"lma_raw\":" << selected->record.lma
+              << ",\"vma_raw\":" << selected->record.vma
+              << ",\"shadow_section\":" << payload.shadow_index
+              << ",\"load_segment\":" << payload.program_index
+              << ",\"file_offset\":" << payload.file_offset
+              << ",\"size\":" << payload.bytes.size()
+              << ",\"unit\":\"" << (unit == ee::e_vu_unit::vu0 ? "vu0" : "vu1")
+              << "\",\"base\":" << base << ",\"placement\":\"caller_supplied_byte_base\"";
+    if (graph)
+    {
+        std::cout << ",\"flow\":";
+        ee::analysis::write_vu_flow_json(std::cout, *graph);
+    }
+    else
+    {
+        std::cout << ",\"pairs\":[";
+        for (std::size_t offset = 0; offset < payload.bytes.size(); offset += 8)
+        {
+            if (offset != 0)
+            {
+                std::cout << ',';
+            }
+            const auto pair = ee::decode_vu_pair(elf::detail::u32(payload.bytes, offset),
+                elf::detail::u32(payload.bytes, offset + 4));
+            std::cout << ee::vu_pair_json(pair, {base + static_cast<std::uint32_t>(offset), unit});
+        }
+        std::cout << ']';
+    }
+    std::cout << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_entries(const elf::c_file& file, bool calls)
 {
     namespace analysis = ee_reference::analysis;
@@ -582,12 +678,16 @@ int main(int argc, char** argv)
     const bool mdebug = argc == 3 && std::string_view(argv[1]) == "--mdebug";
     const bool entries = argc == 3 && std::string_view(argv[1]) == "--entries-json";
     const bool calls = argc == 3 && std::string_view(argv[1]) == "--calls-json";
-    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls)
+    const bool dvp_vu = argc == 7 && std::string_view(argv[1]) == "--dvp-vu-json";
+    const bool dvp_flow = argc == 8 && std::string_view(argv[1]) == "--dvp-flow-json";
+    if (argc != 2 && !scan && !chains && !dvp && !mdebug && !entries && !calls && !dvp_vu && !dvp_flow)
     {
         std::cerr << "Usage: ee-elf [--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json] FILE\n";
+        std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
+                  << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n";
         return 2;
     }
-    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[scan || chains || dvp || mdebug || entries || calls || dvp_vu || dvp_flow ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -613,6 +713,21 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (dvp_vu || dvp_flow)
+    {
+        std::uint32_t table = 0, index = 0, base = 0, entry = 0;
+        const std::string_view unit = argv[5];
+        if (!parse_number(argv[3], table) || !parse_number(argv[4], index) ||
+            (unit != "vu0" && unit != "vu1") || !parse_number(argv[6], base) ||
+            (dvp_flow && !parse_number(argv[7], entry)))
+        {
+            std::cerr << "error: invalid DVP selection or VU byte address\n";
+            return 2;
+        }
+        return inspect_dvp_vu(*file, table, index,
+            unit == "vu0" ? ee_reference::e_vu_unit::vu0 : ee_reference::e_vu_unit::vu1,
+            base, dvp_flow ? std::optional<std::uint32_t>{entry} : std::nullopt) ? 0 : 1;
     }
     if (entries || calls)
     {

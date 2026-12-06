@@ -123,3 +123,10 @@ implemented conservative interpretation of the observed emitter and
 disabled reader, not a validated Sony loader. Synthetic tests cover
 distinct shadow/payload bytes, physical-address non-fallback,
 partial file backing, overflow and ambiguous mappings.
+
+The explicit DVP-to-VU adapters require an executable shadow, a
+pair-aligned payload and caller-specified unit/byte base. The raw
+VMA remains separate from this placement assumption. The selected
+record, shadow and load segment indices and source file byte range
+are retained in JSON. This does not automatically infer the VU unit,
+destination units or launch entry from the historical format.

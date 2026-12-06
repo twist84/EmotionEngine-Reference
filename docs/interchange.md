@@ -112,3 +112,13 @@ direct_target can exist even when traversal stops at complex/missing
 delay evidence. MSCNT emits kind vu_flow_unresolved_launch and
 reason mscnt_requires_tpc. Require a successful process exit for the
 complete stream. No input file hash is supplied by these CLI modes.
+
+## DVP VU candidate
+
+The selected-overlay modes emit a single version-1 object of kind
+dvp_vu_candidate. It contains table_section, record_index, name_hex,
+name_reference_raw, lma_raw, vma_raw, shadow_section, load_segment,
+file_offset, size, unit, base and placement caller_supplied_byte_base.
+Disassembly mode includes pairs (existing vu_pair records); flow mode
+includes a nested vu_flow_candidates record. VMA is not normalized.
+Input identity remains the caller's responsibility.
