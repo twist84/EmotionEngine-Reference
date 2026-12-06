@@ -4,6 +4,12 @@
 
 namespace ee_reference
 {
+struct s_vu_pending_store
+{
+    unsigned qword, mask;
+    s_vu_vector value;
+};
+
 struct s_vu_micro_state
 {
     s_vu_timed_state timed{};
@@ -11,7 +17,72 @@ struct s_vu_micro_state
     std::uint32_t i{};
     unsigned previous_branch_gap_writes{};
     std::uint32_t r{};
+    std::array<std::optional<s_vu_pending_store>,4> stores{};
+    std::optional<e_vu_unit> store_unit{};
 };
+
+// External publication follows the nominal four-cycle store latency.
+// Keep mask/value rather than a whole stale destination snapshot;
+// successive disjoint stores must not overwrite one another.
+constexpr bool valid_vu_store_queue(const s_vu_micro_state& state,
+    std::span<const s_vu_vector> memory, e_vu_unit unit)
+{
+    if (memory.size() != (unit == e_vu_unit::vu1 ? 1024u : 256u) ||
+        (state.store_unit && *state.store_unit != unit))
+    {
+        return false;
+    }
+    for (const auto& store : state.stores)
+    {
+        if (store && (!state.store_unit || store->qword >= memory.size() ||
+            store->mask == 0 || store->mask > 15))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+constexpr void retire_vu_stores(s_vu_micro_state& state,
+    std::span<s_vu_vector> memory, unsigned cycles)
+{
+    for (unsigned n = 0; n < cycles && n < state.stores.size(); ++n)
+    {
+        if (const auto& store = state.stores[0])
+        {
+            memory[store->qword] = specified_vu_vector_write(memory[store->qword],
+                store->value,store->mask,1);
+        }
+        for (unsigned i = 1; i < state.stores.size(); ++i)
+        {
+            state.stores[i-1] = state.stores[i];
+        }
+        state.stores.back().reset();
+    }
+    bool pending = false;
+    for (const auto& store : state.stores)
+    {
+        pending |= store.has_value();
+    }
+    if (!pending)
+    {
+        state.store_unit.reset();
+    }
+}
+
+// Use this instead of advance_vu_timed when advancing an integrated
+// micro-state: register-only advancement cannot retire memory stores.
+constexpr bool advance_vu_micro_memory(s_vu_micro_state& state,
+    std::span<s_vu_vector> memory, e_vu_unit unit, unsigned cycles)
+{
+    if (!valid_vu_store_queue(state,memory,unit))
+    {
+        return false;
+    }
+    retire_vu_stores(state,memory,cycles);
+    advance_vu_timed(state.timed,cycles);
+    return true;
+}
 
 // Values are externally supplied snapshots valid at the eventual T
 // stage. Absent values reject the corresponding instruction. This is
@@ -19,6 +90,7 @@ struct s_vu_micro_state
 struct s_vu_external_inputs
 {
     std::optional<std::uint32_t> top{}, itop{};
+    e_vu_address_policy address_policy{e_vu_address_policy::canonical};
 };
 
 // Scoped executable micro-pair reference, not an emulator. Only the
@@ -32,7 +104,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
 {
     const bool vu1 = unit == e_vu_unit::vu1;
     if (state.cursor.stopped || (upper & 0x38000000u) != 0 ||
-        memory.size() != (vu1 ? 1024u : 256u))
+        !valid_vu_store_queue(state,memory,unit))
     {
         return {};
     }
@@ -95,17 +167,50 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
     else if (lo == "waitq") { q_op = e_vu_q_lower::waitq; }
     const bool waitp = lo == "waitp";
     auto staged = state;
-    std::array<s_vu_vector, 1024> memory_copy{};
-    const std::span<s_vu_vector> local{memory_copy.data(), memory.size()};
-    if (memory_op)
+    // Determine the common T boundary using the same scheduling inputs
+    // as the value executor. External memory retires on elapsed cycles.
+    auto plan_clock = state.timed.clock;
+    const auto placeholder = efu ? std::optional<s_vu_efu_result>{
+        {0,efu_latencies[efu_index],false}} : std::nullopt;
+    const auto plan = issue_vu_pair_clock(plan_clock,effects->ordinary,q_op,0,0,
+        placeholder,waitp,vu1);
+    if (!plan)
+    {
+        return {};
+    }
+    std::array<s_vu_vector,1024> published_copy{};
+    std::span<s_vu_vector> published{published_copy.data(),memory.size()};
+    bool pending = false;
+    for (const auto& store : state.stores)
+    {
+        pending |= store.has_value();
+    }
+    if (memory_op || pending)
     {
         for (unsigned n = 0; n < memory.size(); ++n)
         {
-            local[n] = memory[n];
+            published[n] = memory[n];
+        }
+    }
+    retire_vu_stores(staged,published,plan->stall);
+    // Source-observed ordered micro memory: older issued stores are
+    // visible to a following micro load. This does NOT establish an
+    // external bypass or physical LSU forwarding implementation.
+    std::array<s_vu_vector,1024> memory_copy = published_copy;
+    const std::span<s_vu_vector> local{memory_copy.data(),memory.size()};
+    if (memory_op)
+    {
+        for (const auto& store : staged.stores)
+        {
+            if (store)
+            {
+                local[store->qword] = specified_vu_vector_write(local[store->qword],
+                    store->value,store->mask,1);
+            }
         }
     }
     std::optional<s_vu_branch_result> decision;
-    std::optional<unsigned> touched_memory;
+    std::optional<s_vu_pending_store> new_store;
     const auto issued = issue_vu_timed_values(staged.timed, *effects, q_op,
         efu ? std::optional<unsigned>{efu_latencies[efu_index]} : std::nullopt,
         waitp, vu1,
@@ -302,7 +407,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
                 const auto op = static_cast<e_vu_memory_op>(memory_index);
                 const auto result = execute_vu_local_memory(regs, local, vu1, op,
                     vector_store ? lt : ls, vector_store ? ls : lt, lm,
-                    offset_form ? imm11 : 0);
+                    offset_form ? imm11 : 0, {}, false, external.address_policy);
                 if (!result)
                 {
                     return {};
@@ -318,7 +423,10 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
                 }
                 if (vector_store || memory_index >= 8)
                 {
-                    touched_memory = result->qword;
+                    if (lm != 0)
+                    {
+                        new_store = s_vu_pending_store{result->qword,lm,local[result->qword]};
+                    }
                 }
             }
             else if (efu)
@@ -405,7 +513,7 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
             }
             return values;
         });
-    if (!issued || !retire_vu_control_pair(staged.cursor, vu1, decision, end))
+    if (!issued || issued->stall != plan->stall || !retire_vu_control_pair(staged.cursor, vu1, decision, end))
     {
         return {};
     }
@@ -414,9 +522,18 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
         staged.i = lower;
     }
     staged.previous_branch_gap_writes = effects->branch_gap_writes;
-    if (touched_memory)
+    if (new_store)
     {
-        memory[*touched_memory] = local[*touched_memory];
+        staged.stores.back() = new_store;
+        staged.store_unit = unit;
+    }
+    retire_vu_stores(staged,published,1);
+    if (memory_op || pending)
+    {
+        for (unsigned n = 0; n < memory.size(); ++n)
+        {
+            memory[n] = published[n];
+        }
     }
     state = staged;
     return issued;

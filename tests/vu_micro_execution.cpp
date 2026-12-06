@@ -154,5 +154,53 @@ int main()
     {
         return 21;
     }
+    // Ordered micro reads and delayed external store publication.
+    state = {};
+    memory[3] = {1,2,3,4};
+    state.timed.registers.vi[1] = 3;
+    state.timed.registers.vi[2] = 0xabcd;
+    state.timed.registers.vf[2] = {11,22,33,44};
+    const unsigned sq = 0x02000000u | (8u << 21u) | (1u << 16u) | (2u << 11u);
+    const unsigned isw = 0x0a000000u | (1u << 21u) | (2u << 16u) | (1u << 11u);
+    const unsigned lq = (15u << 21u) | (3u << 16u) | (1u << 11u);
+    if (!issue(sq) || memory[3] != ee::s_vu_vector{1,2,3,4} ||
+        !issue(isw) || !issue(lq) || memory[3] != ee::s_vu_vector{1,2,3,4})
+    {
+        return 22;
+    }
+    const auto pc_before = state.cursor.pc;
+    if (issue(lower_nop,0x3bu) || state.cursor.pc != pc_before ||
+        memory[3] != ee::s_vu_vector{1,2,3,4} ||
+        !issue(lower_nop) || memory[3] != ee::s_vu_vector{11,2,3,4})
+    {
+        return 23;
+    }
+    if (!ee::advance_vu_micro_memory(state,memory,unit,1) ||
+        memory[3] != ee::s_vu_vector{11,2,3,0xabcdu} ||
+        state.timed.registers.read_vf(3)[0] != 0 ||
+        !ee::advance_vu_micro_memory(state,memory,unit,1) ||
+        state.timed.registers.read_vf(3) != memory[3] || state.store_unit)
+    {
+        return 24;
+    }
+    // A resource stall must retire older pending stores before issue.
+    state.timed.registers.vi[1] = 3;
+    if (!issue(sq) || !issue(0x800003bcu | (3u << 21u) | (3u << 23u)) ||
+        !issue(0x800003bfu) || state.store_unit)
+    {
+        return 25;
+    }
+    // Explicit source-observed wrapping, canonical default unchanged.
+    state = {};
+    state.timed.registers.vi[1] = 256;
+    memory[0] = {9,8,7,6};
+    if (issue(lq) ||
+        !ee::execute_vu_micro_pair(state,memory,unit,lq,nop,false,
+            {{},{},ee::e_vu_address_policy::observed_wrap}) ||
+        !ee::advance_vu_micro_memory(state,memory,unit,3) ||
+        state.timed.registers.read_vf(3) != memory[0])
+    {
+        return 26;
+    }
     return 0;
 }
