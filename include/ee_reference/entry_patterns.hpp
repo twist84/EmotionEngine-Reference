@@ -235,6 +235,41 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entry_patte
                     saved_registers |= 1u << save->reg;
                 }
             }
+            // Narrow aligned argument-setup tail stub. Two complete address
+            // constructions, two immediate arguments and an exact J, with
+            // mapped executable callback-like argument and jump target.
+            // No claim about the callee's semantics or runtime registration.
+            const bool tail_boundary = index == 0 || (index >= 2u &&
+                word(index - 2u) == jr_ra &&
+                ee_transfer(pc(index - 1u), word(index - 1u)).kind == e_ee_transfer::linear) ||
+                (index != 0 && word(index - 1u) == 0 && (index < 2u ||
+                    !detail::delay_producer(ee_transfer(pc(index - 2u), word(index - 2u)).kind) ||
+                    word(index - 2u) == jr_ra || (word(index - 2u) >> 26) == 2u));
+            if (tail_boundary && pc(index) % 16u == 0 && count - index >= 7u &&
+                (word(index) >> 16) == 0x3c04u && (word(index + 1u) >> 16) == 0x3c05u &&
+                (word(index + 2u) >> 16) == 0x2484u && (word(index + 3u) >> 16) == 0x24a5u &&
+                (word(index + 4u) >> 16) == 0x2406u && (word(index + 5u) >> 26) == 2u &&
+                (word(index + 6u) >> 16) == 0x2407u)
+            {
+                if (cost > budget / 2u)
+                {
+                    return std::unexpected(e_discovery_error::work_limit);
+                }
+                budget -= cost * 2u;
+                const auto low = word(index + 3u) & 0xffffu;
+                const auto argument = (word(index + 1u) << 16) + low -
+                    ((low & 0x8000u) != 0 ? 0x10000u : 0u);
+                const auto target = ee_jump_target(pc(index + 5u), word(index + 5u));
+                const auto argument_code = map_executable(file, argument, 4);
+                const auto target_code = map_executable(file, target, 4);
+                if (argument_code && target_code && target != pc(index) &&
+                    decode_ee(elf::detail::u32(argument_code->bytes, 0)).status == e_selector_status::recognized &&
+                    decode_ee(elf::detail::u32(target_code->bytes, 0)).status == e_selector_status::recognized &&
+                    !append(e_entry_evidence::tail_stub, index, index + 5u))
+                {
+                    return std::unexpected(e_discovery_error::work_limit);
+                }
+            }
             const bool boundary = index == 0 || (index >= 2u && word(index - 2u) == jr_ra &&
                 ee_transfer(pc(index - 1u), word(index - 1u)).kind == e_ee_transfer::linear);
             if (!boundary || word(index) == 0)

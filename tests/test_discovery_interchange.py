@@ -85,6 +85,25 @@ def main():
             legacy = json.loads(subprocess.check_output(
                 [str(tool.resolve()), "--entries-json", str(image)], timeout=30))
             assert legacy["kind"] == "elf_function_hints" and len(legacy["hints"]) == 1
+        # Bounded aligned argument-setup tail stub with mapped targets.
+        stub = bytearray(data)
+        struct.pack_into("<II", stub, 68, 32, 32)
+        struct.pack_into("<I", stub, 164+20, 32)
+        struct.pack_into("<8I", stub, 336, 0x3c040055, 0x3c050000, 0x24842000,
+                         0x24a5101c, 0x24060010, 0x08000407, 0x24070002, 0x03e00008)
+        image.write_bytes(stub)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+        assert len(report["hints"]) == 1 and report["hints"][0]["evidence"] == "tail_stub"
+        assert report["hints"][0]["source_pc"] == 0x1014
+        audit = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-audit-json", str(image)], timeout=30))
+        assert audit["records"][0]["tail_stubs"] == 1
+        struct.pack_into("<I", stub, 336+12, 0x24a51020)
+        image.write_bytes(stub)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--entry-patterns-json", str(image)], timeout=30))
+        assert report["hints"] == []
         # Mapped data source inside an executable segment is not a code section.
         pointer_image = bytearray(data)
         struct.pack_into("<II", pointer_image, 68, 40, 40)

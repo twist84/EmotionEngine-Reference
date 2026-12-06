@@ -109,7 +109,7 @@ inline s_pointer_flow_boundaries observe_pointer_flow_boundaries(const s_ee_flow
 struct s_entry_audit_record
 {
     std::uint32_t address = 0;
-    std::size_t elf_entries = 0, symbols = 0, calls = 0, frames = 0, leaves = 0;
+    std::size_t elf_entries = 0, symbols = 0, calls = 0, frames = 0, leaves = 0, tail_stubs = 0;
     std::size_t pointers = 0, array_slots = 0, family_memberships = 0;
     std::size_t mixed_pointers = 0;
     bool pointer_only = false;
@@ -213,6 +213,7 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
             case e_entry_evidence::direct_jal: ++item->calls; break;
             case e_entry_evidence::stack_frame: ++item->frames; break;
             case e_entry_evidence::leaf_return: ++item->leaves; break;
+            case e_entry_evidence::tail_stub: ++item->tail_stubs; break;
             }
         }
         return true;
@@ -315,7 +316,7 @@ inline std::expected<s_entry_audit, e_discovery_error> audit_entry_candidates(
             }
         }
         const bool positive = item.elf_entries != 0 || item.symbols != 0 ||
-            item.frames != 0 || item.leaves != 0;
+            item.frames != 0 || item.leaves != 0 || item.tail_stubs != 0;
         item.pointer_only = item.pointers != 0 && !positive && item.calls == 0;
         const bool negative = item.path_bytes || item.text_bytes ||
             (item.data_sections != 0 && item.executable_sections == 0);

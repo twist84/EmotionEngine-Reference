@@ -583,5 +583,44 @@ int main(int argc, char** argv)
     {
         return 52;
     }
+    // An aligned tail stub with two address arguments and a mapped J.
+    bytes = fixture();
+    put(bytes, 320, 0x3c040055u);
+    put(bytes, 324, 0x3c050000u);
+    put(bytes, 328, 0x24842000u);
+    put(bytes, 332, 0x24a5101cu);
+    put(bytes, 336, 0x24060010u);
+    put(bytes, 340, 0x08000407u);
+    put(bytes, 344, 0x24070002u);
+    put(bytes, 348, 0x03e00008u);
+    file = elf::c_file::open(bytes);
+    const auto tail = file ? a::discover_entry_patterns(*file) :
+        std::expected<a::s_entry_candidates, a::e_discovery_error>{std::unexpected(a::e_discovery_error::unsupported_file)};
+    if (!tail || tail->entries.size() != 1 || tail->entries[0].evidence != a::e_entry_evidence::tail_stub ||
+        tail->entries[0].address != 0x1000u || tail->entries[0].source_pc != 0x1014u)
+    {
+        return 59;
+    }
+    const auto tail_audit = a::audit_entry_candidates(*file);
+    if (!tail_audit || tail_audit->records[0].tail_stubs != 1)
+    {
+        return 60;
+    }
+    for (const auto bad : {0x24a51020u, 0x24a5101du, 0x24a4101cu})
+    {
+        put(bytes, 332, bad);
+        file = elf::c_file::open(bytes);
+        if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+        {
+            return 61;
+        }
+    }
+    put(bytes, 332, 0x24a5101cu);
+    put(bytes, 340, 0x08000408u);
+    file = elf::c_file::open(bytes);
+    if (!file || !a::discover_entry_patterns(*file) || !a::discover_entry_patterns(*file)->entries.empty())
+    {
+        return 62;
+    }
     return 0;
 }

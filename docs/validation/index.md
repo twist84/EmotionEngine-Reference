@@ -296,3 +296,5 @@ Stage 5/6 owner-reported original retail validation at fb285d8: all three select
 Stage 7 runner Linux CI 47706879894 passed, Windows pending at inspection. Independently reproduced seven native modes on pinned private ELF/export using fb285d8 source ZIP, GCC 14.2/Ninja; local interleaved-frame variant also passed reference_discovery and native CLI interchange. See [regression details](../analysis/sdbz-discovery-regression.md). Full extension CI pending. No proprietary data in repository.
 
 Pinned private full runner at ad41854 locally passed (exact committed runner and native changed blobs); 98.99% archived recovery. Non-destructive selector-only review profile locally exercised; synthetic review tests and CI pending. Stage 7 original runner 47706879894 passed Linux and Windows.
+
+Stage 7.3 local GCC 14.2 native discovery and CLI interchange tests passed; seven-mode pinned retail runner passed on original inputs (99.46% archived recovery, 84 missing). Review profile Linux CI 47708021652 passed; Windows pending at inspection. Tail-stub cross-platform CI pending.

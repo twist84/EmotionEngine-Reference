@@ -969,7 +969,8 @@ bool inspect_entry_audit(const elf::c_file& file, bool mixed)
         std::cout << "{\"address\":" << item.address
                   << ",\"elf_entries\":" << item.elf_entries << ",\"symbols\":" << item.symbols
                   << ",\"calls\":" << item.calls << ",\"frames\":" << item.frames
-                  << ",\"leaves\":" << item.leaves << ",\"pointers\":" << item.pointers
+                  << ",\"leaves\":" << item.leaves << ",\"tail_stubs\":" << item.tail_stubs
+                  << ",\"pointers\":" << item.pointers
                   << ",\"array_slots\":" << item.array_slots << ",\"family_memberships\":" << item.family_memberships
                   << ",\"executable_sections\":" << item.executable_sections
                   << ",\"data_sections\":" << item.data_sections << ",\"section_conflicts\":" << item.section_conflicts

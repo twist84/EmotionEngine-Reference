@@ -627,3 +627,5 @@ Entry relationship walks may additionally expose `thunk_slot`, `thunk_linked_raw
 The opt-in stack-frame evidence now includes bounded interleaved setup and normal conditional RA-save delay patterns; evidence names and field meanings remain unchanged. Existing legacy ELF/symbol/JAL scans unchanged.
 
 The private regression runner reports review_profiles.selector_stop_only with review and remaining overlap summaries, selected from retained pointer-only incomplete flows whose sole recorded boundary reason is unknown_selector. This is an alternative comparison, not a change to the native audit or candidate acceptance. Optional private_residuals.selector_stop_review lists addresses locally. Nonrecognized selector does not prove architectural invalidity or data.
+
+The entry-pattern mode adds the evidence value `tail_stub` for the narrow mapped argument-setup tail shape; source_pc/word identify the J instruction, size remains unknown. Audit records add `tail_stubs` as a distinct source count. Existing evidence values and legacy ELF/call modes unchanged.

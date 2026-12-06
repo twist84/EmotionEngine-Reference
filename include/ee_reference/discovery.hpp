@@ -84,7 +84,7 @@ inline std::expected<s_code_mapping, e_mapping_error> map_file_backed_words(
     return map_linked_words(file, address, size, false);
 }
 
-enum class e_entry_evidence { elf_entry, elf_function_symbol, direct_jal, stack_frame, leaf_return };
+enum class e_entry_evidence { elf_entry, elf_function_symbol, direct_jal, stack_frame, leaf_return, tail_stub };
 
 constexpr std::string_view entry_evidence_name(e_entry_evidence kind)
 {
@@ -95,6 +95,7 @@ constexpr std::string_view entry_evidence_name(e_entry_evidence kind)
     case e_entry_evidence::direct_jal: return "direct_jal";
     case e_entry_evidence::stack_frame: return "stack_frame";
     case e_entry_evidence::leaf_return: return "leaf_return";
+    case e_entry_evidence::tail_stub: return "tail_stub";
     }
     return "unknown";
 }
