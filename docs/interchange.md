@@ -180,3 +180,33 @@ reference_model: these are source-derived models, not hardware observations.
 The reusable serializers are in `ee_reference/device_json.hpp`. No
 hardware timing, arbitration, address translation or payload execution is
 implied. The formats are additive to existing version-1 contracts.
+
+## Register and device metadata interchange
+
+`ee-hw --json` also accepts the existing gs-ad, gs-priv, layout, ipu,
+sif, timer and mmio commands. Each emits one reference_model object
+with interchange_version 1. Numeric 32-bit words and addresses are
+unsigned JSON integers. The layout object is null when unavailable, or
+contains source (relative to data/), name, width (bits), notes and fields.
+Each field has name, lsb, width (bits) and value (fixed-width 0x-prefixed
+64-bit hex, null if extraction is unsupported). All layouts are observations,
+not assertions about hardware read/write legality.
+
+- register_layout: requested_source, requested_name, raw_low, raw_high
+  and layout. Unknown layouts return a nonzero exit even when a JSON
+  record was emitted. Requested non-ASCII bytes are escaped individually
+  as U+00xx, not interpreted as UTF-8; known identifiers are ASCII.
+- gs_ad / gs_privileged: id (A+D selector or privileged byte address,
+  respectively), value (64-bit hex), name (nullable), aliases and layout.
+- ipu_command: raw, id, name, pinned_runtime_handler (nullable), layout.
+- sif_header: raw (four 32-bit words in input order), psize, dsize, dest,
+  cid, opt and name (nullable).
+- timer_mode: raw and layout.
+- mmio_address: address, name (nullable first SDK identity), names (all SDK
+  matches), gs_privileged (nullable), observed_policy (nullable with name,
+  policy, width_bytes, mask, notes and fields of mask/policy pairs),
+  sif_mailboxes (matching name, side, ee_address, iop_address, syscall_id
+  and observed_write). These policies describe pinned source observations,
+  not complete hardware access semantics.
+
+Unknown identities remain explicit. No register state is modified.

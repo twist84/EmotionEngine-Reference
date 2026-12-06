@@ -87,7 +87,7 @@ This queue expands the current implementation checkpoint into independently test
 ### Phase A — Structured hardware interchange
 
 - [x] DMA tags and bounded chains; VIF commands and streams; GIF tags and streams (native serializers, CLI JSON/JSONL and synthetic tests; CI validation pending).
-- [ ] GS register fields; MMIO identities and observed access policies; IPU commands; SIF headers; timer modes; generic register layouts.
+- [x] GS register fields; MMIO identities and observed access policies; IPU commands; SIF headers; timer modes; generic register layouts (native serializers and CLI tests; CI validation pending).
 - [ ] MPG launch observations and VUTR snapshot summaries.
 
 Use reusable native serializers, preserve existing human-readable commands, and document the versioned JSON in [interchange.md](interchange.md). Retain raw words, source offsets, units, evidence status and unknown values. Exchange 64/128-bit values losslessly (e.g. documented hexadecimal strings). Add tests parsing actual CLI JSON, checking exact values and malformed inputs. Avoid an unnecessary JSON dependency.

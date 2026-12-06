@@ -8,7 +8,7 @@ This is a rolling handover, not permanent policy. Read [AGENTS.md](AGENTS.md) fi
 - Implementation baseline: [373340d7dff714e49366a8fa7bc665cf6a4a965f](https://github.com/twist84/EmotionEngine-Reference/commit/373340d7dff714e49366a8fa7bc665cf6a4a965f), GP provenance, mapped indirect hints and roadmap.
 - [CI run 47653957850](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47653957850): Linux and Windows library jobs both completed successfully (verified when preparing this handover). Recheck current HEAD and subsequent runs at resume; documentation commits may follow this implementation baseline.
 - No user input is currently required. Earlier work used the GitHub connector because container Git network access was unavailable; recheck capabilities rather than assume that remains true.
-- The first Phase A batch follows the verified baseline; inspect live HEAD for its commit and CI. Local Git access was rechecked and DNS resolution failed; no local build or test is claimed.
+- Phase A DMA/VIF/GIF batch: [e3db9c8c](https://github.com/twist84/EmotionEngine-Reference/commit/e3db9c8c8c0886d75282af24ac706850ddc73f49); register/device metadata JSON follows it. Inspect live HEAD and CI for the latter batch. Local Git access was rechecked and DNS resolution failed; no local build or test is claimed.
 
 ## Implemented baseline
 
@@ -25,7 +25,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 ## Next action
 
 1. Verify live `main`, inspect subsequent commits and current CI. Resolve any actual regression.
-2. Continue **Phase A — structured hardware interchange** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). DMA/VIF/GIF native JSON serializers, CLI JSON/JSONL and synthetic tests have been implemented in the first Phase A batch; CI validation is pending. Next implement GS/MMIO/IPU/SIF/timer/layout interchange, then MPG/VUTR. Keep human-readable commands.
+2. Continue **Phase A — structured hardware interchange** in [docs/roadmap.md](docs/roadmap.md#implementation-priority-queue). DMA/VIF/GIF and GS/MMIO/IPU/SIF/timer/layout native JSON serializers, CLI JSON/JSONL and synthetic tests are implemented; CI validation is pending. Next implement MPG/VUTR. Keep human-readable commands.
 3. Update interchange documentation, regression tests, roadmap and this handover as each batch lands. Continue through Phases B–F as appropriate; do not wait for CI when independent work is possible.
 
 ## Validation

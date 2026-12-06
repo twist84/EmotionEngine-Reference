@@ -29,14 +29,15 @@ inline void hex64(std::ostream& out, std::uint64_t value)
 inline void name(std::ostream& out, std::string_view value)
 {
     out << '"';
-    for (const unsigned char ch : value)
+    for (const char byte : value)
     {
+        const auto ch = static_cast<unsigned char>(byte);
         if (ch == '"' || ch == '\\')
         {
             out.put('\\');
             out.put(static_cast<char>(ch));
         }
-        else if (ch < 32)
+        else if (ch < 32 || ch >= 128)
         {
             constexpr char digits[] = "0123456789abcdef";
             out << "\\u00" << digits[ch >> 4] << digits[ch & 15u];
@@ -278,5 +279,212 @@ inline void write_stream_summary_json(std::ostream& out, std::string_view stream
     out << ",\"stream\":";
     json_detail::name(out, stream);
     out << ",\"entries\":" << entries << "}\n";
+}
+
+namespace json_detail
+{
+inline void layout(std::ostream& out, const s_register_layout* record, s_u128 raw)
+{
+    out << ",\"layout\":";
+    if (!record)
+    {
+        out << "null";
+        return;
+    }
+    out << "{\"source\":";
+    name(out, record->source);
+    out << ",\"name\":";
+    name(out, record->name);
+    out << ",\"width\":" << record->width << ",\"notes\":";
+    name(out, record->notes);
+    out << ",\"fields\":[";
+    bool comma = false;
+    for (const auto& field : register_fields(*record))
+    {
+        if (comma)
+        {
+            out << ',';
+        }
+        comma = true;
+        out << "{\"name\":";
+        name(out, field.name);
+        out << ",\"lsb\":" << field.lsb << ",\"width\":" << field.width << ",\"value\":";
+        if (const auto value = extract_register_field(raw, field))
+        {
+            hex64(out, *value);
+        }
+        else
+        {
+            out << "null";
+        }
+        out << '}';
+    }
+    out << "]}";
+}
+}
+
+inline void write_layout_json(std::ostream& out, std::string_view source,
+    std::string_view name, s_u128 raw)
+{
+    json_detail::begin(out, "register_layout");
+    json_detail::raw128(out, raw);
+    out << ",\"requested_source\":";
+    json_detail::name(out, source);
+    out << ",\"requested_name\":";
+    json_detail::name(out, name);
+    json_detail::layout(out, find_register_layout(source, name), raw);
+    out << "}\n";
+}
+
+inline void write_gs_register_json(std::ostream& out, std::uint32_t id,
+    std::uint64_t value, bool privileged)
+{
+    json_detail::begin(out, privileged ? "gs_privileged" : "gs_ad");
+    out << ",\"id\":" << id << ",\"value\":";
+    json_detail::hex64(out, value);
+    const auto* record = privileged ? find_gs_privileged(id) : find_gs_ad(id);
+    out << ",\"name\":";
+    json_detail::record_name(out, record);
+    out << ",\"aliases\":[";
+    bool comma = false;
+    const auto records = privileged ? all_gs_privileged() : all_gs_ad();
+    for (const auto& alias : records)
+    {
+        if (alias.id == id && &alias != record)
+        {
+            if (comma)
+            {
+                out << ',';
+            }
+            comma = true;
+            json_detail::name(out, alias.name);
+        }
+    }
+    out << ']';
+    json_detail::layout(out, privileged ? gs_privileged_layout(id) : gs_ad_layout(id), {value, 0});
+    out << "}\n";
+}
+
+inline void write_ipu_command_json(std::ostream& out, std::uint32_t word)
+{
+    json_detail::begin(out, "ipu_command");
+    out << ",\"raw\":" << word << ",\"id\":" << (word >> 28) << ",\"name\":";
+    const auto* command = decode_ipu(word);
+    json_detail::record_name(out, command);
+    out << ",\"pinned_runtime_handler\":";
+    if (command)
+    {
+        json_detail::boolean(out, command->pinned_runtime_handler);
+    }
+    else
+    {
+        out << "null";
+    }
+    json_detail::layout(out, ipu_command_layout(word), {word, 0});
+    out << "}\n";
+}
+
+inline void write_sif_header_json(std::ostream& out, std::array<std::uint32_t, 4> words)
+{
+    const auto header = decode_sif_header(words);
+    json_detail::begin(out, "sif_header");
+    out << ",\"raw\":[" << words[0] << ',' << words[1] << ',' << words[2] << ',' << words[3]
+        << "],\"psize\":" << header.psize << ",\"dsize\":" << header.dsize
+        << ",\"dest\":" << header.dest << ",\"cid\":" << header.cid
+        << ",\"opt\":" << header.opt << ",\"name\":";
+    json_detail::record_name(out, header.command());
+    out << "}\n";
+}
+
+inline void write_timer_mode_json(std::ostream& out, std::uint32_t word)
+{
+    json_detail::begin(out, "timer_mode");
+    out << ",\"raw\":" << word;
+    json_detail::layout(out, find_register_layout("hardware/ee-timers.json", "mode"), {word, 0});
+    out << "}\n";
+}
+
+inline void write_mmio_json(std::ostream& out, std::uint32_t address)
+{
+    json_detail::begin(out, "mmio_address");
+    out << ",\"address\":" << address << ",\"name\":";
+    json_detail::record_name(out, find_mmio(address));
+    out << ",\"names\":[";
+    bool comma = false;
+    for (const auto& reg : all_mmio())
+    {
+        if (reg.address == address)
+        {
+            if (comma)
+            {
+                out << ',';
+            }
+            comma = true;
+            json_detail::name(out, reg.name);
+        }
+    }
+    out << "],\"gs_privileged\":";
+    json_detail::record_name(out, find_gs_privileged(address));
+    out << ",\"observed_policy\":";
+    if (const auto* policy = find_mmio_policy(address))
+    {
+        out << "{\"name\":";
+        json_detail::name(out, policy->name);
+        out << ",\"policy\":";
+        json_detail::name(out, policy->policy);
+        out << ",\"width_bytes\":" << policy->width_bytes << ",\"mask\":";
+        if (policy->mask)
+        {
+            out << *policy->mask;
+        }
+        else
+        {
+            out << "null";
+        }
+        out << ",\"notes\":";
+        json_detail::name(out, policy->notes);
+        out << ",\"fields\":[";
+        comma = false;
+        for (const auto& field : mmio_policy_fields(*policy))
+        {
+            if (comma)
+            {
+                out << ',';
+            }
+            comma = true;
+            out << "{\"mask\":" << field.mask << ",\"policy\":";
+            json_detail::name(out, field.policy);
+            out << '}';
+        }
+        out << "]}";
+    }
+    else
+    {
+        out << "null";
+    }
+    out << ",\"sif_mailboxes\":[";
+    comma = false;
+    for (const auto& mailbox : all_sif_mailboxes())
+    {
+        if (address == mailbox.ee_address || address == mailbox.iop_address)
+        {
+            if (comma)
+            {
+                out << ',';
+            }
+            comma = true;
+            const bool ee_side = address == mailbox.ee_address;
+            out << "{\"name\":";
+            json_detail::name(out, mailbox.name);
+            out << ",\"side\":";
+            json_detail::name(out, ee_side ? "ee" : "iop");
+            out << ",\"ee_address\":" << mailbox.ee_address
+                << ",\"iop_address\":" << mailbox.iop_address
+                << ",\"syscall_id\":" << mailbox.syscall_id << ",\"observed_write\":";
+            json_detail::name(out, ee_side ? mailbox.ee_write : mailbox.iop_write);
+            out << '}';
+        }
+    }
+    out << "]}\n";
 }
 }

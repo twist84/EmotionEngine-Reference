@@ -33,7 +33,7 @@ assert vif["payload"] == {"words": 1024, "consumed_vectors": 256}
 assert vif["num"] == 0 and vif["name"] == "UNPACK"
 unknown, = run("vif", "0x6c000000")
 assert unknown["cycle"] is None and unknown["payload"] is None
-unknown, = run("vif", "0x7f000000", 1, 1)
+unknown, = run("vif", "0x73000000", 1, 1)
 assert unknown["unpack"] is None or not unknown["unpack"]["defined_in_peer"]
 assert unknown["payload"] is None
 
@@ -78,3 +78,56 @@ with tempfile.TemporaryDirectory() as directory:
 run("dma", "0x10000000000000000", 0, success=False)
 run("vif", 0, 256, 1, success=False)
 run("gif", 1, success=False)
+
+# Layout fields are independently checked against raw bit slices.
+def check_layout(record, low, high=0):
+    layout = record["layout"]
+    assert layout is not None and layout["fields"]
+    raw = low | (high << 64)
+    for field in layout["fields"]:
+        value = (raw >> field["lsb"]) & ((1 << field["width"]) - 1)
+        assert field["value"] == f"0x{value:016x}"
+
+
+low, high = 0xfedcba9876543210, 0x0123456789abcdef
+layout, = run("layout", "hardware/bitfields.json", "gif_tag", hex(low), hex(high))
+assert layout["raw_low"] == f"0x{low:016x}"
+assert layout["raw_high"] == f"0x{high:016x}"
+check_layout(layout, low, high)
+missing, = run("layout", 'missing"\\', "unknown", 0, success=False)
+assert missing["requested_source"] == 'missing"\\' and missing["layout"] is None
+
+gs, = run("gs-ad", 7, hex(low))
+assert gs["layout"]["name"] == "gs_tex0"
+assert gs["value"] == f"0x{low:016x}"
+check_layout(gs, low)
+unknown, = run("gs-ad", "0xffffffff", 0)
+assert unknown["name"] is None and unknown["layout"] is None
+priv, = run("gs-priv", "0x12000000", 7)
+assert priv["kind"] == "gs_privileged" and priv["name"] == "pmode"
+check_layout(priv, 7)
+
+ipu, = run("ipu", "0x80000000")
+assert ipu["name"] == "pack" and ipu["pinned_runtime_handler"] is False
+unknown, = run("ipu", "0xf0000000")
+assert unknown["name"] is None and unknown["pinned_runtime_handler"] is None
+assert unknown["layout"] is None
+
+sif, = run("sif", "0x12345610", 0, "0x8000000a", "0xffffffff")
+assert sif["name"] == "rpc_call" and sif["psize"] == 16 and sif["dsize"] == 0x123456
+assert sif["raw"] == [0x12345610, 0, 0x8000000a, 0xffffffff]
+unknown, = run("sif", 0, 0, "0xffffffff", 0)
+assert unknown["name"] is None
+
+timer, = run("timer", "0xabcdef01")
+check_layout(timer, 0xabcdef01)
+mmio, = run("mmio", "0x1000e010")
+assert mmio["observed_policy"]["policy"] == "split"
+assert mmio["observed_policy"]["fields"]
+mailbox, = run("mmio", "0x1d000020")
+assert mailbox["sif_mailboxes"][0]["name"] == "msflag"
+assert mailbox["sif_mailboxes"][0]["side"] == "iop"
+assert mailbox["sif_mailboxes"][0]["observed_write"] == "clear_bits"
+unknown, = run("mmio", "0xffffffff")
+assert unknown["name"] is None and unknown["names"] == []
+assert unknown["observed_policy"] is None and unknown["sif_mailboxes"] == []

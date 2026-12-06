@@ -66,7 +66,8 @@ int usage()
               << "       ee-hw mpg-flow FILE vu0|vu1 [CL WL]\n"
               << "       ee-hw vu-flow FILE vu0|vu1 BASE ENTRY\n"
               << "       ee-hw vutrace FILE\n"
-              << "--json supports dma, gif, vif, dma-chain, vif-stream, gif-stream (streams use JSON Lines).\n"
+              << "--json supports dma, gif, vif, dma-chain, vif-stream, gif-stream,\n"
+              << "       gs-ad, gs-priv, layout, ipu, sif, timer, mmio (streams use JSON Lines).\n"
               << "All numbers decimal or 0x-prefixed; raw low word precedes high word.\n";
     return 2;
 }
@@ -469,7 +470,9 @@ int main(int argc, char** argv)
     }
     const std::string_view mode = argv[1];
     if (json && mode != "dma" && mode != "gif" && mode != "vif" &&
-        mode != "dma-chain" && mode != "vif-stream" && mode != "gif-stream")
+        mode != "dma-chain" && mode != "vif-stream" && mode != "gif-stream" &&
+        mode != "gs-ad" && mode != "gs-priv" && mode != "layout" &&
+        mode != "ipu" && mode != "sif" && mode != "timer" && mode != "mmio")
     {
         return usage();
     }
@@ -617,6 +620,11 @@ int main(int argc, char** argv)
             return usage();
         }
         const auto* layout = ee::find_register_layout(argv[2], argv[3]);
+        if (json)
+        {
+            d::write_layout_json(std::cout, argv[2], argv[3], raw);
+            return layout && std::cout ? 0 : 1;
+        }
         fields(layout, raw);
         return layout ? 0 : 1;
     }
@@ -633,6 +641,11 @@ int main(int argc, char** argv)
             {
                 return usage();
             }
+        }
+        if (json)
+        {
+            d::write_sif_header_json(std::cout, words);
+            return std::cout ? 0 : 1;
         }
         const auto sif = d::decode_sif_header(words);
         const auto* command = sif.command();
@@ -701,6 +714,11 @@ int main(int argc, char** argv)
         {
             return usage();
         }
+        if (json)
+        {
+            d::write_gs_register_json(std::cout, word, value, mode == "gs-priv");
+            return std::cout ? 0 : 1;
+        }
         const auto* reg = mode == "gs-ad" ? d::find_gs_ad(word) : d::find_gs_privileged(word);
         std::cout << "register=" << (reg ? reg->name : "unknown") << '\n';
         if (mode == "gs-ad")
@@ -722,6 +740,11 @@ int main(int argc, char** argv)
     }
     if (mode == "ipu")
     {
+        if (json)
+        {
+            d::write_ipu_command_json(std::cout, word);
+            return std::cout ? 0 : 1;
+        }
         const auto* command = d::decode_ipu(word);
         std::cout << "command=" << (command ? command->name : "unknown") << '\n';
         if (command)
@@ -733,11 +756,21 @@ int main(int argc, char** argv)
     }
     if (mode == "timer")
     {
+        if (json)
+        {
+            d::write_timer_mode_json(std::cout, word);
+            return std::cout ? 0 : 1;
+        }
         fields(ee::find_register_layout("hardware/ee-timers.json", "mode"), {word, 0});
         return 0;
     }
     if (mode == "mmio")
     {
+        if (json)
+        {
+            d::write_mmio_json(std::cout, word);
+            return std::cout ? 0 : 1;
+        }
         return inspect_mmio(word);
     }
     return usage();
