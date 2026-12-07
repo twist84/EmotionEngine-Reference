@@ -696,3 +696,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 `ee_reference/gs_storage_overlap.hpp` builds exact sparse word-bit sets from normalized payload locations or bounded source-observed rectangles. Page/block summaries and conservative per-block union masks are distinct from exact intersections. Optional mask uses physical word coordinates; no FBMSK policy, cache effects or access-order guarantee inferred. See [G5 audit](analysis/phase-g-gs.md).
 
 `ee_reference/mwo3_entries.hpp` adds bounded raw entry-shaped evidence for an explicitly selected MWo3 image. `ee-mwo3 --entries <file>` reports local observations, with optional caller-labelled external reference evidence in the native API. No inferred ownership or discovery default change.
+
+### Differential checkpoint comparison
+
+`ee_reference/checkpoint_comparison.hpp` compares three explicitly aligned raw observation streams by ordered ordinal/domain/field keys. Retains missing/unknown/unequal extents and exact pairwise byte differences, with separate reference-match relations. Caller establishes configuration and boundary equivalence; no hardware claim or safe execution inference. See [G7 audit](analysis/phase-g-differential.md).

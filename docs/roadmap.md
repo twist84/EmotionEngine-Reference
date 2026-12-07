@@ -29,7 +29,7 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | G4 | VU scheduling, assembly and simulation | Active: [G4.1 storage overlap](analysis/phase-g-vcl.md) |
 | G5 | GS rendering and hardware reports | Active: [G5.1 captures and G5.2 storage/address comparison](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |
 | G6 | Executable formats and static discovery | Active: [G6.1 MWo3](analysis/phase-g-ps2kit.md) |
-| G7 | Differential execution and validation methodology | Pending |
+| G7 | Differential execution and validation methodology | Active: [G7.1 checkpoint comparison](analysis/phase-g-differential.md) |
 | G8 | Integration, discrepancy disposition and acceptance | Pending |
 
 Review high-value sources first regardless of stage numbering. Prefer bounded native projections and reproducible tests; do not add an emulator/recompiler or mandatory third-party dependency.

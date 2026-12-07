@@ -60,3 +60,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G5.2 isolated pinned paraLLEl-GS swizzle comparison workflow and exact-source storage footprint tests 3/3; actual peer workflow 47836471050 passed 1,223,680/1,223,680 exact normalized bit coordinates/widths across 13 formats; standard library CI tracked separately.
 
 - G6.3 [MWo3 entry observations](phase-g-ps2kit.md): bounded independent provisional evidence API/CLI, CI pending.
+
+- G7.1 [Differential checkpoint evidence](phase-g-differential.md): pinned methodology and independent three-way native comparator; CI pending.
