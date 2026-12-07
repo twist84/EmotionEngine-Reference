@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 180u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 194u)
     {
         return 7;
     }
@@ -436,6 +436,20 @@ int main()
         {0x70000288u,"pcgtb",false},
         {0x70000188u,"pcgth",false},
         {0x70000088u,"pcgtw",false},
+        {0x700006e9u,"pcpyh",true},
+        {0x70000389u,"pcpyld",false},
+        {0x700003a9u,"pcpyud",false},
+        {0x700006a9u,"pexch",true},
+        {0x700007a9u,"pexcw",true},
+        {0x70000689u,"pexeh",true},
+        {0x70000789u,"pexew",true},
+        {0x70000788u,"pext5",true},
+        {0x70000688u,"pextlb",false},
+        {0x70000588u,"pextlh",false},
+        {0x70000488u,"pextlw",false},
+        {0x700006a8u,"pextub",false},
+        {0x700005a8u,"pextuh",false},
+        {0x700004a8u,"pextuw",false},
     };
     for (const auto& entry : packed_arithmetic)
     {
