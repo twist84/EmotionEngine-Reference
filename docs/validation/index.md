@@ -550,3 +550,5 @@ G6.4 final library CI 47844495981 both passed. Owner temporarily deferred Window
 G3.8 exact archive 16071514212 inner SHA 0f723314722a25b13a3977b17368b28f4ef8d792 verified; GCC 14.2/Ninja Release strict DVP and shadow fill tests 2/2 passed (0.01 s). Linux-only CI 47846387318 in progress. Windows deferred by owner. No shared ELF/discovery changes, private regression or external peer execution.
 
 G3.8 Linux CI 47846387318 passed; Windows deferred. G2.2 GIF source audit and optional primary PRE event planner added; Linux CI pending. No shared ELF/discovery or physical execution changes.
+
+G2.2 exact tracked archive 16071718719 inner SHA 0d0125c8d27e9c48e5d31c94bb855966bfb23284 verified; GCC 14.2/Ninja Release strict PRE and existing stream tests built, CTest 2/2 passed (0.01 s). Structural CI 47847786596 passed; Linux library CI 47847786701 in progress. Windows deferred. Existing legacy GIF candidate unchanged; no shared ELF/discovery or peer execution.
