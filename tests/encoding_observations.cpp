@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 194u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 212u)
     {
         return 7;
     }
@@ -471,6 +471,67 @@ int main()
                 ee::e_spec_constraint::outside)
             {
                 return 44;
+            }
+        }
+    }
+    struct s_mmi_register_case
+    {
+        std::uint32_t value;
+        std::string_view name;
+        std::uint32_t variable_registers;
+    };
+    constexpr s_mmi_register_case packed_accumulator[] =
+    {
+        {0x70000749u,"pdivbw",0x03ff0000u},
+        {0x70000369u,"pdivuw",0x03ff0000u},
+        {0x70000349u,"pdivw",0x03ff0000u},
+        {0x70000449u,"phmadh",0x03fff800u},
+        {0x700002a9u,"pinteh",0x03fff800u},
+        {0x70000289u,"pinth",0x03fff800u},
+        {0x70000004u,"plzcw",0x03e0f800u},
+        {0x70000409u,"pmaddh",0x03fff800u},
+        {0x70000029u,"pmadduw",0x03fff800u},
+        {0x70000009u,"pmaddw",0x03fff800u},
+        {0x700001c8u,"pmaxh",0x03fff800u},
+        {0x700000c8u,"pmaxw",0x03fff800u},
+        {0x70000209u,"pmfhi",0x0000f800u},
+        {0x70000249u,"pmflo",0x0000f800u},
+        {0x700001e8u,"pminh",0x03fff800u},
+        {0x700000e8u,"pminw",0x03fff800u},
+        {0x70000509u,"pmsubh",0x03fff800u},
+        {0x70000109u,"pmsubw",0x03fff800u},
+    };
+    for (const auto& entry : packed_accumulator)
+    {
+        const auto canonical = ee::decode_ee(entry.value);
+        if (!canonical.instruction || canonical.instruction->name != entry.name)
+        {
+            return 45;
+        }
+        const unsigned rs_count = (entry.variable_registers & 0x03e00000u) != 0u ? 32u : 1u;
+        const unsigned rt_count = (entry.variable_registers & 0x001f0000u) != 0u ? 32u : 1u;
+        const unsigned rd_count = (entry.variable_registers & 0x0000f800u) != 0u ? 32u : 1u;
+        for (unsigned rs = 0u; rs < rs_count; ++rs)
+        {
+            for (unsigned rt = 0u; rt < rt_count; ++rt)
+            {
+                for (unsigned rd = 0u; rd < rd_count; ++rd)
+                {
+                    const auto word = entry.value | (rs << 21u) | (rt << 16u) | (rd << 11u);
+                    if (ee::decode_ee(word).instruction != canonical.instruction ||
+                        ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+                    {
+                        return 46;
+                    }
+                    for (const auto field : {0x00200000u,0x00010000u,0x00000800u})
+                    {
+                        if ((entry.variable_registers & field) == 0u &&
+                            ee::specified_encoding_fields(*canonical.instruction,word | field) != ee::e_spec_constraint::outside)
+                        {
+                            return 47;
+                        }
+                    }
+                }
             }
         }
     }
