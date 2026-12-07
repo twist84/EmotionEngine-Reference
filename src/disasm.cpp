@@ -132,6 +132,8 @@ int usage()
     std::cerr << "Usage: ee-disasm [--json] [--pc ADDRESS] ee WORD\n"
               << "       ee-disasm [--json] [--pc ADDRESS] vu0|vu1 LOWER UPPER\n"
               << "       ee-disasm --encoding-audit-json ee WORD\n"
+              << "       ee-disasm --encoding-inventory-json\n"
+              << "       ee-disasm --encoding-context-json ee WORD [--delay-slot yes|no] [--base WORD]\n"
               << "       ee-disasm --jsonl --pc ADDRESS ee|vu0|vu1 --file FILE\n"
               << "Numbers: decimal or 0x-prefixed hexadecimal; VU PC is a byte address.\n";
     return 2;
@@ -140,6 +142,52 @@ int usage()
 
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::string_view(argv[1]) == "--encoding-inventory-json")
+    {
+        if (argc != 2)
+        {
+            return usage();
+        }
+        std::cout << ee::ee_encoding_inventory_json() << '\n';
+        return std::cout ? 0 : 1;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--encoding-context-json")
+    {
+        std::uint32_t word = 0;
+        if (argc < 4 || std::string_view(argv[2]) != "ee" || !parse_word(argv[3],word))
+        {
+            return usage();
+        }
+        ee::s_ee_encoding_context context{};
+        for (int index = 4; index < argc; index += 2)
+        {
+            if (index + 1 >= argc)
+            {
+                return usage();
+            }
+            const std::string_view option = argv[index];
+            const std::string_view value = argv[index + 1];
+            if (option == "--delay-slot" && !context.in_delay_slot && (value == "yes" || value == "no"))
+            {
+                context.in_delay_slot = value == "yes";
+            }
+            else if (option == "--base" && !context.base_low32)
+            {
+                std::uint32_t base = 0;
+                if (!parse_word(value,base))
+                {
+                    return usage();
+                }
+                context.base_low32 = base;
+            }
+            else
+            {
+                return usage();
+            }
+        }
+        std::cout << ee::ee_encoding_context_json(word,context) << '\n';
+        return std::cout ? 0 : 1;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--encoding-audit-json")
     {
         std::uint32_t word = 0;

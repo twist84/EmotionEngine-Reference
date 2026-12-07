@@ -55,6 +55,53 @@ def check(tool):
         result = subprocess.run([tool, "--encoding-audit-json", *args],
                                 capture_output=True, check=False)
         assert result.returncode != 0 and not result.stdout
+    assert audit(tool, 0x20000000)["primary"]["appendix_reconciled"] is True
+    assert add["primary"]["appendix_reconciled"] is False
+    assert audit(tool, 0x44400000)["fcr_index"] == "matches"
+    assert audit(tool, 0x44c00000)["fcr_index"] == "outside"
+    assert audit(tool, 0x44c0f800)["fcr_index"] == "matches"
+    inventory = json.loads(subprocess.check_output(
+        [tool, "--encoding-inventory-json"], text=True))
+    assert inventory["kind"] == "ee_encoding_inventory"
+    assert inventory["interchange_version"] == 1
+    assert inventory["scalar_leaves"] == inventory["primary_patterns"] == 267
+    assert inventory["individual_patterns"] == 263 and inventory["aggregate_patterns"] == 4
+    assert inventory["ee_isa_patterns"] == 257 and inventory["ee_vu_patterns"] == 10
+    assert inventory["appendix_reconciled_patterns"] == 1
+    for key in ["missing_primary", "selector_conflicts", "unclassified_leaves", "canonical_mismatches"]:
+        assert inventory[key] == 0
+    records = inventory["records"]
+    assert len(records) == len({row["identity"] for row in records}) == 267
+    for row in records:
+        record = row["audit"]
+        assert row["identity"] == record["identity"]
+        assert record["domain"] == "r5900" and record["fixed_fields"] == "matches"
+        primary = record["primary"]
+        assert record["raw"] == primary["value"]
+        assert record["raw"] & record["coverage"]["selector"] == row["selector_value"]
+    def context(word, *args):
+        record = json.loads(subprocess.check_output(
+            [tool, "--encoding-context-json", "ee", hex(word), *args], text=True))
+        assert record["kind"] == "ee_encoding_context"
+        assert record["interchange_version"] == 1 and record["raw"] == word
+        return record
+
+    assert context(0xf)["delay_slot_placement"] == "no_observation"
+    assert context(0x40f, "--delay-slot", "no")["sync_class"] == "pipeline"
+    assert context(0xf, "--delay-slot", "yes")["delay_slot_placement"] == "outside"
+    assert context(0x78220000)["memory_address"] is None
+    assert context(0x78220000, "--base", "17")["memory_address"] == {
+        "effective": 17, "translation_address": 16, "alignment_fault": False}
+    assert context(0xd8220000, "--base", "17")["memory_address"] == {
+        "effective": 17, "translation_address": 17, "alignment_fault": True}
+    for args in [["--encoding-inventory-json", "extra"],
+                 ["--encoding-context-json", "ee", "0", "--base"],
+                 ["--encoding-context-json", "ee", "0", "--base", "0", "--base", "1"],
+                 ["--encoding-context-json", "ee", "0", "--delay-slot", "no", "--delay-slot", "yes"],
+                 ["--encoding-context-json", "ee", "0", "--delay-slot", "maybe"],
+                 ["--encoding-context-json", "ee", "0", "--base", "0x100000000"]]:
+        result = subprocess.run([tool, *args], capture_output=True, check=False)
+        assert result.returncode != 0 and not result.stdout
     print("Scalar encoding audit interchange: OK")
 
 

@@ -769,5 +769,63 @@ int main()
     {
         return 12;
     }
+    const auto inventory = ee::audit_ee_encoding_inventory();
+    if (inventory.scalar_leaves != 267u || inventory.primary_patterns != 267u ||
+        inventory.aggregate_patterns != 4u || inventory.individual_patterns != 263u ||
+        inventory.ee_isa_patterns != 257u || inventory.ee_vu_patterns != 10u ||
+        inventory.appendix_reconciled_patterns != 1u || inventory.missing_primary != 0u ||
+        inventory.selector_conflicts != 0u || inventory.unclassified_leaves != 0u ||
+        inventory.canonical_mismatches != 0u)
+    {
+        return 62;
+    }
+    unsigned scalar_rows = 0u;
+    for (const auto& row : ee::specified_encodings)
+    {
+        if (row.domain != ee::e_domain::r5900)
+        {
+            continue;
+        }
+        ++scalar_rows;
+        unsigned matches = 0u;
+        for (const auto& ins : ee::all_instructions())
+        {
+            matches += ins.domain == row.domain && ins.name == row.name ? 1u : 0u;
+        }
+        if (matches != 1u)
+        {
+            return 63;
+        }
+    }
+    if (scalar_rows != inventory.primary_patterns)
+    {
+        return 64;
+    }
+    for (unsigned index = 0u; index < 32u; ++index)
+    {
+        if (ee::audit_ee_word_encoding(0x44400000u | (index << 11u)).fcr_index !=
+                (index == 0u || index == 31u ? ee::e_spec_constraint::matches : ee::e_spec_constraint::outside) ||
+            ee::audit_ee_word_encoding(0x44c00000u | (index << 11u)).fcr_index !=
+                (index == 31u ? ee::e_spec_constraint::matches : ee::e_spec_constraint::outside))
+        {
+            return 65;
+        }
+    }
+    const auto unknown = ee::audit_ee_encoding_context(0x0000040fu,{});
+    const auto delayed = ee::audit_ee_encoding_context(0x0000040fu,{true,{}});
+    const auto ordinary = ee::audit_ee_encoding_context(0x0000040fu,{false,{}});
+    const auto lq = ee::audit_ee_encoding_context(0x78220000u,{{},17u});
+    const auto lqc2 = ee::audit_ee_encoding_context(0xd8220000u,{{},17u});
+    if (unknown.delay_slot_placement != ee::e_spec_constraint::no_observation || unknown.sync_class ||
+        delayed.delay_slot_placement != ee::e_spec_constraint::outside || delayed.sync_class ||
+        ordinary.delay_slot_placement != ee::e_spec_constraint::matches ||
+        ordinary.sync_class != ee::e_ee_sync_class::pipeline ||
+        !lq.memory_address || lq.memory_address->translation_address != 16u || lq.memory_address->alignment_fault ||
+        !lqc2.memory_address || lqc2.memory_address->translation_address != 17u || !lqc2.memory_address->alignment_fault ||
+        ee::audit_ee_encoding_context(0x78220000u,{}).memory_address ||
+        ee::audit_ee_encoding_context(0x4c000000u,{false,17u}).memory_address)
+    {
+        return 66;
+    }
     return 0;
 }

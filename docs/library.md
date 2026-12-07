@@ -634,3 +634,15 @@ Local GOT pair reference: `<ee_reference/mips_got_relocations.hpp>`, `project_mi
 ERX caller policy: `<ee_reference/erx_provider_policy.hpp>`, `observe_erx_provider_policy(stub, name, slot, providers, active_providers, policy, max_providers)`. Explicit active IDs and version comparison (`ignore`, `exact_low16`, `exact_raw`); no default policy, no binding or target validity inference. Native API only at initial R3.5 checkpoint.
 
 ERX provider policy CLI: `ee-elf --erx-provider-policy-json REQUEST`; versioned request grammar in [interchange](interchange.md). No JSON parser dependency; output JSON preserves uint64 identities as decimal strings. Caller supplies complete or incomplete record observations explicitly.
+
+### Scalar encoding audit and inventory
+
+Use `ee_reference/ee_encoding_audit.hpp` for `ee_primary_evidence`, `audit_ee_word_encoding`, `audit_ee_encoding_inventory` and `audit_ee_encoding_context`. JSON writers are in `ee_reference/ee_encoding_audit_json.hpp`.
+
+```sh
+ee-disasm --encoding-audit-json ee 0x00221820
+ee-disasm --encoding-inventory-json
+ee-disasm --encoding-context-json ee 0xd8220000 --base 17
+```
+
+These are observations, not an instruction-legality or execution oracle. See [interchange](interchange.md#scalar-encoding-audit-opt-in).

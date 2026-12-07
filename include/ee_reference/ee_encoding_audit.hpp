@@ -291,6 +291,7 @@ struct s_ee_word_encoding_audit
     e_spec_constraint branch_link_source{e_spec_constraint::no_observation};
     e_spec_constraint packed_shift_range{e_spec_constraint::no_observation};
     e_spec_constraint register_jump_source{e_spec_constraint::no_observation};
+    e_spec_constraint fcr_index{e_spec_constraint::no_observation};
     std::optional<e_ee_pmfhl_format> pmfhl_format;
     std::optional<s_cop0_transfer> cop0_transfer;
     std::optional<bool> cop2_interlocked;
@@ -315,6 +316,10 @@ constexpr s_ee_word_encoding_audit audit_ee_word_encoding(std::uint32_t word)
                 result.register_jump_source = ((word >> 21u) & 31u) == ((word >> 11u) & 31u) ?
                     e_spec_constraint::outside : e_spec_constraint::matches;
             }
+            if (ins->name == "cfc1" || ins->name == "ctc1")
+            {
+                result.fcr_index = specified_fcr_index(ins->name == "ctc1",(word >> 11u) & 31u);
+            }
             if (ins->name == "pmfhl")
             {
                 result.pmfhl_format = specified_pmfhl_format(word);
@@ -330,6 +335,109 @@ constexpr s_ee_word_encoding_audit audit_ee_word_encoding(std::uint32_t word)
         if (ins->name == "mfc0" || ins->name == "mtc0")
         {
             result.cop0_transfer = classify_cop0_transfer(word);
+        }
+    }
+    return result;
+}
+
+struct s_ee_encoding_inventory
+{
+    unsigned scalar_leaves{}, primary_patterns{}, individual_patterns{}, aggregate_patterns{};
+    unsigned ee_isa_patterns{}, ee_vu_patterns{}, appendix_reconciled_patterns{};
+    unsigned missing_primary{}, selector_conflicts{}, peer_conflicts{}, unclassified_leaves{};
+    unsigned canonical_mismatches{};
+};
+
+constexpr s_ee_encoding_inventory audit_ee_encoding_inventory()
+{
+    s_ee_encoding_inventory result{};
+    for (const auto& ins : all_instructions())
+    {
+        if (ins.domain != e_domain::r5900)
+        {
+            continue;
+        }
+        ++result.scalar_leaves;
+        const auto evidence = ee_primary_evidence(ins);
+        const auto coverage = audit_ee_encoding(ins);
+        if (!evidence)
+        {
+            ++result.missing_primary;
+        }
+        else
+        {
+            ++result.primary_patterns;
+            if (evidence->scope == e_ee_primary_scope::aggregate_common_fields)
+            {
+                ++result.aggregate_patterns;
+            }
+            else
+            {
+                ++result.individual_patterns;
+            }
+            if (evidence->manual == "EE-VU")
+            {
+                ++result.ee_vu_patterns;
+            }
+            else
+            {
+                ++result.ee_isa_patterns;
+            }
+            result.appendix_reconciled_patterns += ins.name == "addi" ? 1u : 0u;
+        }
+        if (coverage)
+        {
+            result.selector_conflicts += coverage->primary_selector_conflict ? 1u : 0u;
+            result.peer_conflicts += coverage->peer_primary_conflict ? 1u : 0u;
+            result.unclassified_leaves += coverage->unclassified != 0u ? 1u : 0u;
+        }
+        const auto canonical = evidence ? evidence->pattern->value : ins.value;
+        result.canonical_mismatches += decode_ee(canonical).instruction != &ins ? 1u : 0u;
+    }
+    return result;
+}
+
+// Only observations whose required context is supplied by the caller.
+// A missing delay-slot or base-register observation remains unknown.
+struct s_ee_encoding_context
+{
+    std::optional<bool> in_delay_slot;
+    std::optional<std::uint32_t> base_low32;
+};
+
+struct s_ee_encoding_context_audit
+{
+    e_spec_constraint delay_slot_placement{e_spec_constraint::no_observation};
+    std::optional<e_ee_sync_class> sync_class;
+    std::optional<s_ee_memory_address> memory_address;
+};
+
+constexpr s_ee_encoding_context_audit audit_ee_encoding_context(
+    std::uint32_t word, const s_ee_encoding_context& context)
+{
+    s_ee_encoding_context_audit result{};
+    const auto audit = audit_ee_word_encoding(word);
+    if (audit.fixed_fields == e_spec_constraint::matches && audit.decoded.instruction)
+    {
+        const auto name = audit.decoded.instruction->name;
+        // Scope is deliberately limited to the already reviewed register
+        // jumps and SYNC; no global delay-slot legality classifier.
+        if (context.in_delay_slot && (name == "jr" || name == "jalr" || name == "sync"))
+        {
+            result.delay_slot_placement = *context.in_delay_slot ?
+                e_spec_constraint::outside : e_spec_constraint::matches;
+            if (name == "sync")
+            {
+                result.sync_class = specified_sync_class(word,*context.in_delay_slot);
+            }
+        }
+        if (context.base_low32)
+        {
+            result.memory_address = specified_integer_memory_address(word,*context.base_low32);
+            if (!result.memory_address)
+            {
+                result.memory_address = specified_coprocessor_memory_address(word,*context.base_low32);
+            }
         }
     }
     return result;
