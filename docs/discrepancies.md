@@ -204,3 +204,5 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 - **I6-D2 QEMU ADDU zero-source shortcut:** pinned Linux-user R5900 automatic/explicit modes reproduce two distinct low64 differences for ADDU r3,r0,r2. Source zero-source path copies 64 bits rather than sign-extending 32-bit result. See [I6-D2 witnesses](analysis/phase-i-peer-execution.md#i6-d2--qemu-addu-zero-source-shortcut). Scoped peer discrepancy; no inferred physical behaviour, no external submission.
 
 I6-D2 additional actual corroboration: pinned DobieStation direct interpreter agrees with native/math on all 480 low64-initialized overlap cases including both QEMU ADDU witnesses; no changes to reference semantics or hardware disposition. See [I6.6–7 audit](analysis/phase-i-peer-execution.md). QEMU auto/explicit remain one lineage.
+
+I6-D2 additional Iris evidence: current pinned cached EE single-step agrees with native/math and DobieStation on all 480 common scalar cases, including both QEMU ADDU witnesses. Project lineage and execution modes retained separately; no physical inference or model change.

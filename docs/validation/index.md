@@ -690,3 +690,5 @@ I6.7 [45088f7](https://github.com/twist84/EmotionEngine-Reference/commit/45088f7
 I6.5–7 outstanding gates completed: Play 47926434108, Linux 47927914561, Dobie 47927914547 all passed; I6.8 original CLIP adapter implemented, execution pending.
 
 I6.8 at cb56d7f, verified exact archive 16107124886 and local strict build 4/4, CTest 3/3. Actual Play artifact 16107548606 verified; 1586 programs, 7930 CLIP observations and 25376 VF words match, 21 partitions. Original streams reproduce exactly. See peer audit; final integrated gate pending. I6.9 Iris isolated current interpreter implemented, execution pending.
+
+I6.8 final Linux 47929089498 passed 132/132 and both consumers, Play 47929089636 passed. I6.9 at 7866546, Iris 47929901426 passed actual execution and grouping; verified artifact 16110360151, 74208 full128 destinations match native/math and Dobie, zero unrelated GPR changes, 48 matching partitions. Local prior verified integer probe replay and fixture/stdout verification passed. Linux 47929901381 pending. I6.10 joint importer implemented, validation pending. PCSX2 source feasibility only. Windows deferred.
