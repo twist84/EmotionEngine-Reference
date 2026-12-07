@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'tests/rabbitizer_corpus.cpp'
+      - 'tests/rabbitizer_operands.cpp'
+      - 'tests/compare_rabbitizer_operands.py'
       - 'tests/peer_rabbitizer.c'
       - 'tests/compare_rabbitizer.py'
       - 'tests/compare_rabbitizer_context.py'
@@ -32,6 +34,9 @@ jobs:
           "$RUNNER_TEMP/rabbitizer-corpus" > "$RUNNER_TEMP/native.tsv"
           "$RUNNER_TEMP/rabbitizer-corpus" --context > "$RUNNER_TEMP/native-context.tsv"
           cut -f1 "$RUNNER_TEMP/native.tsv" > "$RUNNER_TEMP/words.txt"
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/rabbitizer_operands.cpp -o "$RUNNER_TEMP/rabbitizer-operands"
+          "$RUNNER_TEMP/rabbitizer-operands" > "$RUNNER_TEMP/operand-native.tsv"
+          cut -f1 "$RUNNER_TEMP/operand-native.tsv" > "$RUNNER_TEMP/operand-words.txt"
       - name: Verify and build pinned peer
         run: |
           test "$(git -C peer-rabbitizer rev-parse HEAD)" = 724a49a5b4dbfb99f1a9e6992e63964fd29c90c8
@@ -40,6 +45,9 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -Ipeer-rabbitizer/include -Ipeer-rabbitizer/tables tests/peer_rabbitizer.c peer-rabbitizer/build/librabbitizer.a -o "$RUNNER_TEMP/rabbitizer-peer"
           "$RUNNER_TEMP/rabbitizer-peer" < "$RUNNER_TEMP/words.txt" > "$RUNNER_TEMP/peer.tsv"
           "$RUNNER_TEMP/rabbitizer-peer" --context < "$RUNNER_TEMP/words.txt" > "$RUNNER_TEMP/peer-context.tsv"
+          test "$(git -C peer-rabbitizer hash-object src/instructions/RabbitizerInstruction/RabbitizerInstruction_Disassemble.c)" = 4cd0beeebf99a7d14be9fc59a02013edf05647e4
+          "$RUNNER_TEMP/rabbitizer-peer" < "$RUNNER_TEMP/operand-words.txt" > "$RUNNER_TEMP/operand-peer-default.tsv"
+          "$RUNNER_TEMP/rabbitizer-peer" --force-render < "$RUNNER_TEMP/operand-words.txt" > "$RUNNER_TEMP/operand-peer-forced.tsv"
           git -C peer-rabbitizer diff --exit-code
       - name: Compare all observations
         run: python3 -W error tests/compare_rabbitizer.py --native "$RUNNER_TEMP/native.tsv" --peer "$RUNNER_TEMP/peer.tsv" --report "$RUNNER_TEMP/rabbitizer-report.json"
@@ -47,6 +55,8 @@ jobs:
         run: |
           python3 -W error tests/test_rabbitizer_context.py
           python3 -W error tests/compare_rabbitizer_context.py --native "$RUNNER_TEMP/native.tsv" --peer "$RUNNER_TEMP/peer.tsv" --native-context "$RUNNER_TEMP/native-context.tsv" --peer-context "$RUNNER_TEMP/peer-context.tsv" --report "$RUNNER_TEMP/rabbitizer-context-report.json"
+      - name: Compare targeted operand rendering
+        run: python3 -W error tests/compare_rabbitizer_operands.py --native "$RUNNER_TEMP/operand-native.tsv" --default "$RUNNER_TEMP/operand-peer-default.tsv" --forced "$RUNNER_TEMP/operand-peer-forced.tsv" --report "$RUNNER_TEMP/rabbitizer-operand-report.json"
       - uses: actions/upload-artifact@v4
         with:
           name: rabbitizer-observations
@@ -57,5 +67,9 @@ jobs:
             ${{ runner.temp }}/native-context.tsv
             ${{ runner.temp }}/peer-context.tsv
             ${{ runner.temp }}/rabbitizer-context-report.json
+            ${{ runner.temp }}/operand-native.tsv
+            ${{ runner.temp }}/operand-peer-default.tsv
+            ${{ runner.temp }}/operand-peer-forced.tsv
+            ${{ runner.temp }}/rabbitizer-operand-report.json
           if-no-files-found: error
           retention-days: 3

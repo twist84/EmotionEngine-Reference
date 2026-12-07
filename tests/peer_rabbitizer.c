@@ -8,7 +8,8 @@
 int main(int argc, char** argv)
 {
     const bool context = argc == 2 && strcmp(argv[1], "--context") == 0;
-    if (argc != 1 && !context)
+    const bool force_render = argc == 2 && strcmp(argv[1], "--force-render") == 0;
+    if (argc != 1 && !context && !force_render)
     {
         return 5;
     }
@@ -63,6 +64,11 @@ int main(int argc, char** argv)
             putchar('\n');
             RabbitizerInstructionR5900_destroy(&ins);
             continue;
+        }
+        if (force_render)
+        {
+            // Override rendering policy only; invalid words still render as data.
+            RAB_INSTR_FLAGS_SET_r5900DisasmAsData(&ins, RAB_TRINARY_VAL_FALSE);
         }
         const size_t size = RabbitizerInstruction_getSizeForBuffer(&ins, 0u, 0);
         if (size > 4096u)
