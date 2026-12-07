@@ -1174,7 +1174,26 @@ bool inspect_pointer_assignments(const elf::c_file& file)
         number(slot.mapping.linked_raw);
         std::cout << ",\"runtime_value\":null,\"jump_pcs\":";
         numbers(slot.jump_pcs);
-        std::cout << ",\"distinct_values\":";
+        std::cout << ",\"consumers\":[";
+        bool consumer_comma = false;
+        for (const auto& consumer : slot.consumers)
+        {
+            if (consumer_comma)
+            {
+                std::cout << ',';
+            }
+            consumer_comma = true;
+            std::cout << "{\"jump_pc\":" << consumer.jump_pc << ",\"jump_word\":" << consumer.jump_word
+                      << ",\"load_pc\":" << consumer.load_pc << ",\"load_word\":" << consumer.load_word
+                      << ",\"source_register\":" << consumer.source_register
+                      << ",\"legacy\":" << (consumer.legacy ? "true" : "false")
+                      << ",\"base\":";
+            constant(consumer.base);
+            std::cout << ",\"copy_pcs\":";
+            numbers(consumer.copy_pcs);
+            std::cout << '}';
+        }
+        std::cout << "],\"distinct_values\":";
         numbers(slot.distinct_values);
         std::cout << ",\"conflicting_values\":" << (slot.distinct_values.size() > 1 ? "true" : "false")
                   << ",\"unknown_values\":" << slot.unknown_values << ",\"stores\":[";
@@ -1208,6 +1227,9 @@ bool inspect_pointer_assignments(const elf::c_file& file)
               << ",\"sections_rejected\":" << result->sections_rejected
               << ",\"known_bases\":" << result->known_bases << ",\"stores\":" << result->stores
               << ",\"indirect_slots\":" << result->indirect_slots
+              << ",\"legacy_indirect_slots\":" << result->legacy_indirect_slots
+              << ",\"bounded_consumers\":" << result->bounded_consumers
+              << ",\"additional_consumers\":" << result->additional_consumers
               << ",\"nonwritable_indirect_slots\":" << result->nonwritable_indirect_slots << "}\n";
     return static_cast<bool>(std::cout);
 }

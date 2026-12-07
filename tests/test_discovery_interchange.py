@@ -431,6 +431,28 @@ def main():
         image.write_bytes(b"not an elf")
         assert subprocess.run([str(tool.resolve()), "--pointer-assignments-json", str(image)],
                               capture_output=True, timeout=30).returncode != 0
+        # Non-file-backed consumer with a copied load result.
+        struct.pack_into("<I", assignment_image, 76, 7)
+        struct.pack_into("<12I", assignment_image, 336,
+                         0x3c080000, 0x8d091030, 0x24070010, 0x0120c825,
+                         0x03200008, 0, 0x3c0a0000, 0x240b1010,
+                         0xad4b1030, 0x240b1004, 0xad4b1030, 0)
+        image.write_bytes(assignment_image)
+        assignments = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-assignments-json", str(image)], timeout=30))
+        assert assignments["legacy_indirect_slots"] == 0
+        assert assignments["indirect_slots"] == assignments["additional_consumers"] == 1
+        slot = assignments["slots"][0]
+        assert slot["address"] == 0x1030 and slot["linked_raw"] is None
+        assert slot["distinct_values"] == [0x1004, 0x1010] and slot["conflicting_values"]
+        consumer = slot["consumers"][0]
+        assert consumer["jump_pc"] == 0x1010 and consumer["load_pc"] == 0x1004
+        assert consumer["copy_pcs"] == [0x100c] and not consumer["legacy"]
+        struct.pack_into("<I", assignment_image, 344, 0x24090010)
+        image.write_bytes(assignment_image)
+        assignments = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-assignments-json", str(image)], timeout=30))
+        assert assignments["additional_consumers"] == 0 and not assignments["slots"][0]["jump_pcs"]
     print("Native discovery interchange: OK")
 
 

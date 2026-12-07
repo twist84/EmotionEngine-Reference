@@ -975,5 +975,43 @@ int main(int argc, char** argv)
             return 110;
         }
     }
+    {
+        // A BSS-backed pointer consumer, with interleaved setup and a copy.
+        bytes = fixture();
+        put(bytes, 68, 48); put(bytes, 72, 52); put(bytes, 76, 7); put(bytes, 216, 48);
+        put(bytes, 320, 0x3c080000u); put(bytes, 324, 0x8d091030u);
+        put(bytes, 328, 0x24070010u); put(bytes, 332, 0x0120c825u);
+        put(bytes, 336, 0x03200008u); put(bytes, 340, 0);
+        put(bytes, 344, 0x3c0a0000u); put(bytes, 348, 0x240b1010u);
+        put(bytes, 352, 0xad4b1030u); put(bytes, 356, 0x240b1004u);
+        put(bytes, 360, 0xad4b1030u); put(bytes, 364, 0);
+        file = elf::c_file::open(bytes);
+        const auto bss_consumer_report = a::scan_pointer_assignments(*file);
+        if (!bss_consumer_report || bss_consumer_report->legacy_indirect_slots != 0u ||
+            bss_consumer_report->indirect_slots != 1u || bss_consumer_report->additional_consumers != 1u ||
+            bss_consumer_report->slots.size() != 1u || bss_consumer_report->slots[0].address != 0x1030u ||
+            bss_consumer_report->slots[0].mapping.linked_raw ||
+            bss_consumer_report->slots[0].distinct_values != std::set<std::uint32_t>{0x1004u, 0x1010u} ||
+            bss_consumer_report->slots[0].consumers.size() != 1u)
+        {
+            return 111;
+        }
+        const auto& bss_consumer = bss_consumer_report->slots[0].consumers[0];
+        if (bss_consumer.jump_pc != 0x1010u || bss_consumer.load_pc != 0x1004u ||
+            bss_consumer.source_register != 25u || bss_consumer.legacy ||
+            bss_consumer.copy_pcs != std::vector<std::uint32_t>{0x100cu})
+        {
+            return 112;
+        }
+        put(bytes, 328, 0x24090010u);
+        file = elf::c_file::open(bytes);
+        const auto clobbered_consumer = a::scan_pointer_assignments(*file);
+        if (!clobbered_consumer || clobbered_consumer->additional_consumers != 0u ||
+            clobbered_consumer->slots.size() != 1u ||
+            !clobbered_consumer->slots[0].jump_pcs.empty())
+        {
+            return 113;
+        }
+    }
     return 0;
 }

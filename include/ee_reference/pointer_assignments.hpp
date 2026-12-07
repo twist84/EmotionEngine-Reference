@@ -166,6 +166,102 @@ inline std::optional<s_writable_slot> map_writable_slot(const elf::c_file& file,
     return result;
 }
 
+struct s_pointer_consumer
+{
+    std::uint32_t jump_pc, jump_word, load_pc, load_word, address;
+    unsigned source_register;
+    s_store_constant base;
+    std::vector<std::uint32_t> copy_pcs;
+    bool legacy;
+};
+
+// Find a lexical LW definition of the sampled JR/JALR source. Resolve
+// the load base independently, without reading or assuming a memory value.
+inline std::optional<s_pointer_consumer> inspect_pointer_consumer(
+    std::span<const std::uint8_t> code, std::uint32_t base, std::size_t index)
+{
+    if (base % 4u != 0 || code.size() % 4u != 0 ||
+        code.size() > 0x100000000ULL - base || code.size() / 4u < 3u ||
+        index == 0 || index >= code.size() / 4u - 1u)
+    {
+        return {};
+    }
+    const auto word_at = [&](std::size_t i) { return elf::detail::u32(code, i * 4u); };
+    const auto pc_at = [&](std::size_t i) { return base + static_cast<std::uint32_t>(i * 4u); };
+    const auto jump = word_at(index);
+    const auto transfer = ee_transfer(pc_at(index), jump);
+    if (transfer.kind != e_ee_transfer::indirect || !transfer.source_register ||
+        *transfer.source_register == 0 || *transfer.source_register == 31 ||
+        (transfer.link && ((jump >> 11) & 31u) == *transfer.source_register) ||
+        ee_transfer(pc_at(index + 1u), word_at(index + 1u)).kind != e_ee_transfer::linear)
+    {
+        return {};
+    }
+    auto reg = *transfer.source_register;
+    std::vector<std::uint32_t> copies;
+    for (std::size_t i = index, count = 0; i != 0 && count < 16u; ++count)
+    {
+        --i;
+        const auto word = word_at(i);
+        const auto pc = pc_at(i);
+        if (ee_transfer(pc, word).kind != e_ee_transfer::linear)
+        {
+            break;
+        }
+        const auto op = word >> 26;
+        const auto rs = (word >> 21) & 31u;
+        const auto rt = (word >> 16) & 31u;
+        const auto rd = (word >> 11) & 31u;
+        if (word == 0 || op == 43u || op == 63u)
+        {
+            continue;
+        }
+        if ((op >= 8u && op <= 15u) || op == 25u || op == 35u || op == 55u)
+        {
+            if (rt != reg)
+            {
+                continue;
+            }
+            if (op == 35u)
+            {
+                auto load_base = inspect_store_constant(code, base, i, rs);
+                if (!load_base)
+                {
+                    break;
+                }
+                const auto address = load_base->value +
+                    static_cast<std::uint32_t>(static_cast<std::int16_t>(word & 0xffffu));
+                std::reverse(copies.begin(), copies.end());
+                return s_pointer_consumer{pc_at(index), jump, pc, word, address,
+                    *transfer.source_register, std::move(*load_base), std::move(copies), false};
+            }
+            if ((op == 9u || op == 25u || op == 13u) && (word & 0xffffu) == 0 && rs != 0)
+            {
+                copies.push_back(pc);
+                reg = rs;
+                continue;
+            }
+            break;
+        }
+        if (op == 0 && (word & 0x7c0u) == 0 &&
+            ((word & 63u) == 33u || (word & 63u) == 37u || (word & 63u) == 45u))
+        {
+            if (rd != reg)
+            {
+                continue;
+            }
+            if ((rs == 0) != (rt == 0))
+            {
+                copies.push_back(pc);
+                reg = rs == 0 ? rt : rs;
+                continue;
+            }
+        }
+        break;
+    }
+    return {};
+}
+
 struct s_pointer_assignment
 {
     std::uint32_t pc, word;
@@ -183,6 +279,7 @@ struct s_pointer_assignment_slot
     std::vector<s_pointer_assignment> stores;
     std::set<std::uint32_t> distinct_values;
     std::size_t unknown_values = 0;
+    std::vector<s_pointer_consumer> consumers;
 };
 
 struct s_pointer_assignments
@@ -190,6 +287,7 @@ struct s_pointer_assignments
     std::vector<s_pointer_assignment_slot> slots;
     std::size_t words_examined = 0, sections_rejected = 0, known_bases = 0;
     std::size_t stores = 0, indirect_slots = 0, nonwritable_indirect_slots = 0;
+    std::size_t legacy_indirect_slots = 0, bounded_consumers = 0, additional_consumers = 0;
 };
 
 // Only exact absolute SW destinations are considered. Keep every observed
@@ -206,7 +304,8 @@ inline std::expected<s_pointer_assignments, e_discovery_error> scan_pointer_assi
     }
     s_pointer_assignments result;
     std::map<std::uint32_t, s_pointer_assignment_slot> slots;
-    std::set<std::uint32_t> seen;
+    std::set<std::uint32_t> seen, seen_consumers;
+    std::set<std::pair<std::uint32_t, std::uint32_t>> legacy_consumers;
     auto budget = limits.mapping_work;
     const auto charge = [&]()
     {
@@ -236,10 +335,11 @@ inline std::expected<s_pointer_assignments, e_discovery_error> scan_pointer_assi
             return std::unexpected(e_discovery_error::work_limit);
         }
         auto& slot = slots.try_emplace(address,
-            s_pointer_assignment_slot{address, *mapping, {}, {}, {}, 0}).first->second;
+            s_pointer_assignment_slot{address, *mapping, {}, {}, {}, 0, {}}).first->second;
         slot.jump_pcs.push_back(load.jump_pc);
+        legacy_consumers.emplace(address, load.jump_pc);
     }
-    result.indirect_slots = slots.size();
+    result.legacy_indirect_slots = slots.size();
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
         const auto section = *file.section(i);
@@ -266,6 +366,37 @@ inline std::expected<s_pointer_assignments, e_discovery_error> scan_pointer_assi
         for (std::size_t w = 0; w < words; ++w)
         {
             const auto word = elf::detail::u32(code->bytes, w * 4u);
+            if ((word >> 26) == 0 && ((word & 63u) == 8u || (word & 63u) == 9u))
+            {
+                auto consumer = inspect_pointer_consumer(code->bytes, section.addr, w);
+                if (consumer)
+                {
+                    if (!charge())
+                    {
+                        return std::unexpected(e_discovery_error::work_limit);
+                    }
+                    const auto mapping = map_writable_slot(file, consumer->address);
+                    if (mapping && seen_consumers.insert(consumer->jump_pc).second)
+                    {
+                        if (result.bounded_consumers >= limits.entries ||
+                            (!slots.contains(consumer->address) && slots.size() >= limits.entries))
+                        {
+                            return std::unexpected(e_discovery_error::work_limit);
+                        }
+                        consumer->legacy = legacy_consumers.contains({consumer->address, consumer->jump_pc});
+                        ++result.bounded_consumers;
+                        result.additional_consumers += !consumer->legacy;
+                        const auto address = consumer->address;
+                        auto& slot = slots.try_emplace(address,
+                            s_pointer_assignment_slot{address, *mapping, {}, {}, {}, 0, {}}).first->second;
+                        if (!consumer->legacy)
+                        {
+                            slot.jump_pcs.push_back(consumer->jump_pc);
+                        }
+                        slot.consumers.push_back(std::move(*consumer));
+                    }
+                }
+            }
             if ((word >> 26) != 43u)
             {
                 continue;
@@ -312,7 +443,7 @@ inline std::expected<s_pointer_assignments, e_discovery_error> scan_pointer_assi
                 }
             }
             auto& slot = slots.try_emplace(address,
-                s_pointer_assignment_slot{address, *mapping, {}, {}, {}, 0}).first->second;
+                s_pointer_assignment_slot{address, *mapping, {}, {}, {}, 0, {}}).first->second;
             if (value)
             {
                 slot.distinct_values.insert(value->value);
@@ -329,6 +460,8 @@ inline std::expected<s_pointer_assignments, e_discovery_error> scan_pointer_assi
     result.stores = 0;
     for (auto& [address, slot] : slots)
     {
+        std::sort(slot.jump_pcs.begin(), slot.jump_pcs.end());
+        result.indirect_slots += !slot.jump_pcs.empty();
         if (!slot.jump_pcs.empty() || std::any_of(slot.stores.begin(), slot.stores.end(),
             [](const s_pointer_assignment& store) { return store.executable_candidate; }))
         {

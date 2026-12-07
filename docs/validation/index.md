@@ -324,3 +324,5 @@ Stage 6.2 initial CI 47778005823 failed both builds on a duplicate native fixtur
 Stage 6.2 refined native header-only probe passed locally on all four pinned SDBZ executables. See [private regression](../analysis/sdbz-discovery-regression.md#stage-62-dynamic-continuation--private-table-installation-probe) for aggregate counts and exact header identities. CI 47778748732 Linux build failed on test-local name collision; isolated new fixtures in their own scope. New CI pending; not a full HEAD build or seven-mode acceptance rerun.
 
 Stage 6.2 7539840 Linux CI 47779030436 passed; Windows failed C4456 due to a shadowing fixture variable, renamed in family extension. Independent native family probe compiled with warnings-as-errors and passed all four pinned SDBZ images. See private regression aggregate evidence. New full CI pending.
+
+Stage 6.2 family CI 47780011486 passed Linux and Windows. Stage 6.3 initial e890bfa Linux CI 47780731065 passed, Windows pending; verified-header native probe on all four pinned retail images passed. See private regression for aggregate evidence. Bounded consumer extension tests/CI pending.
