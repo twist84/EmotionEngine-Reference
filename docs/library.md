@@ -770,3 +770,5 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Candidate interval coverage
 
 `interval_coverage.hpp` provides `observe_interval_coverage` over caller-supplied isolated coordinate-space IDs and nonempty half-open 32-bit byte intervals (64-bit exclusive endpoint). Produces endpoint-partitioned spans with input-index membership, internal gaps, per-space envelope, unique covered bytes, multiply-covered bytes and connected-component count. Bounds interval, span and membership retention; no partial result on error. `symbol_coverage.hpp` projects only valid declared nonzero symbol extents in section-relative coordinates and maps coverage members back to original record indices; does not guess entry-only extents or combine section identities. Not an ownership or occupancy assertion.
+
+`ee-fingerprint --coverage <elf-file>` emits symbol interval coverage for ET_REL and ET_EXEC, retaining the complete existing symbol inventory as a nested report. `symbol_coverage_json.hpp` exposes the native writer. No change to --symbols, --match, positional range mode or ee-elf.

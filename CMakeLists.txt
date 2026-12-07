@@ -436,6 +436,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             add_test(NAME dwarf1_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dwarf1_interchange.py" $<TARGET_FILE:ee-toolchain>)
+            add_test(NAME symbol_coverage_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_symbol_coverage_interchange.py"
+                    $<TARGET_FILE:ee-fingerprint>)
             add_test(NAME symbol_overlay_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_symbol_overlay_interchange.py"

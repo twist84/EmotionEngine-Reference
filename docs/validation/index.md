@@ -632,3 +632,5 @@ Initial [optional GCC/GAS CI 47893970684](https://github.com/twist84/EmotionEngi
 I4.1 native interval coverage and symbol adapter implemented; directed test and package consumer integration added. Exact-source local and Linux CI pending. No existing CLI/report or shared legacy analysis change.
 
 I2.1 corrected optional GCC/GAS CI 47894586418 passed 16/16 original fixtures, verified artifact 16095346022, exact 16/16 native TSV reproduction, distinguishing GAS short-loop and all signed-low boundaries; GCC loop fix/no-fix identical (residual). I4.1 implementation 11092b6 exact archive 16095620357 verified; local focused strict Release 2/2. Linux CI 47897644316 remains pending at this checkpoint. See [Phase I audit](../analysis/phase-i-residual-research.md).
+
+I4.1 integrated [Linux CI 47897644316](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47897644316) passed 119/119 and both consumers. I4.2 coverage JSON and CLI implemented with independent ET_REL/ET_EXEC fixtures, malformed/empty and overlap controls; new CI/local validation pending.

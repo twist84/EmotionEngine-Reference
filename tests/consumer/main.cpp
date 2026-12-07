@@ -47,7 +47,8 @@
 #include <ee_reference/vu_memory_overlap.hpp>
 #include <ee_reference/wide_pointer_families.hpp>
 #include <ee_reference/ee_linked_data_flow_json.hpp>
-#include <ee_reference/symbol_coverage.hpp>
+#include <ee_reference/symbol_coverage_json.hpp>
+#include <sstream>
 
 namespace ee = ee_reference;
 static_assert(ee::version_string == "0.1.0");
@@ -215,6 +216,14 @@ int main()
         coverage->spaces[0].covered_bytes != 16u || coverage->spaces[0].overlap_bytes != 4u)
     {
         return 17;
+    }
+    const ee::analysis::s_symbol_ranges ranges{true,0u,{},{}};
+    const auto symbols = ee::analysis::observe_symbol_coverage(ranges);
+    std::ostringstream output;
+    if (!symbols || !ee::analysis::write_symbol_coverage_json(output,ranges,*symbols) ||
+        output.str().find("symbol_interval_coverage") == std::string::npos)
+    {
+        return 18;
     }
     return 0;
 }

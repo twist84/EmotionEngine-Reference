@@ -1,5 +1,6 @@
 #include <ee_reference/function_fingerprint_json.hpp>
 #include <ee_reference/symbol_ranges_json.hpp>
+#include <ee_reference/symbol_coverage_json.hpp>
 #include <ee_reference/function_matching_json.hpp>
 
 #include <array>
@@ -76,10 +77,11 @@ int main(int argc,char** argv)
     {
         return match_objects(argv[2],argv[3]);
     }
-    const bool symbols = argc == 3 && std::string_view(argv[1]) == "--symbols";
+    const bool coverage = argc == 3 && std::string_view(argv[1]) == "--coverage";
+    const bool symbols = coverage || (argc == 3 && std::string_view(argv[1]) == "--symbols");
     if (argc != 5 && !symbols)
     {
-        std::cerr << "usage: ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>\n       ee-fingerprint --symbols <elf-file>\n       ee-fingerprint --match <left-object> <right-object>\n";
+        std::cerr << "usage: ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>\n       ee-fingerprint --symbols <elf-file>\n       ee-fingerprint --coverage <elf-file>\n       ee-fingerprint --match <left-object> <right-object>\n";
         return 1;
     }
     const auto section = symbols ? std::optional<std::uint32_t>{} : parse_number(argv[2]);
@@ -122,6 +124,16 @@ int main(int argc,char** argv)
             return 4;
         }
         std::cout.imbue(std::locale::classic());
+        if (coverage)
+        {
+            const auto report = ee::analysis::observe_symbol_coverage(*ranges);
+            if (!report)
+            {
+                std::cerr << "error: invalid or excessive interval coverage\n";
+                return 4;
+            }
+            return ee::analysis::write_symbol_coverage_json(std::cout,*ranges,*report) ? 0 : 5;
+        }
         return ee::analysis::write_symbol_ranges_json(std::cout,*ranges) ? 0 : 5;
     }
     const auto fingerprint = ee::analysis::fingerprint_function_range(*file,*section,*offset,*size);
