@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/sanitizers.yml'
+      - 'include/**'
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'tests/**/*mutation*'
   workflow_dispatch:
 permissions:
   contents: read

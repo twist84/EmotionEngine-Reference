@@ -151,7 +151,7 @@ constexpr s_decoded decode(e_domain domain, std::uint32_t word)
 constexpr s_decoded decode_ee(std::uint32_t word)
 {
     const auto scalar = decode(e_domain::r5900, word);
-    return scalar.instruction != nullptr ? scalar : decode(e_domain::cop2_macro, word);
+    return scalar.status != e_selector_status::unknown ? scalar : decode(e_domain::cop2_macro, word);
 }
 
 // Arguments follow memory word order. Literal data never enters the lower decoder.
