@@ -110,6 +110,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_ipu_sif_observation_tests)
     add_test(NAME reference_ipu_sif_observations COMMAND ee_ipu_sif_observation_tests)
 
+    add_executable(ee_multi_oracle_tests tests/multi_oracle.cpp)
+    ee_reference_strict(ee_multi_oracle_tests)
+    add_test(NAME reference_multi_oracle COMMAND ee_multi_oracle_tests)
+
     add_executable(ee_debug_mutation_tests tests/debug_mutation.cpp)
     ee_reference_strict(ee_debug_mutation_tests)
     add_test(NAME reference_debug_mutation COMMAND ee_debug_mutation_tests)

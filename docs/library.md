@@ -762,3 +762,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Bounded runtime observations
 
 `ee_reference/runtime_observations.hpp` exposes `observe_qword_progress` (whole-qword payload bounds from caller-supplied capacities and permission) and `audit_strict_weak_order` (finite binary relation audit with counterexample indices, maximum 64 elements). No scheduler, completion, hardware priority or timing inference. See [H6.3](analysis/phase-h-device-runtime.md#h63--bounded-independent-invariant-fixtures).
+
+### Multi-oracle checkpoint grouping
+
+`ee_reference/multi_oracle.hpp` provides `compare_oracles` for 1–8 caller-identified streams. Exact sorted checkpoint keys and raw byte equality yield deterministic equivalence groups with missing/unknown/extent distinctions and caller-declared lineage conflicts. Group labels are stream indices, not rankings. No automatic correctness decision or assumed independence. Existing three-stream API remains unchanged. See [H7.3](analysis/phase-h-validation.md#h73--bounded-multi-oracle-checkpoint-grouping).
