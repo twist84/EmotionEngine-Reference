@@ -124,6 +124,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_transport_mutation_tests)
     add_test(NAME reference_transport_mutation COMMAND ee_transport_mutation_tests)
 
+    add_executable(ee_transport_sequence_mutation_tests tests/transport_sequence_mutation.cpp)
+    ee_reference_strict(ee_transport_sequence_mutation_tests)
+    add_test(NAME reference_transport_sequence_mutation COMMAND ee_transport_sequence_mutation_tests)
+
     add_executable(ee_seeded_mutation_tests tests/seeded_mutation.cpp)
     ee_reference_strict(ee_seeded_mutation_tests)
     add_test(NAME reference_seeded_mutation COMMAND ee_seeded_mutation_tests)
