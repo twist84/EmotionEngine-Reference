@@ -38,6 +38,8 @@ int main(int argc, char** argv)
     for (unsigned index = 1u; index < file->header().shnum; ++index)
     {
         const auto section = *file->section(index);
+        std::cout << "Q\t" << index << '\t' << section.name << '\t' << section.type
+            << '\t' << section.flags << '\t' << section.size << '\t' << section.addralign << '\n';
         if ((section.flags & 4u) != 0u)
         {
             const auto bytes = file->section_bytes(index);
@@ -86,6 +88,9 @@ int main(int argc, char** argv)
                         << static_cast<unsigned>(ch);
                 }
                 std::cout << std::dec << '\n';
+                std::cout << "T\t" << index << '\t' << i << '\t'
+                    << static_cast<unsigned>(symbol->info) << '\t'
+                    << static_cast<unsigned>(symbol->other) << '\n';
             }
         }
         if (section.type == ee::elf::sht_rel || section.type == ee::elf::sht_rela)

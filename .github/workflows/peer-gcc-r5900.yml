@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'tests/probe_gcc_r5900.py'
+      - 'tests/llvm_r5900_object.cpp'
       - '.github/workflows/peer-gcc-r5900.yml'
   workflow_dispatch:
 
@@ -49,7 +50,7 @@ jobs:
           ref: 82bc3811be13a463e147c69989f4d4728a14c714
           path: peer-gcc
           persist-credentials: false
-      - name: Verify and build pinned freestanding C compiler
+      - name: Verify and build pinned freestanding C and C++ compilers
         run: |
           test "$(git -C peer-gcc rev-parse HEAD)" = 82bc3811be13a463e147c69989f4d4728a14c714
           test "$(git -C peer-gcc hash-object gcc/config/mips/mips-cpus.def)" = 4783cf32ab6e198fb83074698e05c48b2c113477
@@ -57,7 +58,7 @@ jobs:
           cd "$RUNNER_TEMP/gcc-build"
           export PATH="$RUNNER_TEMP/r5900-toolchain/bin:$PATH"
           "$GITHUB_WORKSPACE/peer-gcc/configure" --target=mipsel-unknown-elf \
-            --prefix="$RUNNER_TEMP/r5900-toolchain" --enable-languages=c \
+            --prefix="$RUNNER_TEMP/r5900-toolchain" --enable-languages=c,c++ \
             --disable-bootstrap --without-headers --disable-multilib --disable-nls \
             --disable-shared --disable-threads --disable-libssp --disable-libquadmath \
             --disable-libgomp --disable-libatomic --disable-libsanitizer \

@@ -37,6 +37,115 @@ LOOP_C = """unsigned int sum_loop(unsigned int n, unsigned int v)
 """
 
 
+# Independent freestanding functions; no target library or retail source.
+FUNCTIONS = """extern unsigned int opaque(unsigned int);
+typedef unsigned int (*callback)(unsigned int);
+__attribute__((noinline)) unsigned int leaf(unsigned int a, unsigned int b)
+{
+    return (a ^ b) + 3u;
+}
+__attribute__((noinline)) unsigned int nonleaf(unsigned int a, unsigned int b)
+{
+    return opaque(a) + b;
+}
+__attribute__((noinline)) unsigned int tail(unsigned int a)
+{
+    return opaque(a + 1u);
+}
+__attribute__((noinline)) unsigned int indirect(callback f, unsigned int a)
+{
+    return f(a) + a;
+}
+__attribute__((noinline, aligned(32))) unsigned int aligned_leaf(unsigned int a)
+{
+    return a + 9u;
+}
+"""
+SWITCH = """extern unsigned int f0(unsigned int), f1(unsigned int), f2(unsigned int),
+    f3(unsigned int), f4(unsigned int), f5(unsigned int), f6(unsigned int),
+    f7(unsigned int);
+unsigned int dispatch(unsigned int n, unsigned int x)
+{
+    switch (n)
+    {
+    case 0: return f0(x);
+    case 1: return f1(x);
+    case 2: return f2(x);
+    case 3: return f3(x);
+    case 4: return f4(x);
+    case 5: return f5(x);
+    case 6: return f6(x);
+    case 7: return f7(x);
+    default: return x + 19u;
+    }
+}
+"""
+METHODS = """struct s_receiver
+{
+    virtual unsigned int apply(unsigned int) = 0;
+};
+struct s_other
+{
+    virtual unsigned int other(unsigned int) = 0;
+};
+struct s_derived : s_other, s_receiver
+{
+    unsigned int value;
+    unsigned int other(unsigned int x) override { return x; }
+    unsigned int apply(unsigned int x) override { return x + value; }
+};
+unsigned int invoke(s_receiver* p, unsigned int x)
+{
+    return p->apply(x) + x;
+}
+s_receiver* convert(s_derived* p)
+{
+    return p;
+}
+s_derived instance;
+"""
+
+def compiler_loop(extra, kind):
+    # Volatile accesses prohibit deletion of the loop body; independent
+    # arithmetic and memory forms give the scheduler alternative candidates.
+    bodies = {
+        "store": "*p = n;",
+        "load": "v += *p;",
+        "indexed": "*p++ = v + n;",
+    }
+    body = bodies[kind] + "\n" + "*p = v;\n" * extra
+    return ("unsigned int probe(volatile unsigned int *p, unsigned int n, "
+            "unsigned int v)\n{\n    do {\n" + body
+            + "    --n;\n    } while (n != 0u);\n    return v;\n}\n")
+
+
+def conditional_loops(rows):
+    """Raw BEQ/BNE/BLEZ/BGTZ backward branches; no guessed function ownership."""
+    words = {(int(r[1]), int(r[2])): int(r[3], 16)
+             for r in rows if r[0] == "W"}
+    result = []
+    for (section, offset), raw in sorted(words.items()):
+        if raw >> 26 not in (4, 5, 6, 7):
+            continue
+        disp = (raw & 0xffff) - (0x10000 if raw & 0x8000 else 0)
+        target = offset + 4 + 4 * disp
+        delay = words.get((section, offset + 4))
+        if target <= offset and (section, target) in words and delay is not None:
+            result.append({"section": section, "branch": offset, "target": target,
+                           "branch_word": f"{raw:08x}", "delay": f"{delay:08x}",
+                           "loop_words": (offset + 8 - target) // 4})
+    return result
+
+
+def object_observations(rows):
+    """Retain native symbol, section, instruction and relocation coordinates."""
+    return {"sections": [r[1:] for r in rows if r[0] == "Q"],
+            "symbol_attributes": [r[1:] for r in rows if r[0] == "T"],
+            "symbols": [r[1:] for r in rows if r[0] == "S"],
+            "relocations": [r[1:] for r in rows if r[0] == "R"],
+            "loops": conditional_loops(rows)}
+
+
 def asm_loop(extra, reorder=True):
     return (
         ".text\n.set " + ("reorder" if reorder else "noreorder")
@@ -103,6 +212,10 @@ def self_test():
     assert loop_words(rows) == [{"section": 1, "branch": 4, "target": 0,
                                  "delay": "25290001", "loop_words": 3}]
     assert loop_words(rows[:-1]) == []
+    assert conditional_loops(rows)[0]["delay"] == "25290001"
+    assert conditional_loops(rows[:-1]) == []
+    assert conditional_loops([["W", "1", "0", "10000001"],
+                              ["W", "1", "4", "00000000"]]) == []
     for addend in (-32769, -32768, 32767, 32768):
         high = ((addend + 0x8000) >> 16) & 0xffff
         low = addend & 0xffff
@@ -142,7 +255,7 @@ def main():
     tools["gcc"]["target"] = target
     if target["status"] != 0 or (out / target["stdout"]).read_text().strip() != TARGET:
         errors.append("unexpected GCC target")
-    for name, option in (("cc1", "cc1"), ("as", "as")):
+    for name, option in (("cc1", "cc1"), ("cc1plus", "cc1plus"), ("as", "as")):
         invocation = run([args.gcc, "-print-prog-name=" + option], out / ("gcc-" + name))
         tools["gcc"][name] = invocation
         path = Path((out / invocation["stdout"]).read_text().strip())
@@ -173,7 +286,9 @@ def main():
         if result["inspection"]["status"] != 0 or not result.get("r5900_elf_flag"):
             errors.append(name + ": native inspection or R5900 ELF flag failed")
             return []
-        return native_rows(result, out)
+        rows = native_rows(result, out)
+        entry["observations"] = object_observations(rows)
+        return rows
 
     rows = fixture("gas_mmi", args.assembler, gas_flags,
                    ".text\n.set noreorder\npsllh $9,$10,3\n", ".s")
@@ -224,10 +339,42 @@ def main():
     for state, flag in (("fix", "-mfix-r5900"), ("no_fix", "-mno-fix-r5900")):
         fixture("gcc_loop_" + state, args.gcc, [*gcc_flags, "-G0", flag], LOOP_C, ".c")
 
+    for opt in ("-O0", "-O2", "-Os"):
+        fixture("gcc_functions_" + opt[1:], args.gcc,
+                [*gcc_flags, opt, "-G0"], FUNCTIONS, ".c")
+    for flag in ("-fjump-tables", "-fno-jump-tables"):
+        fixture("gcc_switch_" + flag[2:].replace("-", "_"), args.gcc,
+                [*gcc_flags, "-G0", flag], SWITCH, ".c")
+    fixture("gcc_methods", args.gcc,
+            [*gcc_flags, "-G0", "-fno-exceptions", "-fno-rtti"],
+            METHODS, ".cpp")
+    compiler_pairs = []
+    for kind in ("store", "load", "indexed"):
+        for extra in (0, 1, 5):
+            observations = {}
+            for state, flag in (("fix", "-mfix-r5900"), ("no_fix", "-mno-fix-r5900")):
+                name = f"gcc_loop_{kind}_{extra}_{state}"
+                rows = fixture(name, args.gcc, [*gcc_flags, "-G0", flag],
+                               compiler_loop(extra, kind), ".c")
+                observations[state] = conditional_loops(rows)
+            fixed, unfixed = observations["fix"], observations["no_fix"]
+            # Require unique loops on both sides. Different loop lengths
+            # remain observations, not proof of identical scheduling.
+            distinguishes = (len(fixed) == len(unfixed) == 1
+                             and fixed[0]["delay"] == "00000000"
+                             and unfixed[0]["delay"] != "00000000"
+                             and unfixed[0]["loop_words"] <= 6)
+            compiler_pairs.append({"kind": kind, "extra_stores": extra,
+                                   "observations": observations,
+                                   "distinguishing_shape": distinguishes})
     report = {"schema": "r5900-gcc-gas-object-observations-v1",
               "gcc_source": GCC_PIN, "gas_source": GAS_PIN, "target": TARGET,
               "abi": "o32", "tools": tools, "fixtures": fixtures,
-              "gas_short_loop_distinguishing": distinguishing, "errors": errors}
+              "gas_short_loop_distinguishing": distinguishing,
+              "compiler_loop_pairs": compiler_pairs,
+              "compiler_short_loop_distinguishing": any(
+                  pair["distinguishing_shape"] for pair in compiler_pairs),
+              "errors": errors}
     (out / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
                                       encoding="utf-8")
     print(json.dumps({k: {"status": v["invocation"]["status"],

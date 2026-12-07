@@ -21,9 +21,9 @@ I1 rendered GS material remains unavailable; I2 pinned GCC/GAS 16/16 actual obje
 | I8 | [Evidence reconciliation](docs/validation/phase-i8-acceptance.md), 816/816 historical integer results on each platform; no new physical hardware required |
 | I9 | Next — integrated acceptance |
 
-## Next action — I9
+## Next action — I1/I2 revisit, then I9
 
-Verify all four separate version contracts, installed/relocated and embedded consumers, complete Linux/Windows gates, current sanitizer/fuzz evidence and legacy inspection parity. Consolidate Phase I acceptance and explicit residual ledger; do not reopen scoped accepted milestones without new evidence. Owner explicitly excludes new physical measurements as an acceptance blocker. Keep I1/H1 rendered GS, H2/I2 toolchain, H7.4 evidence residuals and H6-D1/H7-D1 source-only dispositions. Preserve EE-019 withdrawal and I6 discrepancies. No claim of complete architecture, physical correctness or universal memory safety.
+Owner authorised renewed I1 primary GS and I2 compiler research before I9. Supplement rendered cover and pp.2,10,22 recovered; main diagrams remain outstanding. Expanded GCC/GAS C/C++ fixtures and raw object metadata pending actual optional workflow validation. Next inspect actual compiler objects, prepare upstream LLVM pinned build and historical compiler pattern audit; retain explicit inconclusive loop observations. Then verify all four separate version contracts, installed/relocated and embedded consumers, complete Linux/Windows gates, current sanitizer/fuzz evidence and legacy inspection parity. Consolidate Phase I acceptance and explicit residual ledger; do not reopen scoped accepted milestones without new evidence. Owner explicitly excludes new physical measurements as an acceptance blocker. Keep I1/H1 rendered GS, H2/I2 toolchain, H7.4 evidence residuals and H6-D1/H7-D1 source-only dispositions. Preserve EE-019 withdrawal and I6 discrepancies. No claim of complete architecture, physical correctness or universal memory safety.
 
 ## Validation and private inputs
 
