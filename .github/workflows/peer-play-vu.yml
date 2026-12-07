@@ -1,0 +1,61 @@
+name: Optional pinned Play VU execution smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-play-vu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  play-vu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jpd002/Play-
+          ref: 1f27232772e484bfb79364b751b84f41f4c87481
+          submodules: recursive
+          persist-credentials: false
+          path: peer-play
+      - name: Verify source
+        run: |
+          mkdir -p "$RUNNER_TEMP/play-evidence"
+          cd peer-play
+          test "$(git rev-parse HEAD)" = 1f27232772e484bfb79364b751b84f41f4c87481
+          test "$(git hash-object tools/VuTest/TestVm.cpp)" = ff423fcc821677912c64488ca36e5bfce42d4833
+          test "$(git hash-object tools/VuTest/Main.cpp)" = ad8082f25168920c9eb0d963531d979d11737135
+          test "$(git hash-object tools/VuTest/CMakeLists.txt)" = 4968616d3194561c0943566f520690c5e6ca5696
+          git rev-parse HEAD > "$RUNNER_TEMP/play-evidence/source-revision.txt"
+          git submodule status --recursive > "$RUNNER_TEMP/play-evidence/submodules.txt"
+          if grep -Eq '^[-+U]' "$RUNNER_TEMP/play-evidence/submodules.txt"; then
+            exit 1
+          fi
+          git diff --exit-code
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libcurl4-openssl-dev libbz2-dev libicu-dev zlib1g-dev pkg-config
+          { c++ --version; cmake --version; ninja --version; uname -a; } > "$RUNNER_TEMP/play-evidence/toolchain.txt"
+      - name: Configure isolated test build
+        run: |
+          cmake -S peer-play -B "$RUNNER_TEMP/play-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_PLAY=OFF -DBUILD_LIBRETRO_CORE=OFF -DBUILD_PSFPLAYER=OFF -DBUILD_TESTS=ON -DENABLE_AMAZON_S3=OFF 2>&1 | tee "$RUNNER_TEMP/play-evidence/configure.log"
+      - name: Build upstream VuTest
+        run: |
+          cmake --build "$RUNNER_TEMP/play-build" --target VuTest -j 4 2>&1 | tee "$RUNNER_TEMP/play-evidence/build.log"
+          sha256sum "$RUNNER_TEMP/play-build/tools/VuTest/VuTest" > "$RUNNER_TEMP/play-evidence/executable.sha256"
+          git -C peer-play diff --exit-code
+      - name: Execute pinned upstream smoke
+        run: |
+          ctest --test-dir "$RUNNER_TEMP/play-build" -R '^VuTest$' --no-tests=error --timeout 120 --output-on-failure -V 2>&1 | tee "$RUNNER_TEMP/play-evidence/vutest.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-vu-smoke-evidence
+          path: ${{ runner.temp }}/play-evidence
+          retention-days: 3
+          if-no-files-found: warn
