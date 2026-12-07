@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 212u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 225u)
     {
         return 7;
     }
@@ -500,6 +500,19 @@ int main()
         {0x700000e8u,"pminw",0x03fff800u},
         {0x70000509u,"pmsubh",0x03fff800u},
         {0x70000109u,"pmsubw",0x03fff800u},
+        {0x70000229u,"pmthi",0x03e00000u},
+        {0x70000269u,"pmtlo",0x03e00000u},
+        {0x70000709u,"pmulth",0x03fff800u},
+        {0x70000329u,"pmultuw",0x03fff800u},
+        {0x70000309u,"pmultw",0x03fff800u},
+        {0x700004e9u,"pnor",0x03fff800u},
+        {0x700004a9u,"por",0x03fff800u},
+        {0x700007c8u,"ppac5",0x001ff800u},
+        {0x700006c8u,"ppacb",0x03fff800u},
+        {0x700005c8u,"ppach",0x03fff800u},
+        {0x700004c8u,"ppacw",0x03fff800u},
+        {0x700006c9u,"prevh",0x001ff800u},
+        {0x700007c9u,"prot3w",0x001ff800u},
     };
     for (const auto& entry : packed_accumulator)
     {
