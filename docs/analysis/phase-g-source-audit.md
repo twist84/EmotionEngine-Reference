@@ -50,3 +50,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G6.2 [MDEBUG file-relative associations](phase-g-ps2kit.md): bounded additive native API, exact-source local 2/2 (old/new MDEBUG), structural passed; Linux passed, Windows in_progress.
 
 - G3 [CodeWarrior compiler/linker identification](phase-g-mwcc.md): pinned secondary source, private metadata-only confirmation and conflicting overlay interpretation; compiler version unresolved.
+
+- G3.1/2 [CodeWarrior profile and toolchain metadata](phase-g-mwcc.md): neutral MWo header and standalone ELF toolchain CLI; exact local 5/5 combined, four private metadata-only replays. G3.1 both platforms passed; G3.2 Linux passed, Windows in_progress. G3.3 DWARF1 preliminary source review; implementation pending.
