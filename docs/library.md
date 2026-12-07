@@ -744,3 +744,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Symbol-derived ranges and overlay inventories
 
 `ee_reference/symbol_ranges.hpp` exposes `analysis::observe_symbol_ranges` for ordinary ET_REL and ET_EXEC STT_FUNC evidence; declared ranges and zero-size entries, explicit coordinate checks, same-section pair relations and rejected records remain separate. `ee-fingerprint --symbols <elf-file>` emits JSON. `ee_reference/overlay_inventory.hpp` exposes `analysis::observe_overlay_inventory` for caller-keyed MWo3 files and candidate interval comparisons; `ee-mwo3 --overlays <overlay-file>...` uses input ordinals as keys. Both APIs are bounded, read-only and do not infer active placement, function ownership or identity from shared addresses. See [H4 audit](analysis/phase-h-static-analysis.md).
+
+### Cross-object function matching
+
+`ee_reference/function_matching.hpp` exposes `analysis::match_declared_functions` for two ordinary ET_REL objects. Only declared nonzero executable STT_FUNC ranges; bounded hash-indexed candidate selection with full normalized word comparison, retained fingerprint failures and external target-name/addend evidence. `ee-fingerprint --match <left-object> <right-object>` emits additive JSON; no inferred one-to-one match or semantic equivalence. H4.3 permits LO16 on LQ/SQ within the existing narrow field policy. See [H4 audit](analysis/phase-h-static-analysis.md).
