@@ -2,6 +2,8 @@
 
 #include <ee_reference/gs_storage_overlap.hpp>
 
+#include <expected>
+
 namespace ee_reference::devices
 {
 struct s_gs_storage_access
