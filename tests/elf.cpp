@@ -360,6 +360,55 @@ int main(int argc, char** argv)
         {
             return 28;
         }
+        // Repeated high run with differing high fields and an orphan low.
+        put(half_image, 288, 0x3c080001u); put(half_image, 292, 0x3c090002u);
+        put(half_image, 296, 0x2508ffffu); put(half_image, 300, 0x25088000u);
+        put(half_image, 332, 5); put(half_image, 348, 6);
+        const auto repeated_file = elf::c_file::open(half_image);
+        const auto repeated = elf::observe_extended_mips_halves(*repeated_file);
+        using extended_status = elf::e_extended_half_status;
+        if (!repeated || repeated->repeated_runs != 1u || repeated->repeated_highs != 2u ||
+            repeated->strict.pairs != 1u || repeated->extended[0].ahl != 0xffffu ||
+            repeated->extended[1].ahl != 0x1ffffu || repeated->extended[2].ahl ||
+            repeated->extended[2].high_indices != std::vector<std::size_t>{0u, 1u} ||
+            repeated->extended[3].status != extended_status::orphan_ambiguous_high ||
+            repeated->extended[3].ahl || repeated->extended[3].signed_low != -32768)
+        {
+            return 30;
+        }
+        put(half_image, 292, 0x3c090001u);
+        const auto equal_file = elf::c_file::open(half_image);
+        const auto equal_highs = elf::observe_extended_mips_halves(*equal_file);
+        if (!equal_highs || equal_highs->extended[3].status != extended_status::orphan_prior_high ||
+            equal_highs->extended[3].ahl != 0x8000u)
+        {
+            return 31;
+        }
+        put(half_image, 328, 0u);
+        const auto duplicate_file = elf::c_file::open(half_image);
+        const auto duplicate_highs = elf::observe_extended_mips_halves(*duplicate_file);
+        if (!duplicate_highs || duplicate_highs->rejected_runs != 1u ||
+            duplicate_highs->extended[0].status != extended_status::rejected_high_run)
+        {
+            return 32;
+        }
+        put(half_image, 328, 4u); put(half_image, 324, 6u);
+        const auto initial_file = elf::c_file::open(half_image);
+        const auto initial = elf::observe_extended_mips_halves(*initial_file);
+        if (!initial || initial->extended[0].status != extended_status::orphan_initial_low ||
+            initial->extended[0].ahl != 1u)
+        {
+            return 33;
+        }
+        for (std::uint32_t low = 0; low < 65536u; ++low)
+        {
+            const auto word = 0x25080000u | low;
+            if (elf::project_mips_low(word, 0x12348001u) !=
+                elf::project_mips_halves(0x3c08ffffu, word, 0x12348001u).lo_word)
+            {
+                return 34;
+            }
+        }
         put(half_image, 332, 0x106);
         const auto bad_half_file = elf::c_file::open(half_image);
         if (!bad_half_file || elf::observe_mips_halves(*bad_half_file))

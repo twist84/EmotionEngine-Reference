@@ -204,9 +204,9 @@ with tempfile.TemporaryDirectory() as directory:
     struct.pack_into("<12I", data, 336, 0, 5, 4, 6, 8, 6,
                      12, 5, 16, 0x105, 20, 0x106)
 
-    def halves(image, success=True):
+    def halves(image, success=True, mode="--mips-rel-halves-json"):
         path.write_bytes(image)
-        result = subprocess.run([str(exe), "--mips-rel-halves-json", str(path)],
+        result = subprocess.run([str(exe), mode, str(path)],
                                 capture_output=True, check=False)
         assert (result.returncode == 0) == success, result.stderr
         if not success:
@@ -225,6 +225,31 @@ with tempfile.TemporaryDirectory() as directory:
     assert rows[0]["ahl"] == rows[1]["ahl"] == 0xffff
     assert rows[0]["partner_index"] == 1 and rows[1]["partner_index"] == 0
     assert rows[0]["file_offset"] == 304 and rows[2]["ahl"] is None
+    extended_mode = "--mips-rel-extended-halves-json"
+    repeated = bytearray(data)
+    struct.pack_into("<4I", repeated, 304, 0x3c080001, 0x3c090002, 0x2508ffff, 0x25088000)
+    struct.pack_into("<I", repeated, 348, 5)
+    struct.pack_into("<I", repeated, 364, 6)
+    ext = halves(repeated, mode=extended_mode)
+    assert ext["kind"] == "mips_rel_extended_half_observations"
+    assert ext["repeated_runs"] == 1 and ext["repeated_highs"] == 2
+    e = [r["extended"] for r in ext["records"]]
+    assert e[0]["ahl"] == 0xffff and e[1]["ahl"] == 0x1ffff
+    assert e[2]["high_indices"] == [0, 1] and e[2]["ahl"] is None
+    assert e[3]["status"] == "orphan_ambiguous_high" and e[3]["signed_low"] == -32768
+    # Preserve every strict record byte-for-byte in the extended projection.
+    strict = halves(repeated)
+    assert [{k: v for k, v in r.items() if k != "extended"} for r in ext["records"]] == strict["records"]
+    struct.pack_into("<I", repeated, 308, 0x3c090001)
+    e = [r["extended"] for r in halves(repeated, mode=extended_mode)["records"]]
+    assert e[3]["status"] == "orphan_prior_high" and e[3]["ahl"] == 0x8000
+    struct.pack_into("<I", repeated, 348, 0x105)
+    ext = halves(repeated, mode=extended_mode)
+    assert ext["rejected_runs"] >= 1 and ext["records"][0]["extended"]["status"] == "rejected_high_run"
+    struct.pack_into("<I", repeated, 348, 5)
+    struct.pack_into("<I", repeated, 344, 0)
+    ext = halves(repeated, mode=extended_mode)
+    assert ext["records"][0]["extended"]["status"] == "rejected_high_run"
     struct.pack_into("<I", data, 340, 0x205)
     halves(data, success=False)
     struct.pack_into("<I", data, 340, 5)
