@@ -27,12 +27,14 @@ Owner authorised 2026-12-07, after scoped Phase G acceptance. Keep existing acce
 | [gcc-mirror/gcc](https://github.com/gcc-mirror/gcc/tree/82bc3811be13a463e147c69989f4d4728a14c714) | `82bc3811` | GPL-2.0 | H2: Upstream MIPS backend |
 | [llvm/llvm-project](https://github.com/llvm/llvm-project/tree/35809df27db6549d657b67e8c84a4df88cae6cf5) | `35809df2` | NOASSERTION | H2: Upstream comparison baseline, not R5900 fork |
 
-20 distinct GitHub projects pinned. 4kbyter/ps2docs is a fork at the same exact revision as ninjadynamics/PS2Docs; not a second independent source. Upstream LLVM main is a comparison baseline only, not the R5900 implementation.
+| [ps2max32/llvm](https://github.com/ps2max32/llvm/tree/c8583461439e7c1fcd32798b99a2d8c75a74b277) | `c8583461` | NOASSERTION | H2: R5900 contributor development branch |
+
+21 distinct GitHub projects pinned. 4kbyter/ps2docs is a fork at the same exact revision as ninjadynamics/PS2Docs; not a second independent source. Upstream LLVM main is a comparison baseline only, not the R5900 implementation.
 
 ## Pending external identity resolution
 
 - [R5900 LLVM fork](https://git.techwritescode.dev/ps2/llvm) and [toolchain](https://git.techwritescode.dev/ps2/llvm-toolchain): search-visible short revisions 1367a01416 and 2c02d4f3f8, respectively, but direct endpoint access failed. No exact branch SHA established. Toolchain README snippet points to a new GitHub repository; resolve it before technical audit.
-- [LLVM proposal 176666](https://github.com/llvm/llvm-project/pull/176666): candidate proposal, not upstream accepted support; inspect exact head/base and status separately.
+- [LLVM PR 176666](https://github.com/llvm/llvm-project/pull/176666): verified merged 2026-01-28 at f4b593a792a61a53068f43b83854b39e304c03f9. See [H2.1 audit](phase-h-llvm.md) for exact source inspection and distinction from later development branches.
 - [hpsx64](https://sourceforge.net/projects/hpsx64/): GitHub mirror lookup returned 404, SourceForge lists versioned source archives; require exact archive digest or revision before comparison.
 - No source downloaded or vendored. No claim of per-file rights, independence or implementation features merely from identity.
 
@@ -53,3 +55,7 @@ Direct PDF endpoints for both GS documents and [alternate supplement PDF](https:
 ## Initial H3 Rabbitizer source inspection
 
 See [decoder audit](phase-h-decoders.md). Pinned source contains VIADDI, VSQRT and both interlocked/noninterlocked QMFC2/QMTC2 identities. Do not presume historical issue reports remain reproducible. Actual differential fixture is next; no decoder changes justified from presence alone.
+
+## H2.1 LLVM source review
+
+[Upstream merge and contributor development pin](phase-h-llvm.md): verified historical merged support, scoped soft-float, atomic lowering restriction, conservative same-block short-loop policy and 12 negative assembler expectations. No actual LLVM execution or reference model change.

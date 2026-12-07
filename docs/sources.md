@@ -78,4 +78,6 @@ G3.3 primary [DWARF 1.1.0](https://dwarfstd.org/doc/dwarf_1_1_0.pdf), UNIX Inter
 
 ## Phase H additional references
 
-[Phase H source audit](analysis/phase-h-source-audit.md) and [version-1 revision inventory](../data/comparisons/phase-h-sources.json) identify 20 distinct pinned GitHub projects. Source discovery only unless a linked domain audit records file-level inspection or actual execution. The PS2Docs fork is deduplicated; the non-GitHub LLVM sources and hpsx64 require exact identity resolution. No proprietary manuals or external implementation imported.
+[Phase H source audit](analysis/phase-h-source-audit.md) and [version-1 revision inventory](../data/comparisons/phase-h-sources.json) identify 21 distinct pinned GitHub projects. Source discovery only unless a linked domain audit records file-level inspection or actual execution. The PS2Docs fork is deduplicated; the non-GitHub LLVM sources and hpsx64 require exact identity resolution. No proprietary manuals or external implementation imported.
+
+H2.1 LLVM R5900 support merged revision f4b593a792a61a53068f43b83854b39e304c03f9 and ps2max32/llvm development pin c8583461439e7c1fcd32798b99a2d8c75a74b277 recorded in [LLVM audit](analysis/phase-h-llvm.md). Upstream merge and later branch are distinct evidence sources; no actual toolchain run.

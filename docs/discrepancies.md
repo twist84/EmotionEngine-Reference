@@ -176,3 +176,5 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 ## Phase G disposition
 
 [Phase G acceptance](validation/phase-g-acceptance.md#residual-evidence-disposition) groups the residuals above by the evidence required to reopen them. Scoped acceptance does not resolve the disputed physical mechanisms or confer execution legality; no residual is closed by peer agreement alone. Earlier corrections and withdrawals remain controlling.
+
+- **H2.1 LLVM short-loop policy:** merged R5900 delay-slot filler counts machine instructions in a same-block branch and conservatively permits five preceding instructions (seven including branch and slot), whereas G3.7 observes at most six raw instruction words. Compiler policy and physical erratum shape remain distinct. See [LLVM audit](analysis/phase-h-llvm.md).

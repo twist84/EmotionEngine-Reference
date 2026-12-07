@@ -183,6 +183,15 @@
       "stage": "H2",
       "scope": "Upstream comparison baseline, not R5900 fork",
       "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2max32/llvm",
+      "revision": "c8583461439e7c1fcd32798b99a2d8c75a74b277",
+      "branch": "r5900-feature",
+      "repository_license": "NOASSERTION",
+      "stage": "H2",
+      "scope": "R5900 contributor development branch; relationship to external forge not established",
+      "disposition": "reference_only"
     }
   ]
 }
