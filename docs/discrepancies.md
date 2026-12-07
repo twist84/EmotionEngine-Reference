@@ -123,3 +123,5 @@ Source-observed EFU candidate separately matches 208/208 in an independently exp
 - **R1 PADDSW operation conflict:** EE-ISA v6.0 p.166 prints an impossible underflow interval (lower bound 0x100000000, upper bound 0x80000000). The stated signed 32-bit saturation endpoints remain a separate primary observation; no new numerical implementation or hardware conclusion follows from this encoding audit.
 
 - **R1 PDIVBW remainder extension conflict:** EE-ISA v6.0 p.192 describes zero extension of the 16-bit remainder but the operation replicates its sign bit into the upper 16 bits of each HI word. Preserve both observations; no numerical implementation or hardware claim changed.
+
+- **R1 PSUBSH/PSRLW description conflicts:** EE-ISA p.274 PSUBSH description indicates truncation, contrary to the signed saturation operation; p.269 PSRLW introductory description calls the shift arithmetic, contrary to the logical mnemonic and zero-fill operation. Encoding evidence is unaffected; no numerical behavior changed.

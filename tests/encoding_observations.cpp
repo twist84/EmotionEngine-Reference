@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 225u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 246u)
     {
         return 7;
     }
@@ -513,6 +513,20 @@ int main()
         {0x700004c8u,"ppacw",0x03fff800u},
         {0x700006c9u,"prevh",0x001ff800u},
         {0x700007c9u,"prot3w",0x001ff800u},
+        {0x70000089u,"psllvw",0x03fff800u},
+        {0x700000e9u,"psravw",0x03fff800u},
+        {0x700000c9u,"psrlvw",0x03fff800u},
+        {0x70000248u,"psubb",0x03fff800u},
+        {0x70000148u,"psubh",0x03fff800u},
+        {0x70000648u,"psubsb",0x03fff800u},
+        {0x70000548u,"psubsh",0x03fff800u},
+        {0x70000448u,"psubsw",0x03fff800u},
+        {0x70000668u,"psubub",0x03fff800u},
+        {0x70000568u,"psubuh",0x03fff800u},
+        {0x70000468u,"psubuw",0x03fff800u},
+        {0x70000048u,"psubw",0x03fff800u},
+        {0x700004c9u,"pxor",0x03fff800u},
+        {0x700006e8u,"qfsrv",0x03fff800u},
     };
     for (const auto& entry : packed_accumulator)
     {
@@ -548,6 +562,39 @@ int main()
             }
         }
     }
+    constexpr s_mmi_register_case packed_shifts[] =
+    {
+        {0x70000034u,"psllh",0x001ff800u},
+        {0x7000003cu,"psllw",0x001ff800u},
+        {0x70000037u,"psrah",0x001ff800u},
+        {0x7000003fu,"psraw",0x001ff800u},
+        {0x70000036u,"psrlh",0x001ff800u},
+        {0x7000003eu,"psrlw",0x001ff800u},
+    };
+    for (const auto& entry : packed_shifts)
+    {
+        const auto canonical = ee::decode_ee(entry.value);
+        if (!canonical.instruction || canonical.instruction->name != entry.name)
+        {
+            return 48;
+        }
+        const bool restricted = entry.name == "psrah" || entry.name == "psrlh";
+        for (unsigned fields = 0u; fields < 32768u; ++fields)
+        {
+            const auto word = entry.value | (fields << 6u);
+            const auto range = restricted ? ((fields & 16u) != 0u ?
+                ee::e_spec_constraint::outside : ee::e_spec_constraint::matches) :
+                ee::e_spec_constraint::no_observation;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches ||
+                ee::specified_encoding_fields(*canonical.instruction,word | 0x200000u) != ee::e_spec_constraint::outside ||
+                ee::specified_packed_shift_range(word) != range ||
+                ee::specified_packed_shift_range(word | 0x200000u) != ee::e_spec_constraint::no_observation)
+            {
+                return 49;
+            }
+        }
+    }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {
         for (unsigned rd = 0u; rd < 32u; ++rd)
@@ -556,6 +603,8 @@ int main()
             const auto decoded = ee::decode_ee(word);
             const auto format = ee::specified_pmfhl_format(word);
             if (!decoded.instruction || decoded.instruction->name != "pmfhl" ||
+                ee::specified_encoding_fields(*decoded.instruction,word) != ee::e_spec_constraint::matches ||
+                ee::specified_encoding_fields(*decoded.instruction,word | 0x10000u) != ee::e_spec_constraint::outside ||
                 format.has_value() != (layout < 5u) ||
                 (format && static_cast<unsigned>(*format) != layout) ||
                 ee::specified_pmfhl_format(word | 0x10000u))

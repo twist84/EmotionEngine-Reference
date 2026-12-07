@@ -130,6 +130,23 @@ constexpr std::optional<s_ee_memory_address> specified_integer_memory_address(
         (effective & (alignment - 1u)) != 0u};
 }
 
+// EE-ISA pp.264,267 explicitly restrict PSRAH/PSRLH to SA 0..15.
+// PSLLH p.261 describes low-four-bit sampling but does not include
+// the same explicit undefined-result restriction. Do not generalize it.
+constexpr e_spec_constraint specified_packed_shift_range(std::uint32_t word)
+{
+    const auto selector = word & 0xfc00003fu;
+    if (selector != 0x70000037u && selector != 0x70000036u)
+    {
+        return e_spec_constraint::no_observation;
+    }
+    if ((word & 0x03e00000u) != 0u)
+    {
+        return e_spec_constraint::no_observation;
+    }
+    return (word & 0x400u) == 0u ? e_spec_constraint::matches : e_spec_constraint::outside;
+}
+
 enum class e_ee_pmfhl_format { lw, uw, slw, lh, sh };
 
 // EE-ISA v6.0 pp.227–229,231,233. The broad PMFHL leaf
