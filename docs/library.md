@@ -678,3 +678,7 @@ The optional installed `ee-mwo3 <overlay-file>` tool emits version-1 JSON throug
 **MWo3 interpretation qualification:** the public `bss_start` and `bss_start_repeat` members and derived placement observations describe the ps2kit source profile. A separate Decompedia report identifies these raw words as static initializer bounds. Retain them as raw evidence; neither interpretation is universally established. [G3 audit](analysis/phase-g-mwcc.md).
 
 `ee_reference/mwo_header.hpp` and `ee-mwo3 --observe-header <file>` are profile-neutral raw MWo header observations; unlike the strict default reader they do not require version byte '3' or matching candidate payload size. Preserve both disputed words and separate source hypotheses, without selecting either.
+
+### ELF toolchain metadata
+
+`ee_reference/toolchain_comments.hpp` and installed `ee-toolchain <elf-file>` inspect bounded file-backed `.comment` sections and named/mixed-WAX layout observations. Recognized marker syntax is linker provenance evidence only; compiler version and options are not inferred. See [G3 audit](analysis/phase-g-mwcc.md).

@@ -37,6 +37,8 @@ if(EE_REFERENCE_BUILD_TOOLS)
     ee_reference_strict(ee-hw)
     add_executable(ee-mwo3 src/mwo3.cpp)
     ee_reference_strict(ee-mwo3)
+    add_executable(ee-toolchain src/toolchain.cpp)
+    ee_reference_strict(ee-toolchain)
 endif()
 
 if(EE_REFERENCE_INSTALL)
@@ -60,7 +62,7 @@ if(EE_REFERENCE_INSTALL)
         "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfigVersion.cmake"
         DESTINATION "${ee_reference_package_dir}")
     if(EE_REFERENCE_BUILD_TOOLS)
-        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 ee-toolchain RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     endif()
 endif()
 
@@ -281,6 +283,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_mdebug_tests)
     add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)
 
+    add_executable(ee_toolchain_comment_tests tests/toolchain_comments.cpp)
+    ee_reference_strict(ee_toolchain_comment_tests)
+    add_test(NAME reference_toolchain_comments COMMAND ee_toolchain_comment_tests)
+
     add_executable(ee_mwo_header_tests tests/mwo_header.cpp)
     ee_reference_strict(ee_mwo_header_tests)
     add_test(NAME reference_mwo_header COMMAND ee_mwo_header_tests)
@@ -317,6 +323,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vcl_object.py"
                     --elf-tool $<TARGET_FILE:ee-elf> --disasm-tool $<TARGET_FILE:ee-disasm>)
+            add_test(NAME toolchain_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_toolchain_comments.py" $<TARGET_FILE:ee-toolchain>)
             add_test(NAME mwo3_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mwo3_interchange.py" $<TARGET_FILE:ee-mwo3>)

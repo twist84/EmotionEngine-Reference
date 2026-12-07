@@ -504,3 +504,5 @@ Phase G checkpoint: G4.2 standard library CI 47826509823 both passed and dedicat
 G3 metadata-only private inspection (2026-12-07): four pinned ELF SHA-256 identities reverified, matching documented MW linker marker and platform string in all four .comment sections; no named debug section or MWo3 evidence in these ELF files. No discovery execution, compiler invocation, private code/address publication or source implementation change. [G3 audit](../analysis/phase-g-mwcc.md). G6.2 library CI 47827332071 Linux passed, Windows passed.
 
 G3.1 neutral MWo header and opt-in CLI; synthetic 256 version-byte sweep and boundary/extent tests, existing strict CLI equality retained; CI pending. Pinned public build recipes confirm mixed toolchains and per-file optimisation configurations, not original SDBZ settings.
+
+G3.1 exact source artifact 16064496632 inner SHA dba42a94e920d0d9ed4f7635a0ef798d30467f6c verified, GCC 14.2/Ninja Release 3/3 MWo native/CLI tests passed. G3.2 compiler marker classifier and bounded separate CLI fixtures implemented, CI pending. No existing ELF inspection or discovery changed.
