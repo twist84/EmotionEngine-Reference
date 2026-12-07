@@ -94,3 +94,7 @@ I3.2 [remaining four source screens](analysis/phase-i-residual-research.md#i32--
 ## Phase I actual peer execution
 
 The existing pinned projects Play!, frno7 QEMU, DobieStation, Iris and PCSX2 are now also actual differential execution sources within the [I6 scoped acceptance](validation/phase-i6-acceptance.md). Exact source revisions, blob identities, original test adapters, build settings and raw artifact hashes are in the [peer execution audit](analysis/phase-i-peer-execution.md). No peer implementation is vendored or redistributed in the reference; optional workflows fetch the pinned sources independently. Evidence is differential, not physical; no automatic independence or reuse-rights inference.
+
+## Phase I8 historical integer evidence
+
+The existing [ps2autotests pin](https://github.com/unknownbrackets/ps2autotests/tree/97469ffbed8631277b94e28d01dabd702aa97ef3) was not advanced. [I8 acceptance](validation/phase-i8-acceptance.md) records exact blob checks and 816 historical scalar/MMI result comparisons on both platforms. The source/setup distinction between scalar low64 and packed full128 is preserved in the [evidence audit](analysis/phase-i-physical-evidence.md). These are existing published expected transcripts, not new console runs. No upstream source or transcript content vendored.

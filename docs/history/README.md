@@ -16,3 +16,12 @@ No large duplicate copies are added: the full documents remain available at the 
 Review coverage: all 46 pre-review Markdown files were enumerated and their inline relative link targets checked against the tracked tree; no missing file/directory targets were found. External URL reachability and Markdown fragment resolution were not comprehensively validated. This was a documentation-only review, not a technical re-audit of the underlying primary sources or a new test execution.
 
 Phase G documentation review: enumerated all 62 Markdown files at bb3ad09, checked 420 inline relative file/directory link targets (excluding fragment-only links and external URLs), zero missing targets. Reconciled 17/17 source pins with JSON. Current handover and domain index compacted; final G7.2 Linux CI outcome verified. No comprehensive external URL/fragment check, source re-audit or code change.
+
+## Phase I documentation review
+
+| Archived checkpoint | Immutable snapshot |
+| --- | --- |
+| Phase I8 handover before consolidation | [CONTINUATION.md](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/CONTINUATION.md) · [roadmap](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/docs/roadmap.md) · [evidence audit](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/docs/analysis/phase-i-physical-evidence.md) |
+| Previous README and library policy | [README.md](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/README.md) · [library](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/docs/library.md) |
+
+Review at 19b6b56: 80 tracked Markdown files, 567 inline relative file/directory links, zero missing targets. Checked 72 unchanged documents using the verified 76c0bc7 source archive (355 links) and eight changed/new documents against the current tree (212 links); recursive tree comparison confirms no removed paths. This checks file/directory existence, not Markdown fragments, external reachability or comprehensive technical correctness. Current navigation, platform policy and acceptance status refreshed; chronological audits retained without rewriting their historical checkpoint outcomes. Final I8 acceptance records both completed platform gates and verified comparison artifacts.

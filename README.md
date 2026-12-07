@@ -72,9 +72,23 @@ The library also supports local installation and `find_package(EmotionEngineRefe
 
 ## Current implementation status
 
-Original Phases A–F, discovery stages 0–7 (including DOT), R1–R5 and [Phase G](docs/validation/phase-g-acceptance.md) remain accepted within their documented scopes. [Phase H8 integrated acceptance](docs/validation/phase-h-acceptance.md) is complete for the delivered scope; [residual research](docs/analysis/phase-h-evidence-coverage.md) remains open. Latest [Linux library CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47888331044) and exact-source local Release CTest passed 118/118, both package consumer modes passed, and legacy ee-elf remains byte-identical to the accepted private baseline. Package 0.1.0 and version-1 contracts unchanged. Windows CI is deferred by owner direction; historical passes do not certify new revisions. Owner-authorised [Phase I residual research](docs/analysis/phase-i-residual-research.md) is active; the H8 acceptance baseline remains unchanged.
+Original Phases A–F, discovery stages 0–7 (including DOT), R1–R5, [Phase G](docs/validation/phase-g-acceptance.md) and [Phase H8](docs/validation/phase-h-acceptance.md) are accepted within their documented scopes.
 
-[Current roadmap](docs/roadmap.md) · [R1 scalar acceptance](docs/validation/r1-scalar-acceptance.md) · [R3 format acceptance](docs/validation/r3-formats-acceptance.md) · [R2 VU/COP2 acceptance](docs/validation/r2-vu-acceptance.md) · [R4 hardware acceptance](docs/validation/r4-hardware-acceptance.md) · [R5 numerical acceptance](docs/validation/r5-numerical-audit.md) · [Discovery acceptance](docs/validation/discovery-acceptance.md) · [Documentation history](docs/history/README.md).
+Phase I has completed its scoped implementation and evidence work through I8. Final integration and acceptance (I9) is next.
+
+| Phase I milestone | Result |
+| --- | --- |
+| I1–I3: primary/toolchain/source research | [Scoped audit](docs/analysis/phase-i-residual-research.md); rendered GS and compiler/toolchain residuals retained |
+| I4: advanced static analysis | [Accepted](docs/validation/phase-i4-acceptance.md) |
+| I5: independent mathematical/native execution | [Accepted](docs/validation/phase-i5-acceptance.md); 249,472 cases |
+| I6: multi-emulator comparison | [Accepted](docs/validation/phase-i6-acceptance.md); five pinned projects actually executed, differences retained |
+| I7: robustness | [Accepted](docs/validation/phase-i7-acceptance.md); 134-test sanitizer baseline, 350,000 bounded fuzz executions without observed findings |
+| I8: historical evidence reconciliation | [Accepted](docs/validation/phase-i8-acceptance.md); 816/816 additional historical integer comparisons on each platform |
+| I9: integrated acceptance | Next |
+
+[Linux and Windows CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47939048347) passed 134/134 CTest each and both package consumer modes. Package 0.1.0, C++ interface, interchange and source schema version 1 remain unchanged; last verified local legacy ee-elf binary matches the accepted private baseline. New physical measurements are not required for Phase I acceptance; unavailable matched observations remain explicit residuals. These counts represent scoped comparisons and executions, not a hardware-accuracy percentage.
+
+[Current roadmap](docs/roadmap.md) · [Validation ledger](docs/validation/index.md) · [Discrepancies](docs/discrepancies.md) · [Documentation history](docs/history/README.md).
 
 The scalar audit now has independent primary pattern evidence for all 267 current scalar decoder leaves (including common-field aggregates), not a full architectural legality or execution proof.
 

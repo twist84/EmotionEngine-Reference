@@ -54,7 +54,7 @@ Include `<ee_reference/reference.hpp>`, or use CMake target
 header-only, with constexpr lookup and extraction. Tests check synthetic selector
 and bit arithmetic invariants, not hardware execution.
 
-See the current [roadmap](roadmap.md) and the later API sections for formatting, ABI, register and analysis coverage. No production recompiler integration is implied. Linux is the active CI gate; Windows validation is temporarily deferred.
+See the current [roadmap](roadmap.md) and the later API sections for formatting, ABI, register and analysis coverage. No production recompiler integration is implied. Linux and Windows are active CI gates. Optional peer execution, sanitizer and coverage-guided fuzz workflows are Linux-only. See the [current handover](../CONTINUATION.md) and [validation ledger](validation/index.md) for verified platform and package-consumer outcomes.
 
 ## Additional metadata
 
