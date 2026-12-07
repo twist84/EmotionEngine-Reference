@@ -1,0 +1,64 @@
+name: Optional pinned PCSX2 isolated GPR execution
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-pcsx2-integer.yml'
+      - 'tests/pcsx2_integer_probe.cpp'
+      - 'tests/pcsx2_peer/**'
+      - 'tests/test_pcsx2_integer_peer.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  pcsx2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: PCSX2/pcsx2
+          ref: ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880
+          persist-credentials: false
+          path: peer-pcsx2
+      - name: Verify source
+        run: |
+          mkdir -p "$RUNNER_TEMP/pcsx2-evidence"
+          test "$(git -C peer-pcsx2 rev-parse HEAD)" = ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880
+          test "$(git -C peer-pcsx2 hash-object pcsx2/R5900OpcodeImpl.cpp)" = 8141d7b806de18b8e9a503f6213f138017e5d40e
+          test "$(git -C peer-pcsx2 hash-object pcsx2/MMI.cpp)" = 52a44e89e02c504229c9a3db8e3566c95c0c5a4c
+          test "$(git -C peer-pcsx2 hash-object pcsx2/R5900OpcodeTables.cpp)" = ff460639e4327d6c98c9c768b284cbd2b004df7d
+          git -C peer-pcsx2 rev-parse HEAD > "$RUNNER_TEMP/pcsx2-evidence/source-revision.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/pcsx2-evidence/reference-revision.txt"
+          git -C peer-pcsx2 diff --exit-code
+          { clang++ --version; cmake --version; uname -a; } > "$RUNNER_TEMP/pcsx2-evidence/toolchain.txt"
+      - name: Build unchanged isolated handler translation units
+        run: |
+          cmake -S tests/pcsx2_peer -B "$RUNNER_TEMP/pcsx2-build" -G Ninja -DPCSX2_ROOT="$GITHUB_WORKSPACE/peer-pcsx2" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ 2>&1 | tee "$RUNNER_TEMP/pcsx2-evidence/configure.log"
+          cmake --build "$RUNNER_TEMP/pcsx2-build" --target ee_pcsx2_integer_probe -j 4 2>&1 | tee "$RUNNER_TEMP/pcsx2-evidence/build.log"
+          cp "$RUNNER_TEMP/pcsx2-build/pcsx2-peer-link.map" "$RUNNER_TEMP/pcsx2-evidence/"
+          nm -C "$RUNNER_TEMP/pcsx2-build/ee_pcsx2_integer_probe" > "$RUNNER_TEMP/pcsx2-evidence/symbols.txt"
+          git -C peer-pcsx2 diff --submodule=diff > "$RUNNER_TEMP/pcsx2-evidence/post-build.diff"
+          git -C peer-pcsx2 diff --exit-code
+      - name: Execute original GPR fixtures
+        run: |
+          ulimit -c 0
+          python3 -W error tests/test_pcsx2_integer_peer.py --peer "$RUNNER_TEMP/pcsx2-build/ee_pcsx2_integer_probe" --capture "$RUNNER_TEMP/pcsx2-evidence/matched" --revision "$(git rev-parse HEAD)"
+      - name: Group actual observations
+        run: |
+          cmake -S . -B "$RUNNER_TEMP/reference-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build "$RUNNER_TEMP/reference-build" --target ee_peer_oracle_probe ee_integer_exact_probe -j 4
+          python3 -W error tests/test_pcsx2_integer_peer.py --probe "$RUNNER_TEMP/reference-build/ee_peer_oracle_probe" --integer "$RUNNER_TEMP/reference-build/ee_integer_exact_probe" --capture "$RUNNER_TEMP/pcsx2-evidence/matched" --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/pcsx2-evidence/multi-oracle.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pcsx2-integer-execution-evidence
+          path: ${{ runner.temp }}/pcsx2-evidence
+          retention-days: 3
+          if-no-files-found: warn
