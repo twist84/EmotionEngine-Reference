@@ -82,6 +82,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_observation_tests)
     add_test(NAME reference_vu_observations COMMAND ee_vu_observation_tests)
 
+    add_executable(ee_gs_capture_comparison_tests tests/gs_capture_comparison.cpp)
+    ee_reference_strict(ee_gs_capture_comparison_tests)
+    add_test(NAME reference_gs_capture_comparison COMMAND ee_gs_capture_comparison_tests)
+
     add_executable(ee_gs_address_tests tests/gs_address.cpp)
     ee_reference_strict(ee_gs_address_tests)
     add_test(NAME reference_gs_address COMMAND ee_gs_address_tests)

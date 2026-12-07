@@ -484,3 +484,7 @@ Independent local-storage overlap query, 18,432 synthetic known-coordinate/mask/
 ## G6.1 initial MWo3 reader (2026-12-07)
 
 Source-observed independent exact-length profile, raw name/BSS words, widened placement and malformed/boundary synthetic tests. CI pending. [G6.1 audit](../analysis/phase-g-ps2kit.md). No retail bytes, fabricated ELF or existing inspection changes.
+
+## G5.1 GS repeated-capture comparison (2026-12-07)
+
+Reported historical libgpu2 hardware counts remain separate from new synthetic raw comparison fixtures (256 one-word cases, 4 MiB extent, membership, order and invalid input). CI pending. G4.1/G6.1 exact tracked-source archive 16062500169 inner SHA 1c7d61717113636534d03d5b288c1a44e56f6e4a verified; GCC 14.2/Ninja Release focused local 2/2 and ee-elf SHA-256 cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52 identical to accepted baseline. G4.1 Linux library CI 47823559873 and structural 47823559962 passed; Windows running at inspection. G6.1 structural 47823896297 passed; library CI 47823898782 running. No private or physical run.

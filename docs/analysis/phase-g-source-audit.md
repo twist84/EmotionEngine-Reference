@@ -42,3 +42,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - [G4.1 VCL scheduling and storage overlap](phase-g-vcl.md): implemented native bounded query; CI pending.
 
 - [G6.1 CodeWarrior MWo3 overlay profile](phase-g-ps2kit.md): independent bounded reader; CI pending.
+
+- [G5.1 GS repeated-capture evidence](phase-g-gs.md): bounded raw comparison helper; CI pending.

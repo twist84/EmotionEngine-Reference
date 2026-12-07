@@ -27,7 +27,7 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | G2 | Independent emulator comparisons | Pending |
 | G3 | Modern toolchain, ABI and debugger | Pending |
 | G4 | VU scheduling, assembly and simulation | Active: [G4.1 storage overlap](analysis/phase-g-vcl.md) |
-| G5 | GS rendering and hardware reports | Pending |
+| G5 | GS rendering and hardware reports | Active: [G5.1 repeated captures](analysis/phase-g-gs.md) |
 | G6 | Executable formats and static discovery | Active: [G6.1 MWo3](analysis/phase-g-ps2kit.md) |
 | G7 | Differential execution and validation methodology | Pending |
 | G8 | Integration, discrepancy disposition and acceptance | Pending |

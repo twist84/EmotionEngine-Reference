@@ -664,3 +664,7 @@ Include `ee_reference/vu_memory_overlap.hpp` and call `observe_vu_local_overlap(
 ### CodeWarrior MWo3 overlays
 
 `ee_reference/mwo3.hpp` provides `ee_reference::elf::read_mwo3` for the source-observed 64-byte header and exact text/data payload profile. `placement()` preserves candidate header-inclusive loaded intervals in widened coordinates with explicit BSS agreement/alignment/nonoverlap/address-space observations. No runtime loader, entry or owner inference. See [G6.1 audit](analysis/phase-g-ps2kit.md).
+
+### Repeated GS storage capture comparison
+
+`ee_reference/gs_capture_comparison.hpp` exposes `ee_reference::devices::compare_gs_captures` for one candidate and 2–64 equal-length samples (nonempty multiple of four bytes, up to 4 MiB). Four mutually exclusive raw-word classifications plus first-sample difference count. Caller supplies identical extent/origin and evidence provenance. No inferred colour accuracy, sample independence or physical mechanism. See [G5.1 audit](analysis/phase-g-gs.md).
