@@ -19,10 +19,37 @@
 #include <ee_reference/cop0_register_effects.hpp>
 #include <ee_reference/cop1_execution.hpp>
 
+// Phase G additive public headers, tested through both package modes.
+#include <ee_reference/checkpoint_comparison.hpp>
+#include <ee_reference/dmac_pending_comparison.hpp>
+#include <ee_reference/dvp_shadow_fill.hpp>
+#include <ee_reference/dwarf1.hpp>
+#include <ee_reference/dwarf1_associations.hpp>
+#include <ee_reference/dwarf1_associations_json.hpp>
+#include <ee_reference/dwarf1_json.hpp>
+#include <ee_reference/gif_primary_pre.hpp>
+#include <ee_reference/gs_capture_comparison.hpp>
+#include <ee_reference/gs_ordered_dependencies.hpp>
+#include <ee_reference/gs_storage_overlap.hpp>
+#include <ee_reference/mdebug_files.hpp>
+#include <ee_reference/mwo3.hpp>
+#include <ee_reference/mwo3_entries.hpp>
+#include <ee_reference/mwo3_entries_json.hpp>
+#include <ee_reference/mwo3_json.hpp>
+#include <ee_reference/mwo_header.hpp>
+#include <ee_reference/mwo_header_json.hpp>
+#include <ee_reference/ps2gdb_payload.hpp>
+#include <ee_reference/short_loop_observations.hpp>
+#include <ee_reference/toolchain_comments.hpp>
+#include <ee_reference/toolchain_json.hpp>
+#include <ee_reference/vu_memory_overlap.hpp>
+#include <ee_reference/wide_pointer_families.hpp>
+
 namespace ee = ee_reference;
 static_assert(ee::version_string == "0.1.0");
 static_assert(ee::interface_version == 1);
 static_assert(ee::interchange_version == 1);
+static_assert(ee::schema_version == 1);
 static_assert(ee::all_instructions().size() == 551);
 static_assert(ee::devices::all_dma_kinds().size() == 8);
 static_assert(ee::elf::all_elf_layouts().size() == 8);
@@ -152,6 +179,14 @@ int main()
         primary_vu.write_priorities[7] != ee::e_primary_vu_writer::cop2)
     {
         return 14;
+    }
+    const auto dependencies = d::observe_gs_ordered_dependencies({},0u);
+    const auto checkpoints = ee::analysis::compare_checkpoints({},{},{});
+    constexpr auto pending = d::compare_dmac_pending(0x8000u);
+    if (!dependencies || !dependencies->empty() || !checkpoints || !checkpoints->empty() ||
+        pending.primary != 0x8000u || pending.legacy_channels != 0u)
+    {
+        return 15;
     }
     return 0;
 }

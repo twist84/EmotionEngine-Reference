@@ -11,6 +11,8 @@ Read [AGENTS.md](AGENTS.md) first. Work directly on `main`; verify live HEAD bef
 
 ## Next action — G8 integrated acceptance
 
+G8 local exact-source ee-elf binary matches accepted private parity hash. R5-to-Phase-G tree comparison found 24 new public headers, no modified/removed existing public headers, only mwo3/toolchain CLI changes in src. All 24 headers compile independently after relocation; extended installed and embedded consumers passed locally. Consumer fixture extension committed; verify active Linux CI and finalize acceptance report.
+
 1. Reconcile source coverage, discrepancies and evidence limitations against the [Phase G index](docs/analysis/phase-g-source-audit.md) and [roadmap](docs/roadmap.md). Retain evidence-dependent questions explicitly; do not manufacture completeness.
 2. Verify package/interface/interchange/source schema version 1 and all new headers/CLI consumers, and identify any change to shared ELF inspection since accepted private parity. Use exact tracked-source archive and local binary comparison where possible; rerun private discovery only if shared inspection behavior changes or parity cannot be established and the regression is warranted.
 3. Record final scope, validated revision, Linux CI, private parity disposition and outstanding Windows validation in a dedicated Phase G acceptance report. Update README, roadmap and this handover. Do not reopen completed source audits without a concrete evidence gap.
