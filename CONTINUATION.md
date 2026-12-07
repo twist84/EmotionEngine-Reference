@@ -5,16 +5,16 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation: R4.4 GS privileged fields and event observations; verify live HEAD/tree and CI before editing.
+- Latest implementation: R4.5 IPU register and command batch; verify live HEAD/tree and CI before editing.
 - R4.1 INTC/timers accepted; [library CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) passed Linux and Windows, [reference CI 47804964557](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964557) passed.
 - R4.2 DMAC register CI 47805890938 both passed; transfer CI 47807347011 Linux passed, Windows passed at inspection.
 - R4.3 accepted: corrected CI 47809352693 passed Linux and Windows; test-only rename 6883d3d.
-- R4.4 initial GIF CI 47809681367 both passed, packed CI 47810546683 Linux passed, Windows passed. GS primary transfer and privileged/event batches implemented; verify CI.
+- R4.4 packed GIF and GS transfer CI 47810546683/47811404626 both platforms passed; privileged/event CI 47811931467 Linux passed, Windows pending at inspection.
 - No new local build or physical hardware execution claimed for R4.1/R4.2. No user-side test currently required.
 
-## Next action — R4.4 GS continuation
+## Next action — R4.5 IPU/SIF continuation
 
-Verify GS transfer and privileged/event Linux CI; inspect Windows opportunistically. Review remaining scoped GS discrepancies and proceed to R4.5 IPU/SIF. Primary GS format, transfer, register, CSR/IMR and event projections are in `primary_gs_constraints.hpp`; see [R4 audit](docs/hardware/r4-primary-audit.md). GS-HW and EE-HW evidence is transcription-based, not rendered diagrams or physical tests. Existing F3 candidate models unchanged.
+Verify IPU batch Linux CI and GS Windows CI. Continue IPU explicit command/event and SIF primary DMA/interface evidence; distinguish unavailable primary SIF register semantics from existing SDK/peer observations. EE-HW PDF now accessible: IPU pp.17,21,175,182–186,188–189,191–199 rendered, earlier R4 transcription review remains separately identified. Existing F3 execution candidates unchanged.
 
 ## Accepted baselines — do not reopen without new evidence
 
