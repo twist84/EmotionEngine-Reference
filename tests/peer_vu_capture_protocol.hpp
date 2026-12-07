@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 namespace peer_vu_capture
@@ -20,11 +21,43 @@ struct s_case
 };
 
 inline constexpr std::uint32_t lower_nop = 0x8000033cu, upper_nop = 0x2ffu;
-inline constexpr unsigned pairs = 8u;
+inline constexpr unsigned pairs = 8u, flag_pairs = 10u;
 
-constexpr std::uint32_t upper_at(const s_case& item,unsigned index)
+struct s_result
 {
-    return index == 0u ? item.upper : upper_nop | (index == pairs-2u ? 0x40000000u : 0u);
+    t_snapshot vf{};
+    std::array<std::uint32_t,3> flags{};
+};
+
+constexpr unsigned pair_count(bool flags)
+{
+    return flags ? flag_pairs : pairs;
+}
+
+constexpr std::uint32_t lower_at(unsigned index,bool flags)
+{
+    if (flags)
+    {
+        switch (index)
+        {
+        case 5u: return 0x34052000u; // FMAND VI5, VI4
+        case 6u: return 0x2c2607ffu; // FSAND VI6, 0xfff
+        case 7u: return 0x38070000u; // FCGET VI7
+        default: break;
+        }
+    }
+    return lower_nop;
+}
+
+inline bool flag_mode(int argc,char** argv,bool& flags)
+{
+    flags = argc == 2 && std::string_view(argv[1]) == "--flags";
+    return argc == 1 || flags;
+}
+
+constexpr std::uint32_t upper_at(const s_case& item,unsigned index,bool flags)
+{
+    return index == 0u ? item.upper : upper_nop | (index == pair_count(flags)-2u ? 0x40000000u : 0u);
 }
 
 inline bool valid_upper(std::uint32_t upper)
@@ -47,7 +80,7 @@ inline bool read_word(const std::string& text,std::uint32_t& value)
 }
 
 template<class F>
-int run(F execute)
+int run(F execute,bool flags)
 {
     std::string token;
     std::uint32_t count = 0u;
@@ -70,18 +103,25 @@ int run(F execute)
                 }
             }
         }
-        t_snapshot result{};
+        s_result result{};
         if (!execute(item,result))
         {
             std::cerr << "execution incomplete at ordinal " << count << '\n';
             return 2;
         }
         std::cout << std::hex << std::setfill('0') << std::setw(8) << count;
-        for (const auto& reg : result)
+        for (const auto& reg : result.vf)
         {
             for (const auto lane : reg)
             {
                 std::cout << ' ' << std::setw(8) << lane;
+            }
+        }
+        if (flags)
+        {
+            for (const auto word : result.flags)
+            {
+                std::cout << ' ' << std::setw(8) << word;
             }
         }
         std::cout << '\n';

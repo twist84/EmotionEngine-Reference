@@ -263,6 +263,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_peer_capture.py"
                 --native $<TARGET_FILE:ee_vu_peer_capture>)
+        add_test(NAME reference_vu_peer_flag_capture
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_peer_flag_capture.py"
+                --native $<TARGET_FILE:ee_vu_peer_capture>)
         add_test(NAME reference_vu_exact_micro_oracle
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_exact_micro_oracle.py"

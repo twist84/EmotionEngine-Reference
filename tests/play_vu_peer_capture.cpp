@@ -10,8 +10,13 @@
 
 namespace capture = peer_vu_capture;
 
-int main()
+int main(int argc,char** argv)
 {
+    bool flags{};
+    if (!capture::flag_mode(argc,argv,flags))
+    {
+        return 4;
+    }
     static_assert(std::endian::native == std::endian::little);
     if (std::fesetround(FE_TOWARDZERO) != 0)
     {
@@ -19,7 +24,7 @@ int main()
     }
     FpUtils::SetDenormalHandlingMode();
     auto vm = std::make_unique<CTestVm>();
-    return capture::run([&](const capture::s_case& item,capture::t_snapshot& result)
+    return capture::run([&](const capture::s_case& item,capture::s_result& result)
     {
         vm->Reset();
         auto& state = vm->m_cpu.m_State;
@@ -31,9 +36,17 @@ int main()
             vf.nV2 = item.vf[reg][2];
             vf.nV3 = item.vf[reg][3];
         }
-        for (unsigned i = 0u; i < capture::pairs; ++i)
+        if (flags)
         {
-            const std::array<std::uint32_t,2> pair{capture::lower_nop,capture::upper_at(item,i)};
+            state.nCOP2VI[4] = 0xffffu;
+            for (unsigned reg = 5u; reg <= 7u; ++reg)
+            {
+                state.nCOP2VI[reg] = 0xa5a5u;
+            }
+        }
+        for (unsigned i = 0u; i < capture::pair_count(flags); ++i)
+        {
+            const std::array<std::uint32_t,2> pair{capture::lower_at(i,flags),capture::upper_at(item,i,flags)};
             std::memcpy(vm->m_microMem+i*8u,pair.data(),8u);
         }
         state.nPC = 0u;
@@ -43,15 +56,19 @@ int main()
         }
         // E plus its delay pair must reach the exact end; quota exhaustion
         // or an early fault is not a completed observation.
-        if (state.nHasException != MIPS_EXCEPTION_VU_EBIT || state.nPC != capture::pairs*8u)
+        if (state.nHasException != MIPS_EXCEPTION_VU_EBIT || state.nPC != capture::pair_count(flags)*8u)
         {
             return false;
         }
         for (unsigned reg = 0u; reg < 4u; ++reg)
         {
             const auto& vf = state.nCOP2[reg];
-            result[reg] = {vf.nV0,vf.nV1,vf.nV2,vf.nV3};
+            result.vf[reg] = {vf.nV0,vf.nV1,vf.nV2,vf.nV3};
+        }
+        if (flags)
+        {
+            result.flags = {state.nCOP2VI[5],state.nCOP2VI[6],state.nCOP2VI[7]};
         }
         return true;
-    });
+    },flags);
 }

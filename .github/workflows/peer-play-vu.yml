@@ -67,6 +67,9 @@ jobs:
           cmake --build "$RUNNER_TEMP/reference-build" --target ee_vu_peer_capture -j 4
           git rev-parse HEAD > "$RUNNER_TEMP/play-evidence/reference-revision.txt"
           python3 -W error tests/test_vu_peer_capture.py --native "$RUNNER_TEMP/reference-build/ee_vu_peer_capture" --peer "$RUNNER_TEMP/play-build/ee_play_vu_capture" --output "$RUNNER_TEMP/play-evidence/matched"
+      - name: Capture guest-visible VU1 flags
+        run: |
+          python3 -W error tests/test_vu_peer_flag_capture.py --native "$RUNNER_TEMP/reference-build/ee_vu_peer_capture" --peer "$RUNNER_TEMP/play-build/ee_play_vu_capture" --output "$RUNNER_TEMP/play-evidence/flags"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

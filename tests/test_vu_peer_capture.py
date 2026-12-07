@@ -34,14 +34,14 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def decode(data, count):
+def decode(data, count, words=16):
     rows = data.decode("ascii").splitlines()
     if len(rows) != count:
         raise ValueError(f"extent {len(rows)} != {count}")
     result = []
     for ordinal, row in enumerate(rows):
         fields = row.split()
-        if len(fields) != 17 or not all(WORD.fullmatch(x) for x in fields):
+        if len(fields) != words + 1 or not all(WORD.fullmatch(x) for x in fields):
             raise ValueError(f"invalid row {ordinal}")
         values = [int(x, 16) for x in fields]
         if values[0] != ordinal:
@@ -50,9 +50,9 @@ def decode(data, count):
     return result
 
 
-def execute(tool, payload, directory, name, count):
+def execute(tool, payload, directory, name, count, flags=False):
     try:
-        p = subprocess.run([tool], input=payload, capture_output=True, timeout=180)
+        p = subprocess.run([tool] + (["--flags"] if flags else []), input=payload, capture_output=True, timeout=180)
     except subprocess.TimeoutExpired as exc:
         (directory / f"{name}.stdout").write_bytes(exc.stdout or b"")
         (directory / f"{name}.stderr").write_bytes(exc.stderr or b"")
@@ -61,7 +61,7 @@ def execute(tool, payload, directory, name, count):
     (directory / f"{name}.stderr").write_bytes(p.stderr)
     if p.returncode:
         raise RuntimeError(f"{name} exit {p.returncode}")
-    return decode(p.stdout, count)
+    return decode(p.stdout, count, 19 if flags else 16)
 
 
 def run(native, peer, out):
