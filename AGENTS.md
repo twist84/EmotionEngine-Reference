@@ -41,6 +41,7 @@ Follow [evidence policy](docs/evidence.md), [source catalogue](docs/sources.md) 
 - Linux CI is the immediate development gate; continue while Windows CI runs, inspect Windows outcomes opportunistically and repair genuine failures. Do not equate pending Windows validation with a pass.
 - Recheck available execution capabilities. If local Git/build access is unavailable, use the GitHub connector and CI as appropriate; never claim local tests ran when only CI did.
 - Keep documentation, source catalogue, discrepancy ledger and roadmap current. Update CONTINUATION.md after meaningful batches and before handover, recording verified code baseline, CI evidence, completed work, outstanding work and blockers. Do not embed a self-referential commit SHA; identify the implementation commit being handed over and verify live HEAD when resuming.
+- Keep the current continuation and roadmap concise: replace superseded status and next-action text instead of appending the same batch narrative to multiple files. Detailed source findings and test history belong in the appropriate domain audit and validation ledger. Preserve earlier checkpoints through immutable Git links in [documentation history](docs/history/README.md). Mark historical CI states as such; do not leave them as current instructions.
 
 ## Where to look
 

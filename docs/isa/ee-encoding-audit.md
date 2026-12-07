@@ -1,5 +1,9 @@
 # EE encoding and operand audit
 
+**Current status (2026-12-07):** [R1 accepted](../validation/r1-scalar-acceptance.md), 267/267 scalar primary patterns (263 individual, four aggregate), one ADDI appendix reconciliation, zero missing primary, selector/peer conflicts, unclassified leaves and canonical mismatches. Native word/inventory/context and opt-in JSON modes are documented in [library](../library.md#scalar-encoding-audit-and-inventory) and [interchange](../interchange.md#scalar-encoding-audit-opt-in). The following initial and intermediate observations are retained as historical batches, not outstanding work. Physical legality and timing remain outside scope.
+
+## Initial F1 observations
+
 The scalar inventory contains 267 R5900 leaves; the public selector identities and decoder behavior remain unchanged. The independent audit exposes the source selector, encoded operand, primary fixed-pattern, peer zero-field and pinned implementation support masks separately, including overlaps and unclassified bits. It does not silently turn unexplained bits into reserved zeros. A fixed pattern constrains an encoding, not exception behavior or physical legality.
 
 Rendered EE-ISA v6.0 (April 2002), printed pp.67–68,121,150–153,227–229,231,233,244 reviewed for this batch. Independent canonical queries cover JALR/JR field placement and source/destination restriction, target fetch alignment and link projection, SYNC.L/P classes and delay-slot restriction, PMFHL's five formats (LW/UW/SLW/LH/SH) and PMTHL.LW, MTLO1, MTSA and MTSAB/MTSAH encoded versus effective widths. A source register of zero supplies zero; no memory, pipeline or delay-slot execution. MTSA restoration provenance and SA access spacing remain context requirements, not inferred from static fields. The generic PMFHL leaf is not split.

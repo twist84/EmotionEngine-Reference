@@ -1,5 +1,7 @@
 # IPU, SIF, timers and GS metadata
 
+The [R4 primary hardware audit](r4-primary-audit.md) adds separate specification-derived constraints; the source-observed timer W1C candidate below does not resolve the primary OVFF acknowledgement ambiguity.
+
 [IPU](../../data/hardware/ipu.json) records ten command identities and seven layouts. The pinned runtime handles nine; PACK falls through the unimplemented-command path. Input/output DMA use channels 4/3, and input starvation is distinct from completion. CTRL masks differ between the runtime and PCSX2. No VLC or codec tables copied.
 
 [SIF](../../data/hardware/sif.json) distinguishes four hardware mailbox registers on both buses from software system register IDs and the 16-byte SIF CMD header. EE writes MSCOM/MSFLAG and clears SMFLAG; IOP writes SMCOM/SMFLAG and clears MSFLAG in the pinned bridge. Command IDs and DMA channel numbers are different namespaces. Readiness must be produced by the corresponding guest-side event, not inferred from a DMA request.

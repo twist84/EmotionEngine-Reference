@@ -646,3 +646,7 @@ ee-disasm --encoding-context-json ee 0xd8220000 --base 17
 ```
 
 These are observations, not an instruction-legality or execution oracle. See [interchange](interchange.md#scalar-encoding-audit-opt-in).
+
+### Primary hardware register observations
+
+`ee_reference/primary_device_constraints.hpp` provides separate primary documented field projections for INTC, timer and DMAC registers (R4.1 and initial R4.2). The original `irq_observations.hpp` and device models remain available and source-observed. The primary helpers report documented fields, outside-field bits and explicit unresolved or candidate cases, not bus access legality, physical arbitration or interrupt delivery. See the [R4 audit](hardware/r4-primary-audit.md) for source pages, exact scope and CI.

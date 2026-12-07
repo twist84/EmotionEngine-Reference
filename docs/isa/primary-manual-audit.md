@@ -1,5 +1,7 @@
 # Direct primary manual audit
 
+**Current status:** R1 primary scalar pattern review is accepted at 267/267; see [R1 acceptance](../validation/r1-scalar-acceptance.md) and [scalar audit](ee-encoding-audit.md). R4 hardware work is tracked separately in the [primary hardware audit](../hardware/r4-primary-audit.md). The following sections preserve the original dated reviews, including explicitly unresolved source conflicts and intermediate coverage figures.
+
 Version 6.0, April 2002; source IDs in [catalogue](../sources.md).
 Inspected rendered pages on 2026-12-06. Only selected findings are
 promoted to specified evidence; not a complete manual review or a new

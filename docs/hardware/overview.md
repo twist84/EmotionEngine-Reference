@@ -1,5 +1,7 @@
 # EE hardware interfaces
 
+For the active independent primary-field audit and distinction from source-observed models, see [R4](r4-primary-audit.md). The original device inventory below is a source-observed baseline, not a complete access specification.
+
 [MMIO inventory](../../data/hardware/mmio-addresses.json) records named SDK addresses; not access widths, reset values or proof of presence.
 
 | Block | Base/anchor (hex) |

@@ -1,6 +1,21 @@
 # Validation ledger
 
-Historical reported results, not newly run by this repository.
+## Current acceptance index (2026-12-07)
+
+| Milestone | Controlling evidence |
+| --- | --- |
+| Original Phase F — 16/16 | [Acceptance report](phase-f-acceptance.md) |
+| Discovery stages 0–7 | [Acceptance report](discovery-acceptance.md) |
+| R3 — 6/6 | [Formats acceptance](r3-formats-acceptance.md) |
+| R1 — 6/6 | [Scalar acceptance](r1-scalar-acceptance.md) |
+| R4.1 | [Hardware audit](../hardware/r4-primary-audit.md), [CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) both passed |
+| R4.2 register batch | [CI 47805890938](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47805890938): Linux: Passed; Windows: Passed at review |
+
+The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
+
+## Original historical results
+
+Historical reported results from related projects, not newly run by this repository.
 
 | Evidence | Result | Limitation |
 | --- | --- | --- |
