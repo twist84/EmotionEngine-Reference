@@ -48,7 +48,7 @@ int main()
     {
         return 4;
     }
-    words[2]=0xffffffffu;
+    words[2]=0x0000000cu; // SYSCALL: known non-linear exception boundary
     if (a::observe_short_loop(start+16u,read).shape!=e::unresolved)
     {
         return 5;
