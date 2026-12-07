@@ -58,7 +58,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | Stage | Scope | Status / acceptance target |
 | --- | --- | --- |
 | I1 | Primary specification audits | [Scoped accepted](validation/phase-i1-acceptance.md): rendered main/supplement recovery; mirror identity and physical residuals retained |
-| I2 | Compiler/assembler differentials | I2.1 actual pinned GCC/GAS CI passed 16/16; distinguishing GAS short-loop and signed-low relocation controls accepted; I2.2 expanded C/C++ objects pending validation; upstream LLVM and historical compiler residuals |
+| I2 | Compiler/assembler differentials | I2.1 actual pinned GCC/GAS CI passed 16/16; distinguishing GAS short-loop and signed-low relocation controls accepted; I2.2 expanded C/C++ objects, I2.3 upstream LLVM and I2.4 [historical public GCC](analysis/phase-i-historical-compilers.md) optional workflows pending executable validation; proprietary identity residual |
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
 | I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
