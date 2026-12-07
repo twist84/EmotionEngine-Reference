@@ -47,11 +47,11 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G4.2 [VCL object interoperability](phase-g-vcl.md): independent synthetic object and optional pinned actual Go peer build, existing native inspection interfaces; local synthetic and dedicated actual VCL peer CI passed. Standard library CI passed both platforms.
 
-- G6.2 [MDEBUG file-relative associations](phase-g-ps2kit.md): bounded additive native API, exact-source local 2/2 (old/new MDEBUG), structural passed; Linux passed, Windows in_progress.
+- G6.2 [MDEBUG file-relative associations](phase-g-ps2kit.md): bounded additive native API, exact-source local 2/2 (old/new MDEBUG), structural passed; both library platforms passed.
 
 - G3 [CodeWarrior compiler/linker identification](phase-g-mwcc.md): pinned secondary source, private metadata-only confirmation and conflicting overlay interpretation; compiler version unresolved.
 
-- G3.1/2 [CodeWarrior profile and toolchain metadata](phase-g-mwcc.md): neutral MWo header and standalone ELF toolchain CLI; exact local 5/5 combined, four private metadata-only replays. G3.1 both platforms passed; G3.2 Linux passed, Windows in_progress. G3.3 DWARF1 preliminary source review; implementation pending.
+- G3.1/2 [CodeWarrior profile and toolchain metadata](phase-g-mwcc.md): neutral MWo header and standalone ELF toolchain CLI; exact local 5/5 combined, four private metadata-only replays. G3.1 both platforms passed; G3.2 both platforms passed; subsequent G3.3–5 completed below.
 
 - G3.3–5 [DWARF1 and compiler codegen evidence](phase-g-mwcc.md): bounded raw/association metadata, independently authored probe fixtures and optional provenance collector. Exact local DWARF tests and both CI platforms passed (89/89 final DWARF batch); collector synthetic test and six generic MIPS32 Clang control objects passed locally. Actual MWCC comparison not performed.
 
@@ -61,4 +61,6 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G6.3 [MWo3 entry observations](phase-g-ps2kit.md): bounded independent provisional evidence API/CLI, exact-source local 5/5, both platforms passed.
 
-- G7.1 [Differential checkpoint evidence](phase-g-differential.md): pinned methodology and independent three-way native comparator; exact-source local 1/1, CI Windows in_progress, Linux in_progress.
+- G7.1 [Differential checkpoint evidence](phase-g-differential.md): pinned methodology and independent three-way native comparator; exact-source local 1/1, CI 47838192644 both platforms passed.
+
+- G2.1 [COP1 exceptional arithmetic peer comparison](phase-g-emulators.md): all four pinned emulator sources inspected for selected DIV/SQRT/RSQRT paths; source-only differences in saturation, signed zero and flag handling. No model change or new physical evidence.

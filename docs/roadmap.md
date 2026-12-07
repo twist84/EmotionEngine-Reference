@@ -24,7 +24,7 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | Stage | Scope | Status |
 | --- | --- | --- |
 | G1 | Additional source pins, provenance and review map | Complete |
-| G2 | Independent emulator comparisons | Pending |
+| G2 | Independent emulator comparisons | Active: [G2.1 COP1 exceptional arithmetic](analysis/phase-g-emulators.md); broader execution/device comparisons pending |
 | G3 | Modern toolchain, ABI and debugger | Active: [CodeWarrior identity and overlay evidence](analysis/phase-g-mwcc.md) |
 | G4 | VU scheduling, assembly and simulation | Active: [G4.1 storage overlap](analysis/phase-g-vcl.md) |
 | G5 | GS rendering and hardware reports | Active: [G5.1 captures and G5.2 storage/address comparison](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |

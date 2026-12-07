@@ -528,3 +528,5 @@ G6.3 bounded MWo3 entry observations, native and actual CLI tests added. PC+4 ju
 G6.3 exact source artifact 16067401773 inner SHA 931b4c53ddb52a6edef1165602153ca8083ad5b8 verified; GCC 14.2/Ninja Release focused CTest 5/5 (1.97 s). G7.1 bounded three-way raw checkpoint comparator and directed fixture added; CI pending. No shared inspection or production changes.
 
 Final G5.2 library CI 47836471072 both passed. G6.3 library CI 47837557133 both passed, including actual overlay entry CLI and both package consumers. G7.1 exact source artifact 16068206650 inner SHA c24fee517b7de1d4ab923248029d14c102a294ef verified; GCC 14.2/Ninja Release checkpoint comparison 1/1 (0.01 s). CI 47838192644 Windows in_progress, Linux in_progress. No shared ELF/discovery changes, no new private or physical execution evidence.
+
+G7.1 final CI 47838192644: Linux and Windows completed successfully. Existing exact-source local result 1/1. G2.1 documentation-only COP1 source comparison of four pinned peers; no new executable test, peer execution, shared ELF change or hardware recording. No private regression warranted.
