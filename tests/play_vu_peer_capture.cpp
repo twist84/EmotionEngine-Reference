@@ -12,8 +12,8 @@ namespace capture = peer_vu_capture;
 
 int main(int argc,char** argv)
 {
-    bool flags{};
-    if (!capture::flag_mode(argc,argv,flags))
+    capture::e_mode mode{};
+    if (!capture::capture_mode(argc,argv,mode))
     {
         return 4;
     }
@@ -36,7 +36,7 @@ int main(int argc,char** argv)
             vf.nV2 = item.vf[reg][2];
             vf.nV3 = item.vf[reg][3];
         }
-        if (flags)
+        if (mode == capture::e_mode::flags)
         {
             state.nCOP2VI[4] = 0xffffu;
             for (unsigned reg = 5u; reg <= 7u; ++reg)
@@ -44,9 +44,17 @@ int main(int argc,char** argv)
                 state.nCOP2VI[reg] = 0xa5a5u;
             }
         }
-        for (unsigned i = 0u; i < capture::pair_count(flags); ++i)
+        if (mode == capture::e_mode::clip)
         {
-            const std::array<std::uint32_t,2> pair{capture::lower_at(i,flags),capture::upper_at(item,i,flags)};
+            state.nCOP2VI[1] = 0xa5a5u;
+            for (unsigned reg = 4u; reg <= 7u; ++reg)
+            {
+                state.nCOP2VI[reg] = 0xa5a5u;
+            }
+        }
+        for (unsigned i = 0u; i < capture::pair_count(mode); ++i)
+        {
+            const std::array<std::uint32_t,2> pair{capture::lower_at(item,i,mode),capture::upper_at(item,i,mode)};
             std::memcpy(vm->m_microMem+i*8u,pair.data(),8u);
         }
         state.nPC = 0u;
@@ -56,7 +64,7 @@ int main(int argc,char** argv)
         }
         // E plus its delay pair must reach the exact end; quota exhaustion
         // or an early fault is not a completed observation.
-        if (state.nHasException != MIPS_EXCEPTION_VU_EBIT || state.nPC != capture::pair_count(flags)*8u)
+        if (state.nHasException != MIPS_EXCEPTION_VU_EBIT || state.nPC != capture::pair_count(mode)*8u)
         {
             return false;
         }
@@ -65,10 +73,14 @@ int main(int argc,char** argv)
             const auto& vf = state.nCOP2[reg];
             result.vf[reg] = {vf.nV0,vf.nV1,vf.nV2,vf.nV3};
         }
-        if (flags)
+        if (mode == capture::e_mode::flags)
         {
             result.flags = {state.nCOP2VI[5],state.nCOP2VI[6],state.nCOP2VI[7]};
         }
+        if (mode == capture::e_mode::clip)
+        {
+            result.flags = {state.nCOP2VI[4],state.nCOP2VI[5],state.nCOP2VI[6],state.nCOP2VI[7],state.nCOP2VI[1]};
+        }
         return true;
-    },flags);
+    },mode);
 }

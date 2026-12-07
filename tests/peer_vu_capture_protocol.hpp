@@ -21,22 +21,34 @@ struct s_case
 };
 
 inline constexpr std::uint32_t lower_nop = 0x8000033cu, upper_nop = 0x2ffu;
-inline constexpr unsigned pairs = 8u, flag_pairs = 10u;
+inline constexpr unsigned pairs = 8u, flag_pairs = 10u, clip_pairs = 11u;
+enum class e_mode { vf, flags, clip };
 
 struct s_result
 {
     t_snapshot vf{};
-    std::array<std::uint32_t,3> flags{};
+    std::array<std::uint32_t,5> flags{};
 };
 
-constexpr unsigned pair_count(bool flags)
+constexpr unsigned pair_count(e_mode mode)
 {
-    return flags ? flag_pairs : pairs;
+    return mode == e_mode::clip ? clip_pairs : mode == e_mode::flags ? flag_pairs : pairs;
 }
 
-constexpr std::uint32_t lower_at(unsigned index,bool flags)
+constexpr std::uint32_t lower_at(const s_case& item,unsigned index,e_mode mode)
 {
-    if (flags)
+    if (mode == e_mode::clip)
+    {
+        if (index >= 4u && index <= 7u)
+        {
+            return 0x38000000u | (index << 16u); // FCGET VI4..7
+        }
+        if (index == 8u)
+        {
+            return 0x20000000u | item.upper; // FCEQ VI1, candidate24
+        }
+    }
+    else if (mode == e_mode::flags)
     {
         switch (index)
         {
@@ -49,15 +61,40 @@ constexpr std::uint32_t lower_at(unsigned index,bool flags)
     return lower_nop;
 }
 
-inline bool flag_mode(int argc,char** argv,bool& flags)
+inline bool capture_mode(int argc,char** argv,e_mode& mode)
 {
-    flags = argc == 2 && std::string_view(argv[1]) == "--flags";
-    return argc == 1 || flags;
+    if (argc == 1)
+    {
+        mode = e_mode::vf;
+        return true;
+    }
+    if (argc != 2)
+    {
+        return false;
+    }
+    const std::string_view arg(argv[1]);
+    if (arg == "--flags")
+    {
+        mode = e_mode::flags;
+        return true;
+    }
+    if (arg == "--clip")
+    {
+        mode = e_mode::clip;
+        return true;
+    }
+    return false;
 }
 
-constexpr std::uint32_t upper_at(const s_case& item,unsigned index,bool flags)
+constexpr std::uint32_t upper_at(const s_case& item,unsigned index,e_mode mode)
 {
-    return index == 0u ? item.upper : upper_nop | (index == pair_count(flags)-2u ? 0x40000000u : 0u);
+    if (mode == e_mode::clip && index < 4u)
+    {
+        constexpr std::array<unsigned,4> regs{1u,2u,3u,1u};
+        return 0x01c001ffu | (regs[index] << 11u); // CLIP VF, VF0.w
+    }
+    return mode != e_mode::clip && index == 0u ? item.upper :
+        upper_nop | (index == pair_count(mode)-2u ? 0x40000000u : 0u);
 }
 
 inline bool valid_upper(std::uint32_t upper)
@@ -80,7 +117,7 @@ inline bool read_word(const std::string& text,std::uint32_t& value)
 }
 
 template<class F>
-int run(F execute,bool flags)
+int run(F execute,e_mode mode)
 {
     std::string token;
     std::uint32_t count = 0u;
@@ -88,7 +125,8 @@ int run(F execute,bool flags)
     {
         s_case item{};
         if (count >= 8192u || !read_word(token,item.ordinal) || item.ordinal != count ||
-            !(std::cin >> token) || !read_word(token,item.upper) || !valid_upper(item.upper))
+            !(std::cin >> token) || !read_word(token,item.upper) ||
+            (mode == e_mode::clip ? item.upper > 0xffffffu : !valid_upper(item.upper)))
         {
             return 1;
         }
@@ -117,12 +155,10 @@ int run(F execute,bool flags)
                 std::cout << ' ' << std::setw(8) << lane;
             }
         }
-        if (flags)
+        const unsigned flag_count = mode == e_mode::clip ? 5u : mode == e_mode::flags ? 3u : 0u;
+        for (unsigned i = 0u; i < flag_count; ++i)
         {
-            for (const auto word : result.flags)
-            {
-                std::cout << ' ' << std::setw(8) << word;
-            }
+            std::cout << ' ' << std::setw(8) << result.flags[i];
         }
         std::cout << '\n';
         ++count;

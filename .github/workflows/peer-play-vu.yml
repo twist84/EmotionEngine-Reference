@@ -76,6 +76,9 @@ jobs:
         run: |
           cmake --build "$RUNNER_TEMP/reference-build" --target ee_peer_oracle_probe -j 4
           python3 -W error tests/test_peer_oracle_import.py --probe "$RUNNER_TEMP/reference-build/ee_peer_oracle_probe" --play "$RUNNER_TEMP/play-evidence" --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/play-evidence/multi-oracle.json"
+      - name: Capture nonzero CLIP history and group observations
+        run: |
+          python3 -W error tests/test_vu_peer_clip_capture.py --native "$RUNNER_TEMP/reference-build/ee_vu_peer_capture" --peer "$RUNNER_TEMP/play-build/ee_play_vu_capture" --probe "$RUNNER_TEMP/reference-build/ee_peer_oracle_probe" --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/play-evidence/clip"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
