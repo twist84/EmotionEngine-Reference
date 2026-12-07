@@ -3,6 +3,8 @@
 #include <ee_reference/function_fingerprint.hpp>
 #include <ee_reference/elf_json.hpp>
 
+#include <iomanip>
+
 namespace ee_reference::analysis
 {
 inline bool write_function_fingerprint_json(std::ostream& out,const s_function_fingerprint& result)

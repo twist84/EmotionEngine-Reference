@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase H H3.4/H2.3 checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase H H4.1 checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -43,7 +43,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
 | H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 optional pinned object pipeline](analysis/phase-h-llvm.md); actual compiler build active, GCC/SN Systems and broader toolchain review pending |
 | H3 | Independent decoder validation | Scoped Rabbitizer H3.1–4 validated: [11981-word selector/context and 37019-word targeted operand differential](analysis/phase-h-decoders.md); broader multi-oracle/effect coverage under H7 |
-| H4 | Advanced static analysis | Pending: bounded relocation-aware matching, overlays, symbol and data-flow evidence; no inferred ownership |
+| H4 | Advanced static analysis | Active: [H4.1 explicit ET_REL range fingerprint API and JSON CLI](analysis/phase-h-static-analysis.md); overlay, symbol recovery and data-flow evidence pending; no inferred ownership |
 | H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
 | H6 | Device and runtime observations | Pending: graphics submission, cache, SIF/IPU and runtime ordering; compare lineage, no inferred physical timing |
 | H7 | Validation infrastructure | Pending: bounded corpus, mutation, malformed formats, multi-oracle and evidence coverage |

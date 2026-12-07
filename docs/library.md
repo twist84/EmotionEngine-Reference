@@ -736,3 +736,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### DMAC pending-cause comparison
 
 `ee_reference/dmac_pending_comparison.hpp` adds `devices::compare_dmac_pending` over raw D_STAT, reporting independent primary, legacy and three peer-source cause masks without changing delivery or completion semantics. See [G2 audit](analysis/phase-g-emulators.md).
+
+### Relocation-aware function range fingerprints
+
+`ee_reference/function_fingerprint.hpp` provides `analysis::fingerprint_function_range` for an explicitly supplied executable PROGBITS section range in ordinary ET_REL ELF32, and `compare_function_fingerprints` for exact word and normalized shape comparisons. The API owns symbol name bytes. No function discovery, exclusive ownership, resolved targets, implicit addends or semantic equivalence inferred. `ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>` exposes the additive JSON report, decimal/0x numeric inputs, 256 MiB file limit. See [H4 audit](analysis/phase-h-static-analysis.md) and [interchange](interchange.md). Existing ee-elf and discovery modes unchanged.
