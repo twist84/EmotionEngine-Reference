@@ -1,0 +1,82 @@
+name: Optional pinned DobieStation GPR execution
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-dobie-integer.yml'
+      - 'tests/dobie_integer_probe.cpp'
+      - 'tests/dobie_peer/**'
+      - 'tests/test_dobie_integer_peer.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  dobie:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: PSI-Rockin/DobieStation
+          ref: 68dd073e751960fd01c839ac34ce6e056d70024a
+          persist-credentials: false
+          path: peer-dobie
+      - name: Verify pinned source
+        run: |
+          mkdir -p "$RUNNER_TEMP/dobie-evidence"
+          test "$(git -C peer-dobie rev-parse HEAD)" = 68dd073e751960fd01c839ac34ce6e056d70024a
+          test "$(git -C peer-dobie hash-object src/core/ee/emotioninterpreter.cpp)" = 2ffdede2ff3be6b6032382d90e9d913111371223
+          test "$(git -C peer-dobie hash-object src/core/ee/emotion_mmi.cpp)" = d528ed1e3703df30f3093b21113544d11a8e487f
+          test "$(git -C peer-dobie hash-object src/core/ee/emotion_special.cpp)" = 4efcf3bde61368d840b6d67623708f3e3e172ab7
+          git -C peer-dobie rev-parse HEAD > "$RUNNER_TEMP/dobie-evidence/source-revision.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/dobie-evidence/reference-revision.txt"
+          git -C peer-dobie diff --exit-code
+          { c++ --version; cmake --version; uname -a; } > "$RUNNER_TEMP/dobie-evidence/toolchain.txt"
+      - name: Build isolated core without Qt or BIOS
+        run: |
+          cmake -S tests/dobie_peer -B "$RUNNER_TEMP/dobie-build" -DDOBIE_ROOT="$GITHUB_WORKSPACE/peer-dobie" -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/dobie-evidence/configure.log"
+          cmake --build "$RUNNER_TEMP/dobie-build" --target ee_dobie_integer_probe -j 4 2>&1 | tee "$RUNNER_TEMP/dobie-evidence/build.log"
+          git -C peer-dobie diff --submodule=diff > "$RUNNER_TEMP/dobie-evidence/post-build.diff"
+          git -C peer-dobie diff --exit-code
+      - name: Execute original GPR-only fixtures
+        run: |
+          ulimit -c 0
+          python3 -W error tests/test_dobie_integer_peer.py --peer "$RUNNER_TEMP/dobie-build/ee_dobie_integer_probe" --capture "$RUNNER_TEMP/dobie-evidence/matched" --revision "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dobie-integer-execution-evidence
+          path: ${{ runner.temp }}/dobie-evidence
+          retention-days: 3
+          if-no-files-found: warn
+  compare:
+    needs: dobie
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dobie-integer-execution-evidence
+          path: dobie-evidence
+      - name: Group observed results
+        run: |
+          test "$(cat dobie-evidence/source-revision.txt)" = 68dd073e751960fd01c839ac34ce6e056d70024a
+          test "$(cat dobie-evidence/reference-revision.txt)" = "$(git rev-parse HEAD)"
+          test ! -s dobie-evidence/post-build.diff
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --target ee_peer_oracle_probe ee_integer_exact_probe -j 4
+          python3 -W error tests/test_dobie_integer_peer.py --probe build/ee_peer_oracle_probe --integer build/ee_integer_exact_probe --capture dobie-evidence/matched --revision "$(git rev-parse HEAD)" --output multi-oracle.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dobie-integer-multi-oracle
+          path: multi-oracle.json
+          retention-days: 3
