@@ -30,6 +30,7 @@ jobs:
             llvm
             cmake
             third-party
+            libc
       - name: Verify pinned compiler source
         run: |
           test "$(git -C peer-llvm rev-parse HEAD)" = c8583461439e7c1fcd32798b99a2d8c75a74b277
