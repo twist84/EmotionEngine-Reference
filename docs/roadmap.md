@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase H H4.4 acceptance. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase H8 scoped acceptance. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -15,7 +15,7 @@ Independent architectural reference research; not a runtime migration or emulato
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). Phase H is now owner-authorised; retain earlier acceptance and reopen individual questions only with new evidence.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). [Phase H8 is accepted within the delivered scope](validation/phase-h-acceptance.md); residual research remains open. No further major phase is authorised.
 
 ## Phase G — Extended cross-project consolidation
 
@@ -40,16 +40,16 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 
 | Stage | Scope | Status / acceptance target |
 | --- | --- | --- |
-| H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
-| H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 actual pinned LLVM objects](analysis/phase-h-llvm.md) validated within fixture scope; H2.4 GCC source screen complete; SN Systems, distinguishing short-loop fixture and broader toolchain review pending |
+| H1 | Additional primary specifications | Partial evidence only: pinned manual identities; rendered GS manual/supplement review remains open |
+| H2 | Compiler and assembler consolidation | Scoped [LLVM actual objects and GCC source screen](analysis/phase-h-llvm.md) validated; useful-delay short-loop control, actual GCC/GAS, SN Systems and broader toolchain research remain open |
 | H3 | Independent decoder validation | Scoped Rabbitizer H3.1–4 validated: [11981-word selector/context and 37019-word targeted operand differential](analysis/phase-h-decoders.md); broader multi-oracle/effect coverage under H7 |
 | H4 | Advanced static analysis | Accepted within scope: [H4.1–3 ET_REL fingerprints, symbol ranges, MWo3 overlays and candidate matching](analysis/phase-h-static-analysis.md); H4.4 linked ELF/CLI accepted (112/112 Linux, exact-source 4/4, unchanged ee-elf); complete within scope; no inferred ownership |
-| H5 | Kernel and MMU | Active: [H5.1 five pinned sources and H5.2 ordinary TLB field/probe projections](analysis/phase-h-kernel-mmu.md); H5.2 Linux 113/113 and exact-source local 2/2 passed; H5.3 bounded sequencing local 2/2 and Linux CI passed; mixed scratchpad probe residual |
+| H5 | Kernel and MMU | Scoped [five pinned sources, ordinary TLB field/probe and sequence projections](analysis/phase-h-kernel-mmu.md) validated; mixed scratchpad probe and physical evidence remain open |
 | H6 | Device and runtime observations | Accepted within scope: [H6.1 gsKit/ps2gl graphics submission](analysis/phase-h-device-runtime.md), local stream test 1/1 and Linux CI 47878929981 passed; H6.2 pinned runtime lineage, cache, SIF/IPU/worker source audit complete; H6.3 bounded transport and relation audit local 1/1, Linux CI 114/114 passed |
-| H7 | Validation infrastructure | Active: [H7.1 bounded GIF/ELF mutation corpus](analysis/phase-h-validation.md), local strict and ASan/UBSan and Linux CI passed; H7.2 transport/debug boundary corpus Linux CI passed; section/debug extension Linux CI passed; H7.3 multi-oracle and boundary/consumer extension Linux CI 118/118 passed; H7.4 [evidence inventory](analysis/phase-h-evidence-coverage.md) complete, 21 pins classified; accepted within bounded infrastructure scope |
-| H8 | Integrated acceptance | Next: version-1 compatibility, active Linux CI, package consumers, exact-source and private parity where warranted; retain H1/H2 and other residuals explicitly |
+| H7 | Validation infrastructure | Accepted within bounded scope: [mutation corpora, scoped sanitizers and multi-oracle grouping](analysis/phase-h-validation.md), [21-pin evidence inventory](analysis/phase-h-evidence-coverage.md); integrated Linux 118/118 passed; actual emulator/hardware captures and broader sanitizer coverage remain open |
+| H8 | Integrated acceptance | [Accepted within delivered scope](validation/phase-h-acceptance.md): CI and local Release 118/118, both consumers, 14 independent headers, version-1 contracts and exact legacy binary parity; Windows deferred |
 
-Continue independent work when a source is inaccessible. Preserve earlier accepted baselines. No mandatory runtime dependencies, proprietary imports or production changes. Windows remains deferred by owner direction. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+Stop at H8 acceptance pending owner authorisation for a further major phase. Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Windows remains deferred by owner direction. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
 
 ## R4 — Hardware interface residual work
 

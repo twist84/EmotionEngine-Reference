@@ -177,6 +177,8 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 
 [Phase G acceptance](validation/phase-g-acceptance.md#residual-evidence-disposition) groups the residuals above by the evidence required to reopen them. Scoped acceptance does not resolve the disputed physical mechanisms or confer execution legality; no residual is closed by peer agreement alone. Earlier corrections and withdrawals remain controlling.
 
+## Phase H observations
+
 - **H2.1 LLVM short-loop policy:** merged R5900 delay-slot filler counts machine instructions in a same-block branch and conservatively permits five preceding instructions (seven including branch and slot), whereas G3.7 observes at most six raw instruction words. Compiler policy and physical erratum shape remain distinct. See [LLVM audit](analysis/phase-h-llvm.md).
 
 - **H3.2 Rabbitizer differential:** pinned actual run distinguishes mnemonic spellings, raw C1 rendering of SQRT.S, inherited generic MIPS recognition, aggregate lane/mode restrictions and generic MULTU/SYSCALL operand policy. VILWR/VI range and primary fixed fields do not establish complete contextual legality. VISWR source effect flags require targeted review. See [decoder audit](analysis/phase-h-decoders.md); no default model or peer correctness claim.
@@ -190,3 +192,7 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 - **H6-D1 Zmbor GIF comparator:** pinned queue comparator makes ordinary PATH2 precede PATH3 IMAGE, IMAGE precede PATH2 DIRECTHL, but ordinary DIRECT and DIRECTHL equivalent. If all three coexist it violates strict transitivity required by stable_sort. Source-inspected three-class witness, queue reachability and actual outcome unverified; no hardware winner or external report inferred. See [H6.2 audit](analysis/phase-h-device-runtime.md#h6-d1--gif-sort-ordering-precondition).
 
 - **H7-D1 PS2RC incomplete result comparison:** pinned PoC-1 result comparison and pytest check compare slices without an exact total extent precondition; a pair of empty files with one declared result row yields no mismatch by source inspection. Actual runner read completeness may be independently enforced; no observed false pass or external submission. See [H7.4 audit](analysis/phase-h-evidence-coverage.md#h7-d1--equal-incomplete-result-blocks). Preserve missing/unknown/extent distinctions; no architecture change.
+
+## Phase H disposition
+
+[H8 acceptance](validation/phase-h-acceptance.md) retains the [H7.4 residual inventory](analysis/phase-h-evidence-coverage.md). H6-D1 and H7-D1 remain source-inspected comparator precondition findings, not observed runtime failures. Earlier corrections and withdrawals (including EE-019) remain controlling. No architectural question closed by CI, binary parity or peer agreement alone.
