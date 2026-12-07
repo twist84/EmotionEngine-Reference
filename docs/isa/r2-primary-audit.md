@@ -26,3 +26,5 @@ Rendered EE-VU v6.0 pp.40–41,44–46,48–50,211 inspected 2026-12-07. New sep
 ## R2.4 — Integrated inventory
 
 The native finite inventory derives 32 CCR slots, four windows, 60 lifecycle contexts, six nominal publications, nine flag effects, 81 collision contexts and eight writer combinations directly from the R2 primary APIs. Separate version-1 CLI mode, directed actual CLI validation and installed/embedded consumer checks added. Arbitrary operand/launch/placement contexts stay in the native APIs; no new timing or execution policy. R2.2 and R2.3 both passed Linux and Windows. Integrated CI and exact-source local binary parity remain to be verified.
+
+Local GCC 14.2 Release exposed two maybe-uninitialized warnings in the existing R2.1 fixture's optional comparisons. Compare presence and concrete expected value separately; no expected result, API or warning policy changed. Rebuild from the corrected exact-source archive before acceptance.

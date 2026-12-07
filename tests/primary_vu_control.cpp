@@ -21,11 +21,11 @@ int main()
         {
             continue;
         }
-        const auto expected_read = index < 16u ? std::optional<std::uint32_t>{0xffffu} :
-            reads[index - 16u] != 0u ? std::optional<std::uint32_t>{reads[index - 16u]} : std::nullopt;
+        const auto expected_read = index < 16u ? 0xffffu : reads[index - 16u];
         const auto expected_write = index < 16u ? (index == 0u ? 0u : 0xffffu) : writes[index - 16u];
         const bool initial_zero = index == 0u || (index >= 16u && index <= 18u) || index == 28u || index == 29u;
-        if (reg->index != index || reg->read_mask != expected_read || reg->write_mask != expected_write ||
+        if (reg->index != index || reg->read_mask.has_value() != (expected_read != 0u) ||
+            reg->read_mask.value_or(0u) != expected_read || reg->write_mask != expected_write ||
             reg->constant_zero != (index == 0u) || reg->initial_value !=
                 (initial_zero ? std::optional<std::uint32_t>{0u} : std::nullopt))
         {
@@ -78,9 +78,10 @@ int main()
                 const auto state = static_cast<s>(prior);
                 const auto result = ee::primary_vu_transition(static_cast<ee::e_vu_unit>(unit),state,static_cast<e>(event));
                 const auto disposition = expected[unit][event][prior];
-                const auto next = disposition == d::not_documented || disposition == d::indeterminate ?
-                    std::nullopt : std::optional<s>{disposition == d::transition ? targets[event] : state};
-                if (result.disposition != disposition || result.next != next)
+                const bool has_next = disposition != d::not_documented && disposition != d::indeterminate;
+                const auto next = disposition == d::transition ? targets[event] : state;
+                if (result.disposition != disposition || result.next.has_value() != has_next ||
+                    (has_next && result.next.value_or(s::ready) != next))
                 {
                     return 4;
                 }
