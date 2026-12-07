@@ -433,3 +433,5 @@ R4.2 transfer batch: primary tag constraints, interleave geometry, targeted stal
 R4.3 command/status batch: 8192 selector/unit/alignment, 64 FQC, 12288 UNPACK count and 16 FBRST fixtures, plus directed boundaries. EE-HW pp.87–89,93–94,103–123,129,140–146 HTML transcription; primary conflicts remain explicit. R4.2 transfer CI 47807347011 Linux passed, Windows passed. New CI pending. See [R4 audit](../hardware/r4-primary-audit.md#r43--command-framing-and-status-fields).
 
 R4.3 final register/context batch: 42 instances, access directions and stopped-state context, mask matrix, ERR warnings, MARK and launch projections. Command/status CI 47808135486 Linux passed, Windows in_progress; final CI pending. See [R4 audit](../hardware/r4-primary-audit.md#r43--register-access-mask-selection-and-explicit-launch-observations).
+
+R4.3 portability repair: CI 47808797090 Linux passed, Windows Build failed on C4456 test-local shadowing. Rename inner launch fixture only; no implementation or expected result change. Reference 47808797267 and prior command/status CI 47808135486 both platforms passed. Corrected CI pending.

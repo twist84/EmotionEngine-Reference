@@ -8,7 +8,7 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 - Latest implementation: R4.3 register/context batch; verify live HEAD/tree and CI before editing.
 - R4.1 INTC/timers accepted; [library CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) passed Linux and Windows, [reference CI 47804964557](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964557) passed.
 - R4.2 DMAC register CI 47805890938 both passed; transfer CI 47807347011 Linux passed, Windows passed at inspection.
-- R4.3 command/status CI 47808135486 Linux passed, Windows in_progress; final register/context batch implemented, CI pending.
+- R4.3 command/status CI 47808135486 passed both; final 47808797090 Linux passed, Windows failed on test-local shadowing (C4456). Reference 47808797267 passed. Test-only rename committed; corrected CI pending.
 - No new local build or physical hardware execution claimed for R4.1/R4.2. No user-side test currently required.
 
 ## Next action — R4.4 GIF/GS

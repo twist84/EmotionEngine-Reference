@@ -539,11 +539,11 @@ int main()
         for (unsigned offset = 0u; offset < 1024u; ++offset)
         {
             const auto launch = d::specified_vif_launch(1u,1023u,base,offset,base,false);
-            const auto resume = d::specified_vif_launch(1u,0u,base,offset,1023u,true);
-            if (!launch || !resume || launch->itop != 1023u || launch->xitop != 1023u ||
+            const auto alternate_launch = d::specified_vif_launch(1u,0u,base,offset,1023u,true);
+            if (!launch || !alternate_launch || launch->itop != 1023u || launch->xitop != 1023u ||
                 launch->top != base || !launch->dbf || launch->tops.has_value() != (base + offset < 1024u) ||
                 (launch->tops && *launch->tops != base + offset) ||
-                resume->dbf || resume->top != 1023u || resume->tops != base)
+                alternate_launch->dbf || alternate_launch->top != 1023u || alternate_launch->tops != base)
             {
                 return 38;
             }
