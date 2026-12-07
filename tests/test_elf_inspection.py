@@ -225,6 +225,33 @@ with tempfile.TemporaryDirectory() as directory:
     assert rows[0]["ahl"] == rows[1]["ahl"] == 0xffff
     assert rows[0]["partner_index"] == 1 and rows[1]["partner_index"] == 0
     assert rows[0]["file_offset"] == 304 and rows[2]["ahl"] is None
+    def gp_disp(image, section=4, base=0x1000, gp=0x9020, success=True):
+        path.write_bytes(image)
+        run_result = subprocess.run([str(exe), "--mips-gp-disp-json", str(path),
+                                     str(section), hex(base), hex(gp)],
+                                    capture_output=True, check=False)
+        assert (run_result.returncode == 0) == success, run_result.stderr
+        if not success:
+            assert not run_result.stdout
+            return None
+        return json.loads(run_result.stdout)
+
+    gp_report = gp_disp(data)
+    assert gp_report["kind"] == "mips_gp_disp_observations" and gp_report["interchange_version"] == 1
+    assert gp_report["placement_source"] == "caller_supplied" and not gp_report["unresolved"]
+    pair, = gp_report["pairs"]
+    assert pair["hi_index"] == 4 and pair["lo_index"] == 5
+    assert pair["hi_place"] == 0x1010 and pair["lo_place"] == 0x1014
+    assert pair["value"] == 0x8010 and pair["projected_hi"] == 0x3c1c0001
+    assert pair["projected_lo"] == 0x279c8010
+    gp_disp(data, base=0xfffffff0, success=False)
+    gp_disp(data, section=99, success=False)
+    gp_disp(ordinary, success=False)
+    gp_disp(sony, success=False)
+    separated = bytearray(data)
+    struct.pack_into("<I", separated, 376, 12)
+    gp_report = gp_disp(separated)
+    assert not gp_report["pairs"] and len(gp_report["unresolved"]) == 2
     extended_mode = "--mips-rel-extended-halves-json"
     repeated = bytearray(data)
     struct.pack_into("<4I", repeated, 304, 0x3c080001, 0x3c090002, 0x2508ffff, 0x25088000)

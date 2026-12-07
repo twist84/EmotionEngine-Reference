@@ -1,5 +1,6 @@
 #include <ee_reference/elf.hpp>
 #include <ee_reference/mips_relocations.hpp>
+#include <ee_reference/mips_gp_relocations.hpp>
 
 #include <array>
 #include <fstream>
@@ -414,6 +415,86 @@ int main(int argc, char** argv)
         if (!bad_half_file || elf::observe_mips_halves(*bad_half_file))
         {
             return 29;
+        }
+    }
+    {
+        using model = elf::e_gprel16_model;
+        for (std::uint32_t low = 0; low < 65536u; ++low)
+        {
+            const auto word = 0x27880000u | low;
+            for (const auto gp : {0u, 0x8000u, 0x12345678u, 0xffffffffu})
+            {
+                const auto a = static_cast<std::int64_t>(low) - (low >= 32768u ? 65536 : 0);
+                for (const auto kind : {model::local_section, model::external_subtract_gp, model::external_printed_abi})
+                {
+                    const auto expected = static_cast<std::uint32_t>(a + 0x12340000LL +
+                        (kind == model::local_section ? 0x5678LL : 0LL) +
+                        (kind == model::external_printed_abi ? static_cast<std::int64_t>(gp) : -static_cast<std::int64_t>(gp)));
+                    const auto got = elf::project_mips_gprel16(word, 0x12340000u, gp, 0x5678u, kind);
+                    const auto signed_value = static_cast<std::int64_t>(expected) -
+                        (expected >= 0x80000000u ? 0x100000000LL : 0LL);
+                    if (got.value != expected || got.word != (0x27880000u | (expected & 0xffffu)) ||
+                        got.fits_signed16 != (signed_value >= -32768 && signed_value <= 32767))
+                    {
+                        return 35;
+                    }
+                }
+                const auto disp = elf::project_mips_gp_disp(0x3c1c0001u, word, 0x1000u, 0x1004u, gp);
+                const auto expected = static_cast<std::uint32_t>(65536LL + a + gp - 0x1000LL);
+                if (!disp || disp->value != expected ||
+                    elf::compose_mips_ahl(disp->hi_word, disp->lo_word) != expected)
+                {
+                    return 36;
+                }
+            }
+        }
+        if (elf::project_mips_gp_disp(0, 0, 0x1000u, 0x1008u, 0) ||
+            elf::project_mips_gp_disp(0, 0, 0xfffffffcu, 0, 0) ||
+            elf::project_mips_gp_disp(0, 0, 1, 5, 0) ||
+            elf::project_mips_gprel32(0xffffffffu, 1u, 0x1000u, 0x2000u) != 0x1000u)
+        {
+            return 37;
+        }
+        auto gp_image = sections();
+        gp_image.resize(384);
+        put(gp_image, 16, 1, 2);
+        put(gp_image, 92 + 20, 10);
+        const std::string_view name = "_gp_disp";
+        for (std::size_t i = 0; i < name.size(); ++i)
+        {
+            gp_image[253 + i] = static_cast<std::uint8_t>(name[i]);
+        }
+        gp_image[261] = 0;
+        put(gp_image, 132 + 16, 272);
+        put(gp_image, 272, 1);
+        put(gp_image, 172 + 4, 9); put(gp_image, 172 + 16, 320);
+        put(gp_image, 172 + 20, 16); put(gp_image, 172 + 36, 8);
+        put(gp_image, 212 + 4, 1); put(gp_image, 212 + 16, 288);
+        put(gp_image, 212 + 20, 16);
+        put(gp_image, 288, 0x3c1c0000u); put(gp_image, 292, 0x279cffffu);
+        put(gp_image, 320, 0); put(gp_image, 324, 5);
+        put(gp_image, 328, 4); put(gp_image, 332, 6);
+        const auto gp_file = elf::c_file::open(gp_image);
+        if (!gp_file)
+        {
+            return 38;
+        }
+        const auto gp_report = elf::observe_gp_disp(*gp_file, 4, 0x1000, 0x9001);
+        if (!gp_report || gp_report->pairs.size() != 1u || !gp_report->unresolved.empty() ||
+            gp_report->pairs[0].projection.value != 0x8000u ||
+            gp_report->pairs[0].projection.hi_word != 0x3c1c0001u ||
+            gp_report->pairs[0].projection.lo_word != 0x279c8000u ||
+            elf::observe_gp_disp(*gp_file, 4, 0xfffffffcu, 0) ||
+            elf::observe_gp_disp(*gp_file, 4, 0x1000, 0x9001, 1))
+        {
+            return 39;
+        }
+        put(gp_image, 328, 8);
+        const auto separated_file = elf::c_file::open(gp_image);
+        const auto separated = elf::observe_gp_disp(*separated_file, 4, 0x1000, 0x9001);
+        if (!separated || !separated->pairs.empty() || separated->unresolved.size() != 2u)
+        {
+            return 40;
         }
     }
     if (argc == 4)

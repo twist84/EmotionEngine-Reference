@@ -22,6 +22,7 @@
 #include <ee_reference/mdebug.hpp>
 #include <ee_reference/sony_relocations.hpp>
 #include <ee_reference/mips_relocations.hpp>
+#include <ee_reference/mips_gp_relocations.hpp>
 
 #include <charconv>
 #include <fstream>
@@ -1118,6 +1119,66 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_gp_disp(const elf::c_file& file, std::uint32_t section,
+    std::uint32_t base, std::uint32_t gp)
+{
+    const auto result = elf::observe_gp_disp(file, section, base, gp);
+    if (!result)
+    {
+        std::cerr << "error: GP displacement observation failed (invalid ELF, placement or work limit)\n";
+        return false;
+    }
+    std::cout << "{\"kind\":\"mips_gp_disp_observations\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"target_section\":" << section
+              << ",\"placement_base\":" << base << ",\"gp\":" << gp
+              << ",\"placement_source\":\"caller_supplied\",\"pairs\":[";
+    bool comma = false;
+    for (const auto& pair : result->pairs)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"relocation_section\":" << pair.relocation_section
+                  << ",\"hi_index\":" << pair.hi_index << ",\"lo_index\":" << pair.lo_index
+                  << ",\"symbol_table\":" << pair.symbol_table << ",\"symbol_index\":" << pair.symbol_index
+                  << ",\"hi_offset\":" << pair.hi_offset << ",\"lo_offset\":" << pair.lo_offset
+                  << ",\"hi_place\":" << pair.hi_place << ",\"lo_place\":" << pair.lo_place
+                  << ",\"hi_word\":" << pair.hi_word << ",\"lo_word\":" << pair.lo_word
+                  << ",\"ahl\":" << pair.projection.ahl << ",\"value\":" << pair.projection.value
+                  << ",\"projected_hi\":" << pair.projection.hi_word
+                  << ",\"projected_lo\":" << pair.projection.lo_word << '}';
+    }
+    std::cout << "],\"unresolved\":[";
+    comma = false;
+    for (const auto& row : result->unresolved)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"relocation_section\":" << row.relocation_section
+                  << ",\"relocation_index\":" << row.relocation_index
+                  << ",\"symbol_table\":" << row.symbol_table
+                  << ",\"symbol_index\":" << row.relocation.symbol_field
+                  << ",\"offset\":" << row.relocation.offset
+                  << ",\"info\":" << row.relocation.info << ",\"word\":";
+        if (row.word)
+        {
+            std::cout << *row.word;
+        }
+        else
+        {
+            std::cout << "null";
+        }
+        std::cout << '}';
+    }
+    std::cout << "],\"examined\":" << result->examined << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_mips_halves(const elf::c_file& file, bool extended)
 {
     const auto result = [&]() -> std::expected<elf::s_extended_half_report, elf::e_half_error>
@@ -1795,6 +1856,7 @@ bool inspect(const elf::c_file& file, bool chains)
 
 int main(int argc, char** argv)
 {
+    const bool gp_disp = argc == 6 && std::string_view(argv[1]) == "--mips-gp-disp-json";
     const bool extended_halves = argc == 3 && std::string_view(argv[1]) == "--mips-rel-extended-halves-json";
     const bool mips_halves = extended_halves || (argc == 3 && std::string_view(argv[1]) == "--mips-rel-halves-json");
     const bool erx = argc == 5 && std::string_view(argv[1]) == "--erx-ranges-json";
@@ -1829,10 +1891,11 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
         std::cerr << "Usage: ee-elf [--mips-rel-halves-json|--mips-rel-extended-halves-json|--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
-        std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
+        std::cerr << "       ee-elf --mips-gp-disp-json FILE SECTION BASE GP\n"
+                  << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
                   << "       ee-elf --ee-intraprocedural-json FILE ENTRY [GP]\n"
@@ -1842,7 +1905,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1868,6 +1931,15 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (gp_disp)
+    {
+        std::uint32_t section = 0, base = 0, gp = 0;
+        if (!parse_number(argv[3], section) || !parse_number(argv[4], base) || !parse_number(argv[5], gp))
+        {
+            return 2;
+        }
+        return inspect_gp_disp(*file, section, base, gp) ? 0 : 1;
     }
     if (mips_halves)
     {
