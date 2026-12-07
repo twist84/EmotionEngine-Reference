@@ -98,6 +98,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_primary_device_constraint_tests)
     add_test(NAME reference_primary_device_constraints COMMAND ee_primary_device_constraint_tests)
 
+    add_executable(ee_primary_sif_constraint_tests tests/primary_sif_constraints.cpp)
+    ee_reference_strict(ee_primary_sif_constraint_tests)
+    add_test(NAME reference_primary_sif_constraints COMMAND ee_primary_sif_constraint_tests)
+
     add_executable(ee_primary_ipu_constraint_tests tests/primary_ipu_constraints.cpp)
     ee_reference_strict(ee_primary_ipu_constraint_tests)
     add_test(NAME reference_primary_ipu_constraints COMMAND ee_primary_ipu_constraint_tests)

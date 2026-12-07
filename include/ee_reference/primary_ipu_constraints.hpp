@@ -177,4 +177,74 @@ constexpr bool specified_ipu_bclr_context(bool toipu_active)
 {
     return !toipu_active;
 }
+
+// EE-HW pp.175-176,185. Only caller-observed boundaries are
+ // projected. Unmentioned register fields have no assigned value.
+enum class e_specified_ipu_event { command_issued,ready_for_next,reset_completed,error_detected,start_detected };
+struct s_specified_ipu_event
+{
+    std::uint32_t ctrl_set,ctrl_clear;
+    bool abandon_decoding;
+    std::optional<unsigned> interrupt_source;
+};
+
+constexpr std::optional<s_specified_ipu_event> specified_ipu_event(e_specified_ipu_event event)
+{
+    switch (event)
+    {
+    case e_specified_ipu_event::command_issued:
+        return s_specified_ipu_event{0x80000000u,0xc000u,false,{}};
+    case e_specified_ipu_event::ready_for_next:
+        return s_specified_ipu_event{0u,0x80000000u,false,8u};
+    case e_specified_ipu_event::reset_completed:
+        return s_specified_ipu_event{0u,0x800000ffu,true,{}};
+    case e_specified_ipu_event::error_detected:
+        return s_specified_ipu_event{0x4000u,0u,false,{}};
+    case e_specified_ipu_event::start_detected:
+        return s_specified_ipu_event{0x8000u,0u,false,{}};
+    }
+    return {};
+}
+
+// EE-HW pp.23,175,182. Canonical addresses, not alias decoding.
+struct s_specified_ipu_fifo
+{
+    std::uint32_t address;
+    unsigned width_bits,capacity_qwords,dma_channel;
+    e_specified_register_access access;
+};
+
+constexpr s_specified_ipu_fifo specified_ipu_fifo(bool input)
+{
+    return {input ? 0x10007010u : 0x10007000u,128u,8u,input ? 4u : 3u,
+        input ? e_specified_register_access::write_only : e_specified_register_access::read_only};
+}
+
+// EE-HW pp.177-181,197-198. Logical complete macroblock sizes,
+// not DMA chunking, FIFO occupancy, or a zero-MBC policy.
+struct s_specified_ipu_conversion_size
+{
+    unsigned macroblocks,input_qwords,output_qwords;
+    bool dither_requested,indexed_output;
+    std::optional<bool> dither_effective;
+};
+
+constexpr std::optional<s_specified_ipu_conversion_size> specified_ipu_conversion_size(std::uint32_t word)
+{
+    const unsigned selector = word >> 28u;
+    const unsigned count = word & 2047u;
+    if ((selector != 7u && selector != 8u) || count == 0u)
+    {
+        return {};
+    }
+    const bool rgb16 = (word & 0x08000000u) != 0u;
+    const bool dither = (word & 0x04000000u) != 0u;
+    const bool indexed = selector == 8u && !rgb16;
+    const unsigned input = selector == 7u ? 24u : 64u;
+    const unsigned output = rgb16 ? 32u : indexed ? 8u : 64u;
+    // CSC explicitly limits dithering to RGB16. PACK's INDX4
+    // diagram includes the dither stage; do not infer its effect.
+    return s_specified_ipu_conversion_size{count,count * input,count * output,dither,indexed,
+        indexed && dither ? std::nullopt : std::optional<bool>{dither && rgb16}};
+}
 }

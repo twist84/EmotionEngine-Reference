@@ -59,3 +59,5 @@ R3.5 reinspection: [UFE3 peer binding reader, pinned 88d0e29c](https://github.co
 - **GS-HW** — Sony GS User's Manual v6.0, April 2002, [HTML transcription](https://www.scribd.com/document/784545197/GS-Users-Manual), printed pp.73–78,94–95,101,111–112,122,132–134,144–146,154,156 reviewed 2026-12-07. Reference only; no manual bytes or images vendored. Rendered diagram corroboration outstanding.
 
 - EE-HW additional [PDF mirror](https://manuals.plus/m/55bdc71d3aebc33752a7dad6526b78248b6c258294fcf8a3ebed1f010da22365.pdf), 218 pages, v6.0 April 2002; printed page = PDF index + 1. Rendered pp.17,21,175,182–186,188–189,191–199 inspected 2026-12-07 for R4.5. Earlier R4 findings remain transcription-based until explicitly reverified. Reference only; no manual material redistributed.
+
+EE-HW PDF additionally rendered pp.17,23–24,28,30,42,61,74,175–182,185,197–198 for IPU event/FIFO/conversion and SIF EE DMAC/INTC observations. Other SIF mailbox and software protocol policies retain separate source provenance.

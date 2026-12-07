@@ -129,5 +129,64 @@ int main()
     {
         return 8;
     }
+
+    using event = d::e_specified_ipu_event;
+    constexpr std::uint32_t sets[] = {0x80000000u,0u,0u,0x4000u,0x8000u};
+    constexpr std::uint32_t clears[] = {0xc000u,0x80000000u,0x800000ffu,0u,0u};
+    for (unsigned index = 0u; index < 6u; ++index)
+    {
+        const auto observation = d::specified_ipu_event(static_cast<event>(index));
+        if (observation.has_value() != (index < 5u) ||
+            (observation && (observation->ctrl_set != sets[index] ||
+                observation->ctrl_clear != clears[index] ||
+                (observation->ctrl_set & observation->ctrl_clear) != 0u ||
+                observation->abandon_decoding != (index == 2u) ||
+                observation->interrupt_source != (index == 1u ? std::optional<unsigned>{8u} : std::nullopt))))
+        {
+            return 9;
+        }
+    }
+    for (bool input : {false,true})
+    {
+        const auto fifo = d::specified_ipu_fifo(input);
+        if (fifo.address != (input ? 0x10007010u : 0x10007000u) ||
+            fifo.width_bits != 128u || fifo.capacity_qwords != 8u ||
+            fifo.dma_channel != (input ? 4u : 3u) ||
+            fifo.access != (input ? d::e_specified_register_access::write_only : d::e_specified_register_access::read_only))
+        {
+            return 10;
+        }
+    }
+    for (unsigned code = 0u; code < 16u; ++code)
+    {
+        for (unsigned flags = 0u; flags < 4u; ++flags)
+        {
+            for (unsigned count = 0u; count < 2048u; ++count)
+            {
+                const auto size = d::specified_ipu_conversion_size((code << 28u) | (flags << 26u) | count);
+                const bool valid = (code == 7u || code == 8u) && count != 0u;
+                if (size.has_value() != valid)
+                {
+                    return 11;
+                }
+                if (!size)
+                {
+                    continue;
+                }
+                const bool rgb16 = (flags & 2u) != 0u;
+                const bool dither = (flags & 1u) != 0u;
+                const bool indexed = code == 8u && !rgb16;
+                const auto input = count * (code == 7u ? 24u : 64u);
+                const auto output = count * (rgb16 ? 32u : indexed ? 8u : 64u);
+                if (size->macroblocks != count || size->input_qwords != input ||
+                    size->output_qwords != output || size->indexed_output != indexed ||
+                    size->dither_requested != dither ||
+                    size->dither_effective != (indexed && dither ? std::nullopt : std::optional<bool>{rgb16 && dither}))
+                {
+                    return 12;
+                }
+            }
+        }
+    }
     return 0;
 }
