@@ -35,6 +35,8 @@ if(EE_REFERENCE_BUILD_TOOLS)
     ee_reference_strict(ee-elf)
     add_executable(ee-hw src/hardware.cpp)
     ee_reference_strict(ee-hw)
+    add_executable(ee-mwo3 src/mwo3.cpp)
+    ee_reference_strict(ee-mwo3)
 endif()
 
 if(EE_REFERENCE_INSTALL)
@@ -58,7 +60,7 @@ if(EE_REFERENCE_INSTALL)
         "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfigVersion.cmake"
         DESTINATION "${ee_reference_package_dir}")
     if(EE_REFERENCE_BUILD_TOOLS)
-        install(TARGETS ee-disasm ee-elf ee-hw RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     endif()
 endif()
 
@@ -303,6 +305,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
         find_package(Python3 COMPONENTS Interpreter QUIET)
         if(Python3_Interpreter_FOUND)
+            add_test(NAME mwo3_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mwo3_interchange.py" $<TARGET_FILE:ee-mwo3>)
             add_test(NAME primary_vu_inventory_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_primary_vu_inventory.py" $<TARGET_FILE:ee-disasm>)

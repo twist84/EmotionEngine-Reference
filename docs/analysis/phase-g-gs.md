@@ -17,3 +17,5 @@ The report describes six repeated runs of one identical stream. 143 words vary a
 Native tests cover 256 finite one-word comparison tuples, full 4 MiB synthetic extent including final word, exact membership versus numeric interval, sample order and malformed input. No new hardware result or renderer implementation. CI pending. Existing GS transfer/address APIs and ELF inspection unchanged.
 
 G5.1 validation: exact archive 16060762731 inner Git SHA 8cd23b815679a9931febd3fdf78095634ca3e1d9 verified; GCC 14.2/Ninja Release built all three new native targets, focused CTest 3/3 passed in 0.04 s. [Library CI 47824523745](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47824523745) Linux in_progress, Windows in_progress; structural CI 47824523868 passed. No newly observed physical evidence.
+
+Final G5.1 Windows and Linux library CI 47824523745 completed successfully. No outstanding failure in that batch.
