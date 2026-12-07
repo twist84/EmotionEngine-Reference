@@ -1,5 +1,6 @@
 #include <ee_reference/toolchain_json.hpp>
 #include <ee_reference/dwarf1_json.hpp>
+#include <ee_reference/dwarf1_associations_json.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -11,10 +12,11 @@ namespace elf = ee_reference::elf;
 int main(int argc,char** argv)
 {
     int status = 1;
-    const bool dwarf1=argc==3 && std::string_view(argv[1])=="--dwarf1";
+    const bool associations=argc==3 && std::string_view(argv[1])=="--dwarf1-associations";
+    const bool dwarf1=associations || (argc==3 && std::string_view(argv[1])=="--dwarf1");
     if (argc != 2 && !dwarf1)
     {
-        std::cerr << "usage: ee-toolchain [--dwarf1] <elf-file>\n";
+        std::cerr << "usage: ee-toolchain [--dwarf1|--dwarf1-associations] <elf-file>\n";
     }
     else
     {
@@ -54,7 +56,8 @@ int main(int argc,char** argv)
                     else
                     {
                         std::cout.imbue(std::locale::classic());
-                        if (elf::write_dwarf1_json(std::cout,*debug))
+                        if (associations ? elf::write_dwarf1_associations_json(std::cout,*debug) :
+                            elf::write_dwarf1_json(std::cout,*debug))
                         {
                             status=0;
                         }
