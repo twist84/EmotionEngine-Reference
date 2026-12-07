@@ -102,6 +102,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_primary_gif_constraint_tests)
     add_test(NAME reference_primary_gif_constraints COMMAND ee_primary_gif_constraint_tests)
 
+    add_executable(ee_primary_gs_constraint_tests tests/primary_gs_constraints.cpp)
+    ee_reference_strict(ee_primary_gs_constraint_tests)
+    add_test(NAME reference_primary_gs_constraints COMMAND ee_primary_gs_constraint_tests)
+
     add_executable(ee_vif_observation_tests tests/vif_observations.cpp)
     ee_reference_strict(ee_vif_observation_tests)
     add_test(NAME reference_vif_observations COMMAND ee_vif_observation_tests)
