@@ -58,7 +58,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | Stage | Scope | Status / acceptance target |
 | --- | --- | --- |
 | I1 | Primary specification audits | Active; alternate GS retrieval failed, rendered review remains open |
-| I2 | Compiler/assembler differentials | Actual pinned GCC/GAS and useful-delay short-loop control; SN Systems identities/recipes |
+| I2 | Compiler/assembler differentials | I2.1 optional pinned GCC/GAS object workflow implemented, actual CI pending; useful-delay toggle and signed-low relocation controls; SN Systems identity residual |
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | Directed overlay/relocation/receiver provenance, explicit unknowns; no automatic ownership |
 | I5 | Independent instruction execution | Original fixtures and pinned execution/decoder peers, explicit numerical disagreements |

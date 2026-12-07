@@ -622,3 +622,5 @@ H8 [integrated acceptance](phase-h-acceptance.md) complete for delivered scope. 
 Phase I authorised after H8. [I1/I3.1 audit](../analysis/phase-i-residual-research.md) records inaccessible GS PDF endpoints and seven exact source blobs across three pinned candidate projects. Source-only documentation batch; no new implementation, actual compiler execution, local build or hardware validation. H8 accepted baseline unchanged.
 
 I3.2 [remaining pinned candidate screens](../analysis/phase-i-residual-research.md#i32--remaining-four-pinned-source-screens) complete: 13 exact blobs, I3-D1 source-inspected nested trace interval witness. All 21 pins now have evidence beyond candidate identity. Source-only documentation; no code/test change, actual target compiler execution or new physical evidence. Local target GCC/GAS absent; next I2 optional CI fixtures.
+
+I2.1 optional pinned public GCC/GAS workflow and original object fixtures added. Actual CI pending; no target execution or local integrated pass claimed. No shared library or existing CLI changes; prior acceptance retained.
