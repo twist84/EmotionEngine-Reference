@@ -8,8 +8,8 @@
 | Discovery stages 0–7 | [Acceptance report](discovery-acceptance.md) |
 | R3 — 6/6 | [Formats acceptance](r3-formats-acceptance.md) |
 | R1 — 6/6 | [Scalar acceptance](r1-scalar-acceptance.md) |
-| R4.1 | [Hardware audit](../hardware/r4-primary-audit.md), [CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) both passed |
-| R4.2 register batch | [CI 47805890938](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47805890938): Linux: Passed; Windows: Passed at review |
+| R4 — 6/6 | [Hardware acceptance](r4-hardware-acceptance.md) |
+| R2 — 4/4 | [VU/COP2 acceptance](r2-vu-acceptance.md) |
 
 The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
 
@@ -457,3 +457,7 @@ R2.1 primary VU control: rendered EE-VU pp.20–22,200–204,250; additive CCR m
 R2.2 primary VU placement/launch: rendered EE-VU pp.18–19,50–55,61,63–64,127–128,175–176,204,249–250; canonical aperture contexts, raw/normalized launch units, concurrent EE/VIF ambiguity, pair-level E-delay/literal constraints, unwrapped delay/target coordinates. 196608 aperture, 524288 launch, 5242880 target and 256 placement fixtures. R2.1 Linux passed; Windows pending. New CI pending. [R2 audit](../isa/r2-primary-audit.md#r22--placement-address-units-and-launch-contexts).
 
 R2.3 dependency/publication/flag queries: rendered EE-VU pp.40–41,44–46,48–50,211. 1048576 VF dependency queries, 80 VI contexts, 8 priorities, 10 flag classes, 81 collision classes, 7 publication queries plus malformed inputs. R2.1 both passed, R2.2 Linux passed/Windows pending at inspection; new CI pending. Existing F2 models unchanged. [R2 audit](../isa/r2-primary-audit.md#r23--dependency-publication-and-flag-classes).
+
+## R2 integrated acceptance (2026-12-07)
+
+Implementation 2ca8282, fixture correction d61a1b9. CI 47819118779 Linux/Windows both 75/75 CTest, historical comparisons and installed/embedded consumers. Verified inner git archive SHA, GCC 14.2 Release focused 8/8; ee-elf SHA-256 identical to R1/R3/R4. [R2 acceptance](r2-vu-acceptance.md) records scope, archive identity, exact hashes and residual evidence. No fresh retail or physical hardware execution.

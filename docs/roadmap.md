@@ -8,14 +8,14 @@ Independent architectural reference research; not a runtime migration or emulato
 | --- | --- | --- |
 | R0 — Sources and evidence | Foundation established | Maintain exact pins, provenance, rights and evidence classification |
 | R1 — Scalar ISA and coprocessor fields | [Accepted](validation/r1-scalar-acceptance.md), 6/6 stages | 267/267 scalar patterns; selected contextual constraints. Full instruction legality, physical exceptions, COP0 event/cache behavior and COP1 numerical precision remain evidence-dependent |
-| R2 — VU/COP2 | **Active**: [R2 primary audit](isa/r2-primary-audit.md); original F2 accepted | Revisit unit-specific fields/placement, transfers, flags, dependencies and numerical/timing uncertainties without claiming full silicon accuracy |
+| R2 — VU/COP2 | [Accepted](validation/r2-vu-acceptance.md), 4/4 batches; original F2 accepted | Primary contextual inventory accepted; physical timing, concurrency and numerical uncertainties remain evidence-dependent |
 | R3 — Executable formats | [Accepted](validation/r3-formats-acceptance.md), 6/6 stages | Read-only projections; real loader negotiation, arbitrary interleaved relocation association and general linking remain outside scope |
 | R4 — Hardware interfaces | [Accepted](validation/r4-hardware-acceptance.md), 6/6 stages | Documented register fields, access/transfer constraints, explicit event boundaries, independent tests and interchange; physical ordering/timing remains separate |
-| R5 — Behavioural evidence | [Original F4 accepted](validation/phase-f-acceptance.md); residual work pending | Preserve exact hardware-recorded transcripts; independent differential candidates, remaining numerical disagreements and hardware probes |
+| R5 — Behavioural evidence | **Active**: [Original F4 accepted](validation/phase-f-acceptance.md); residual work pending | Preserve exact hardware-recorded transcripts; independent differential candidates, remaining numerical disagreements and hardware probes |
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-The current residual sequence is **R2 → R5**. R1, R3 and R4 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted.
+The remaining residual milestone is **R5**. R1–R4 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted.
 
 ## R4 — Hardware interface residual work
 
