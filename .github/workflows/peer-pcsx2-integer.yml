@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/peer-pcsx2-integer.yml'
+      - '.github/actions/ccache/action.yml'
       - 'tests/pcsx2_integer_probe.cpp'
       - 'tests/pcsx2_peer/**'
       - 'tests/test_pcsx2_integer_peer.py'
@@ -38,6 +39,9 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/pcsx2-evidence/reference-revision.txt"
           git -C peer-pcsx2 diff --exit-code
           { clang++ --version; cmake --version; uname -a; } > "$RUNNER_TEMP/pcsx2-evidence/toolchain.txt"
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-pcsx2-integer
       - name: Build unchanged isolated handler translation units
         run: |
           cmake -S tests/pcsx2_peer -B "$RUNNER_TEMP/pcsx2-build" -G Ninja -DPCSX2_ROOT="$GITHUB_WORKSPACE/peer-pcsx2" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ 2>&1 | tee "$RUNNER_TEMP/pcsx2-evidence/configure.log"
@@ -62,3 +66,11 @@ jobs:
           path: ${{ runner.temp }}/pcsx2-evidence
           retention-days: 3
           if-no-files-found: warn
+
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi

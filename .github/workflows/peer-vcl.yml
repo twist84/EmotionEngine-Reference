@@ -6,6 +6,7 @@ on:
     paths:
       - 'tests/test_vcl_object.py'
       - '.github/workflows/peer-vcl.yml'
+      - '.github/actions/ccache/action.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,9 +36,20 @@ jobs:
         run: |
           go build -o "${{ runner.temp }}/vcl" ./cmd/vcl
           go build -o "${{ runner.temp }}/vcl-objdump" ./cmd/vcl-objdump
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-vcl
       - name: Build existing native inspection tools
         run: |
           cmake -S . -B build -DEE_REFERENCE_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target ee-elf ee-disasm --parallel 2
       - name: Check actual object interchange
         run: python -W error tests/test_vcl_object.py --elf-tool build/ee-elf --disasm-tool build/ee-disasm --peer-root peer-vcl --vcl "${{ runner.temp }}/vcl" --objdump "${{ runner.temp }}/vcl-objdump"
+
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi

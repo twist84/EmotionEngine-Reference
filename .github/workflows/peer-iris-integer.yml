@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/peer-iris-integer.yml'
+      - '.github/actions/ccache/action.yml'
       - 'tests/iris_integer_probe.cpp'
       - 'tests/iris_peer/**'
       - 'tests/test_iris_integer_peer.py'
@@ -38,6 +39,9 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/iris-evidence/reference-revision.txt"
           git -C peer-iris diff --exit-code
           { c++ --version; cmake --version; uname -a; } > "$RUNNER_TEMP/iris-evidence/toolchain.txt"
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-iris-integer
       - name: Build isolated current interpreter
         run: |
           cmake -S tests/iris_peer -B "$RUNNER_TEMP/iris-build" -DIRIS_ROOT="$GITHUB_WORKSPACE/peer-iris" -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/iris-evidence/configure.log"
@@ -60,3 +64,11 @@ jobs:
           path: ${{ runner.temp }}/iris-evidence
           retention-days: 3
           if-no-files-found: warn
+
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi

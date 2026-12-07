@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/peer-play-vu.yml'
+      - '.github/actions/ccache/action.yml'
       - 'tests/*vu*peer*capture*'
       - 'tests/peer_vu_capture_protocol.hpp'
       - 'tests/play_vu_capture.cmake'
@@ -49,6 +50,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build libcurl4-openssl-dev libbz2-dev libicu-dev zlib1g-dev libzstd-dev pkg-config
           { c++ --version; cmake --version; ninja --version; uname -a; } > "$RUNNER_TEMP/play-evidence/toolchain.txt"
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-play-vu
       - name: Configure isolated test build
         env:
           REFERENCE_ROOT: ${{ github.workspace }}
@@ -86,3 +90,11 @@ jobs:
           path: ${{ runner.temp }}/play-evidence
           retention-days: 3
           if-no-files-found: warn
+
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi

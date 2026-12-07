@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/peer-qemu-r5900.yml'
+      - 'tools/ci_toolchain_cache.py'
+      - '.github/actions/ccache/action.yml'
       - 'tests/test_qemu_r5900_peer.py'
       - 'tests/test_integer_exact_oracle.py'
       - 'tests/peer_oracle_probe.cpp'
@@ -55,18 +57,52 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libpixman-1-dev zlib1g-dev python3 python3-distutils bison flex
           { gcc --version; python3 --version; make --version; uname -a; } > "$RUNNER_TEMP/qemu-evidence/toolchain.txt"
+      - name: Identify exact QEMU build environment
+        id: host
+        run: |
+          key=$(python3 -W error tools/ci_toolchain_cache.py host)
+          test -n "$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Restore exact QEMU executable
+        id: qemu
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/qemu-tools
+          key: r5900-qemu-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.host.outputs.key }}-${{ hashFiles('.github/workflows/peer-qemu-r5900.yml', 'tools/ci_toolchain_cache.py') }}
+      - name: Verify restored QEMU executable
+        if: steps.qemu.outputs.cache-hit == 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/qemu-tools" --key "${{ steps.qemu.outputs.cache-primary-key }}"
       - name: Configure isolated Linux-user build
+        if: steps.qemu.outputs.cache-hit != 'true'
         run: |
           cd "$RUNNER_TEMP/qemu-build"
           "$GITHUB_WORKSPACE/peer-qemu/configure" --target-list=mips64el-linux-user --enable-linux-user --disable-system --disable-docs --disable-tools --disable-guest-agent --disable-capstone --disable-slirp --disable-fdt --disable-git-update --disable-werror 2>&1 | tee "$RUNNER_TEMP/qemu-evidence/configure.log"
-      - name: Build and verify source
+      - name: Build pinned QEMU executable
+        if: steps.qemu.outputs.cache-hit != 'true'
         run: |
           make -C "$RUNNER_TEMP/qemu-build" -j 4 2>&1 | tee "$RUNNER_TEMP/qemu-evidence/build.log"
+          mkdir "$RUNNER_TEMP/qemu-tools"
+          cp "$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el" "$RUNNER_TEMP/qemu-tools/"
+          git -C peer-qemu diff --exit-code
+      - name: Seal completed QEMU build
+        if: steps.qemu.outputs.cache-hit != 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py seal --root "$RUNNER_TEMP/qemu-tools" --key "${{ steps.qemu.outputs.cache-primary-key }}"
+      - name: Save completed QEMU build
+        if: steps.qemu.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/qemu-tools
+          key: ${{ steps.qemu.outputs.cache-primary-key }}
+      - name: Verify source and selected QEMU executable
+        run: |
+          python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/qemu-tools" --key "${{ steps.qemu.outputs.cache-primary-key }}"
+          cp "$RUNNER_TEMP/qemu-tools/.reference-cache-manifest.json" "$RUNNER_TEMP/qemu-evidence/toolchain-cache-manifest.json"
+          printf '%s\n' "${{ steps.qemu.outputs.cache-hit }}" > "$RUNNER_TEMP/qemu-evidence/toolchain-cache-hit.txt"
           git -C peer-qemu diff --submodule=diff > "$RUNNER_TEMP/qemu-evidence/post-build.diff"
           git -C peer-qemu diff --exit-code
           git -C peer-qemu submodule status ui/keycodemapdb tests/fp/berkeley-testfloat-3 tests/fp/berkeley-softfloat-3 > "$RUNNER_TEMP/qemu-evidence/post-build-submodules.txt"
           cmp "$RUNNER_TEMP/qemu-evidence/submodules.txt" "$RUNNER_TEMP/qemu-evidence/post-build-submodules.txt"
-          qemu="$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el"
+          qemu="$RUNNER_TEMP/qemu-tools/qemu-mips64el"
           sha256sum "$qemu" > "$RUNNER_TEMP/qemu-evidence/executable.sha256"
           "$qemu" --version > "$RUNNER_TEMP/qemu-evidence/version.txt"
           cpu_help_status=0
@@ -77,7 +113,7 @@ jobs:
       - name: Execute original fixtures
         run: |
           ulimit -c 0
-          python3 -W error tests/test_qemu_r5900_peer.py --qemu "$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el" --output "$RUNNER_TEMP/qemu-evidence/matched"
+          python3 -W error tests/test_qemu_r5900_peer.py --qemu "$RUNNER_TEMP/qemu-tools/qemu-mips64el" --output "$RUNNER_TEMP/qemu-evidence/matched"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
@@ -97,6 +133,9 @@ jobs:
         with:
           name: qemu-r5900-execution-evidence
           path: qemu-evidence
+      - uses: ./.github/actions/ccache
+        with:
+          scope: qemu-compare
       - name: Group actual QEMU observations with native multi-oracle
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
@@ -107,3 +146,11 @@ jobs:
           name: qemu-r5900-multi-oracle
           path: multi-oracle.json
           retention-days: 3
+
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi

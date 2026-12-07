@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/peer-dobie-integer.yml'
+      - '.github/actions/ccache/action.yml'
       - 'tests/dobie_integer_probe.cpp'
       - 'tests/dobie_peer/**'
       - 'tests/test_dobie_integer_peer.py'
@@ -38,6 +39,9 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/dobie-evidence/reference-revision.txt"
           git -C peer-dobie diff --exit-code
           { c++ --version; cmake --version; uname -a; } > "$RUNNER_TEMP/dobie-evidence/toolchain.txt"
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-dobie-integer
       - name: Build isolated core without Qt or BIOS
         run: |
           cmake -S tests/dobie_peer -B "$RUNNER_TEMP/dobie-build" -DDOBIE_ROOT="$GITHUB_WORKSPACE/peer-dobie" -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/dobie-evidence/configure.log"
@@ -55,6 +59,14 @@ jobs:
           path: ${{ runner.temp }}/dobie-evidence
           retention-days: 3
           if-no-files-found: warn
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi
+
   compare:
     needs: dobie
     runs-on: ubuntu-latest
@@ -67,6 +79,9 @@ jobs:
         with:
           name: dobie-integer-execution-evidence
           path: dobie-evidence
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-dobie-integer-compare
       - name: Group observed results
         run: |
           test "$(cat dobie-evidence/source-revision.txt)" = 68dd073e751960fd01c839ac34ce6e056d70024a
@@ -80,3 +95,11 @@ jobs:
           name: dobie-integer-multi-oracle
           path: multi-oracle.json
           retention-days: 3
+
+      - name: Report native compilation cache statistics
+        if: always()
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi

@@ -31,6 +31,8 @@ on:
       - 'tools/compare_ghidra_registers.py'
       - 'data/comparisons/**'
       - '.github/workflows/library.yml'
+      - '.github/actions/ccache/action.yml'
+      - 'tools/ci_toolchain_cache.py'
   pull_request:
     paths:
       - 'data/isa/**'
@@ -60,6 +62,8 @@ on:
       - 'tools/compare_ghidra_registers.py'
       - 'data/comparisons/**'
       - '.github/workflows/library.yml'
+      - '.github/actions/ccache/action.yml'
+      - 'tools/ci_toolchain_cache.py'
   workflow_dispatch:
 
 permissions:
@@ -110,10 +114,48 @@ jobs:
         run: python -W error tools/compare_ghidra_mmio.py
       - name: Check Ghidra register comparison
         run: python -W error tools/compare_ghidra_registers.py
+      - uses: ./.github/actions/ccache
+        if: runner.os == 'Linux'
+        with:
+          scope: library-release
+      - name: Identify exact Windows build environment
+        if: runner.os == 'Windows'
+        id: windows_host
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationVersion
+          if (-not $vs) { throw 'Visual Studio C++ toolchain not found' }
+          $cmake = cmake --version
+          $identity = @($env:ImageOS, $env:ImageVersion, $env:RUNNER_ARCH, $env:GITHUB_WORKSPACE, $vs, $cmake) -join "`n"
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+          "key=$hash" >> $env:GITHUB_OUTPUT
+      - name: Restore exact Windows reference build
+        if: runner.os == 'Windows'
+        id: windows_build
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: build
+          key: reference-windows-build-v1-${{ steps.windows_host.outputs.key }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'include/**', 'src/**', 'tests/**', 'integrations/**', 'data/**', 'tools/**', '.gitattributes', '.github/workflows/library.yml') }}
+      - name: Verify restored Windows build inventory
+        if: runner.os == 'Windows' && steps.windows_build.outputs.cache-hit == 'true'
+        run: python -W error tools/ci_toolchain_cache.py verify --root build --key "${{ steps.windows_build.outputs.cache-primary-key }}"
       - name: Configure
+        if: runner.os != 'Windows' || steps.windows_build.outputs.cache-hit != 'true'
         run: cmake -S . -B build -DBUILD_TESTING=ON
       - name: Build
+        if: runner.os != 'Windows' || steps.windows_build.outputs.cache-hit != 'true'
         run: cmake --build build --config Release
+      - name: Seal completed Windows reference build
+        if: runner.os == 'Windows' && steps.windows_build.outputs.cache-hit != 'true'
+        run: python -W error tools/ci_toolchain_cache.py seal --root build --key "${{ steps.windows_build.outputs.cache-primary-key }}"
+      - name: Save completed Windows reference build
+        if: runner.os == 'Windows' && steps.windows_build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: build
+          key: ${{ steps.windows_build.outputs.cache-primary-key }}
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Checkout pinned historical EFU corpus
@@ -203,3 +245,11 @@ jobs:
         run: cmake --build embedded-build --config Release
       - name: Test embedded consumer
         run: ctest --test-dir embedded-build -C Release --output-on-failure
+
+      - name: Report native compilation cache statistics
+        if: always() && runner.os == 'Linux'
+        shell: bash
+        run: |
+          if command -v ccache >/dev/null; then
+            ccache --show-stats
+          fi
