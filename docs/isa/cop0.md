@@ -51,3 +51,7 @@ The independent `cop0_transfer.hpp` classifier distinguishes ordinary MFC0/MTC0 
 ## Selected ordinary write and Count effects
 
 `cop0_register_effects.hpp` independently projects selected ordinary register writes, separate from the pinned runtime raw write policy. EE-CORE v6.0 pp.66,68,70,72,75,78: Context PTEBase replaces only the software field, Wired resets Random or is undefined above 47, Compare clears IP7, Cause and Random are read-only, Config preserves hardware configuration and validates K0. Fixed-zero fields normalize in this projection, without asserting arbitrary reserved write behavior. Count advance is caller-clock-driven and observes positive-increment equality, including wrap; existing pending IP7 remains latched. Initial equality without a clock, concurrent writes, clock conversion and actual interrupt delivery are outside scope.
+
+## Ordinary TLB register and probe fields
+
+`cop0_tlb_fields.hpp` provides raw PageMask/EntryHi/EntryLo projections for canonical ordinary entries, reusing the extracted MASK representation in `primary_constraints.hpp`. G is combined on write and replicated on read; VPN2 is masked; PFN bits preserved. The bounded probe requires all 48 ordinary slots and distinguishes hit, miss with partially known Index, multiple and unspecified. Scratchpad readback/probe, reserved C-field writes, access usability, placement and synchronization effects are not inferred. See [H5 audit](../analysis/phase-h-kernel-mmu.md) for primary pages and kernel comparisons.

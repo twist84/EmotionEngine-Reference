@@ -63,3 +63,7 @@ See [decoder audit](phase-h-decoders.md). Pinned source contains VIADDI, VSQRT a
 ## H2.4 GCC source screen
 
 See [pinned GCC audit](phase-h-llvm.md#h24--pinned-upstream-gcc-source-screen) for scalar selection predicates, assembler-managed short-loop policy and reused compiler real format. Seven exact source blobs inspected; no GCC execution, no imported implementation or new hardware claim.
+
+## H5 kernel and MMU source screen
+
+Five pinned projects inspected; see [H5 audit](phase-h-kernel-mmu.md). R5900 kernel policy, generic R4000 peer model, assembler overrides and service conventions remain distinct from primary CPU constraints. No kernel boot, QEMU execution or hardware claims.

@@ -44,7 +44,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 actual pinned LLVM objects](analysis/phase-h-llvm.md) validated within fixture scope; H2.4 GCC source screen complete; SN Systems, distinguishing short-loop fixture and broader toolchain review pending |
 | H3 | Independent decoder validation | Scoped Rabbitizer H3.1–4 validated: [11981-word selector/context and 37019-word targeted operand differential](analysis/phase-h-decoders.md); broader multi-oracle/effect coverage under H7 |
 | H4 | Advanced static analysis | Accepted within scope: [H4.1–3 ET_REL fingerprints, symbol ranges, MWo3 overlays and candidate matching](analysis/phase-h-static-analysis.md); H4.4 linked ELF/CLI accepted (112/112 Linux, exact-source 4/4, unchanged ee-elf); complete within scope; no inferred ownership |
-| H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
+| H5 | Kernel and MMU | Active: [H5.1 five pinned sources and H5.2 ordinary TLB field/probe projections](analysis/phase-h-kernel-mmu.md); local 2/2, CI pending; scratchpad probe and sequencing residual |
 | H6 | Device and runtime observations | Pending: graphics submission, cache, SIF/IPU and runtime ordering; compare lineage, no inferred physical timing |
 | H7 | Validation infrastructure | Pending: bounded corpus, mutation, malformed formats, multi-oracle and evidence coverage |
 | H8 | Integrated acceptance | Pending: version-1 compatibility, active Linux CI, package consumers, exact-source and private parity where warranted |

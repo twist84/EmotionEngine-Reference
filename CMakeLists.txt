@@ -82,6 +82,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_encoding_observation_tests)
     add_test(NAME reference_encoding_observations COMMAND ee_encoding_observation_tests)
 
+    add_executable(ee_cop0_tlb_fields_tests tests/cop0_tlb_fields.cpp)
+    ee_reference_strict(ee_cop0_tlb_fields_tests)
+    add_test(NAME reference_cop0_tlb_fields COMMAND ee_cop0_tlb_fields_tests)
+
     add_executable(ee_coprocessor_access_tests tests/coprocessor_access.cpp)
     ee_reference_strict(ee_coprocessor_access_tests)
     add_test(NAME reference_coprocessor_access COMMAND ee_coprocessor_access_tests)
