@@ -1,0 +1,62 @@
+name: Optional pinned Iris EE single-step execution
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-iris-integer.yml'
+      - 'tests/iris_integer_probe.cpp'
+      - 'tests/iris_peer/**'
+      - 'tests/test_iris_integer_peer.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  iris:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: allkern/iris
+          ref: 90dae6afaa055444bdf89fa04f14cffafc271f9f
+          persist-credentials: false
+          path: peer-iris
+      - name: Verify source
+        run: |
+          mkdir -p "$RUNNER_TEMP/iris-evidence"
+          test "$(git -C peer-iris rev-parse HEAD)" = 90dae6afaa055444bdf89fa04f14cffafc271f9f
+          test "$(git -C peer-iris hash-object src/ee/ee_cached.cpp)" = 2862bc92bff066c79ebc5d5d4fe11ff242651dd6
+          test "$(git -C peer-iris hash-object src/ee/vu_cached.cpp)" = 74bc21e1959445353d9381f2777f922ffa71d5af
+          test "$(git -C peer-iris hash-object src/ee/ee_def.hpp)" = fa31a39e92b1cece1b1ddf8ab4af1ef08e243eb1
+          git -C peer-iris rev-parse HEAD > "$RUNNER_TEMP/iris-evidence/source-revision.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/iris-evidence/reference-revision.txt"
+          git -C peer-iris diff --exit-code
+          { c++ --version; cmake --version; uname -a; } > "$RUNNER_TEMP/iris-evidence/toolchain.txt"
+      - name: Build isolated current interpreter
+        run: |
+          cmake -S tests/iris_peer -B "$RUNNER_TEMP/iris-build" -DIRIS_ROOT="$GITHUB_WORKSPACE/peer-iris" -DCMAKE_BUILD_TYPE=Release 2>&1 | tee "$RUNNER_TEMP/iris-evidence/configure.log"
+          cmake --build "$RUNNER_TEMP/iris-build" --target ee_iris_integer_probe -j 4 2>&1 | tee "$RUNNER_TEMP/iris-evidence/build.log"
+          git -C peer-iris diff --submodule=diff > "$RUNNER_TEMP/iris-evidence/post-build.diff"
+          git -C peer-iris diff --exit-code
+      - name: Execute original GPR fixtures via ee_step
+        run: |
+          ulimit -c 0
+          python3 -W error tests/test_iris_integer_peer.py --peer "$RUNNER_TEMP/iris-build/ee_iris_integer_probe" --capture "$RUNNER_TEMP/iris-evidence/matched" --revision "$(git rev-parse HEAD)"
+      - name: Group actual observations
+        run: |
+          cmake -S . -B "$RUNNER_TEMP/reference-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build "$RUNNER_TEMP/reference-build" --target ee_peer_oracle_probe ee_integer_exact_probe -j 4
+          python3 -W error tests/test_iris_integer_peer.py --probe "$RUNNER_TEMP/reference-build/ee_peer_oracle_probe" --integer "$RUNNER_TEMP/reference-build/ee_integer_exact_probe" --capture "$RUNNER_TEMP/iris-evidence/matched" --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/iris-evidence/multi-oracle.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iris-integer-execution-evidence
+          path: ${{ runner.temp }}/iris-evidence
+          retention-days: 3
+          if-no-files-found: warn
