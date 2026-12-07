@@ -4,8 +4,8 @@ Separate primary documented fields from existing source-observed policies and ph
 
 | Batch | Scope | State |
 | --- | --- | --- |
-| R4.1 | INTC, timer registers and caller event boundaries | Initial implementation |
-| R4.2 | DMAC global and channel registers, chain/tag restrictions | Pending |
+| R4.1 | INTC, timer registers and caller event boundaries | Accepted (47804964540) |
+| R4.2 | DMAC global and channel registers, chain/tag restrictions | Register batch implemented |
 | R4.3 | VIF register, command and transfer boundaries | Pending |
 | R4.4 | GIF/GS path, packet and transfer constraints | Pending |
 | R4.5 | IPU/SIF documented fields and explicit residuals | Pending |
@@ -21,3 +21,5 @@ EE-HW v6.0 printed pp.28–31 and 34–39 (HTML transcription, source catalogue)
 - No reset-state, bus-width legality, prescaler phase, clock or gate event scheduling, interrupt delivery or physical timing claims.
 
 Native tests enumerate all 32 source indices, all 32768 documented INTC write patterns for each of two registers, four timer register selections across valid and invalid indices, all 4096 mode patterns and 16384 mode/flag combinations. CI pending. Existing source-observed helpers unchanged.
+
+R4.2 initial DMAC register batch: EE-HW v6.0 HTML transcription pp.63–80 reviewed, not rendered diagrams. Nine global and 44 channel register instances, documented masks/access directions, D_CTRL selectors/release cycles, D_STAT documented status clear/mask toggle with stall/MFIFO/bus-error causes, D_PCR CPCOND0 and channel-enable predicate, MFIFO power-of-two size and alignment, CHCR mode/stack and normal/interleave nonzero-QWC observations. Primary projection separate from source-observed helpers; no DMA execution/arbitration/exception delivery. Tests cover 1,048,576 CPCOND0 pairs, 2048 control words, 176 channel predicate cases, 77 channel register queries, 640 start-field combinations, 28 ring sizes and directed status/invalid cases. R4.1 reference CI 47804964557 and library 47804964540 passed both platforms. New CI pending. Next source/destination chain restrictions, suspend/restart, and event boundary audit. No local or hardware execution claimed.
