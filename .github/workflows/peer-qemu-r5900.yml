@@ -67,8 +67,11 @@ jobs:
           qemu="$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el"
           sha256sum "$qemu" > "$RUNNER_TEMP/qemu-evidence/executable.sha256"
           "$qemu" --version > "$RUNNER_TEMP/qemu-evidence/version.txt"
-          "$qemu" -cpu help > "$RUNNER_TEMP/qemu-evidence/cpus.txt"
-          grep -w R5900 "$RUNNER_TEMP/qemu-evidence/cpus.txt"
+          cpu_help_status=0
+          "$qemu" -cpu help > "$RUNNER_TEMP/qemu-evidence/cpus.txt" || cpu_help_status=$?
+          printf '%s\n' "$cpu_help_status" > "$RUNNER_TEMP/qemu-evidence/cpu-help-status.txt"
+          test "$cpu_help_status" -eq 1
+          grep -Fx "MIPS 'R5900'" "$RUNNER_TEMP/qemu-evidence/cpus.txt"
       - name: Execute original fixtures
         run: |
           ulimit -c 0
