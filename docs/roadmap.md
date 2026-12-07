@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I I3 scoped source screen. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I7 robustness checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -63,7 +63,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
 | I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
 | I6 | Multi-emulator validation | [Scoped acceptance](validation/phase-i6-acceptance.md): five actual peers, joint grouping validated, final Linux 132/132 and both consumers; no hardware inference |
-| I7 | Robustness | [Robustness audit](analysis/phase-i-robustness.md): I7.1 Clang 133/133 and consumers passed; I7.2 4096 mixed cases locally passed strict and sanitized; exact legacy parity restored, final restored-revision gates running, further fuzzing next |
+| I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 fuzz executions without observed findings, final integrated gate running |
 | I8 | Physical evidence reconciliation | Actual verified captures where available; defer otherwise |
 | I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
 
