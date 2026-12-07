@@ -1,4 +1,5 @@
 #include <ee_reference/disassembly.hpp>
+#include <ee_reference/ee_encoding_audit_json.hpp>
 
 #include <charconv>
 #include <array>
@@ -130,6 +131,7 @@ int usage()
 {
     std::cerr << "Usage: ee-disasm [--json] [--pc ADDRESS] ee WORD\n"
               << "       ee-disasm [--json] [--pc ADDRESS] vu0|vu1 LOWER UPPER\n"
+              << "       ee-disasm --encoding-audit-json ee WORD\n"
               << "       ee-disasm --jsonl --pc ADDRESS ee|vu0|vu1 --file FILE\n"
               << "Numbers: decimal or 0x-prefixed hexadecimal; VU PC is a byte address.\n";
     return 2;
@@ -138,6 +140,16 @@ int usage()
 
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::string_view(argv[1]) == "--encoding-audit-json")
+    {
+        std::uint32_t word = 0;
+        if (argc != 4 || std::string_view(argv[2]) != "ee" || !parse_word(argv[3],word))
+        {
+            return usage();
+        }
+        std::cout << ee::ee_word_encoding_audit_json(word) << '\n';
+        return std::cout ? 0 : 1;
+    }
     ee::s_disassembly_options options{};
     bool json = false;
     bool jsonl = false;

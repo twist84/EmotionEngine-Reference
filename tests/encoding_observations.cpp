@@ -75,6 +75,16 @@ int main()
         }
         specialized_leaves += audit->specialized_fields != 0u ? 1u : 0u;
         primary_leaves += audit->primary_observed ? 1u : 0u;
+        const auto provenance = ee::ee_primary_evidence(ins);
+        const auto word_audit = ee::audit_ee_word_encoding(ins.value);
+        if (!provenance || !word_audit.primary || !word_audit.coverage ||
+            word_audit.primary->pattern != provenance->pattern ||
+            provenance->pattern->mask != audit->primary ||
+            provenance->pattern->printed_page == 0u ||
+            word_audit.fixed_fields != ee::e_spec_constraint::matches)
+        {
+            return 61;
+        }
         // Independent per-bit operand membership oracle.
         for (unsigned bit = 0u; bit < 32u; ++bit)
         {

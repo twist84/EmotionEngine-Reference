@@ -246,4 +246,92 @@ constexpr std::optional<unsigned> specified_sa_setup(std::uint32_t word, std::ui
     const bool halfword = selector == 0x04190000u;
     return ((source ^ word) & (halfword ? 7u : 15u)) * (halfword ? 16u : 8u);
 }
+
+enum class e_ee_primary_scope { individual_pattern, aggregate_common_fields };
+
+struct s_ee_primary_evidence
+{
+    const s_spec_encoding* pattern;
+    std::string_view manual;
+    e_ee_primary_scope scope;
+};
+
+constexpr std::optional<s_ee_primary_evidence> ee_primary_evidence(const s_instruction& ins)
+{
+    if (ins.domain != e_domain::r5900)
+    {
+        return {};
+    }
+    for (const auto& row : specified_encodings)
+    {
+        if (row.domain == ins.domain && row.name == ins.name)
+        {
+            const bool vu = ins.name == "bc2f" || ins.name == "bc2fl" ||
+                ins.name == "bc2t" || ins.name == "bc2tl" || ins.name == "cfc2" ||
+                ins.name == "ctc2" || ins.name == "qmfc2" || ins.name == "qmtc2" ||
+                ins.name == "lqc2" || ins.name == "sqc2";
+            const bool aggregate = ins.name == "cache" || ins.name == "pmfhl" ||
+                ins.name == "mfc0" || ins.name == "mtc0";
+            return s_ee_primary_evidence{&row,vu ? "EE-VU" : "EE-ISA",
+                aggregate ? e_ee_primary_scope::aggregate_common_fields :
+                    e_ee_primary_scope::individual_pattern};
+        }
+    }
+    return {};
+}
+
+// Word-level observations only. No supplied execution context, timing,
+// exception outcome, privilege or hardware legality is inferred.
+struct s_ee_word_encoding_audit
+{
+    s_decoded decoded;
+    std::optional<s_ee_encoding_audit> coverage;
+    std::optional<s_ee_primary_evidence> primary;
+    e_spec_constraint fixed_fields{e_spec_constraint::no_observation};
+    e_spec_constraint branch_link_source{e_spec_constraint::no_observation};
+    e_spec_constraint packed_shift_range{e_spec_constraint::no_observation};
+    e_spec_constraint register_jump_source{e_spec_constraint::no_observation};
+    std::optional<e_ee_pmfhl_format> pmfhl_format;
+    std::optional<s_cop0_transfer> cop0_transfer;
+    std::optional<bool> cop2_interlocked;
+};
+
+constexpr s_ee_word_encoding_audit audit_ee_word_encoding(std::uint32_t word)
+{
+    s_ee_word_encoding_audit result{};
+    result.decoded = decode_ee(word);
+    const auto* ins = result.decoded.instruction;
+    if (ins && ins->domain == e_domain::r5900)
+    {
+        result.coverage = audit_ee_encoding(*ins);
+        result.primary = ee_primary_evidence(*ins);
+        result.fixed_fields = specified_encoding_fields(*ins,word);
+        if (result.fixed_fields == e_spec_constraint::matches)
+        {
+            result.branch_link_source = specified_branch_link_source(word);
+            result.packed_shift_range = specified_packed_shift_range(word);
+            if (ins->name == "jalr")
+            {
+                result.register_jump_source = ((word >> 21u) & 31u) == ((word >> 11u) & 31u) ?
+                    e_spec_constraint::outside : e_spec_constraint::matches;
+            }
+            if (ins->name == "pmfhl")
+            {
+                result.pmfhl_format = specified_pmfhl_format(word);
+            }
+            if (ins->name == "cfc2" || ins->name == "ctc2" ||
+                ins->name == "qmfc2" || ins->name == "qmtc2")
+            {
+                result.cop2_interlocked = (word & 1u) != 0u;
+            }
+        }
+        // Preserve specialized COP0 failure evidence even if common
+        // fixed bits fail. Recognition is not register usability.
+        if (ins->name == "mfc0" || ins->name == "mtc0")
+        {
+            result.cop0_transfer = classify_cop0_transfer(word);
+        }
+    }
+    return result;
+}
 }
