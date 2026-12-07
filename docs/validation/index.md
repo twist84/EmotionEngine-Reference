@@ -16,6 +16,8 @@
 
 | H4.3 — scoped function matching | [H4 audit](../analysis/phase-h-static-analysis.md#h43-acceptance--2026-12-07); Linux CI 47870117363 109/109; local 3/3 and 105 original LLVM object comparisons |
 
+| H4.4 — initial native low-word graph evidence | [H4 audit](../analysis/phase-h-static-analysis.md#h44--bounded-intraprocedural-low-word-data-flow-evidence); local 2/2, exact-source parity and unchanged ee-elf; Linux CI 47873277333 pending, CLI pending |
+
 The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
 
 ## Original historical results
