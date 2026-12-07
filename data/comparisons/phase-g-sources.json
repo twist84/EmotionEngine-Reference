@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-07",
+  "evidence": "source-inspected repository metadata and revision identity",
+  "limitations": "Repository-level GitHub SPDX detection is not a per-file rights audit. Null and NOASSERTION mean no usable licence determination from metadata. All projects reference-only; no implementation, proprietary data or executable imported. Pins establish identity, not independence or hardware correctness.",
+  "records": [
+    {
+      "repository": "vs-sr-dev/ps2kit",
+      "revision": "f88f20d367b325ee118aabb16996ae24f28e671c",
+      "repository_license": "MIT",
+      "stage": "G6/G7",
+      "scope": "ELF/MDEBUG, overlays, VIF/VU, EE differential execution",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "aap/libgpu2",
+      "revision": "89c9c4d5dccf90d890ed26d635c4b70e2b60014a",
+      "repository_license": null,
+      "stage": "G5",
+      "scope": "Reported GS silicon comparisons; reconstructed Sony implementation",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "luisbraganca/ps2n",
+      "revision": "ec77c75d431152d13c9df80ad9989a1d280cabe0",
+      "repository_license": "GPL-3.0",
+      "stage": "G7",
+      "scope": "Lockstep, overlay/self-modifying code, EE/IOP/VU differential fixtures",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2build/vcl",
+      "revision": "6974db22ad67a13ffb8097263459fc71f001ffc2",
+      "repository_license": "CC0-1.0",
+      "stage": "G4",
+      "scope": "VU scheduling, encoding, objects, simulator",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "Arntzen-Software/parallel-gs",
+      "revision": "cc6184af7e0c03da603045ca371ffa5dae9b0655",
+      "repository_license": "LGPL-3.0",
+      "stage": "G5",
+      "scope": "Compute-shader GS implementation and ordering",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "danny199012/PS2-Recomp-Tool",
+      "revision": "71aaba36d61201c3b023f74333d2e0eaa469ffb1",
+      "repository_license": "GPL-3.0",
+      "stage": "G6",
+      "scope": "Static discovery and recompilation",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ran-j/PS2Recomp",
+      "revision": "ccc1655f4fe015b1615eb1a5d63e15acf6d69561",
+      "repository_license": "GPL-3.0",
+      "stage": "G6/G7",
+      "scope": "ELF, translation, runtime and indirect dispatch",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2dev/binutils-gdb",
+      "revision": "530530b9df4ca59bb66fa01f31a6fc5600f67c97",
+      "repository_license": "GPL-2.0",
+      "stage": "G3",
+      "scope": "Inspect actual R5900/DVP support and relocation definitions",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "jpd002/Play-",
+      "revision": "1f27232772e484bfb79364b751b84f41f4c87481",
+      "repository_license": "NOASSERTION",
+      "stage": "G2",
+      "scope": "Independent EE, VU and hardware model",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "PSI-Rockin/DobieStation",
+      "revision": "68dd073e751960fd01c839ac34ce6e056d70024a",
+      "repository_license": "GPL-3.0",
+      "stage": "G2",
+      "scope": "Independent EE/VU and hardware implementation",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "allkern/iris",
+      "revision": "90dae6afaa055444bdf89fa04f14cffafc271f9f",
+      "repository_license": "MIT",
+      "stage": "G2",
+      "scope": "Independent EE and device interfaces",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "DiscoStarslayer/pcsx2-reliquary",
+      "revision": "030ea8c733525306ba1cc7f836f933fc018b738a",
+      "repository_license": "GPL-3.0",
+      "stage": "G2",
+      "scope": "PCSX2 derivative; isolate changed arithmetic models",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "FatalityDevelopment/CodeDesignerPS2",
+      "revision": "b554e0307efb32e3248af2690441e6af6924c558",
+      "repository_license": "GPL-3.0",
+      "stage": "G3",
+      "scope": "Assembler/encoder and debugger",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "nathanialf/ico",
+      "revision": "5ebb9a4bd285ff63dac17ad5689a41c1a8663442",
+      "repository_license": "NOASSERTION",
+      "stage": "G3/G6",
+      "scope": "Historical build and overlay tooling; no game code/data",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "cabra-lat/ps2-fortran",
+      "revision": "8ad8291404b542db310d9669a0ce06e7ed365ba2",
+      "repository_license": null,
+      "stage": "G3/G7",
+      "scope": "ABI and reported real-console COP2/runtime tests",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2dev/ps2gdb",
+      "revision": "40b2649137beab13c9d078d6410085527dad63ba",
+      "repository_license": null,
+      "stage": "G3",
+      "scope": "Debugger register and exception contexts",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "PCSX2/HardwareTests",
+      "revision": "18db379128d8643285afc774ecf29a2f5eb58fdb",
+      "repository_license": "MIT",
+      "stage": "G5/G7",
+      "scope": "Hardware experiment source; previously screened for R5",
+      "disposition": "reference_only"
+    }
+  ]
+}

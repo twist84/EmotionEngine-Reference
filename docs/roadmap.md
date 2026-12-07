@@ -15,7 +15,24 @@ Independent architectural reference research; not a runtime migration or emulato
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. No required implementation milestone remains in the scoped roadmap. Reopen individual evidence questions only when new evidence or an owner-directed scope change warrants it.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is active; retain earlier acceptance and reopen individual questions only with new evidence.
+
+## Phase G — Extended cross-project consolidation
+
+[Source audit](analysis/phase-g-source-audit.md).
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| G1 | Additional source pins, provenance and review map | Complete |
+| G2 | Independent emulator comparisons | Pending |
+| G3 | Modern toolchain, ABI and debugger | Pending |
+| G4 | VU scheduling, assembly and simulation | Pending |
+| G5 | GS rendering and hardware reports | Pending |
+| G6 | Executable formats and static discovery | Pending |
+| G7 | Differential execution and validation methodology | Pending |
+| G8 | Integration, discrepancy disposition and acceptance | Pending |
+
+Review high-value sources first regardless of stage numbering. Prefer bounded native projections and reproducible tests; do not add an emulator/recompiler or mandatory third-party dependency.
 
 ## R4 — Hardware interface residual work
 

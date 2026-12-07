@@ -10,9 +10,9 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 - R5.1–R5.3 accepted; [R5 numerical audit](docs/validation/r5-numerical-audit.md), final implementation 8e7fe10, CI 47821176636 both Linux and Windows passed 77/77 CTest, exact pinned peer comparison and both consumer modes.
 - No user-side test currently required.
 
-## Next action — scoped research complete
+## Next action — Phase G extended consolidation
 
-R1–R5 are accepted. No required implementation milestone remains. Final R5.2 Linux and Windows CI both passed. No outstanding validation failure or user-side test. Stop at this checkpoint; reopen specific questions only with new evidence or explicit owner-directed scope. Preserve the existing evidence distinctions and private regression policy.
+Owner authorised additional project consolidation. G1 complete: 17 exact source pins, repository licence metadata and review map in [Phase G audit](docs/analysis/phase-g-source-audit.md). Prioritise VCL scheduling/object semantics (G4), ps2kit formats/discovery (G6), libgpu2 hardware reports (G5), and ps2n differential methodology (G7), then other peer comparisons. Verify file-level provenance and compare with existing native reference before implementing. R1–R5 remain accepted; no required user-side test.
 
 ## Accepted baselines — do not reopen without new evidence
 
