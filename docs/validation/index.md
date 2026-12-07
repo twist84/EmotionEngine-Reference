@@ -538,3 +538,5 @@ G3.6 exact archive 16067249213 inner SHA 93af7f9fb028b0ba34509d7cad6d2a2513532c3
 G3.6 final CI 47840637837 passed Linux and Windows. G3.7 bounded short-loop shape query and G4.3 simulator source review added; focused synthetic fixture/CI pending. No physical, actual GAS or simulator execution evidence, no shared ELF changes.
 
 G3.7 exact archive 16071080406 inner SHA 4a26527d0134be6dbbb564c810007ea7b71697a7 verified; corrected strict GCC 14.2/Ninja Release target, focused CTest 1/1 passed (0.00 s). Fixture correction: 0xffffffff is valid SD, use SYSCALL for explicit exception boundary. Structural CI 47842537797 passed; corrected library CI 47842692230 both platforms in progress. No shared ELF/discovery change or private regression.
+
+G3.7 corrected Linux CI 47842692230 passed; Windows in progress. Original CI 47842538113 both failed with superseded fixture. Exact archive 16071080406 reverified, GCC 14.2/Ninja Release GDB and short-loop tests 2/2 (0.01 s). G4.4 actual VCL simulator workflow added; peer execution pending. No shared inspection changes.

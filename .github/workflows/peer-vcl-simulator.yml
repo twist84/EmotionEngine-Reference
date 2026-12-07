@@ -1,0 +1,48 @@
+name: Pinned VCL simulator observations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/peer_vcl_simulator.go'
+      - 'tests/vcl_simulator_probe.cpp'
+      - 'tests/compare_vcl_simulator.py'
+      - '.github/workflows/peer-vcl-simulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ps2build/vcl
+          ref: 6974db22ad67a13ffb8097263459fc71f001ffc2
+          path: peer-vcl
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: peer-vcl/go.mod
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact peer source and run original fixture
+        run: |
+          test "$(git -C peer-vcl rev-parse HEAD)" = 6974db22ad67a13ffb8097263459fc71f001ffc2
+          test "$(git -C peer-vcl hash-object internal/vusim/vusim.go)" = 67e7f67246aaaa06805cbfa0b7c692a4af65a6fd
+          cp tests/peer_vcl_simulator.go peer-vcl/internal/vusim/reference_scoped_test.go
+          cd peer-vcl
+          EE_REFERENCE_VCL_OUTPUT="$RUNNER_TEMP/vcl-peer.txt" go test -count=1 -run '^TestReferenceScopedObservation$' -v ./internal/vusim
+          test -s "$RUNNER_TEMP/vcl-peer.txt"
+          git diff --exit-code
+      - name: Build independent native candidate probe
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/vcl_simulator_probe.cpp -o "$RUNNER_TEMP/vcl-native"
+          "$RUNNER_TEMP/vcl-native" > "$RUNNER_TEMP/vcl-native.txt"
+      - name: Compare scoped raw observations
+        run: python -W error tests/compare_vcl_simulator.py --native "$RUNNER_TEMP/vcl-native.txt" --peer "$RUNNER_TEMP/vcl-peer.txt"

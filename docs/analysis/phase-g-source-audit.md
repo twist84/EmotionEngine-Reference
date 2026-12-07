@@ -67,5 +67,7 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G3.6 [PS2 GDB wire payload](phase-g-ps2gdb.md): pinned source inspection and independent bounded native read-only decoder; exact-source local focused 1/1; CI 47840637837 both passed. No live debugger or hardware evidence.
 
-- G3.7 [modern binutils short-loop observations](phase-g-binutils.md): independent bounded shape query, exact-source corrected fixture 1/1, structural CI passed, corrected library CI 47842692230 pending; source-reported erratum only.
+- G3.7 [modern binutils short-loop observations](phase-g-binutils.md): independent bounded shape query, exact-source corrected fixture 1/1, structural CI passed, corrected library CI 47842692230 Linux passed, Windows pending; source-reported erratum only.
 - G4.3 [VCL simulator](phase-g-vcl.md): source comparison of forwarding, interlocks, MAC, Q and completion scope; actual execution fixtures outstanding.
+
+- G4.4 isolated pinned actual VCL simulator workflow, original finite and exceptional operand fixtures, exact-field comparison with explicitly retained differences; execution pending.
