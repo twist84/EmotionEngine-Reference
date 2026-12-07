@@ -1,0 +1,44 @@
+name: Bounded reference coverage-guided fuzzing
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fuzz.yml'
+      - 'tests/fuzz/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record source and generate original seeds
+        run: |
+          mkdir -p "$RUNNER_TEMP/fuzz-evidence/failures"
+          git rev-parse HEAD > "$RUNNER_TEMP/fuzz-evidence/revision.txt"
+          { clang++ --version; python3 --version; uname -a; } > "$RUNNER_TEMP/fuzz-evidence/toolchain.txt"
+          python3 -W error tests/fuzz/seeds.py "$RUNNER_TEMP/fuzz-evidence/corpus" "$RUNNER_TEMP/fuzz-evidence/seed-manifest.json"
+      - name: Build isolated instrumented fuzzer
+        run: |
+          clang++ -std=c++23 -O1 -g1 -Wall -Wextra -Wpedantic -Werror -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie -Iinclude tests/fuzz/reference_fuzz.cpp -o "$RUNNER_TEMP/reference-fuzz" 2>&1 | tee "$RUNNER_TEMP/fuzz-evidence/build.log"
+          sha256sum "$RUNNER_TEMP/reference-fuzz" > "$RUNNER_TEMP/fuzz-evidence/binary.sha256"
+      - name: Execute bounded coverage-guided mutations
+        run: |
+          "$RUNNER_TEMP/reference-fuzz" "$RUNNER_TEMP/fuzz-evidence/corpus" -runs=50000 -seed=2171860994 -max_len=65536 -timeout=5 -rss_limit_mb=2048 -max_total_time=120 -print_final_stats=1 -artifact_prefix="$RUNNER_TEMP/fuzz-evidence/failures/" 2>&1 | tee "$RUNNER_TEMP/fuzz-evidence/fuzz.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-fuzz-evidence
+          path: ${{ runner.temp }}/fuzz-evidence
+          retention-days: 3
+          if-no-files-found: error
