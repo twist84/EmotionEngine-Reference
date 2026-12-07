@@ -748,3 +748,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Cross-object function matching
 
 `ee_reference/function_matching.hpp` exposes `analysis::match_declared_functions` for two ordinary ET_REL objects. Only declared nonzero executable STT_FUNC ranges; bounded hash-indexed candidate selection with full normalized word comparison, retained fingerprint failures and external target-name/addend evidence. `ee-fingerprint --match <left-object> <right-object>` emits additive JSON; no inferred one-to-one match or semantic equivalence. H4.3 permits LO16 on LQ/SQ within the existing narrow field policy. See [H4 audit](analysis/phase-h-static-analysis.md).
+
+### Bounded EE graph data-flow evidence
+
+`ee_reference/ee_data_flow.hpp` provides `analysis::inspect_ee_data_flow` over a caller-supplied stable mapped-word reader and optional GP seed. Reuses the existing intraprocedural candidate graph; bounded fixed-point low-word propagation merges only equal values, discards ambiguous origins, handles likely delay flags and treats call return candidates and unsupported instructions conservatively. Ordinary and conditional-on-execution delay address hints are distinct. Default 4096 nodes, 65536 work visits; no partial report on exhaustion. No memory execution, full GPR values, inferred ownership, resolved relocations or demonstrated reachability. Existing flow modes unchanged. See [H4 audit](analysis/phase-h-static-analysis.md#h44--bounded-intraprocedural-low-word-data-flow-evidence).

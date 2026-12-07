@@ -107,6 +107,8 @@ struct s_constant
     std::optional<std::size_t> origin;
 };
 
+using t_address_constants = std::array<std::optional<s_constant>, 32>;
+
 // Low-32-bit address observations only. No full GPR, memory or exception
 // execution model. Unsupported words stop the block scan. The caller
 // establishes entry, straight-line flow and any initial GP evidence.
@@ -126,6 +128,18 @@ public:
     {
         return reg < m_registers.size() ? m_registers[reg] : std::nullopt;
     }
+
+    // Additive snapshot interface for bounded graph analysis. The caller
+    // establishes the provenance of the supplied low words.
+    static constexpr c_address_block from_constants(const t_address_constants& constants)
+    {
+        c_address_block block;
+        block.m_registers = constants;
+        block.m_registers[0] = s_constant{0, {}};
+        return block;
+    }
+
+    constexpr const t_address_constants& constants() const { return m_registers; }
 
     constexpr bool stopped() const { return m_stopped; }
 
@@ -243,7 +257,7 @@ public:
     }
 
 private:
-    std::array<std::optional<s_constant>, 32> m_registers{};
+    t_address_constants m_registers{};
     bool m_stopped = false;
 };
 }
