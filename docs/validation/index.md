@@ -326,3 +326,5 @@ Stage 6.2 refined native header-only probe passed locally on all four pinned SDB
 Stage 6.2 7539840 Linux CI 47779030436 passed; Windows failed C4456 due to a shadowing fixture variable, renamed in family extension. Independent native family probe compiled with warnings-as-errors and passed all four pinned SDBZ images. See private regression aggregate evidence. New full CI pending.
 
 Stage 6.2 family CI 47780011486 passed Linux and Windows. Stage 6.3 initial e890bfa Linux CI 47780731065 passed, Windows pending; verified-header native probe on all four pinned retail images passed. See private regression for aggregate evidence. Bounded consumer extension tests/CI pending.
+
+Stage 6.3 initial CI 47780731065 passed Linux and Windows. Refined exact-header native probe passed all four pinned retail executables, with two additional writable indirect-load consumers and one additional unknown-valued assignment per build. See private regression aggregate evidence. Refined CI 47781370944 pending at observation.
