@@ -14,6 +14,8 @@
 | Phase G1–G7 — scoped validated | [Domain evidence index](../analysis/phase-g-source-audit.md); corrected [Linux CI 47851132254](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47851132254) 102/102, interchange and both consumer modes |
 | Phase G — 8/8 scoped acceptance | [Acceptance report](phase-g-acceptance.md); final [Linux CI 47853876465](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47853876465) 102/102 plus extended consumers; exact-source parity, Windows deferred |
 
+| H4.3 — scoped function matching | [H4 audit](../analysis/phase-h-static-analysis.md#h43-acceptance--2026-12-07); Linux CI 47870117363 109/109; local 3/3 and 105 original LLVM object comparisons |
+
 The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
 
 ## Original historical results
