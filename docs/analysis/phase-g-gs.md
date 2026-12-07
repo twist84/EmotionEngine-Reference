@@ -33,3 +33,17 @@ G5.2 storage footprint exact source artifact 16067500418, inner Git SHA 82d06960
 ### G5.2 isolated actual peer comparison
 
 Added a dedicated Linux workflow compiling the unmodified pinned paraLLEl-GS swizzle header separately from the native driver. Exact peer revision cc6184af7e0c03da603045ca371ffa5dae9b0655, data_structures.h blob 62882abf7d6cadc3fbd0ad71a120f83676059c15, swizzle_utils.h blob 0f6852bc4f6bd8062bb634a3e6c010408028bb06. Granite gitlink 16e7395f6a4858c1783dbf6f521f90b9d5f82ac5, muglm.hpp blob 5a0c5aff819e6d95d5971489a8aba477e2851bc2; verifies actual checkout and gitlink. Peer driver supplies an unrelated VkDeviceAddress type alias to compile shared data declarations without Vulkan, and normalizes format-specific index units to physical bit coordinates (high formats include payload shift). Test schedule sweeps every coordinate of six pages/configurations for all 13 supported formats, all 16384 base fields at four coordinates, and every raw stride at boundary coordinates across three bases. Compares exact raw rows, not hashes, preserves first difference and counts for every format. Odd/zero strides and coordinates are source-observed cases, not hardware legality. No external code copied or linked to the reference; no Vulkan runtime or dependency of ordinary CTest. CI pending. Physical correctness and renderer scheduling not inferred from agreement.
+
+### G5.2 scoped validation checkpoint
+
+Exact tracked-source archive 16067675839 inner SHA 200c544e2f8c6b783d7e22393c20756d8f5537b3 verified; local GCC 14.2 strict driver build and comparator self-control passed all 1,223,680 rows (harness only, not peer evidence). Actual isolated peer workflow [47836471050](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47836471050), job 146688624964, completed successfully. The job verified pinned revisions/blob identities, built both independent executables, and compared each normalized coordinate and payload width exactly. Results:
+
+| PSM values | Cases per format | Combined exact |
+| --- | ---: | ---: |
+| 00,01,1b,24,2c,30,31 | 80,896 | 566,272 |
+| 02,0a,32,3a | 93,184 | 372,736 |
+| 13 | 117,760 | 117,760 |
+| 14 | 166,912 | 166,912 |
+| Total | | 1,223,680 |
+
+Zero discrepancies. 331,776 page-sweep cases (six configurations), 851,968 full base-field sweep cases, 39,936 stride-boundary cases. Includes repeated coordinate cases across schedules; not 1,223,680 independent hardware observations. No address-model change warranted. Library CI 47835927763 Linux passed, Windows passed (Linux 91/91 plus package consumers); 47836471072 Linux in_progress, Windows in_progress. Existing GS address/transfer and ee-elf inspection sources unchanged. Scoped storage/surface-address comparison complete; renderer publication, TEXFLUSH, transfer and physical rasterization claims remain separate. No new game or hardware tests performed.

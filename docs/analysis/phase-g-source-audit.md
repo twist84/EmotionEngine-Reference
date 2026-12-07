@@ -57,4 +57,4 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G5.2 [GS storage footprint observations](phase-g-gs.md): exact physical word masks and conservative block-mask candidates, native tests pending.
 
-- G5.2 isolated pinned paraLLEl-GS swizzle comparison workflow and exact-source storage footprint tests 3/3; actual peer workflow pending.
+- G5.2 isolated pinned paraLLEl-GS swizzle comparison workflow and exact-source storage footprint tests 3/3; actual peer workflow 47836471050 passed 1,223,680/1,223,680 exact normalized bit coordinates/widths across 13 formats; standard library CI tracked separately.

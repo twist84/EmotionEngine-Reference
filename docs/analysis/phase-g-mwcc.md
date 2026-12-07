@@ -73,3 +73,5 @@ Original C90/C++98-compatible fixtures in `tests/fixtures/mwcc`: calls/known ver
 | objects.cpp | 4500 / 21 / 32 / 55 | 3964 / 21 / 31 / 46 |
 
 Counts describe complete unlinked object files, not code size, performance or function count. No object bytes or local path manifests committed. No proprietary compiler acquired or run. Existing ee-elf shared source/header paths unchanged; no fresh private discovery test required. Defer MWCC-specific fingerprint attribution until actual lawful comparative evidence exists; continue other independent Phase G research.
+
+G3.5 final library CI 47834423910 passed Linux and Windows 90/90 CTest and package consumers. Compiler-specific evidence remains unresolved; synthetic collector and generic MIPS control only.
