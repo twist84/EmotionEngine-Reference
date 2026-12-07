@@ -228,6 +228,7 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
     const auto& rows = result.strict.records;
     result.extended.resize(rows.size());
     std::vector<std::size_t> prior_highs;
+    std::set<std::uint32_t> prior_sites;
     std::optional<std::uint32_t> prior_symbol;
     bool initial_low = false;
     for (std::size_t i = 0; i < rows.size();)
@@ -237,6 +238,7 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
             rows[i - 1u].relocation_index + 1u != row.relocation_index)
         {
             prior_highs.clear();
+            prior_sites.clear();
             prior_symbol.reset();
             initial_low = row.relocation_index == 0;
         }
@@ -253,6 +255,7 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
                 rows[end].relocation_index == row.relocation_index + (end - i) &&
                 rows[end].relocation.type == 6u;
             prior_highs.clear();
+            prior_sites.clear();
             prior_symbol.reset();
             initial_low = false;
             if (!has_low)
@@ -302,6 +305,7 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
                     low_extra.ahl = common;
                 }
                 prior_symbol = low.relocation.symbol_field;
+                prior_sites = std::move(sites);
                 if (repeated)
                 {
                     ++result.repeated_runs;
@@ -322,7 +326,15 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
         auto& extra = result.extended[i];
         if (row.word && row.association == e_half_association::orphan_lo)
         {
-            if (initial_low && (!prior_symbol || *prior_symbol == row.relocation.symbol_field))
+            if (!prior_sites.insert(row.relocation.offset).second)
+            {
+                extra.status = e_extended_half_status::orphan_unknown_high;
+                prior_highs.clear();
+                prior_sites.clear();
+                prior_symbol.reset();
+                initial_low = false;
+            }
+            else if (initial_low && (!prior_symbol || *prior_symbol == row.relocation.symbol_field))
             {
                 extra.status = e_extended_half_status::orphan_initial_low;
                 extra.ahl = compose_mips_ahl(0, *row.word);
@@ -352,6 +364,7 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
             {
                 extra.status = e_extended_half_status::orphan_unknown_high;
                 prior_highs.clear();
+                prior_sites.clear();
                 prior_symbol.reset();
                 initial_low = false;
             }
@@ -359,6 +372,7 @@ inline std::expected<s_extended_half_report, e_half_error> observe_extended_mips
         else
         {
             prior_highs.clear();
+            prior_sites.clear();
             prior_symbol.reset();
             initial_low = false;
         }

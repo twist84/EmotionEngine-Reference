@@ -1120,7 +1120,19 @@ bool inspect_entry_relationships(const elf::c_file& file)
 
 bool inspect_mips_halves(const elf::c_file& file, bool extended)
 {
-    const auto result = elf::observe_extended_mips_halves(file);
+    const auto result = [&]() -> std::expected<elf::s_extended_half_report, elf::e_half_error>
+    {
+        if (extended)
+        {
+            return elf::observe_extended_mips_halves(file);
+        }
+        auto strict = elf::observe_mips_halves(file);
+        if (!strict)
+        {
+            return std::unexpected(strict.error());
+        }
+        return elf::s_extended_half_report{std::move(*strict), {}, 0, 0, 0};
+    }();
     if (!result)
     {
         std::cerr << "error: ordinary REL halfword observation failed (unsupported ELF, malformed table or work limit)\n";

@@ -243,6 +243,16 @@ with tempfile.TemporaryDirectory() as directory:
     struct.pack_into("<I", repeated, 308, 0x3c090001)
     e = [r["extended"] for r in halves(repeated, mode=extended_mode)["records"]]
     assert e[3]["status"] == "orphan_prior_high" and e[3]["ahl"] == 0x8000
+    duplicate_orphan = bytearray(repeated)
+    struct.pack_into("<I", duplicate_orphan, 360, 8)
+    e = [r["extended"] for r in halves(duplicate_orphan, mode=extended_mode)["records"]]
+    assert e[3]["status"] == "orphan_unknown_high" and e[3]["ahl"] is None
+    gap = bytearray(repeated)
+    struct.pack_into("<I", gap, 348, 2)
+    ext = halves(gap, mode=extended_mode)
+    assert ext["repeated_runs"] == 0
+    assert ext["records"][0]["extended"]["status"] == "unresolved"
+    assert ext["records"][1]["extended"]["status"] == "orphan_unknown_high"
     struct.pack_into("<I", repeated, 348, 0x105)
     ext = halves(repeated, mode=extended_mode)
     assert ext["rejected_runs"] >= 1 and ext["records"][0]["extended"]["status"] == "rejected_high_run"
