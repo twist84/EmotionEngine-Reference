@@ -10,23 +10,23 @@ Independent architectural reference research; not a runtime migration or emulato
 | R1 — Scalar ISA and coprocessor fields | [Accepted](validation/r1-scalar-acceptance.md), 6/6 stages | 267/267 scalar patterns; selected contextual constraints. Full instruction legality, physical exceptions, COP0 event/cache behavior and COP1 numerical precision remain evidence-dependent |
 | R2 — VU/COP2 | [Original F2 accepted](isa/vu-reference-acceptance.md); residual audit pending | Revisit unit-specific fields/placement, transfers, flags, dependencies and numerical/timing uncertainties without claiming full silicon accuracy |
 | R3 — Executable formats | [Accepted](validation/r3-formats-acceptance.md), 6/6 stages | Read-only projections; real loader negotiation, arbitrary interleaved relocation association and general linking remain outside scope |
-| R4 — Hardware interfaces | **Active**: [primary hardware audit](hardware/r4-primary-audit.md) | Documented register fields, access/transfer constraints, explicit event boundaries, independent tests and interchange; physical ordering/timing remains separate |
+| R4 — Hardware interfaces | [Accepted](validation/r4-hardware-acceptance.md), 6/6 stages | Documented register fields, access/transfer constraints, explicit event boundaries, independent tests and interchange; physical ordering/timing remains separate |
 | R5 — Behavioural evidence | [Original F4 accepted](validation/phase-f-acceptance.md); residual work pending | Preserve exact hardware-recorded transcripts; independent differential candidates, remaining numerical disagreements and hardware probes |
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-The current residual sequence is **R4 → R2 → R5**. R1 and R3 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted.
+The current residual sequence is **R2 → R5**. R1, R3 and R4 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted.
 
 ## R4 — Hardware interface residual work
 
 | Batch | Scope | Status |
 | --- | --- | --- |
 | R4.1 | INTC and timer register observations | Accepted ([47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540)) |
-| R4.2 | DMAC registers, source/destination chain constraints, MFIFO, stall and completion boundaries | Implemented; Linux passed, Windows passed |
+| R4.2 | DMAC registers, source/destination chain constraints, MFIFO, stall and completion boundaries | Accepted (47807347011) |
 | R4.3 | VIF register, command and transfer constraints | Accepted (47809352693) |
 | R4.4 | GIF/GS register, path and packet constraints | Accepted (47811931467) |
-| R4.5 | IPU/SIF documented fields and unresolved event boundaries | IPU and SIF implemented; final CI pending |
-| R4.6 | Native inventory/CLI, integrated CI and private regression as applicable | Native register inventory and CLI implemented; integrated validation pending |
+| R4.5 | IPU/SIF documented fields and unresolved event boundaries | Accepted (47813550313) |
+| R4.6 | Native inventory/CLI, integrated CI and private regression as applicable | Accepted (47814338148; exact-source local 6/6) |
 
 Acceptance: separate primary documented fields from peer and support masks, report unknowns and conflicting evidence explicitly, preserve raw values and units, validate independent positive/negative/boundary fixtures and actual CLI output, maintain installed/embedded consumers and existing interchange. Verify both CI platforms, exact-source local tests and pinned retail parity where shared inspection behavior could change. Keep primary transcription versus rendered-diagram evidence explicit. Do not convert candidate timing models into hardware facts.
 
@@ -44,7 +44,7 @@ Acceptance: separate primary documented fields from peer and support masks, repo
 | F3 | Formats/device reference completeness | 4/4 |
 | F4 | Historical evidence inventory and independent checks | 4/4 |
 
-See [Phase F acceptance](validation/phase-f-acceptance.md), [discovery acceptance](validation/discovery-acceptance.md), [R3 acceptance](validation/r3-formats-acceptance.md) and [R1 acceptance](validation/r1-scalar-acceptance.md) for the controlling scope and evidence. The earlier detailed phase checklists, intermediate CI status and rationale are preserved in the [pre-review roadmap snapshot](https://github.com/twist84/EmotionEngine-Reference/blob/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7/docs/roadmap.md).
+See [Phase F acceptance](validation/phase-f-acceptance.md), [discovery acceptance](validation/discovery-acceptance.md), [R3 acceptance](validation/r3-formats-acceptance.md) [R1 acceptance](validation/r1-scalar-acceptance.md) and [R4 acceptance](validation/r4-hardware-acceptance.md) for the controlling scope and evidence. The earlier detailed phase checklists, intermediate CI status and rationale are preserved in the [pre-review roadmap snapshot](https://github.com/twist84/EmotionEngine-Reference/blob/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7/docs/roadmap.md).
 
 ## Evidence and project boundaries
 

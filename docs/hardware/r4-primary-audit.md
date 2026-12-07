@@ -5,11 +5,11 @@ Separate primary documented fields from existing source-observed policies and ph
 | Batch | Scope | State |
 | --- | --- | --- |
 | R4.1 | INTC, timer registers and caller event boundaries | Accepted (47804964540) |
-| R4.2 | DMAC global and channel registers, chain/tag restrictions | Linux passed; Windows passed (47807347011) |
+| R4.2 | DMAC global and channel registers, chain/tag restrictions | Accepted (47807347011) |
 | R4.3 | VIF register, command and transfer boundaries | Accepted (47809352693) |
-| R4.4 | GIF/GS path, packet and transfer constraints | GIF register and packed batches implemented |
-| R4.5 | IPU/SIF documented fields and explicit residuals | Pending |
-| R4.6 | Inventory, native/CLI interchange, CI and private regression | Pending |
+| R4.4 | GIF/GS path, packet and transfer constraints | Accepted (47811931467) |
+| R4.5 | IPU/SIF documented fields and explicit residuals | Accepted (47813550313) |
+| R4.6 | Inventory, native/CLI interchange, CI and private regression | Accepted (47814338148) |
 
 ## R4.1 — INTC and timer fields
 
@@ -77,3 +77,7 @@ Rendered EE-HW pp.17,23–24,28,30,42,61,74,175–182,185,197–198 inspected 20
 ## R4.6 — Native primary register inventory
 
 `primary_hardware_inventory.hpp` gathers the existing scoped primary queries into 137 register rows: 2 INTC, 14 timer, 9 global DMAC, 44 channel DMAC, 42 VIF, 10 GIF, 5 GS transfer, 4 GS privileged, 6 IPU (including FIFOs), 1 SIF. Address spaces are explicit (EE MMIO, GS A+D, GS privileged index); provenance is manual edition and printed page/range. Separate documented/read/write masks and context constraints remain nullable where not established, and preserve the VIF NUM width conflict and GS prescribed write bits. Opt-in `ee-hw --json primary-inventory` emits a single version-1 primary-specification record; 64-bit masks are lossless hex strings. Legacy modes unchanged. Native package consumer and actual CLI fixtures assert count, domain totals, unique coordinates, known masks, unknown SIF fields, width conflict and argument refusal. R4.5 final Linux passed at inspection (47813550313); Windows pending. Integrated CI pending. No local or hardware run claimed.
+
+## R4 scoped acceptance
+
+Final R4.5 CI 47813550313 and integrated R4.6 CI 47814338148 both passed Linux and Windows. Exact tracked-source local build at 77cf29b passed six focused CTest cases; native CLI emitted 137 register rows. Rebuilt ee-elf exactly matches R1/R3 binary SHA-256, so no new private retail invocation. See [R4 acceptance](../validation/r4-hardware-acceptance.md) for complete validation evidence and limitations. Earlier pending CI wording above is historical batch state. R4 accepted within its scoped evidence boundary; no physical observations or additional rendered page verification claimed.
