@@ -115,3 +115,5 @@ Source-observed EFU candidate separately matches 208/208 in an independently exp
 - **R1 ADDI primary diagram conflict:** EE-ISA v6.0 printed p.25 shows opcode zero in the ADDI diagram, while p.396 places ADDI at opcode 8. Preserve both observations. The independent fixed pattern uses the appendix and existing selector agreement; the contradictory diagram is not silently accepted. No hardware behavior inferred.
 
 - **R1 ORI and SLTI/SLTIU description conflicts:** EE-ISA v6.0 p.95 describes a sign-extended immediate but its operation explicitly zero-extends it. Pages 107–108 encode RT and show RT in the instruction format but use RD in descriptions/operation; RD is not a separate encoded register. Retain these observations, no new execution semantics or hardware conclusions.
+
+- **R1 MADD1 bank prose conflict:** EE-ISA v6.0 p.143 names HI0/LO0 in part of the description despite specifying HI1/LO1 in the symbolic description and operation bit slices. Encoding independently verified; no new execution or timing behavior inferred.

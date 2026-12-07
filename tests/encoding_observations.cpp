@@ -92,14 +92,15 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 100u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 107u)
     {
         return 7;
     }
     // Enumerate every raw register field combination and every immediate
     // independently of the generated selector/operand tables.
     for (const auto function : {0x20u,0x21u,0x24u,0x2cu,0x2du,0x17u,0x16u,0x2eu,0x2fu,
-        0x27u,0x25u,4u,0x2au,0x2bu,7u,6u,0x22u,0x23u,0x26u})
+        0x27u,0x25u,4u,0x2au,0x2bu,7u,6u,0x22u,0x23u,0x26u,
+        0x70000000u,0x70000020u,0x70000001u,0x70000021u,0x70000018u,0x70000019u})
     {
         const auto canonical = ee::decode_ee(function);
         if (!canonical.instruction)
@@ -153,7 +154,7 @@ int main()
             }
         }
     }
-    for (const auto function : {0x10u,0x12u,0x11u,0x13u})
+    for (const auto function : {0x10u,0x12u,0x11u,0x13u,0x28u})
     {
         const auto canonical = ee::decode_ee(function);
         if (!canonical.instruction)
