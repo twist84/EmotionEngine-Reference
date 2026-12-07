@@ -62,7 +62,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
 | I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
-| I6 | Multi-emulator validation | [Peer feasibility](analysis/phase-i-peer-execution.md) screened five pinned peers; Play! strict E-bit/PC capture accepted for 2,880 programs, 108 differing cases / 112 words reproduced; QEMU source screen identifies 22 unsupported packed selectors, optional Linux-user execution pending; no inferred hardware correctness |
+| I6 | Multi-emulator validation | [Peer audit](analysis/phase-i-peer-execution.md): Play! strict VF and guest flag captures accepted within scope, QEMU actual scalar/capability validation accepted; multi-oracle integration and remaining peer feasibility in progress; no inferred hardware correctness |
 | I7 | Robustness | Whole-library sanitizer validation and bounded fuzzing; record toolchain and limits |
 | I8 | Physical evidence reconciliation | Actual verified captures where available; defer otherwise |
 | I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
