@@ -25,10 +25,10 @@ jobs:
       # Non-PIE sanitizer executables avoid Linux randomized shadow mapping conflicts.
       SANITIZER_FLAGS: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Record exact toolchain and source
@@ -66,7 +66,7 @@ jobs:
               cp "$dir/Testing/Temporary/LastTest.log" "$RUNNER_TEMP/sanitizer-evidence/$dir-lasttest.log"
             fi
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: reference-sanitizer-evidence

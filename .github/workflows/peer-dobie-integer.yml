@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: PSI-Rockin/DobieStation
           ref: 68dd073e751960fd01c839ac34ce6e056d70024a
@@ -48,7 +48,7 @@ jobs:
         run: |
           ulimit -c 0
           python3 -W error tests/test_dobie_integer_peer.py --peer "$RUNNER_TEMP/dobie-build/ee_dobie_integer_probe" --capture "$RUNNER_TEMP/dobie-evidence/matched" --revision "$(git rev-parse HEAD)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: dobie-integer-execution-evidence
@@ -60,10 +60,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: dobie-integer-execution-evidence
           path: dobie-evidence
@@ -75,7 +75,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           cmake --build build --target ee_peer_oracle_probe ee_integer_exact_probe -j 4
           python3 -W error tests/test_dobie_integer_peer.py --probe build/ee_peer_oracle_probe --integer build/ee_integer_exact_probe --capture dobie-evidence/matched --revision "$(git rev-parse HEAD)" --output multi-oracle.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: dobie-integer-multi-oracle
           path: multi-oracle.json

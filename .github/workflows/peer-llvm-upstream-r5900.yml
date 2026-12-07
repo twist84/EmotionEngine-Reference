@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Build independent native object inspector
         run: c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/llvm_r5900_object.cpp -o "$RUNNER_TEMP/r5900-object"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: llvm/llvm-project
           ref: 35809df27db6549d657b67e8c84a4df88cae6cf5
@@ -58,7 +58,7 @@ jobs:
             --mc "$RUNNER_TEMP/llvm-build/bin/llvm-mc" \
             --inspector "$RUNNER_TEMP/r5900-object" \
             --output "$RUNNER_TEMP/upstream-r5900-objects"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: upstream-r5900-objects

@@ -17,17 +17,17 @@ jobs:
   swizzle-comparison:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: Arntzen-Software/parallel-gs
           ref: cc6184af7e0c03da603045ca371ffa5dae9b0655
           path: peer-gs
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: Themaister/Granite
           ref: 16e7395f6a4858c1783dbf6f521f90b9d5f82ac5

@@ -17,18 +17,19 @@ jobs:
   simulator-comparison:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           repository: ps2build/vcl
           ref: 6974db22ad67a13ffb8097263459fc71f001ffc2
           path: peer-vcl
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: peer-vcl/go.mod
-          cache: false
-      - uses: actions/setup-python@v5
+          cache: true
+          cache-dependency-path: peer-vcl/go.mod
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Verify exact peer source and run original fixture

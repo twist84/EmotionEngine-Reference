@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: allkern/iris
           ref: 90dae6afaa055444bdf89fa04f14cffafc271f9f
@@ -53,7 +53,7 @@ jobs:
           cmake -S . -B "$RUNNER_TEMP/reference-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           cmake --build "$RUNNER_TEMP/reference-build" --target ee_peer_oracle_probe ee_integer_exact_probe -j 4
           python3 -W error tests/test_iris_integer_peer.py --probe "$RUNNER_TEMP/reference-build/ee_peer_oracle_probe" --integer "$RUNNER_TEMP/reference-build/ee_integer_exact_probe" --capture "$RUNNER_TEMP/iris-evidence/matched" --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/iris-evidence/multi-oracle.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: iris-integer-execution-evidence

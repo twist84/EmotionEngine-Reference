@@ -19,7 +19,7 @@ jobs:
       ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Record source and generate original seeds
@@ -42,7 +42,7 @@ jobs:
           clang++ -std=c++23 -O1 -g1 -Wall -Wextra -Wpedantic -Werror -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie -Iinclude tests/fuzz/analysis_fuzz.cpp -o "$RUNNER_TEMP/analysis-fuzz" 2>&1 | tee "$RUNNER_TEMP/fuzz-evidence/analysis-build.log"
           sha256sum "$RUNNER_TEMP/analysis-fuzz" > "$RUNNER_TEMP/fuzz-evidence/analysis-binary.sha256"
           "$RUNNER_TEMP/analysis-fuzz" "$RUNNER_TEMP/fuzz-evidence/analysis-corpus" -runs=100000 -seed=2171860994 -max_len=1024 -timeout=5 -rss_limit_mb=2048 -max_total_time=120 -print_final_stats=1 -artifact_prefix="$RUNNER_TEMP/fuzz-evidence/analysis-failures/" 2>&1 | tee "$RUNNER_TEMP/fuzz-evidence/analysis-fuzz.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: reference-fuzz-evidence

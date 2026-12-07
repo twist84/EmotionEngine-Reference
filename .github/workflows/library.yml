@@ -75,19 +75,19 @@ jobs:
           - windows-latest
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Archive exact tracked reference source for private local validation
         if: ${{ matrix.os == 'ubuntu-latest' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[source-archive]'))) }}
         run: git archive --format=zip --prefix=EmotionEngine-Reference/ --output="${{ runner.temp }}/reference-source.zip" HEAD
       - name: Upload exact reference source archive
         if: ${{ matrix.os == 'ubuntu-latest' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[source-archive]'))) }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: reference-source-${{ github.sha }}
           path: ${{ runner.temp }}/reference-source.zip
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - name: Check generated tables
@@ -117,7 +117,7 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Checkout pinned historical EFU corpus
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: unknownbrackets/ps2autotests
           ref: 97469ffbed8631277b94e28d01dabd702aa97ef3
@@ -132,7 +132,7 @@ jobs:
       - name: Reconcile historical scalar and packed integer observations
         run: python -W error tests/test_historical_integer.py --reference-root historical-corpus --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_peer_oracle_probe.exe' || 'build/ee_peer_oracle_probe' }}" --integer "${{ matrix.os == 'windows-latest' && 'build/Release/ee_integer_exact_probe.exe' || 'build/ee_integer_exact_probe' }}" --revision "${{ github.sha }}" --output historical-integer.json
       - name: Preserve historical integer comparison report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: historical-integer-${{ matrix.os }}
           path: historical-integer.json
@@ -151,7 +151,7 @@ jobs:
       - name: Verify historical CLIP and FCGET pair visibility
         run: python -W error tools/verify_clip_sequences.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_clip_probe.exe' || 'build/ee_vu_clip_probe' }}" --reference-root historical-corpus
       - name: Checkout pinned peer numerical reference
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: tellowkrinkle/PS2Float
           ref: a5b2c0c80312e2582143fa801a25f4c4984fbe08

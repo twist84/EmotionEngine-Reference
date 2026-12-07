@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Install build prerequisites
         run: |
           sudo apt-get update
@@ -24,7 +24,7 @@ jobs:
           gcc --version
       - name: Build independent native object inspector
         run: c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/llvm_r5900_object.cpp -o "$RUNNER_TEMP/r5900-object"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: ps2dev/binutils-gdb
           ref: 530530b9df4ca59bb66fa01f31a6fc5600f67c97
@@ -43,7 +43,7 @@ jobs:
           make -j4 all-gas all-binutils all-ld
           make install-gas install-binutils install-ld
           git -C "$GITHUB_WORKSPACE/peer-binutils" diff --exit-code
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           repository: ps2dev/ps2toolchain
           ref: 33030016e8d4d4f95ec62b0e088361c3cbe9aca3
@@ -77,7 +77,7 @@ jobs:
             --as "$RUNNER_TEMP/r5900-toolchain/bin/mipsel-unknown-elf-as" \
             --inspector "$RUNNER_TEMP/r5900-object" \
             --output "$RUNNER_TEMP/historical-gcc-objects"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: historical-gcc-objects

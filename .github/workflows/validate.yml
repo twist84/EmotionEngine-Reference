@@ -23,7 +23,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Validate reference observations
         run: python3 -W error tools/validate_reference.py
       - name: Check synthetic selector examples
@@ -33,7 +33,7 @@ jobs:
       - name: Check device metadata cases
         run: python3 -W error tools/test_device_cases.py
       - name: Checkout pinned historical corpus
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           repository: unknownbrackets/ps2autotests
           ref: 97469ffbed8631277b94e28d01dabd702aa97ef3
