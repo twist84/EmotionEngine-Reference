@@ -7,6 +7,8 @@ on:
       - 'tests/*vu*peer*capture*'
       - 'tests/peer_vu_capture_protocol.hpp'
       - 'tests/play_vu_capture.cmake'
+      - 'tests/peer_oracle_probe.cpp'
+      - 'tests/test_peer_oracle_import.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,6 +72,10 @@ jobs:
       - name: Capture guest-visible VU1 flags
         run: |
           python3 -W error tests/test_vu_peer_flag_capture.py --native "$RUNNER_TEMP/reference-build/ee_vu_peer_capture" --peer "$RUNNER_TEMP/play-build/ee_play_vu_capture" --output "$RUNNER_TEMP/play-evidence/flags"
+      - name: Group actual Play observations with native multi-oracle
+        run: |
+          cmake --build "$RUNNER_TEMP/reference-build" --target ee_peer_oracle_probe -j 4
+          python3 -W error tests/test_peer_oracle_import.py --probe "$RUNNER_TEMP/reference-build/ee_peer_oracle_probe" --play "$RUNNER_TEMP/play-evidence" --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/play-evidence/multi-oracle.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

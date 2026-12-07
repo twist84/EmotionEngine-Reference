@@ -113,6 +113,8 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_executable(ee_multi_oracle_tests tests/multi_oracle.cpp)
     ee_reference_strict(ee_multi_oracle_tests)
     add_test(NAME reference_multi_oracle COMMAND ee_multi_oracle_tests)
+    add_executable(ee_peer_oracle_probe tests/peer_oracle_probe.cpp)
+    ee_reference_strict(ee_peer_oracle_probe)
 
     add_executable(ee_debug_mutation_tests tests/debug_mutation.cpp)
     ee_reference_strict(ee_debug_mutation_tests)
@@ -251,6 +253,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_efu_probe)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME reference_peer_oracle_import
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_peer_oracle_import.py"
+                --probe $<TARGET_FILE:ee_peer_oracle_probe>)
         add_test(NAME reference_integer_exact_oracle
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_integer_exact_oracle.py"

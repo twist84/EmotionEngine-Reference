@@ -6,6 +6,8 @@ on:
       - '.github/workflows/peer-qemu-r5900.yml'
       - 'tests/test_qemu_r5900_peer.py'
       - 'tests/test_integer_exact_oracle.py'
+      - 'tests/peer_oracle_probe.cpp'
+      - 'tests/test_peer_oracle_import.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -83,3 +85,25 @@ jobs:
           path: ${{ runner.temp }}/qemu-evidence
           retention-days: 3
           if-no-files-found: warn
+  compare:
+    needs: qemu-r5900
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: qemu-r5900-execution-evidence
+          path: qemu-evidence
+      - name: Group actual QEMU observations with native multi-oracle
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --target ee_peer_oracle_probe ee_integer_exact_probe -j 4
+          python3 -W error tests/test_peer_oracle_import.py --probe build/ee_peer_oracle_probe --integer build/ee_integer_exact_probe --qemu qemu-evidence --revision "$(git rev-parse HEAD)" --output multi-oracle.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qemu-r5900-multi-oracle
+          path: multi-oracle.json
+          retention-days: 3
