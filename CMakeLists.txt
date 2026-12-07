@@ -307,6 +307,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_ps2gdb_payload_tests)
     add_test(NAME reference_ps2gdb_payload COMMAND ee_ps2gdb_payload_tests)
 
+    add_executable(ee_short_loop_tests tests/short_loop_observations.cpp)
+    ee_reference_strict(ee_short_loop_tests)
+    add_test(NAME reference_short_loop_observations COMMAND ee_short_loop_tests)
+
     add_executable(ee_mwo3_entry_tests tests/mwo3_entries.cpp)
     ee_reference_strict(ee_mwo3_entry_tests)
     add_test(NAME reference_mwo3_entries COMMAND ee_mwo3_entry_tests)

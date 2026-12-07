@@ -65,4 +65,7 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G2.1 [COP1 exceptional arithmetic peer comparison](phase-g-emulators.md): all four pinned emulator sources inspected for selected DIV/SQRT/RSQRT paths; source-only differences in saturation, signed zero and flag handling. No model change or new physical evidence.
 
-- G3.6 [PS2 GDB wire payload](phase-g-ps2gdb.md): pinned source inspection and independent bounded native read-only decoder; exact-source local focused 1/1; CI 47840637837 pending. No live debugger or hardware evidence.
+- G3.6 [PS2 GDB wire payload](phase-g-ps2gdb.md): pinned source inspection and independent bounded native read-only decoder; exact-source local focused 1/1; CI 47840637837 both passed. No live debugger or hardware evidence.
+
+- G3.7 [modern binutils short-loop observations](phase-g-binutils.md): independent bounded shape query, synthetic fixture/CI pending; source-reported erratum only.
+- G4.3 [VCL simulator](phase-g-vcl.md): source comparison of forwarding, interlocks, MAC, Q and completion scope; actual execution fixtures outstanding.

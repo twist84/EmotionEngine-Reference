@@ -704,3 +704,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### PS2 GDB payload observation
 
 `ee_reference/ps2gdb_payload.hpp` provides `analysis::decode_ps2gdb_payload` and `analysis::ps2gdb_slot` for the explicitly selected pinned 90-slot debugger wire profile. It retains raw 64-bit wire values and separate source-width/slot-role metadata. See [G3.6 audit](analysis/phase-g-ps2gdb.md); it does not reconstruct a complete saved context or negotiate a target profile.
+
+### Short-loop shape observations
+
+`ee_reference/short_loop_observations.hpp` provides `analysis::observe_short_loop` for caller-selected mapped branch words. It reports static shapes described in the pinned GAS erratum workaround, without claiming physical erratum applicability or safe rewriting. See [G3.7 audit](analysis/phase-g-binutils.md).

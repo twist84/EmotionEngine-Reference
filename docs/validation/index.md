@@ -534,3 +534,5 @@ G7.1 final CI 47838192644: Linux and Windows completed successfully. Existing ex
 G3.6 PS2 GDB 90-slot read-only wire payload decoder and synthetic malformed-input fixture added; CI pending. No prior ABI/interchange or shared ELF changes. No actual peer session.
 
 G3.6 exact archive 16067249213 inner SHA 93af7f9fb028b0ba34509d7cad6d2a2513532c30 verified; GCC 14.2/Ninja Release strict target, focused CTest 1/1 passed (0.01 s). Library CI 47840637837 Linux/Windows in_progress. No private regression required for this additive header and test.
+
+G3.6 final CI 47840637837 passed Linux and Windows. G3.7 bounded short-loop shape query and G4.3 simulator source review added; focused synthetic fixture/CI pending. No physical, actual GAS or simulator execution evidence, no shared ELF changes.

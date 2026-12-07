@@ -14,3 +14,5 @@ Pinned [ps2dev/ps2gdb 40b2649137beab13c9d078d6410085527dad63ba](https://github.c
 Directed synthetic fixture covers all 90 ordinals, little-endian mixed-case encoding, raw high bits, status/LO/HI ordering, CP0 shadow distinction, opaque fields, every position of a malformed 1440-character payload, invalid characters and extent boundaries. CI pending. No peer runtime, live debugger session, hardware or private retail evidence. The native decoder can provide raw fields for caller-defined differential checkpoints, but does not establish synchronization or complete machine context.
 
 Exact tracked-source artifact 16067249213 inner Git SHA 93af7f9fb028b0ba34509d7cad6d2a2513532c30 verified; GCC 14.2/Ninja Release built strict native target and focused CTest 1/1 passed (0.01 s). Library CI [47840637837](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47840637837) both platforms in_progress at inspection. No shared ELF/discovery paths changed; no private rerun.
+
+Final library CI 47840637837 Linux and Windows passed; scoped G3.6 accepted. No live debugger or new hardware evidence.
