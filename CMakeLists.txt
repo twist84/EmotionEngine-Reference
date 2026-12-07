@@ -347,6 +347,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_overlay_inventory_tests)
     add_test(NAME reference_overlay_inventory COMMAND ee_overlay_inventory_tests)
 
+    add_executable(ee_candidate_dependency_tests tests/candidate_dependencies.cpp)
+    ee_reference_strict(ee_candidate_dependency_tests)
+    add_test(NAME reference_candidate_dependencies COMMAND ee_candidate_dependency_tests)
+
     add_executable(ee_interval_coverage_tests tests/interval_coverage.cpp)
     ee_reference_strict(ee_interval_coverage_tests)
     add_test(NAME reference_interval_coverage COMMAND ee_interval_coverage_tests)

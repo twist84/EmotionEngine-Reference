@@ -48,6 +48,7 @@
 #include <ee_reference/wide_pointer_families.hpp>
 #include <ee_reference/ee_linked_data_flow_json.hpp>
 #include <ee_reference/symbol_coverage_json.hpp>
+#include <ee_reference/candidate_dependencies.hpp>
 #include <sstream>
 
 namespace ee = ee_reference;
@@ -224,6 +225,16 @@ int main()
         output.str().find("symbol_interval_coverage") == std::string::npos)
     {
         return 18;
+    }
+    constexpr std::array<ee::analysis::s_dependency_candidate,1> candidates{{{true}}};
+    constexpr std::array<std::size_t,1> target{0u};
+    const std::array<ee::analysis::s_candidate_dependency,1> links{{
+        {0u,ee::analysis::e_dependency_scope::closed,target}}};
+    const auto graph = ee::analysis::observe_candidate_dependencies(candidates,links);
+    if (!graph || !graph->candidates[0].possible_cycle ||
+        graph->dependencies[0].state != ee::analysis::e_dependency_state::unique_known_target)
+    {
+        return 19;
     }
     return 0;
 }
