@@ -305,6 +305,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
         find_package(Python3 COMPONENTS Interpreter QUIET)
         if(Python3_Interpreter_FOUND)
+            add_test(NAME vcl_object_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vcl_object.py"
+                    --elf-tool $<TARGET_FILE:ee-elf> --disasm-tool $<TARGET_FILE:ee-disasm>)
             add_test(NAME mwo3_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mwo3_interchange.py" $<TARGET_FILE:ee-mwo3>)

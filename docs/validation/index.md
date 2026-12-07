@@ -492,3 +492,7 @@ Reported historical libgpu2 hardware counts remain separate from new synthetic r
 Phase G local/CI checkpoint: exact tracked-source artifact 16060762731 inner Git SHA 8cd23b815679a9931febd3fdf78095634ca3e1d9 verified; GCC 14.2/Ninja Release focused CTest 3/3 (GS capture comparison, VU memory overlap, MWo3), 0.04 s. G4.1 library CI 47823559873 both passed; G6.1 47823898782 Windows passed, Linux passed; G5.1 47824523745 Linux in_progress, Windows in_progress; structural CI 47823559962/47823896297/47824523868 passed. G6.1 ee-elf binary parity already confirmed; no shared ELF changes or new hardware/private retail run. G4.2 initial VCL object source review added; actual object interoperability pending.
 
 G5.1 final library CI 47824523745 both platforms passed. G6.1 additive standalone MWo3 CLI, native serializer and exact JSON synthetic fixture implemented; integrated CI pending. No existing ELF inspection path changed.
+
+## G4.2 VCL object interoperability (2026-12-07)
+
+Independent synthetic ELF32 .vutext profile, seven raw pairs and three named symbols, existing native ELF/disassembly JSON interfaces. Separate pinned Go peer assembly/round-trip workflow; CI pending. G6.1 MWo3 CLI exact archive 16062756912 inner SHA d8b64501e0e646114efa6d00b428f07ff74d17a1 verified, GCC 14.2/Ninja Release focused CTest 2/2. No private inputs, physical observations or shared ELF/disassembly source changes.

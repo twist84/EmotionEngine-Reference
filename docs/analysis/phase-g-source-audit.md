@@ -44,3 +44,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - [G6.1 CodeWarrior MWo3 overlay profile](phase-g-ps2kit.md): independent bounded reader, exact-source local fixture passed; Windows passed, Linux passed.
 
 - [G5.1 GS repeated-capture evidence](phase-g-gs.md): bounded raw comparison helper, exact-source local fixture and both CI platforms passed.
+
+- G4.2 [VCL object interoperability](phase-g-vcl.md): independent synthetic object and optional pinned actual Go peer build, existing native inspection interfaces; CI pending.

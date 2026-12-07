@@ -1,0 +1,42 @@
+name: Pinned VCL object interoperability
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/test_vcl_object.py'
+      - '.github/workflows/peer-vcl.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  object-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: ps2build/vcl
+          ref: 6974db22ad67a13ffb8097263459fc71f001ffc2
+          path: peer-vcl
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: peer-vcl/go.mod
+          cache: false
+      - name: Build isolated pinned assembler and disassembler
+        working-directory: peer-vcl
+        run: |
+          go build -o "${{ runner.temp }}/vcl" ./cmd/vcl
+          go build -o "${{ runner.temp }}/vcl-objdump" ./cmd/vcl-objdump
+      - name: Build existing native inspection tools
+        run: |
+          cmake -S . -B build -DEE_REFERENCE_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target ee-elf ee-disasm --parallel 2
+      - name: Check actual object interchange
+        run: python -W error tests/test_vcl_object.py --elf-tool build/ee-elf --disasm-tool build/ee-disasm --peer-root peer-vcl --vcl "${{ runner.temp }}/vcl" --objdump "${{ runner.temp }}/vcl-objdump"
