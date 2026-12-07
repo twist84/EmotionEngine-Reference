@@ -73,3 +73,5 @@ R5.3 Rust reference provenance: [tests/lib.rs at 9182dfdc42971a4e3734d60e2a5aa0b
 G3 CodeWarrior toolchain evidence: [Decompedia MWCC pinned source](https://github.com/decompals/decompedia/blob/5b34313075b175e923136cb818f3875382610dba/compilers/MWCC.md), blob 75f247164e48ec4d24f08e910f23ddd3f89b6f1f; [CodeWarrior release catalogue](https://daniel-mccarthy.github.io/MW/) inspected 2026-12-07. Secondary public metadata, no proprietary SDK/compiler imported. [G3 audit](analysis/phase-g-mwcc.md) records private metadata-only corroboration and unresolved overlay field interpretation.
 
 G3.1 pinned reconstruction configurations and release catalogue source revision: [CodeWarrior audit](analysis/phase-g-mwcc.md). Build recipes inspected only, not game source or compiler downloads.
+
+G3.3 primary [DWARF 1.1.0](https://dwarfstd.org/doc/dwarf_1_1_0.pdf), UNIX International 1992-10-06, §§4.3–4.4 and Appendix 2; primary extracted text inspected, screenshots unavailable. See [G3 audit](analysis/phase-g-mwcc.md) for scope and peer discrepancy.

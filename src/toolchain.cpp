@@ -1,4 +1,5 @@
 #include <ee_reference/toolchain_json.hpp>
+#include <ee_reference/dwarf1_json.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -10,13 +11,14 @@ namespace elf = ee_reference::elf;
 int main(int argc,char** argv)
 {
     int status = 1;
-    if (argc != 2)
+    const bool dwarf1=argc==3 && std::string_view(argv[1])=="--dwarf1";
+    if (argc != 2 && !dwarf1)
     {
-        std::cerr << "usage: ee-toolchain <elf-file>\n";
+        std::cerr << "usage: ee-toolchain [--dwarf1] <elf-file>\n";
     }
     else
     {
-        std::ifstream stream(argv[1],std::ios::binary | std::ios::ate);
+        std::ifstream stream(argv[dwarf1 ? 2 : 1],std::ios::binary | std::ios::ate);
         const auto end = stream.tellg();
         constexpr std::uint64_t max_bytes = 256ULL * 1024ULL * 1024ULL;
         if (!stream || end < std::streampos{0} ||
@@ -40,6 +42,23 @@ int main(int argc,char** argv)
                 if (!file)
                 {
                     std::cerr << "error: " << elf::error_name(file.error().code) << '\n';
+                }
+                else if (dwarf1)
+                {
+                    const auto debug=elf::observe_dwarf1(*file);
+                    if (!debug)
+                    {
+                        std::cerr << "error: invalid or excessive DWARF1 data at file offset "
+                            << debug.error().offset << '\n';
+                    }
+                    else
+                    {
+                        std::cout.imbue(std::locale::classic());
+                        if (elf::write_dwarf1_json(std::cout,*debug))
+                        {
+                            status=0;
+                        }
+                    }
                 }
                 else
                 {

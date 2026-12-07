@@ -283,6 +283,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_mdebug_tests)
     add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)
 
+    add_executable(ee_dwarf1_tests tests/dwarf1.cpp)
+    ee_reference_strict(ee_dwarf1_tests)
+    add_test(NAME reference_dwarf1 COMMAND ee_dwarf1_tests)
+
     add_executable(ee_toolchain_comment_tests tests/toolchain_comments.cpp)
     ee_reference_strict(ee_toolchain_comment_tests)
     add_test(NAME reference_toolchain_comments COMMAND ee_toolchain_comment_tests)
@@ -323,6 +327,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vcl_object.py"
                     --elf-tool $<TARGET_FILE:ee-elf> --disasm-tool $<TARGET_FILE:ee-disasm>)
+            add_test(NAME dwarf1_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dwarf1_interchange.py" $<TARGET_FILE:ee-toolchain>)
             add_test(NAME toolchain_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_toolchain_comments.py" $<TARGET_FILE:ee-toolchain>)

@@ -682,3 +682,7 @@ The optional installed `ee-mwo3 <overlay-file>` tool emits version-1 JSON throug
 ### ELF toolchain metadata
 
 `ee_reference/toolchain_comments.hpp` and installed `ee-toolchain <elf-file>` inspect bounded file-backed `.comment` sections and named/mixed-WAX layout observations. Recognized marker syntax is linker provenance evidence only; compiler version and options are not inferred. See [G3 audit](analysis/phase-g-mwcc.md).
+
+### DWARF 1 raw debug information
+
+`ee_reference/dwarf1.hpp` exposes `read_dwarf1` and `observe_dwarf1` (explicit ELF32 little-endian profile); records and attributes borrow original bytes. `ee-toolchain --dwarf1 <elf>` emits opt-in JSON. Bounded raw parse only, no relocation or inferred hierarchy. See [G3 audit](analysis/phase-g-mwcc.md).
