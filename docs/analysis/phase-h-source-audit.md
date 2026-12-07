@@ -73,3 +73,7 @@ Five pinned projects inspected; see [H5 audit](phase-h-kernel-mmu.md). R5900 ker
 [H6.1 device/runtime audit](phase-h-device-runtime.md) records seven pinned gsKit/ps2gl source blobs and scoped DMA/cache, GIF, GS completion and VU1 submission observations, plus an independent synthetic stream fixture. No executed peer or physical timing evidence.
 
 [H6.2 runtime audit](phase-h-device-runtime.md#h62--runtime-lineage-and-observation-boundaries) adds fourteen pinned source/document blobs across parallel-ps2 and Zmbor; distinguish PCSX2/PS2Recomp lineage, SIF endpoints, IPU command/DMA, cache shortcuts, VIF/worker visibility and raw-GIF ordering. Source-only comparator precondition witness H6-D1; no peer run.
+
+## H7.4 evidence disposition
+
+[Evidence coverage inventory](phase-h-evidence-coverage.md) maps all 21 catalogue pins to documented Phase H evidence: two executed tool/decoder fixture projects, eleven source-inspected projects (including four exact PS2RC harness blobs), one manual archive file-identity screen and seven candidate identities at their catalogue revisions. H7-D1 equal incomplete-result comparator precondition witness is source-only. No new peer execution or physical evidence.
