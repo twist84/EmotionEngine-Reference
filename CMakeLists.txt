@@ -311,6 +311,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_short_loop_tests)
     add_test(NAME reference_short_loop_observations COMMAND ee_short_loop_tests)
 
+    add_executable(ee_wide_pointer_family_tests tests/wide_pointer_families.cpp)
+    ee_reference_strict(ee_wide_pointer_family_tests)
+    add_test(NAME reference_wide_pointer_families COMMAND ee_wide_pointer_family_tests)
+
     add_executable(ee_mwo3_entry_tests tests/mwo3_entries.cpp)
     ee_reference_strict(ee_mwo3_entry_tests)
     add_test(NAME reference_mwo3_entries COMMAND ee_mwo3_entry_tests)

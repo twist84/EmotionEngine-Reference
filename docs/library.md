@@ -708,3 +708,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Short-loop shape observations
 
 `ee_reference/short_loop_observations.hpp` provides `analysis::observe_short_loop` for caller-selected mapped branch words. It reports static shapes described in the pinned GAS erratum workaround, without claiming physical erratum applicability or safe rewriting. See [G3.7 audit](analysis/phase-g-binutils.md).
+
+### Wide pointer record observations
+
+`ee_reference/wide_pointer_families.hpp` adds `analysis::observe_wide_pointer_families` over caller-supplied mapped raw pointer entries. The optional 36–64 byte stride scan leaves default discovery unchanged and does not prove callable entry, class identity or ownership. See [G6.4 audit](analysis/phase-g-recompilers.md).
