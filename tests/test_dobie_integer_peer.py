@@ -8,7 +8,8 @@ import subprocess
 
 from test_integer_exact_oracle import M64, general, byte_exhaustive, case
 from test_qemu_r5900_peer import corpus
-from test_peer_oracle_import import group, source, hardware, native_integer, MISSING, word
+from test_peer_oracle_import import (group, source, hardware, native_integer, MISSING, word,
+                                     qemu_import, revision as read_revision)
 
 PIN = "68dd073e751960fd01c839ac34ce6e056d70024a"
 
@@ -90,17 +91,21 @@ def capture(peer,out,revision):
         assert p.returncode!=0 and not p.stdout
 
 
-def compare(probe,integer,root,revision,output):
+def compare(probe,integer,root,revision,output,qemu_capture=None):
     report=json.loads((root/"report.json").read_text(encoding="utf-8"))
     assert report["schema"]=="original-dobie-integer-v1" and report["peer_revision"]==PIN
-    assert report["reference_revision"]==revision
+    capture_revision=read_revision(root.parent/"reference-revision.txt")
+    assert report["reference_revision"]==capture_revision
+    assert read_revision(root.parent/"source-revision.txt")==PIN
+    assert (root.parent/"post-build.diff").read_bytes()==b""
+    assert report["peer_lineage"]=="dobiestation"
     assert re.fullmatch("[0-9a-f]{64}",report["binary_sha256"])
     sources=[source(1,1,"independent_mathematical_projection",revision=revision),
              source(2,1,"native_reference",revision=revision,binary_sha256=sha(Path(integer).read_bytes())),
              source(6,4,"dobiestation",revision=PIN,binary_sha256=report["binary_sha256"],
                     mode=report["execution_mode"]),hardware()]
     result={"schema":"original-dobie-multi-oracle-v1","revision":revision,"sources":sources,
-            "report_sha256":sha((root/"report.json").read_bytes()),
+            "capture_revision":capture_revision,"report_sha256":sha((root/"report.json").read_bytes()),
             "comparator_sha256":sha(Path(probe).read_bytes()),"partitions":[]}
     for domain,((name,rows),metadata) in enumerate(zip(batches(),report["batches"],strict=True),30):
         assert metadata["name"]==name and metadata["cases"]==len(rows)
@@ -109,6 +114,12 @@ def compare(probe,integer,root,revision,output):
         assert (root/(name+".stdin")).read_bytes()==fixture
         assert metadata["fixture_sha256"]==sha(fixture) and metadata["stdout_sha256"]==sha(raw)
         actual=decode(raw,len(rows))
+        differing=[{"ordinal":i,"operation":r[0],"word":f"{r[1]:08x}",
+                    "expected":f"{r[3]:032x}","observed":f"{v:032x}",
+                    "changed_other_gprs":f"{mask:08x}"}
+                   for i,(r,(v,mask)) in enumerate(zip(rows,actual,strict=True))
+                   if r[3]!=v or mask]
+        assert metadata["differences"]==differing
         native=native_integer(integer,rows)
         # Split by opcode family to stay inside the comparator's aggregate record bound.
         indices={}
@@ -123,6 +134,28 @@ def compare(probe,integer,root,revision,output):
             part["fixture_sha256"]=sha(fixture)
             part["stdout_sha256"]=sha(raw)
             result["partitions"].append(part)
+    if qemu_capture is not None:
+        # Validate original QEMU metadata, fixture identities and observations.
+        other=qemu_import(probe,integer,qemu_capture,revision)
+        qpart=other["partitions"][0]
+        assert name=="qemu_overlap" and qpart["name"]=="r5900_scalar_low64"
+        assert qpart["cases"]==len(rows)
+        shared_sources=qpart["sources"][:-1]+[sources[2],hardware()]
+        auto=(qemu_capture/"matched/scalar-auto.stdout").read_bytes()
+        explicit=(qemu_capture/"matched/scalar-explicit.stdout").read_bytes()
+        combined=group(probe,"common_scalar_low64",40,0,shared_sources,
+            [(word(r[3]&M64,8),word(n&M64,8),auto[i*8:i*8+8],
+              explicit[i*8:i*8+8],word(a[0]&M64,8),MISSING)
+             for i,(r,n,a) in enumerate(zip(rows,native,actual,strict=True))])
+        combined["scope"]="same scalar instruction and input low64 limbs, destination low64 only; different execution modes"
+        combined["qemu_capture_revision"]=other["capture_revision"]
+        combined["dobie_capture_revision"]=capture_revision
+        combined["dobie_fixture_sha256"]=sha(fixture)
+        combined["dobie_stdout_sha256"]=sha(raw)
+        combined["qemu_report_sha256"]=other["report_sha256"]
+        combined["qemu_provenance"]=other["provenance"]
+        combined["lineage_note"]="QEMU modes share lineage; distinct peer projects, not proof of independent code ancestry"
+        result["partitions"].append(combined)
     output.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
     print("native grouped",len(result["partitions"]),"partitions; actual disagreements retained")
 
@@ -135,6 +168,7 @@ def main():
     p.add_argument("--capture",type=Path,required=True)
     p.add_argument("--revision",required=True)
     p.add_argument("--output",type=Path)
+    p.add_argument("--qemu-capture",type=Path)
     args=p.parse_args()
     assert re.fullmatch("[0-9a-f]{40}",args.revision)
     self_test()
@@ -142,7 +176,7 @@ def main():
         capture(args.peer.resolve(),args.capture,args.revision)
     else:
         assert args.probe and args.integer and args.output
-        compare(args.probe,args.integer,args.capture,args.revision,args.output)
+        compare(args.probe,args.integer,args.capture,args.revision,args.output,args.qemu_capture)
 
 
 if __name__=="__main__":
