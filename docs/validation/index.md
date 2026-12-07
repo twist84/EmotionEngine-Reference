@@ -600,3 +600,5 @@ H5.2 ordinary COP0 TLB fields/probe: [568f4af](https://github.com/twist84/Emotio
 H6.1 seven pinned gsKit/ps2gl source blobs reviewed; independent PATH3 IMAGE/TEXFLUSH/FINISH and PATH2 SIGNAL fixture in existing stream test, 1/1 strict local focused CTest. Existing API unchanged; CI pending. See [device/runtime audit](../analysis/phase-h-device-runtime.md). No hardware or peer execution.
 
 H5.3 [Linux CI 47878205570](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47878205570) passed.
+
+H6.1 [Linux CI 47878929981](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47878929981) passed including both consumers. H6.2 fourteen pinned source/document blobs reviewed across parallel-ps2 and Zmbor; H6-D1 source-level comparator witness recorded, no peer execution or hardware result. Documentation-only, no new native test. See [device/runtime audit](../analysis/phase-h-device-runtime.md).
