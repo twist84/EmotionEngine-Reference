@@ -546,3 +546,5 @@ G3.7 corrected Windows passed, CI 47842692230 both passed. G4.4 exact archive 16
 G4.4 final standard CI 47843772552 passed Linux and Windows. G6.4 exact archive 16072030142 inner SHA 7931e1120885cd286a2a0d2543f50c5021f45f03 verified; GCC 14.2/Ninja Release strict target and focused CTest 1/1 passed (0.01 s). Library CI 47844495981 Linux in_progress, Windows in_progress. No shared inspection changes, actual peer discovery execution or private regression.
 
 G6.4 final library CI 47844495981 both passed. Owner temporarily deferred Windows routine CI; Linux-only configuration 47845221327 passed. G3.8 source audit and additive DVP shadow fill observation/fixture added; Linux CI pending. No shared inspection changes, private or hardware execution.
+
+G3.8 exact archive 16071514212 inner SHA 0f723314722a25b13a3977b17368b28f4ef8d792 verified; GCC 14.2/Ninja Release strict DVP and shadow fill tests 2/2 passed (0.01 s). Linux-only CI 47846387318 in progress. Windows deferred by owner. No shared ELF/discovery changes, private regression or external peer execution.
