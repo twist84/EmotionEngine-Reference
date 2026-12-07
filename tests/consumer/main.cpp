@@ -21,6 +21,8 @@
 
 // Phase G additive public headers, tested through both package modes.
 #include <ee_reference/checkpoint_comparison.hpp>
+#include <ee_reference/multi_oracle.hpp>
+#include <ee_reference/runtime_observations.hpp>
 #include <ee_reference/dmac_pending_comparison.hpp>
 #include <ee_reference/dvp_shadow_fill.hpp>
 #include <ee_reference/dwarf1.hpp>
@@ -188,6 +190,22 @@ int main()
         pending.primary != 0x8000u || pending.legacy_channels != 0u)
     {
         return 15;
+    }
+    constexpr std::array<std::uint8_t,2> first{1u,2u}, second{1u,3u};
+    constexpr ee::analysis::s_checkpoint_key key{1u,2u,3u};
+    const std::array<ee::analysis::s_checkpoint_record,2> records{{
+        {key,std::span(first)},{key,std::span(second)}}};
+    const std::array<ee::analysis::s_oracle_stream,2> oracles{{
+        {1u,1u,std::span(records).first(1u)},{2u,1u,std::span(records).last(1u)}}};
+    const auto compared = ee::analysis::compare_oracles(oracles);
+    constexpr auto progress = d::observe_qword_progress(4u,7u,3u,true);
+    constexpr std::array<std::uint8_t,4> relation{0u,1u,0u,0u};
+    constexpr auto order = d::audit_strict_weak_order(relation,2u);
+    if (!compared || compared->size() != 1u || compared->front().group_count != 2u ||
+        !compared->front().lineage_conflict || progress.moved_qwc != 1u ||
+        progress.remaining_fifo_words != 3u || !order || order->violation != d::e_order_violation::none)
+    {
+        return 16;
     }
     return 0;
 }

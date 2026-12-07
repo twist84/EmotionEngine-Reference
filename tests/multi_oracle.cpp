@@ -85,10 +85,97 @@ int main()
     {
         return 5;
     }
+    const auto rejects = [](auto input, e expected)
+    {
+        const auto result = a::compare_oracles(input);
+        return !result && result.error() == expected;
+    };
     streams[1].source_id = 1u;
-    if (a::compare_oracles(streams).error() != e::source_identity || a::compare_oracles({}).error() != e::stream_limit)
+    if (!rejects(streams,e::source_identity) ||
+        !rejects(std::span<const a::s_oracle_stream>{},e::stream_limit))
     {
         return 6;
+    }
+    streams[1].source_id = 0u;
+    if (!rejects(streams,e::source_identity))
+    {
+        return 7;
+    }
+    streams[1].source_id = 2u;
+    streams[1].lineage_id = 0u;
+    if (!rejects(streams,e::source_identity))
+    {
+        return 8;
+    }
+    std::array<a::s_oracle_stream,9> limits{};
+    for (std::size_t i = 0; i < limits.size(); ++i)
+    {
+        limits[i] = {static_cast<std::uint32_t>(i+1u),1u,records};
+    }
+    const auto maximum = a::compare_oracles(std::span(limits).first(8u));
+    if (!maximum || maximum->size() != 2u || maximum->front().known_count != 8u ||
+        maximum->front().group_count != 1u || maximum->front().observations[7].group != 0u ||
+        !rejects(limits,e::stream_limit))
+    {
+        return 9;
+    }
+    auto malformed = records;
+    malformed[1].key = malformed[0].key;
+    streams[0].records = malformed;
+    streams[1].lineage_id = 1u;
+    if (!rejects(streams,e::key_order))
+    {
+        return 10;
+    }
+    malformed = records;
+    std::swap(malformed[0],malformed[1]);
+    if (!rejects(streams,e::key_order))
+    {
+        return 11;
+    }
+    malformed = records;
+    malformed[0].bytes = std::span<const std::uint8_t>{};
+    if (!rejects(streams,e::empty_payload))
+    {
+        return 12;
+    }
+    std::vector<a::s_checkpoint_record> large(65537u);
+    for (std::size_t i = 0; i < large.size(); ++i)
+    {
+        large[i].key = {i,0u,0u};
+    }
+    streams[0].records = std::span(large).first(32768u);
+    streams[1].records = std::span(large).subspan(32768u,32768u);
+    const auto full = a::compare_oracles(streams);
+    if (!full || full->size() != 65536u || full->front().known_count != 0u ||
+        full->back().key.ordinal != 65535u)
+    {
+        return 13;
+    }
+    streams[1].records = std::span(large).subspan(32768u);
+    if (!rejects(streams,e::record_limit))
+    {
+        return 14;
+    }
+    const std::vector<std::uint8_t> payload(16u*1024u*1024u);
+    std::array<a::s_checkpoint_record,9> extents{};
+    for (std::size_t i = 0; i < extents.size(); ++i)
+    {
+        extents[i] = {{i,0u,0u},std::span(payload)};
+    }
+    extents.back().bytes = std::span(payload).first(1u);
+    streams[0].records = std::span(extents).first(4u);
+    streams[1].records = std::span(extents).subspan(4u,4u);
+    const auto byte_boundary = a::compare_oracles(streams);
+    if (!byte_boundary || byte_boundary->size() != 8u ||
+        byte_boundary->front().observations[0].size != payload.size())
+    {
+        return 15;
+    }
+    streams[1].records = std::span(extents).subspan(4u);
+    if (!rejects(streams,e::byte_limit))
+    {
+        return 16;
     }
     return 0;
 }
