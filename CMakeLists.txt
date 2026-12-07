@@ -178,6 +178,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_primary_constraint_tests)
     add_test(NAME reference_primary_constraints COMMAND ee_primary_constraint_tests)
 
+    add_executable(ee_cop1_exact_probe tests/cop1_exact_probe.cpp)
+    ee_reference_strict(ee_cop1_exact_probe)
+
     add_executable(ee_fpu_candidate_tests tests/fpu_candidate.cpp)
     ee_reference_strict(ee_fpu_candidate_tests)
     add_test(NAME reference_fpu_candidate COMMAND ee_fpu_candidate_tests)
@@ -233,6 +236,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_efu_probe)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME reference_cop1_exact_oracle
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cop1_exact_oracle.py"
+                $<TARGET_FILE:ee_cop1_exact_probe>)
         add_test(NAME reference_vu_peer_numerical_probe_interchange
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_peer_numerical.py"
