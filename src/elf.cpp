@@ -12,6 +12,7 @@
 #include <ee_reference/object_dispatch.hpp>
 #include <ee_reference/vtable_candidates.hpp>
 #include <ee_reference/vtable_families.hpp>
+#include <ee_reference/pointer_assignments.hpp>
 #include <ee_reference/indirect_target_audit.hpp>
 #include <ee_reference/gp.hpp>
 #include <ee_reference/disassembly.hpp>
@@ -1116,6 +1117,101 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_pointer_assignments(const elf::c_file& file)
+{
+    const auto result = ee_reference::analysis::scan_pointer_assignments(file);
+    if (!result)
+    {
+        std::cerr << "error: pointer assignment scan failed or exceeded work limit\n";
+        return false;
+    }
+    const auto numbers = [](const auto& values)
+    {
+        std::cout << '[';
+        bool comma = false;
+        for (const auto value : values)
+        {
+            if (comma)
+            {
+                std::cout << ',';
+            }
+            comma = true;
+            std::cout << value;
+        }
+        std::cout << ']';
+    };
+    const auto number = [](const auto& value)
+    {
+        if (value)
+        {
+            std::cout << *value;
+        }
+        else
+        {
+            std::cout << "null";
+        }
+    };
+    const auto constant = [&](const auto& value)
+    {
+        std::cout << "{\"value\":" << value.value << ",\"definition_pcs\":";
+        numbers(value.definition_pcs);
+        std::cout << '}';
+    };
+    std::cout << "{\"kind\":\"ee_pointer_assignments\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"slots\":[";
+    bool comma = false;
+    for (const auto& slot : result->slots)
+    {
+        if (comma)
+        {
+            std::cout << ',';
+        }
+        comma = true;
+        std::cout << "{\"address\":" << slot.address << ",\"program\":" << slot.mapping.program
+                  << ",\"file_offset\":";
+        number(slot.mapping.file_offset);
+        std::cout << ",\"linked_raw\":";
+        number(slot.mapping.linked_raw);
+        std::cout << ",\"runtime_value\":null,\"jump_pcs\":";
+        numbers(slot.jump_pcs);
+        std::cout << ",\"distinct_values\":";
+        numbers(slot.distinct_values);
+        std::cout << ",\"conflicting_values\":" << (slot.distinct_values.size() > 1 ? "true" : "false")
+                  << ",\"unknown_values\":" << slot.unknown_values << ",\"stores\":[";
+        bool separator = false;
+        for (const auto& store : slot.stores)
+        {
+            if (separator)
+            {
+                std::cout << ',';
+            }
+            separator = true;
+            std::cout << "{\"pc\":" << store.pc << ",\"word\":" << store.word << ",\"base\":";
+            constant(store.base);
+            std::cout << ",\"value\":";
+            if (store.value)
+            {
+                constant(*store.value);
+            }
+            else
+            {
+                std::cout << "null";
+            }
+            std::cout << ",\"executable_candidate\":" << (store.executable_candidate ? "true" : "false")
+                      << ",\"target_word\":";
+            number(store.target_word);
+            std::cout << '}';
+        }
+        std::cout << "]}";
+    }
+    std::cout << "],\"words_examined\":" << result->words_examined
+              << ",\"sections_rejected\":" << result->sections_rejected
+              << ",\"known_bases\":" << result->known_bases << ",\"stores\":" << result->stores
+              << ",\"indirect_slots\":" << result->indirect_slots
+              << ",\"nonwritable_indirect_slots\":" << result->nonwritable_indirect_slots << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_vtable_families(const elf::c_file& file)
 {
     const auto result = ee_reference::analysis::scan_vtable_families(file);
@@ -1591,6 +1687,7 @@ int main(int argc, char** argv)
     const bool patterns = argc == 3 && std::string_view(argv[1]) == "--entry-patterns-json";
     const bool mixed_pointers = argc == 3 && std::string_view(argv[1]) == "--mixed-pointer-entries-json";
     const bool indirect_target_audit = argc == 3 && std::string_view(argv[1]) == "--indirect-target-audit-json";
+    const bool pointer_assignments = argc == 3 && std::string_view(argv[1]) == "--pointer-assignments-json";
     const bool vtable_families = argc == 3 && std::string_view(argv[1]) == "--vtable-families-json";
     const bool vtable_evidence = argc == 3 && std::string_view(argv[1]) == "--vtable-evidence-json";
     const bool object_dispatch = argc == 3 && std::string_view(argv[1]) == "--object-dispatch-json";
@@ -1612,9 +1709,9 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
         std::cerr << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"
@@ -1625,7 +1722,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -1824,6 +1921,10 @@ int main(int argc, char** argv)
     if (indirect_target_audit)
     {
         return inspect_indirect_target_audit(*file) ? 0 : 1;
+    }
+    if (pointer_assignments)
+    {
+        return inspect_pointer_assignments(*file) ? 0 : 1;
     }
     if (vtable_families)
     {

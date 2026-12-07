@@ -7,6 +7,7 @@
 #include <ee_reference/object_dispatch.hpp>
 #include <ee_reference/vtable_candidates.hpp>
 #include <ee_reference/vtable_families.hpp>
+#include <ee_reference/pointer_assignments.hpp>
 #include <ee_reference/indirect_target_audit.hpp>
 
 #include <array>
@@ -915,6 +916,63 @@ int main(int argc, char** argv)
         if (!family_alias || !family_alias->relations.empty())
         {
             return 106;
+        }
+    }
+    {
+        // Writable linked slot with conflicting constants and an unknown store.
+        bytes = fixture();
+        put(bytes, 68, 48); put(bytes, 72, 52); put(bytes, 76, 7); put(bytes, 216, 48);
+        put(bytes, 320, 0x3c080000u);
+        put(bytes, 324, 0x8d08102cu);
+        put(bytes, 328, 0x01000008u);
+        put(bytes, 332, 0);
+        put(bytes, 336, 0x3c090000u);
+        put(bytes, 340, 0x240a1008u);
+        put(bytes, 344, 0xad2a102cu);
+        put(bytes, 348, 0x240a1010u);
+        put(bytes, 352, 0xad2a102cu);
+        put(bytes, 356, 0xad24102cu);
+        put(bytes, 360, 0xad2a1030u);
+        put(bytes, 364, 0);
+        file = elf::c_file::open(bytes);
+        const auto assignment_report = a::scan_pointer_assignments(*file);
+        if (!assignment_report || assignment_report->indirect_slots != 1u ||
+            assignment_report->slots.size() != 2u || assignment_report->stores != 4u ||
+            assignment_report->slots[0].address != 0x102cu ||
+            assignment_report->slots[0].jump_pcs != std::vector<std::uint32_t>{0x1008u} ||
+            assignment_report->slots[0].distinct_values != std::set<std::uint32_t>{0x1008u, 0x1010u} ||
+            assignment_report->slots[0].unknown_values != 1u ||
+            assignment_report->slots[0].mapping.linked_raw != 0u ||
+            assignment_report->slots[1].mapping.file_offset ||
+            assignment_report->slots[1].mapping.linked_raw)
+        {
+            return 107;
+        }
+        // Non-writable mapped storage cannot be a writable assignment slot.
+        put(bytes, 76, 5);
+        file = elf::c_file::open(bytes);
+        const auto read_only_assignment = a::scan_pointer_assignments(*file);
+        if (!read_only_assignment || !read_only_assignment->slots.empty() ||
+            read_only_assignment->nonwritable_indirect_slots != 1u)
+        {
+            return 108;
+        }
+        std::array<std::uint8_t, 16> assignment_words{};
+        put(assignment_words, 0, 0x3c080001u);
+        put(assignment_words, 4, 0x2508fffcu);
+        put(assignment_words, 8, 0x01004825u);
+        put(assignment_words, 12, 0xac890000u);
+        const auto assignment_slice = a::inspect_store_constant(assignment_words, 0x1000u, 3, 9);
+        if (!assignment_slice || assignment_slice->value != 0xfffcu ||
+            assignment_slice->definition_pcs != std::vector<std::uint32_t>{0x1000u, 0x1004u, 0x1008u})
+        {
+            return 109;
+        }
+        put(assignment_words, 4, 0x10000001u);
+        if (a::inspect_store_constant(assignment_words, 0x1000u, 3, 9) ||
+            a::inspect_store_constant(std::span{assignment_words}.first(15), 0x1000u, 3, 9))
+        {
+            return 110;
         }
     }
     return 0;

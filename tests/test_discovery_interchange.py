@@ -402,6 +402,35 @@ def main():
         image.write_bytes(b"not an elf")
         assert subprocess.run([str(tool.resolve()), "--vtable-families-json", str(image)],
                               capture_output=True, timeout=30).returncode != 0
+        assignment_image = bytearray(data)
+        struct.pack_into("<III", assignment_image, 68, 48, 52, 7)
+        struct.pack_into("<I", assignment_image, 164+20, 48)
+        struct.pack_into("<12I", assignment_image, 336,
+                         0x3c080000, 0x8d08102c, 0x01000008, 0,
+                         0x3c090000, 0x240a1008, 0xad2a102c, 0x240a1010,
+                         0xad2a102c, 0xad24102c, 0xad2a1030, 0)
+        image.write_bytes(assignment_image)
+        assignments = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-assignments-json", str(image)], timeout=30))
+        assert assignments["kind"] == "ee_pointer_assignments"
+        assert assignments["interchange_version"] == 1
+        assert assignments["indirect_slots"] == 1 and assignments["stores"] == 4
+        linked, zero_fill = assignments["slots"]
+        assert linked["address"] == 0x102c and linked["jump_pcs"] == [0x1008]
+        assert linked["linked_raw"] == 0 and linked["runtime_value"] is None
+        assert linked["distinct_values"] == [0x1008, 0x1010]
+        assert linked["conflicting_values"] and linked["unknown_values"] == 1
+        assert linked["stores"][2]["value"] is None
+        assert zero_fill["address"] == 0x1030 and zero_fill["file_offset"] is None
+        assert zero_fill["linked_raw"] is None and zero_fill["runtime_value"] is None
+        struct.pack_into("<I", assignment_image, 76, 5)
+        image.write_bytes(assignment_image)
+        assignments = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--pointer-assignments-json", str(image)], timeout=30))
+        assert not assignments["slots"] and assignments["nonwritable_indirect_slots"] == 1
+        image.write_bytes(b"not an elf")
+        assert subprocess.run([str(tool.resolve()), "--pointer-assignments-json", str(image)],
+                              capture_output=True, timeout=30).returncode != 0
     print("Native discovery interchange: OK")
 
 
