@@ -402,6 +402,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_symbol_overlay_interchange.py"
                     $<TARGET_FILE:ee-fingerprint> $<TARGET_FILE:ee-mwo3>)
+            add_test(NAME function_matching_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_function_matching_interchange.py" $<TARGET_FILE:ee-fingerprint>)
             add_test(NAME fingerprint_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fingerprint_interchange.py" $<TARGET_FILE:ee-fingerprint>)
