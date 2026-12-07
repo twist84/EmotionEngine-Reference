@@ -671,3 +671,5 @@ Version-1 `ee_transfer_observations` accepts optional per-event `receiver` (regi
 ### DOT projection
 
 `integrations/discovery_dot.py` accepts supported version-1 JSON reports or an explicitly selected single report from a discovery evidence bundle. DOT is a presentation projection, not an interchangeable replacement for native JSON. Ordinary flow PCs and associated delay words remain separate in labels; EE nontraversed call targets/possible return continuations remain dashed. Structural family edges are directionless, candidate targets and caller-supplied observations are labeled provisional or unauthenticated. Unknown destinations and duplicate runtime events remain explicit. Graph identifiers are generated, strings quoted, and size limits refuse rather than truncate. Existing JSON schemas and discovery algorithms are unchanged.
+
+Family DOT projections support an independent signed receiver-offset filter on both endpoints, in addition to the table slot offset. Runtime evidence DOT includes a static comparison node when the retained observation carries `static_correlation`, keeping nullable consistency checks separate from the reported target.

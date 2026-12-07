@@ -59,9 +59,9 @@ def main():
     assert "vu1" in render_dot(vu) and "associated delay 0x00000008" in render_dot(vu)
 
     families = report("ee_vtable_families", layouts=[
-        {"base": 0x2000, "run_address": 0x2008, "store_indices": [0],
+        {"base": 0x2000, "run_address": 0x2008, "store_indices": [0], "receiver_offsets": [0, 4],
          "methods": [{"offset": 44, "linked_target": 0x1000}]},
-        {"base": 0x3000, "run_address": 0x3008, "store_indices": [1],
+        {"base": 0x3000, "run_address": 0x3008, "store_indices": [1], "receiver_offsets": [0, 8],
          "methods": [{"offset": 44, "linked_target": 0x1004}]}],
         relations=[{"first": 0, "second": 1, "shared": 2, "different": 1,
                     "shared_offsets": [8, 12], "different_offsets": [44]}])
@@ -69,6 +69,10 @@ def main():
     assert "+0x2C different" in dot and "dir=none" in dot
     assert "0x00001000" in dot and "0x00001004" in dot
     assert " -> " not in render_dot(families, slot_offset=8, different_only=True)
+    assert " -> " in render_dot(families, receiver_offset=0, slot_offset=44, different_only=True)
+    assert " -> " not in render_dot(families, receiver_offset=4, slot_offset=44, different_only=True)
+    expect_failure(families, receiver_offset=32768)
+    expect_failure(cfg, receiver_offset=0)
     expect_failure(families, focus=0x4000)
     expect_failure({**families, "relations": [{**families["relations"][0], "second": -1}]})
 
@@ -87,6 +91,33 @@ def main():
     dot = render_dot(runtime)
     assert "event 0" in dot and "event 1" in dot
     assert dot.count("reported target; not authenticated") == 2
+    correlated = report("ee_transfer_evidence", transfers=[
+        {**runtime["transfers"][0], "static_correlation": {"status": "linked_source_matched",
+         "object_dispatch": {"table_base": 0x2000, "expected_slot_address": 0x202c,
+                             "first_address_matches": True, "second_address_matches": False,
+                             "loaded_target_matches": None, "compatible_linked_slot": None},
+         "pointer_slot": None}}])
+    correlation_dot = render_dot(correlated)
+    assert "second_address_matches: False" in correlation_dot
+    assert "loaded_target_matches: None" in correlation_dot
+    assert "static comparison; not runtime proof" in correlation_dot
+    assignment = report("ee_pointer_assignments", slots=[
+        {"address": 0x2000, "linked_raw": None, "unknown_values": 1,
+         "conflicting_values": True, "jump_pcs": [0x1008],
+         "stores": [{"pc": 0x1010, "value": None, "executable_candidate": False},
+                    {"pc": 0x1014, "value": {"value": 0x1020}, "executable_candidate": True}]}])
+    assignment_dot = render_dot(assignment, focus=0x1008)
+    assert "unknown value" in assignment_dot and "conflicting constants: True" in assignment_dot
+    assert "mapped code value" in assignment_dot and "runtime unknown" in assignment_dot
+    table = report("ee_vtable_evidence",
+        stores=[{"table_address": 0x2000, "store_pc": 0x1020,
+                 "receiver_offset": 0, "receiver_register": 4}],
+        shapes=[{"jump_pcs": [0x1008], "receiver_offset": 0, "table_offset": 44}],
+        slots=[{"store_index": 0, "shape_index": 0, "slot_address": 0x202c,
+                "linked_target": 0x1040}])
+    table_dot = render_dot(table, focus=0x1008)
+    assert "offset compatible; not an edge" in table_dot and "linked value; runtime unknown" in table_dot
+    expect_failure({**table, "slots": [{**table["slots"][0], "shape_index": -1}]})
     bundle = report("discovery_evidence", sources=[{"records": [cfg]}, {"records": [runtime]}])
     expect_failure(bundle)
     assert render_dot(bundle, source_index=1) == dot
@@ -98,8 +129,9 @@ def main():
         assert bad.returncode != 0 and not output.exists()
         raw = json.dumps(families).encode()
         subprocess.run([sys.executable, str(script), "--output", str(output),
-                        "--slot-offset", "0x2c", "--different-only"], input=raw, check=True)
-        assert output.read_text(encoding="utf-8") == render_dot(families, slot_offset=44, different_only=True)
+                        "--slot-offset", "0x2c", "--receiver-offset", "0", "--different-only"], input=raw, check=True)
+        assert output.read_text(encoding="utf-8") == render_dot(
+            families, slot_offset=44, receiver_offset=0, different_only=True)
     print("Discovery DOT export: OK")
 
 

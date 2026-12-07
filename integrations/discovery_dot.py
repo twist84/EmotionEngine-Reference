@@ -183,7 +183,7 @@ def object_dispatch(dot, report, focus):
         dot.edge(jump, unknown, "unknown", "dotted")
 
 
-def table_families(dot, report, focus, slot_offset, different_only):
+def table_families(dot, report, focus, slot_offset, receiver_offset, different_only):
     layouts = report["layouts"]
     selected = set()
     relations = []
@@ -201,6 +201,9 @@ def table_families(dot, report, focus, slot_offset, different_only):
             raise ValueError("invalid family relationship")
         if focus is not None and focus not in (layouts[a]["base"], layouts[b]["base"]):
             continue
+        if receiver_offset is not None and any(receiver_offset not in layouts[i]["receiver_offsets"]
+                                               for i in (a, b)):
+            continue
         differing = relation["different_offsets"]
         shared = relation["shared_offsets"]
         if different_only and not differing:
@@ -210,11 +213,15 @@ def table_families(dot, report, focus, slot_offset, different_only):
         selected.update((a, b))
         relations.append(relation)
     if slot_offset is None and not different_only:
-        selected.update(i for i, row in enumerate(layouts) if focus is None or row["base"] == focus)
+        selected.update(i for i, row in enumerate(layouts)
+                        if (focus is None or row["base"] == focus) and
+                        (receiver_offset is None or receiver_offset in row["receiver_offsets"]))
     for i in sorted(selected):
         row = layouts[i]
         label = (f"table {hx(row['base'])}\nrun {hx(row['run_address'])}"
                  f"\n{len(row['methods'])} observed slots; {len(row['store_indices'])} stores")
+        if receiver_offset is not None:
+            label += "\nreceiver " + offset(receiver_offset)
         if slot_offset is not None:
             targets = [hx(method["linked_target"]) for method in row["methods"] if method["offset"] == slot_offset]
             label += f"\n{offset(slot_offset)}: " + (", ".join(targets) or "unobserved")
@@ -307,6 +314,27 @@ def runtime(dot, report, focus):
                         f"\nr{event['source_register']}; linked word match: {event['source_word_matches_elf']}",
                         "box", "dotted")
         dot.edge(source, node, "caller-supplied observation", "dotted")
+        correlation = event.get("static_correlation")
+        if correlation is not None:
+            lines = [f"static correlation: {correlation['status']}"]
+            for kind in ("object_dispatch", "pointer_slot"):
+                item = correlation[kind]
+                if item is None:
+                    continue
+                lines.append(kind)
+                for field in ("first_address_matches", "second_address_matches", "read_address_matches",
+                              "loaded_target_matches", "observed_target_matches_assignment"):
+                    if field in item:
+                        lines.append(f"{field}: {item[field]}")
+                for field in ("table_base", "expected_slot_address", "address"):
+                    if field in item:
+                        lines.append(f"{field}: {hx(item[field])}")
+                linked = item.get("compatible_linked_slot")
+                if linked is not None:
+                    lines.append("linked candidate: " + hx(linked["linked_target"]))
+                    lines.append("linked target matches: " + str(linked["linked_target_matches_observed"]))
+            key = dot.node(("correlation", index), "\n".join(lines))
+            dot.edge(node, key, "static comparison; not runtime proof", "dashed")
         for i, read in enumerate(event.get("memory_reads", [])):
             key = dot.node(("read", index, i), f"load {hx(read['load_pc'])}\naddress {hx(read['address'])}"
                            f"\nvalue {hx(read['value'])}", "ellipse", "dotted")
@@ -355,7 +383,7 @@ def select_report(report, source_index):
     return report
 
 
-def render_dot(report, *, focus=None, slot_offset=None, different_only=False,
+def render_dot(report, *, focus=None, slot_offset=None, receiver_offset=None, different_only=False,
                source_index=None, max_nodes=MAX_NODES, max_edges=MAX_EDGES):
     report = select_report(report, source_index)
     kind = report["kind"]
@@ -365,11 +393,16 @@ def render_dot(report, *, focus=None, slot_offset=None, different_only=False,
         uint32(slot_offset)
     if not 1 <= max_nodes <= MAX_NODES or not 1 <= max_edges <= MAX_EDGES:
         raise ValueError("invalid graph limits")
-    if (slot_offset is not None or different_only) and kind != "ee_vtable_families":
-        raise ValueError("slot filters require ee_vtable_families")
+    if receiver_offset is not None:
+        if type(receiver_offset) is not int or not -32768 <= receiver_offset <= 32767:
+            raise ValueError("invalid signed receiver offset")
+    if (slot_offset is not None or receiver_offset is not None or different_only) and kind != "ee_vtable_families":
+        raise ValueError("table filters require ee_vtable_families")
     title = kind + (f" | focus {hx(focus)}" if focus is not None else "")
     if slot_offset is not None:
         title += " | slot " + offset(slot_offset)
+    if receiver_offset is not None:
+        title += " | receiver " + offset(receiver_offset)
     if different_only:
         title += " | differing slots only"
     if kind == "vu_flow_candidates":
@@ -381,7 +414,7 @@ def render_dot(report, *, focus=None, slot_offset=None, different_only=False,
             raise ValueError("select the entry in the native flow command, not --focus")
         handler(dot, report)
     elif handler is table_families:
-        handler(dot, report, focus, slot_offset, different_only)
+        handler(dot, report, focus, slot_offset, receiver_offset, different_only)
     else:
         handler(dot, report, focus)
     return dot.render()
@@ -393,6 +426,7 @@ def main():
     parser.add_argument("--output", type=Path, help="DOT file; default stdout")
     parser.add_argument("--focus", type=lambda value: uint32(int(value, 0)))
     parser.add_argument("--slot-offset", type=lambda value: uint32(int(value, 0)))
+    parser.add_argument("--receiver-offset", type=lambda value: int(value, 0))
     parser.add_argument("--different-only", action="store_true")
     parser.add_argument("--source-index", type=int)
     parser.add_argument("--max-nodes", type=int, default=MAX_NODES)
@@ -403,7 +437,8 @@ def main():
         if len(raw) > MAX_INPUT:
             raise ValueError("input exceeds 256 MiB")
         result = render_dot(json.loads(raw), focus=args.focus, slot_offset=args.slot_offset,
-                            different_only=args.different_only, source_index=args.source_index,
+                            receiver_offset=args.receiver_offset, different_only=args.different_only,
+                            source_index=args.source_index,
                             max_nodes=args.max_nodes, max_edges=args.max_edges)
         if args.output:
             args.output.write_text(result, encoding="utf-8", newline="\n")
