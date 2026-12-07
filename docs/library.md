@@ -632,3 +632,5 @@ Single-field reference: `<ee_reference/mips_field_relocations.hpp>`, `project_mi
 Local GOT pair reference: `<ee_reference/mips_got_relocations.hpp>`, `project_mips_local_got` and `observe_local_got_pair`; `ee-elf --mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE` with explicit supplied terms.
 
 ERX caller policy: `<ee_reference/erx_provider_policy.hpp>`, `observe_erx_provider_policy(stub, name, slot, providers, active_providers, policy, max_providers)`. Explicit active IDs and version comparison (`ignore`, `exact_low16`, `exact_raw`); no default policy, no binding or target validity inference. Native API only at initial R3.5 checkpoint.
+
+ERX provider policy CLI: `ee-elf --erx-provider-policy-json REQUEST`; versioned request grammar in [interchange](interchange.md). No JSON parser dependency; output JSON preserves uint64 identities as decimal strings. Caller supplies complete or incomplete record observations explicitly.

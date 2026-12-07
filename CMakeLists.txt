@@ -251,6 +251,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             add_test(NAME ee_jump_table_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_jump_tables.py" $<TARGET_FILE:ee-elf>)
+            add_test(NAME elf_cli_erx_provider_policy
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_erx_provider_policy.py" $<TARGET_FILE:ee-elf>)
             add_test(NAME elf_cli_erx_ranges
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_erx_ranges.py" $<TARGET_FILE:ee-elf>)

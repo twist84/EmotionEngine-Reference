@@ -689,3 +689,20 @@ Extended orphan context is invalidated by repeated sites or intervening relocati
 `--mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE` emits `mips_local_got_projection` version 1. Selected REL section and GOT record index, subsequent LO index, target/symbol identities, original offsets/words, AHL, caller destination/GP/slot address/value, required_page, got_delta, projected_got/lo, slot_aligned, delta_fits_signed16 and page_matches. Caller terms are unverified. Invalid association refuses; mismatching supplied page or unrepresentable delta retains projection with false flags. No allocation or image writes.
 
 Initial R3.5 provider policy is a native-only projection over the existing ERX binding observations. No version-1 JSON schema changed. A future interchange must preserve full 64-bit opaque provider identities losslessly, caller policy, raw version values, excluded and ambiguous records and unresolved words.
+
+### ERX caller provider-policy interchange
+
+`--erx-provider-policy-json REQUEST` takes whitespace-separated ASCII tokens in this order (line breaks are optional):
+
+```text
+ERX_POLICY_V1 POLICY
+HEADER_WORD_0 ... HEADER_WORD_7
+IMPORT_NAME_HEX SLOT_ADDRESS SLOT_WORD_0 SLOT_WORD_1
+ACTIVE_COUNT ACTIVE_ID ...
+PROVIDER_COUNT
+PROVIDER_ID RECORD_ADDRESS NAME_HEX VERSION_RAW STOP WORD_COUNT WORD ...
+```
+
+Repeat the last line for every provider. Numeric tokens are unsigned decimal or 0x-prefixed hex, 32 bits except provider/active identities (64 bits). Names are nonempty 1–256 byte hex strings without NUL. POLICY is ignore, exact_low16 or exact_raw; STOP is sentinel, next_marker, range_end, truncated or word_limit. Header words are little-endian raw stub words. Limits: 16 MiB input, 4096 providers and active IDs, 1000000 total export words. Trailing tokens, duplicate active IDs, malformed header/slot/name/count or invalid policy refuse without output. Input provider record contents, stop reason, addresses and active state are caller-supplied observations; not independently read from an ELF or authenticated.
+
+Output `erx_provider_policy_observations` version 1 preserves policy_source (caller_supplied_unverified), version_policy, name_hex, stub_header_words, slot_address/words, ordinal, import_version_raw, active_providers (decimal uint64 strings), provider_count, status, matching_records, nullable unique_candidate (index within candidates), and all byte-exact matching candidate records in input order (provider_index into input, provider decimal uint64 string, record_address, version_raw, low_version_equal, active, version_matches, status, nullable raw_word). Multiple records remain ambiguous regardless of completeness. Unique nonzero word is not a verified callable target or a real loader selection. Keep the original request for complete evidence, including nonmatching providers.

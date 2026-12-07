@@ -25,6 +25,8 @@
 #include <ee_reference/mips_gp_relocations.hpp>
 #include <ee_reference/mips_field_relocations.hpp>
 #include <ee_reference/mips_got_relocations.hpp>
+#include <ee_reference/erx_provider_policy.hpp>
+#include <ee_reference/elf_json.hpp>
 
 #include <charconv>
 #include <fstream>
@@ -32,6 +34,8 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <sstream>
+#include <locale>
 #include <vector>
 
 namespace elf = ee_reference::elf;
@@ -1121,6 +1125,277 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+// Versioned whitespace-token request, bounded before parsing. Names are
+// byte-hex, provider IDs are uint64, and no address is dereferenced.
+bool inspect_erx_policy(std::span<const std::uint8_t> bytes)
+{
+    constexpr std::size_t provider_limit = 4096u;
+    constexpr std::size_t word_limit = 1000000u;
+    std::istringstream input(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+    input.imbue(std::locale::classic());
+    std::string token;
+    const auto number = [&](std::uint32_t& value)
+    {
+        return static_cast<bool>(input >> token) && parse_number(token, value);
+    };
+    const auto identity = [&](std::uint64_t& value)
+    {
+        if (!(input >> token))
+        {
+            return false;
+        }
+        std::string_view digits = token;
+        int radix = 10;
+        if (digits.starts_with("0x") || digits.starts_with("0X"))
+        {
+            digits.remove_prefix(2);
+            radix = 16;
+        }
+        if (digits.empty())
+        {
+            return false;
+        }
+        const auto parsed = std::from_chars(digits.data(), digits.data() + digits.size(), value, radix);
+        return parsed.ec == std::errc{} && parsed.ptr == digits.data() + digits.size();
+    };
+    const auto name = [&](std::string& value)
+    {
+        if (!(input >> token) || token.empty() || token.size() > 512u || token.size() % 2u != 0)
+        {
+            return false;
+        }
+        value.clear();
+        for (std::size_t i = 0; i < token.size(); i += 2u)
+        {
+            unsigned byte = 0;
+            const auto parsed = std::from_chars(token.data() + i, token.data() + i + 2u, byte, 16);
+            if (parsed.ec != std::errc{} || parsed.ptr != token.data() + i + 2u || byte == 0)
+            {
+                return false;
+            }
+            value.push_back(static_cast<char>(byte));
+        }
+        return true;
+    };
+    using policy_type = elf::e_erx_version_policy;
+    using stop_type = elf::e_erx_library_stop;
+    if (!(input >> token) || token != "ERX_POLICY_V1" || !(input >> token))
+    {
+        return false;
+    }
+    policy_type policy;
+    const auto policy_name = token;
+    if (token == "ignore")
+    {
+        policy = policy_type::ignore;
+    }
+    else if (token == "exact_low16")
+    {
+        policy = policy_type::exact_low16;
+    }
+    else if (token == "exact_raw")
+    {
+        policy = policy_type::exact_raw;
+    }
+    else
+    {
+        return false;
+    }
+    std::array<std::uint8_t, 32> header_bytes{};
+    for (std::size_t i = 0; i < 8u; ++i)
+    {
+        std::uint32_t word = 0;
+        if (!number(word))
+        {
+            return false;
+        }
+        for (unsigned j = 0; j < 4u; ++j)
+        {
+            header_bytes[i * 4u + j] = static_cast<std::uint8_t>(word >> (8u * j));
+        }
+    }
+    const auto header = elf::observe_erx_record_header(header_bytes);
+    std::string import_name;
+    std::uint32_t slot_address = 0, first = 0, second = 0, active_count = 0, provider_count = 0;
+    if (!header || header->kind != elf::e_erx_record_kind::stub ||
+        !name(import_name) || !number(slot_address) || !number(first) || !number(second) ||
+        !number(active_count) || active_count > provider_limit)
+    {
+        return false;
+    }
+    std::vector<std::uint64_t> active(active_count);
+    for (auto& id : active)
+    {
+        if (!identity(id))
+        {
+            return false;
+        }
+    }
+    if (!number(provider_count) || provider_count > provider_limit)
+    {
+        return false;
+    }
+    // Size all backing arrays before taking views; never invalidate
+    // name/word spans by growing the owning vectors.
+    std::vector<std::string> names(provider_count);
+    std::vector<std::vector<std::uint32_t>> words(provider_count);
+    std::vector<elf::s_erx_export_view> providers;
+    providers.reserve(provider_count);
+    std::size_t total_words = 0;
+    for (std::size_t i = 0; i < provider_count; ++i)
+    {
+        std::uint64_t id = 0;
+        std::uint32_t address = 0, version = 0, count = 0;
+        if (!identity(id) || !number(address) || !name(names[i]) ||
+            !number(version) || !(input >> token))
+        {
+            return false;
+        }
+        stop_type stop;
+        if (token == "sentinel")
+        {
+            stop = stop_type::sentinel;
+        }
+        else if (token == "next_marker")
+        {
+            stop = stop_type::next_marker;
+        }
+        else if (token == "range_end")
+        {
+            stop = stop_type::range_end;
+        }
+        else if (token == "truncated")
+        {
+            stop = stop_type::truncated;
+        }
+        else if (token == "word_limit")
+        {
+            stop = stop_type::word_limit;
+        }
+        else
+        {
+            return false;
+        }
+        if (!number(count) || count > word_limit - total_words)
+        {
+            return false;
+        }
+        total_words += count;
+        words[i].resize(count);
+        for (auto& word : words[i])
+        {
+            if (!number(word))
+            {
+                return false;
+            }
+        }
+        providers.push_back({id, address, names[i], version, words[i], stop});
+    }
+    if (input >> token)
+    {
+        return false;
+    }
+    const elf::s_erx_addressed_slot slot{slot_address, elf::observe_erx_stub_slot(first, second)};
+    const auto observation = elf::observe_erx_provider_policy(*header, import_name, slot,
+        providers, active, policy);
+    if (!observation)
+    {
+        return false;
+    }
+    const auto status_name = [](elf::e_erx_policy_status status)
+    {
+        using status_type = elf::e_erx_policy_status;
+        switch (status)
+        {
+        case status_type::no_matching_record: return "no_matching_record";
+        case status_type::ambiguous_records: return "ambiguous_records";
+        case status_type::incomplete_record: return "incomplete_record";
+        case status_type::missing_ordinal: return "missing_ordinal";
+        case status_type::zero_word: return "zero_word";
+        case status_type::unique_nonzero_word: return "unique_nonzero_word";
+        }
+        return "unknown";
+    };
+    const auto binding_name = [](elf::e_erx_binding_status status)
+    {
+        using status_type = elf::e_erx_binding_status;
+        switch (status)
+        {
+        case status_type::observed_word: return "observed_word";
+        case status_type::ordinal_outside_record: return "ordinal_outside_record";
+        case status_type::incomplete_record: return "incomplete_record";
+        }
+        return "unknown";
+    };
+    const auto boolean = [](bool flag) { return flag ? "true" : "false"; };
+    std::cout << "{\"kind\":\"erx_provider_policy_observations\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"policy_source\":\"caller_supplied_unverified\""
+              << ",\"version_policy\":\"" << policy_name << "\",\"name_hex\":";
+    elf::json_detail::name_hex(std::cout, import_name);
+    std::cout << ",\"stub_header_words\":[";
+    for (std::size_t i = 0; i < header->raw.size(); ++i)
+    {
+        if (i != 0)
+        {
+            std::cout << ',';
+        }
+        std::cout << header->raw[i];
+    }
+    std::cout << "],\"slot_address\":" << slot_address << ",\"slot_words\":[" << first << ',' << second
+              << "],\"ordinal\":" << observation->binding.ordinal
+              << ",\"import_version_raw\":" << observation->binding.import_version_raw
+              << ",\"active_providers\":[";
+    for (std::size_t i = 0; i < active.size(); ++i)
+    {
+        if (i != 0)
+        {
+            std::cout << ',';
+        }
+        std::cout << '"' << active[i] << '"';
+    }
+    std::cout << "],\"provider_count\":" << providers.size()
+              << ",\"status\":\"" << status_name(observation->status)
+              << "\",\"matching_records\":" << observation->matching_records
+              << ",\"unique_candidate\":";
+    if (observation->unique_candidate)
+    {
+        std::cout << *observation->unique_candidate;
+    }
+    else
+    {
+        std::cout << "null";
+    }
+    std::cout << ",\"candidates\":[";
+    for (std::size_t i = 0; i < observation->binding.candidates.size(); ++i)
+    {
+        if (i != 0)
+        {
+            std::cout << ',';
+        }
+        const auto& candidate = observation->binding.candidates[i];
+        const auto& flags = observation->policy_candidates[i];
+        std::cout << "{\"provider_index\":" << candidate.provider_index
+                  << ",\"provider\":\"" << candidate.provider << '"'
+                  << ",\"record_address\":" << candidate.record_address
+                  << ",\"version_raw\":" << candidate.version_raw
+                  << ",\"low_version_equal\":" << boolean(candidate.low_version_equal)
+                  << ",\"active\":" << boolean(flags.active)
+                  << ",\"version_matches\":" << boolean(flags.version_matches)
+                  << ",\"status\":\"" << binding_name(candidate.status) << "\",\"raw_word\":";
+        if (candidate.raw_word)
+        {
+            std::cout << *candidate.raw_word;
+        }
+        else
+        {
+            std::cout << "null";
+        }
+        std::cout << '}';
+    }
+    std::cout << "]}\n";
+    return static_cast<bool>(std::cout);
+}
+
 bool inspect_local_got(const elf::c_file& file, char** argv)
 {
     std::uint32_t section = 0, index = 0, destination = 0, gp = 0, address = 0, value = 0;
@@ -1969,6 +2244,7 @@ int main(int argc, char** argv)
     {
         return inspect_mips_field(argv);
     }
+    const bool erx_policy = argc == 3 && std::string_view(argv[1]) == "--erx-provider-policy-json";
     const bool local_got = argc == 9 && std::string_view(argv[1]) == "--mips-local-got-json";
     const bool gp_disp = argc == 6 && std::string_view(argv[1]) == "--mips-gp-disp-json";
     const bool extended_halves = argc == 3 && std::string_view(argv[1]) == "--mips-rel-extended-halves-json";
@@ -2005,10 +2281,11 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !local_got && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !erx_policy && !local_got && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
         std::cerr << "Usage: ee-elf [--mips-rel-halves-json|--mips-rel-extended-halves-json|--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
-        std::cerr << "       ee-elf --mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE\n"
+        std::cerr << "       ee-elf --erx-provider-policy-json REQUEST\n"
+                  << "       ee-elf --mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE\n"
                   << "       ee-elf --mips-field-json TYPE RAW S P EA G L local|external|pc16-scaled|pc16-unscaled\n"
                   << "       ee-elf --mips-gp-disp-json FILE SECTION BASE GP\n"
                   << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
@@ -2021,14 +2298,14 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[local_got || gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[erx_policy || local_got || gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
         return 1;
     }
     const auto end = stream.tellg();
-    if (end < std::streampos{0} || static_cast<std::uint64_t>(static_cast<std::streamoff>(end)) > max_file_bytes)
+    if (end < std::streampos{0} || static_cast<std::uint64_t>(static_cast<std::streamoff>(end)) > (erx_policy ? 16u * 1024u * 1024u : max_file_bytes))
     {
         std::cerr << "error: invalid file size or file exceeds 256 MiB\n";
         return 1;
@@ -2041,6 +2318,15 @@ int main(int argc, char** argv)
     {
         std::cerr << "error: cannot read file\n";
         return 1;
+    }
+    if (erx_policy)
+    {
+        if (bytes.empty() || !inspect_erx_policy(bytes))
+        {
+            std::cerr << "error: invalid ERX provider policy request\n";
+            return 1;
+        }
+        return 0;
     }
     const auto file = elf::c_file::open(bytes);
     if (!file)
