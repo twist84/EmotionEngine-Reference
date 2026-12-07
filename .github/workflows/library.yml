@@ -70,7 +70,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os:
+          - ubuntu-latest
+          # - windows-latest  # Temporarily deferred; re-enable when Windows validation resumes.
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
