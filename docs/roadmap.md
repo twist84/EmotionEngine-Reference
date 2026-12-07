@@ -11,11 +11,11 @@ Independent architectural reference research; not a runtime migration or emulato
 | R2 — VU/COP2 | [Accepted](validation/r2-vu-acceptance.md), 4/4 batches; original F2 accepted | Primary contextual inventory accepted; physical timing, concurrency and numerical uncertainties remain evidence-dependent |
 | R3 — Executable formats | [Accepted](validation/r3-formats-acceptance.md), 6/6 stages | Read-only projections; real loader negotiation, arbitrary interleaved relocation association and general linking remain outside scope |
 | R4 — Hardware interfaces | [Accepted](validation/r4-hardware-acceptance.md), 6/6 stages | Documented register fields, access/transfer constraints, explicit event boundaries, independent tests and interchange; physical ordering/timing remains separate |
-| R5 — Behavioural evidence | **Active**: [Original F4 accepted](validation/phase-f-acceptance.md); residual work pending | Preserve exact hardware-recorded transcripts; independent differential candidates, remaining numerical disagreements and hardware probes |
+| R5 — Behavioural evidence | [Accepted](validation/r5-numerical-audit.md), 3/3 batches; original F4 accepted | Historical reports, pinned peer expectations and model disagreements preserved; physical numerical precision and timing remain evidence-dependent |
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-The remaining residual milestone is **R5**. R1–R4 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. No required implementation milestone remains in the scoped roadmap. Reopen individual evidence questions only when new evidence or an owner-directed scope change warrants it.
 
 ## R4 — Hardware interface residual work
 

@@ -469,3 +469,7 @@ Separately reported retail SCPH-90K results with inspected console-output image:
 ## R5.2 preliminary pinned peer-source comparison (2026-12-07)
 
 Native Release probe vs 77 PS2Float static expected rows obtained by pinned connector source, normalized local transfer: mathematical 66/77, source-observed 76/77. One source-observed ADD cancellation-underflow disagreement retained exactly. New script verifies exact peer Git source identity, normalized row hash, full difference set and malformed input; full CI comparison pending. Peer expectations are not counted as physical observations. See [R5 numerical audit](r5-numerical-audit.md).
+
+## R5 scoped acceptance (2026-12-07)
+
+R5.1 f35ef66 CI 47820488910 Linux/Windows passed. R5.2 8e7fe10 CI 47821176636 Linux job 146635780085 passed 77/77 CTest, exact pinned PS2Float source comparison 66/77 mathematical and 76/77 source-observed with twelve differing rows preserved, plus installed/relocated and embedded consumers; Windows still running at acceptance inspection. Rust ADD/SUB fixture source explicitly cites ps2autotests adaptation; not independent evidence. R5.3 [scoped acceptance](r5-numerical-audit.md) records residual dispositions for FMAC, FDIV, EFU, conversion, ACC, flags and COP1; no physical run, no changed reference implementation, no retail rerun, no historical double counting. R1–R5 accepted within their scopes.

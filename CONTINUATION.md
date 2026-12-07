@@ -7,11 +7,12 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
 - Latest accepted implementation: R2.4 integration 2ca8282, fixture correction d61a1b9; CI 47819118779 both passed 75/75 CTest and both package consumers; exact-source local 8/8 and ee-elf parity.
 - R4.1–R4.6 accepted; [R4 acceptance](docs/validation/r4-hardware-acceptance.md) records individual evidence boundaries, six focused local passes and identical ee-elf binary SHA-256 versus R1/R3.
+- R5.1–R5.3 accepted; [R5 numerical audit](docs/validation/r5-numerical-audit.md), final implementation 8e7fe10, CI 47821176636 Linux 77/77 plus both consumers; windows still running at acceptance inspection.
 - No user-side test currently required.
 
-## Next action — R5 historical numerical evidence
+## Next action — scoped research complete
 
-R2 is accepted. R5.1 implemented: two independently reported VU multiplier pairs, mathematical 1/2, source-observed 2/2; local standalone fixture passed, integrated CI pending. R5.2 peer-source probe implemented; preliminary local normalized transfer 66/77 mathematical, 76/77 source-observed, one ADD underflow disagreement; verify pinned-source CI. Continue R5.3 residual FDIV/EFU, conversion, ACC and flag dispositions and scoped acceptance. See [R5 numerical audit](docs/validation/r5-numerical-audit.md). Do not count repeated transcripts as new hardware evidence. See [R2 acceptance](docs/validation/r2-vu-acceptance.md) and [F4 acceptance](docs/validation/phase-f-acceptance.md).
+R1–R5 are accepted. No required implementation milestone remains. Check the final R5.2 Windows CI outcome and repair any genuine failure. Otherwise stop at this checkpoint; reopen specific questions only with new evidence or explicit owner-directed scope. Preserve the existing evidence distinctions and private regression policy.
 
 ## Accepted baselines — do not reopen without new evidence
 
@@ -22,9 +23,10 @@ R2 is accepted. R5.1 implemented: two independently reported VU multiplier pairs
 | R3 formats | [R3 acceptance](docs/validation/r3-formats-acceptance.md); implementation b225700, fixture correction 17c740a, CI 47794363331 both passed |
 | R1 scalar ISA | [R1 acceptance](docs/validation/r1-scalar-acceptance.md); implementation 5539484, CI 47803138109 both passed; 267/267 primary patterns, four aggregate, one ADDI reconciliation; zero selector/peer conflicts and unclassified leaves |
 | R2 primary VU/COP2 | [R2 acceptance](docs/validation/r2-vu-acceptance.md); implementation 2ca8282, fixture correction d61a1b9, CI 47819118779 both passed; local 8/8 and identical ee-elf |
+| R5 historical numerical evidence | [R5 acceptance](docs/validation/r5-numerical-audit.md); implementation 8e7fe10, Linux CI 47821176636 passed 77/77, independent reported pairs 2/2 source-observed, peer expectations 76/77; windows still running at acceptance inspection |
 | R4 hardware interfaces | [R4 acceptance](docs/validation/r4-hardware-acceptance.md); implementation 77cf29b, CI 47814338148 both passed; 137 register rows, six focused local checks, identical ee-elf binary |
 
-R1–R4 are accepted; only R5 historical numerical work remains. The scoped reference is not a full emulator, linker, hardware-legality oracle or console timing model. Package 0.1.0, interface/interchange/source schema version 1; preserve compatibility.
+R1–R5 are accepted within their recorded scopes. The scoped reference is not a full emulator, linker, hardware-legality oracle or console timing model. Package 0.1.0, interface/interchange/source schema version 1; preserve compatibility.
 
 ## Validation and private inputs
 

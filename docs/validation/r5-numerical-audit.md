@@ -4,9 +4,9 @@ R5 extends the original [F4 acceptance](phase-f-acceptance.md) without double-co
 
 | Batch | Scope | State |
 | --- | --- | --- |
-| R5.1 | Independent reported VU multiplier results and operand-order discriminator | Implemented; local standalone fixture passed; CI pending |
-| R5.2 | Additional source-pinned numerical candidates and historical evidence assessment | Implemented; exact CI verification pending |
-| R5.3 | Residual ACC, conversion, flags, FDIV and EFU dispositions; integrated acceptance | Pending |
+| R5.1 | Independent reported VU multiplier results and operand-order discriminator | Accepted; both CI platforms passed |
+| R5.2 | Additional source-pinned numerical candidates and historical evidence assessment | Accepted; Linux exact-source CI passed |
+| R5.3 | Residual ACC, conversion, flags, FDIV and EFU dispositions; integrated acceptance | Accepted within historical evidence scope |
 
 ## R5.1 — Independent reported VU multiply evidence
 
@@ -31,7 +31,7 @@ Pinned [tellowkrinkle/PS2Float a5b2c0c8](https://github.com/tellowkrinkle/PS2Flo
 
 [PCSX2/HardwareTests 18db3791](https://github.com/PCSX2/HardwareTests/tree/18db379128d8643285afc774ecf29a2f5eb58fdb) complete tree inspected: no paths named FPU, VU or float. This does not rule out numerical tests under other names, but no additional numerical transcript established. [gregorygaines/ps2-floating-point-rs 9182dfdc](https://github.com/gregorygaines/ps2-floating-point-rs/tree/9182dfdc42971a4e3734d60e2a5aa0bff3d0bf6f) README describes using PS2 as experiment baseline; tests/lib.rs blob d9244f85525f9a7fc677b6514b5f4dba35e735ab requires per-case provenance review. [hch12907/eefloat a0e7110b](https://github.com/hch12907/eefloat/tree/a0e7110b631f49d5b935628a1bc06e9621448a13) contains a small source model; no separate recorded corpus identified from tree inspection.
 
-Continue with distinct evidence from pinned source and recorded transcripts, residual FDIV/EFU/ACC/conversion/flag analysis and scoped acceptance. New physical experiments are not required for this repository's bounded research objective; unresolved questions remain explicit.
+Retain distinct evidence from pinned source and recorded transcripts; the residual FDIV/EFU/ACC/conversion/flag disposition is below. New physical experiments are not required for this repository's bounded research objective; unresolved questions remain explicit.
 
 ### Pinned peer numerical comparison
 
@@ -45,4 +45,31 @@ Native probe compiled and ran locally against verified R2 headers under GCC 14.2
 | SQRT | 13 | 11 | 13 |
 | Total | 77 | 66 | 76 |
 
-All twelve differing rows preserved by `tools/verify_peer_numerical.py`, including 11 mathematical mismatches and one distinct source-observed mismatch. ADD 0a7ffff8 + 8a800001: peer 80000000, mathematical 80000000, source-observed 80200000. The pinned existing source-observed model deliberately retains a nonzero raw exponent-zero fraction after cancellation underflow, whereas the peer expectation is signed zero. This is a peer-model disagreement, not a confirmed physical regression or reason to alter either candidate. Need an ordered physical raw result and flags probe with cancellation underflow and subsequent read/transfer; distinguish visible raw result from input flush. No candidate modifications. Actual pinned-source CI run pending.
+All twelve differing rows preserved by `tools/verify_peer_numerical.py`, including 11 mathematical mismatches and one distinct source-observed mismatch. ADD 0a7ffff8 + 8a800001: peer 80000000, mathematical 80000000, source-observed 80200000. The pinned existing source-observed model deliberately retains a nonzero raw exponent-zero fraction after cancellation underflow, whereas the peer expectation is signed zero. This is a peer-model disagreement, not a confirmed physical regression or reason to alter either candidate. Need an ordered physical raw result and flags probe with cancellation underflow and subsequent read/transfer; distinguish visible raw result from input flush. No candidate modifications. Exact pinned-source Linux CI verified the same counts and full discrepancy signature.
+
+
+## R5.3 — Residual disposition and scoped acceptance
+
+[Original F4](phase-f-acceptance.md) remains accepted without replay inflation. The independent reported multiplier cases add two directly comparable raw operand/result pairs, not fourteen independent observations. The PS2Float comparison is a distinct peer-source check, not a hardware corpus. Review of the pinned Rust reference tests/lib.rs confirms that its 19 ADD and 19 SUB rows explicitly cite adaptation from unknownbrackets/ps2autotests; the six constructor and six field-construction cases test representation, not measured arithmetic. None qualifies as a new independently recorded hardware corpus. No further independent numeric transcript was established from the reviewed peer repositories.
+
+| Area | Evidence-backed disposition | Still requires physical or stronger recorded evidence |
+| --- | --- | --- |
+| FMAC | Historical TriAce 7/8 mathematical and 8/8 source-observed; independent reported multiplier 1/2 and 2/2; peer ADD/MUL compare 34/42 and 41/42 | Cancellation-underflow raw fraction, operand-order precision beyond published inputs, final versus product flags |
+| FDIV | Existing 1284/1284 historical lane words from 27 sequences, not physical cycle measurements; peer DIV/SQRT 32/35 mathematical and 35/35 source-observed | Arbitrary quotient/root mantissas, signed zero and denormal behavior, RSQRT staging and invalid/divide flags |
+| EFU | Existing 208-word corpus, mathematical 141/208 and source-observed 208/208; not a second corpus when replayed | Internal rounding/grouping, arbitrary and out-of-domain arguments |
+| Conversion | Existing mathematical integer oracle checks fractional widths, saturation and truncation; no newly authenticated VU-specific transcript | Real ITOF/FTOI raw values, masks, saturation and flag effects |
+| ACC | Preserve staged versus exact fused discriminator and explicit overflow-history candidate; no new ACC hardware measurement | Hidden precision, identical saturated words from different producers, later MAC and FCR effects |
+| Flags | Existing historical CLIP/FCGET 28/28; primary-context flag inventory and synthetic ordering tests | FMAC/FSSET same-pair current bits, FDIV/FSSET retirement precedence, current/sticky/product visibility |
+| COP1 | Preserve F4 independent checker 1272/1273 overall, exact COP1 RSQRT mismatch 3e4ccccc versus recorded 3e4ccccd, primary negative-zero discrepancy and separate ACC candidates | Raw rounding, zero and root flags, hidden ACC state and ordered FCR effects |
+
+The comparative arithmetic counts above are not a combined accuracy metric. Detailed minimal raw experiments and existing model distinctions remain in [VU numerical audit](../isa/vu-numerical-audit.md), [VU flag audit](../isa/vu-flag-audit.md), [F1 audit](../isa/f1-reference-acceptance.md) and [discrepancies](../discrepancies.md). None of the new comparisons requires altering a numerical candidate or adopting a peer result as hardware truth. A new physical run is outside this scoped milestone; reopen individual residuals when genuinely new evidence becomes available.
+
+### Validation and acceptance
+
+- R5.1 implementation f35ef6691839e16bde0cf919cede1a03a34dd735; [CI 47820488910](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47820488910) passed Linux and Windows.
+- R5.2 implementation 8e7fe107b8af96f51f41219047c21e1ba28819cb; [CI 47821176636](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47821176636) Linux job 146635780085 passed 77/77 CTest, pinned-source peer comparison (exact source Git identities, normalized SHA-256 and all twelve differing rows), and installed/relocated and embedded consumers. Windows still running at acceptance inspection (job 146635779663). Linux is the immediate gate per AGENTS.md.
+- Local GCC 14.2 Release standalone multiplier and peer probes passed against exact R2 correction archive headers; peer comparison local input was a normalized transfer, not an independent exact external Git checkout. CI independently verifies the exact external source.
+- R5 modifies only tests, verification scripts, build/test configuration and evidence documentation. No production reference implementation, public API, ELF inspection or discovery behavior changed. R2 exact-source ee-elf binary parity therefore remains the relevant private-regression baseline; no fresh retail invocation needed.
+- No new hardware run, no proprietary data published, no upstream submission, no dependency on external implementation introduced into the package.
+
+**R5 scoped acceptance: 3/3 batches.** The residual research programme R1–R5 is accepted within its documented boundaries, not a claim of hardware completeness. All unresolved physical questions remain open in their respective audits.
