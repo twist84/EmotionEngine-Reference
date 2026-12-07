@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as directory:
     for invalid in (request("newest"), request(active=(big_id, big_id)),
                     request(active=(1 << 64,)), request(import_name="00"),
                     request(import_name="ffz1"), request(slot=0x1004), request(first=0),
-                    request(raw_header=[0] * 8), request() + " extra", request()[:-2],
+                    request(raw_header=[0] * 8), request() + " extra", request().rsplit(" ", 1)[0],
                     request(records=[(1, 0, name, 2, "unknown", [])]),
                     request(records=[(1, 0, "00", 2, "sentinel", [])])):
         run(invalid, success=False)

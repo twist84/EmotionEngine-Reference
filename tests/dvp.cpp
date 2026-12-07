@@ -73,9 +73,10 @@ int main()
     {
         return 1;
     }
-    if (!elf::find_relocation_kind(120) || elf::find_relocation_kind(120)->name != "R_MIPS_DVP_11_PCREL" || elf::find_relocation_kind(124) ||
-        elf::find_dvp_symbol_other(0xeb)->name != "VU" ||
-        elf::find_dvp_symbol_other(0x03))
+    static_assert(elf::find_relocation_kind(120)->name == "R_MIPS_DVP_11_PCREL");
+    static_assert(elf::find_relocation_kind(124) == nullptr);
+    const auto vu_symbol = elf::find_dvp_symbol_other(0xeb);
+    if (!vu_symbol || vu_symbol->name != "VU" || elf::find_dvp_symbol_other(0x03))
     {
         return 2;
     }
