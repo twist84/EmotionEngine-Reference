@@ -110,6 +110,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_ipu_sif_observation_tests)
     add_test(NAME reference_ipu_sif_observations COMMAND ee_ipu_sif_observation_tests)
 
+    add_executable(ee_runtime_observation_tests tests/runtime_observations.cpp)
+    ee_reference_strict(ee_runtime_observation_tests)
+    add_test(NAME reference_runtime_observations COMMAND ee_runtime_observation_tests)
+
     add_executable(ee_irq_observation_tests tests/irq_observations.cpp)
     ee_reference_strict(ee_irq_observation_tests)
     add_test(NAME reference_irq_observations COMMAND ee_irq_observation_tests)

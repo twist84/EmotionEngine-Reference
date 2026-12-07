@@ -758,3 +758,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 `ee_reference/cop0_tlb_fields.hpp` adds `specified_tlb_write_fields`, `specified_tlb_read_fields` and `specified_tlb_probe`. The first two explicitly convert raw register values and existing extracted-mask ordinary entry representation; the latter accepts a complete ordered 48-slot ordinary snapshot, returning an Index value and known-bit mask. No committed writes, scratchpad readback, arbitrary reserved encodings, instruction scheduling or COP0 usability assertion. See [H5 audit](analysis/phase-h-kernel-mmu.md).
 
 `specified_tlb_sequence` in the same header reports two independent primary constraint observations for exact TLB instruction words, caller-supplied adjacent successor and mapping placement. Unknown context and non-adjacent write synchronization remain unobserved; the result is not instruction legality or execution proof.
+
+### Bounded runtime observations
+
+`ee_reference/runtime_observations.hpp` exposes `observe_qword_progress` (whole-qword payload bounds from caller-supplied capacities and permission) and `audit_strict_weak_order` (finite binary relation audit with counterexample indices, maximum 64 elements). No scheduler, completion, hardware priority or timing inference. See [H6.3](analysis/phase-h-device-runtime.md#h63--bounded-independent-invariant-fixtures).

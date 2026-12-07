@@ -74,3 +74,9 @@ A and B compare equivalent, yet A precedes C and C precedes B; strict transitivi
 ### H6.2 disposition
 
 Fourteen source/document blobs across two pins (seven per project). Keep separate transport progress, endpoint IRQs, guest command completion, host work publication/wakeup, and raw versus transformed GIF bytes. Existing reference APIs already separate many of these observations; do not import model-specific timing or the invalid comparator. H6.2 source audit complete; directed reusable invariant tests and H7 validation infrastructure next. Documentation-only commit; no new native/peer/retail execution claimed.
+
+## H6.3 — Bounded independent invariant fixtures
+
+Additive `runtime_observations.hpp`: `observe_qword_progress` projects whole-qword payload progress under caller-supplied permission, requested QWC, FIFO words available and contiguous mapped QWC. No inference of tag handling, address alias, FIFO hardware capacity, endpoint completion or interrupt. `audit_strict_weak_order` checks a finite row-major binary relation (up to 64 elements), rejecting malformed matrices and returning a deterministic witness for reflexivity, strict transitivity or equivalence transitivity violations. It does not sort or choose an arbitration policy. The H6-D1 matrix is rejected; an artificial total ordering is a positive control, not a proposed peer or hardware correction.
+
+Independent local GCC 14.2 C++23 -O3 -Wall -Wextra -Wpedantic -Werror compile and executable test passed: 5,832 payload capacity/permission combinations and full uint32 boundary; all 512 relations on three elements matched an independent integer-rank oracle (13 valid relations); malformed and 64-element bound tested. Both new files match local Git blob hashes. New CTest registration and integrated Linux CI pending. No peer execution, new hardware evidence or shared inspection changes. H6 scoped acceptance after CI; H7 next.
