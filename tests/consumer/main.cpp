@@ -1,4 +1,5 @@
 #include <ee_reference/primary_hardware_inventory.hpp>
+#include <ee_reference/primary_vu_inventory.hpp>
 #include <ee_reference/version.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/device_streams.hpp>
@@ -142,6 +143,15 @@ int main()
         primary_registers.back().documented_mask || primary_registers.back().access)
     {
         return 13;
+    }
+    constexpr auto primary_vu = ee::primary_vu_inventory();
+    if (primary_vu.ccrs[19] || !primary_vu.ccrs[31] || primary_vu.ccrs[31]->read_mask ||
+        primary_vu.memories[2].base != 0x11008000u ||
+        primary_vu.publications[1].t_to_ordinary_operand != 1u ||
+        primary_vu.collisions[1][8] != ee::e_primary_vu_flag_collision::unresolved_status ||
+        primary_vu.write_priorities[7] != ee::e_primary_vu_writer::cop2)
+    {
+        return 14;
     }
     return 0;
 }

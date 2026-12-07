@@ -1,5 +1,6 @@
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/ee_encoding_audit_json.hpp>
+#include <ee_reference/primary_vu_json.hpp>
 
 #include <charconv>
 #include <array>
@@ -133,6 +134,7 @@ int usage()
               << "       ee-disasm [--json] [--pc ADDRESS] vu0|vu1 LOWER UPPER\n"
               << "       ee-disasm --encoding-audit-json ee WORD\n"
               << "       ee-disasm --encoding-inventory-json\n"
+              << "       ee-disasm --primary-vu-inventory-json\n"
               << "       ee-disasm --encoding-context-json ee WORD [--delay-slot yes|no] [--base WORD]\n"
               << "       ee-disasm --jsonl --pc ADDRESS ee|vu0|vu1 --file FILE\n"
               << "Numbers: decimal or 0x-prefixed hexadecimal; VU PC is a byte address.\n";
@@ -142,6 +144,15 @@ int usage()
 
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::string_view(argv[1]) == "--primary-vu-inventory-json")
+    {
+        if (argc != 2)
+        {
+            return usage();
+        }
+        std::cout << ee::primary_vu_inventory_json() << '\n';
+        return std::cout ? 0 : 1;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--encoding-inventory-json")
     {
         if (argc != 2)

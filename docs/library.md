@@ -652,3 +652,7 @@ These are observations, not an instruction-legality or execution oracle. See [in
 `ee_reference/primary_device_constraints.hpp` provides separate primary documented field projections for INTC, timer and DMAC registers (R4.1 and initial R4.2). The original `irq_observations.hpp` and device models remain available and source-observed. The primary helpers report documented fields, outside-field bits and explicit unresolved or candidate cases, not bus access legality, physical arbitration or interrupt delivery. See the [R4 audit](hardware/r4-primary-audit.md) for source pages, exact scope and CI.
 
 R4 primary register inventory: include `ee_reference/primary_hardware_inventory.hpp` and call `ee_reference::devices::primary_hardware_registers()` for scoped native rows. `primary_hardware_json.hpp` exposes the independent version-1 inventory writer. The optional `ee-hw --json primary-inventory` mode uses that writer directly; existing device/ELF modes are unaffected.
+
+### Primary VU/COP2 context inventory
+
+Include `ee_reference/primary_vu_inventory.hpp` and call `primary_vu_inventory()` for the finite CCR, memory, observed lifecycle, publication, flag and coincident-write inventory derived from the R2 primary queries. Arbitrary addresses, pair words and operand dependencies remain native contextual queries in `primary_vu_control.hpp`, `primary_vu_placement.hpp` and `primary_vu_dependencies.hpp`. The opt-in `ee-disasm --primary-vu-inventory-json` uses `primary_vu_json.hpp`. Existing encoding and execution inventories are independent.
