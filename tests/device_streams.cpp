@@ -289,6 +289,49 @@ int main(int argc, char** argv)
             return 26;
         }
     }
+    // Independently constructed graphics submission shapes: PATH3 image
+    // followed by TEXFLUSH and FINISH, and a distinct PATH2 SIGNAL.
+    // These are stream observations, not rendering completion events.
+    std::array<std::uint8_t,80> upload{};
+    put(upload,0u,1u); // one IMAGE qword, non-EOP
+    put(upload,4u,0x08000000u);
+    put(upload,16u,0x11223344u);
+    put(upload,32u,0x8002u); // two PACKED A+D writes, EOP
+    put(upload,36u,0x10000000u);
+    put(upload,40u,0xeu);
+    put(upload,56u,0x3fu); // TEXFLUSH address in high half
+    put(upload,72u,0x61u); // FINISH address in high half
+    std::array<std::uint8_t,32> signal{};
+    put(signal,0u,0x8001u);
+    put(signal,4u,0x10000000u);
+    put(signal,8u,0xeu);
+    put(signal,16u,0x12340001u);
+    put(signal,20u,0xffffffffu);
+    put(signal,24u,0x60u);
+    const std::array<d::s_gif_segment,2> submissions{{
+        {3u,upload},{2u,signal}}};
+    const auto submitted = d::plan_gif_batch({},submissions,boundary::eop);
+    if (!submitted || submitted->events.size()!=9u ||
+        submitted->events[1].kind!=gif_event::image ||
+        submitted->events[1].low!=0x11223344u ||
+        submitted->events[3].kind!=gif_event::packed ||
+        submitted->events[3].descriptor!=0xeu || submitted->events[3].high!=0x3fu ||
+        submitted->events[4].kind!=gif_event::packed || submitted->events[4].high!=0x61u ||
+        submitted->events[5].kind!=gif_event::packet_end ||
+        submitted->events[7].kind!=gif_event::packed || submitted->events[7].path!=2u ||
+        submitted->events[7].high!=0x60u || submitted->events[7].low!=0xffffffff12340001ull ||
+        submitted->events[8].kind!=gif_event::packet_end || submitted->after!=d::s_gif_context{})
+    {
+        return 27;
+    }
+    const std::array<d::s_gif_segment,1> image_only{{{3u,std::span(upload).first(32u)}}};
+    const auto uploaded = d::plan_gif_batch({},image_only,boundary::eop);
+    if (!uploaded || !uploaded->after.paths[2].packet_open ||
+        d::plan_gif_batch(uploaded->after,std::span(submissions).last(1),boundary::eop) ||
+        d::project_gif_acceptance(*uploaded,{},false)!=d::s_gif_context{})
+    {
+        return 28;
+    }
     if (argc == 5)
     {
         const auto write = [](const char* path, std::span<const std::uint8_t> bytes)

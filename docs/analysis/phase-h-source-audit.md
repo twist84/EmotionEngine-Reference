@@ -67,3 +67,7 @@ See [pinned GCC audit](phase-h-llvm.md#h24--pinned-upstream-gcc-source-screen) f
 ## H5 kernel and MMU source screen
 
 Five pinned projects inspected; see [H5 audit](phase-h-kernel-mmu.md). R5900 kernel policy, generic R4000 peer model, assembler overrides and service conventions remain distinct from primary CPU constraints. No kernel boot, QEMU execution or hardware claims.
+
+## H6 graphics submission source screen
+
+[H6.1 device/runtime audit](phase-h-device-runtime.md) records seven pinned gsKit/ps2gl source blobs and scoped DMA/cache, GIF, GS completion and VU1 submission observations, plus an independent synthetic stream fixture. No executed peer or physical timing evidence.
