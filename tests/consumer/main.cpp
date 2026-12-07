@@ -49,6 +49,7 @@
 #include <ee_reference/ee_linked_data_flow_json.hpp>
 #include <ee_reference/symbol_coverage_json.hpp>
 #include <ee_reference/candidate_dependencies.hpp>
+#include <ee_reference/indirect_provenance.hpp>
 #include <sstream>
 
 namespace ee = ee_reference;
