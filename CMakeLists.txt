@@ -178,6 +178,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_primary_constraint_tests)
     add_test(NAME reference_primary_constraints COMMAND ee_primary_constraint_tests)
 
+    add_executable(ee_vu_exact_micro_probe tests/vu_exact_micro_probe.cpp)
+    ee_reference_strict(ee_vu_exact_micro_probe)
+
     add_executable(ee_cop1_staged_probe tests/cop1_staged_probe.cpp)
     ee_reference_strict(ee_cop1_staged_probe)
 
@@ -239,6 +242,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_efu_probe)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME reference_vu_exact_micro_oracle
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_exact_micro_oracle.py"
+                $<TARGET_FILE:ee_vu_exact_micro_probe>)
         add_test(NAME reference_cop1_staged_oracle
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cop1_staged_oracle.py"
