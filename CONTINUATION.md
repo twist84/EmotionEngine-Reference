@@ -10,7 +10,7 @@ Read [AGENTS.md](AGENTS.md) first. Work directly on main; verify live HEAD befor
 
 ## Phase I status
 
-I1 rendered GS material remains unavailable; I2 pinned GCC/GAS 16/16 actual object fixtures accepted within scope, distinguishing compiler loops and SN identity residual; I3 21-pin screen accepted (2 executed tools, 18 source-inspected, 1 manual identity). [Residual audit](docs/analysis/phase-i-residual-research.md).
+I1 [scoped acceptance](docs/validation/phase-i1-acceptance.md): alternate main/supplement rendered pages recovered; I2 pinned GCC/GAS 16/16 actual object fixtures accepted within scope, distinguishing compiler loops and SN identity residual; I3 21-pin screen accepted (2 executed tools, 18 source-inspected, 1 manual identity). [Residual audit](docs/analysis/phase-i-residual-research.md).
 
 | Stage | Scoped outcome |
 | --- | --- |
@@ -23,7 +23,7 @@ I1 rendered GS material remains unavailable; I2 pinned GCC/GAS 16/16 actual obje
 
 ## Next action — I1/I2 revisit, then I9
 
-Owner authorised renewed I1 primary GS and I2 compiler research before I9. Supplement rendered cover and pp.2,10,22 recovered; main diagrams remain outstanding. Expanded GCC/GAS C/C++ fixtures and raw object metadata pending actual optional workflow validation. Next inspect actual compiler objects, prepare upstream LLVM pinned build and historical compiler pattern audit; retain explicit inconclusive loop observations. Then verify all four separate version contracts, installed/relocated and embedded consumers, complete Linux/Windows gates, current sanitizer/fuzz evidence and legacy inspection parity. Consolidate Phase I acceptance and explicit residual ledger; do not reopen scoped accepted milestones without new evidence. Owner explicitly excludes new physical measurements as an acceptance blocker. Keep I1/H1 rendered GS, H2/I2 toolchain, H7.4 evidence residuals and H6-D1/H7-D1 source-only dispositions. Preserve EE-019 withdrawal and I6 discrepancies. No claim of complete architecture, physical correctness or universal memory safety.
+Owner authorised renewed I1 primary GS and I2 compiler research before I9. I1.2 rendered main and supplement audit complete within scope; exact mirror byte identity and physical residuals retained. Expanded GCC/GAS C/C++ fixtures and raw object metadata pending actual optional workflow validation. Next inspect actual compiler objects, prepare upstream LLVM pinned build and historical compiler pattern audit; retain explicit inconclusive loop observations. Then verify all four separate version contracts, installed/relocated and embedded consumers, complete Linux/Windows gates, current sanitizer/fuzz evidence and legacy inspection parity. Consolidate Phase I acceptance and explicit residual ledger; do not reopen scoped accepted milestones without new evidence. Owner explicitly excludes new physical measurements as an acceptance blocker. Keep I1/H1 mirror identity and physical GS residuals, H2/I2 toolchain, H7.4 evidence residuals and H6-D1/H7-D1 source-only dispositions. Preserve EE-019 withdrawal and I6 discrepancies. No claim of complete architecture, physical correctness or universal memory safety.
 
 ## Validation and private inputs
 
