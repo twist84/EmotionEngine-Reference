@@ -23,7 +23,7 @@ For limitations and detailed observations, see [library](docs/library.md), [inte
 
 ## Next action — Stage 6 completion
 
-Owner authorized completing the deferred Stage 6 dynamic scope before the wider roadmap. Initial lexical two-load dependency scan and separate CLI interchange implemented; CI and private validation pending. Next validate this batch, correlate potential vtable layouts with object initialisation, investigate runtime-populated pointers, then integrate optional versioned observed transfers and run final pinned and cross-build validation. Existing candidate dispositions are unchanged. The earlier scoped closure remains historical.
+Owner authorized completing the deferred Stage 6 dynamic scope before the wider roadmap. Initial lexical two-load dependency scan and independent budget correction passed both platforms (47714739910, 47714920597). Stage 6.2 lexical table installations and offset-compatible linked slot correlation implemented; CI and retail validation pending. Next validate and assess stronger registration/store provenance, investigate runtime-populated pointers, then integrate optional versioned observed transfers and run final pinned and cross-build validation. Existing candidate dispositions are unchanged. The earlier scoped closure remains historical.
 
 ## Historical scoped milestone
 

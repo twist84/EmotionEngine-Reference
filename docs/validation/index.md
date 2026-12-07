@@ -316,3 +316,5 @@ Stage 7.10 local synthetic regression including archive-independent consumer CLI
 ## Scoped post-F discovery acceptance
 
 [Final discovery acceptance](discovery-acceptance.md), implementation baseline 884e46a. CI 47711761263 (scalar) and 47712010713 (consumer) passed Linux and Windows. Final local pinned USA runner and synthetic private regression passed; exact previous metrics/residual sets reproduced. Four related SDBZ build consumer smoke tests passed; only USA has archived overlap metrics. 99.80% archived recovery, not ground-truth precision/recall; no new hardware validation. Dynamic indirect residual remains deferred.
+
+Stage 6.1 dynamic continuation: object dependency and independent budget commits 86ec860/9d375a0 passed Linux and Windows (47714739910/47714920597). Stage 6.2 lexical installation/offset-compatible evidence native and CLI fixtures added; validation pending. No runtime edge or candidate disposition changes.

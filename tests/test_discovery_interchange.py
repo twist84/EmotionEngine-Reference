@@ -329,6 +329,33 @@ def main():
         image.write_bytes(b"not an elf")
         assert subprocess.run([str(tool.resolve()), "--object-dispatch-json", str(image)],
                               capture_output=True, timeout=30).returncode != 0
+        # Independent WAX pointer run: lexical store plus offset-compatible dispatch.
+        vtable_image = bytearray(data)
+        struct.pack_into("<II", vtable_image, 68, 48, 48)
+        struct.pack_into("<I", vtable_image, 164+8, 7)
+        struct.pack_into("<I", vtable_image, 164+20, 48)
+        struct.pack_into("<12I", vtable_image, 336, 0x3c080000, 0x35081020,
+                         0xac880004, 0x8c990004, 0x8f390004, 0x03200008,
+                         0, 0, 0x1000, 0x1004, 0x1008, 0)
+        for address, offset, expected_stores, expected_slots in (
+            (0x1020, 4, 1, 1), (0x1024, 4, 1, 1),
+            (0x1024, 8, 1, 0), (0x1030, 4, 0, 0),
+        ):
+            struct.pack_into("<II", vtable_image, 340, 0x35080000 | address, 0xac880000 | offset)
+            image.write_bytes(vtable_image)
+            report = json.loads(subprocess.check_output(
+                [str(tool.resolve()), "--vtable-evidence-json", str(image)], timeout=30))
+            assert report["kind"] == "ee_vtable_evidence" and report["interchange_version"] == 1
+            assert report["pointer_runs"] == 1 and len(report["shapes"]) == 1
+            assert len(report["stores"]) == expected_stores and len(report["slots"]) == expected_slots
+            if expected_slots:
+                assert report["stores"][0]["table_address"] == address
+                assert report["slots"][0]["slot_address"] == address + 4
+                assert report["slots"][0]["linked_target"] == 0x1004 + address - 0x1020
+                assert report["slots"][0]["runtime_target"] is None
+        image.write_bytes(b"not an elf")
+        assert subprocess.run([str(tool.resolve()), "--vtable-evidence-json", str(image)],
+                              capture_output=True, timeout=30).returncode != 0
     print("Native discovery interchange: OK")
 
 

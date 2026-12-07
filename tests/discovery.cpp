@@ -5,6 +5,7 @@
 #include <ee_reference/entry_relationships.hpp>
 #include <ee_reference/loaded_transfers.hpp>
 #include <ee_reference/object_dispatch.hpp>
+#include <ee_reference/vtable_candidates.hpp>
 #include <ee_reference/indirect_target_audit.hpp>
 
 #include <array>
@@ -787,6 +788,54 @@ int main(int argc, char** argv)
         {
             return 94;
         }
+    }
+    // A WAX section contains a linked pointer run and independent store/dispatch shapes.
+    bytes = fixture();
+    put(bytes, 204, 7); put(bytes, 68, 48); put(bytes, 216, 48);
+    put(bytes, 320, 0x3c080000u); // LUI t0,0
+    put(bytes, 324, 0x35081020u); // ORI t0,t0,0x1020
+    put(bytes, 328, 0xac880004u); // SW t0,4(a0)
+    put(bytes, 332, 0x8c990004u); // LW t9,4(a0)
+    put(bytes, 336, 0x8f390004u); // LW t9,4(t9)
+    put(bytes, 340, 0x03200008u); // JR t9
+    put(bytes, 344, 0);
+    put(bytes, 352, 0x1000); put(bytes, 356, 0x1004); put(bytes, 360, 0x1008);
+    file = elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 95;
+    }
+    const auto vtables = a::scan_vtable_evidence(*file);
+    if (!vtables || vtables->stores.size() != 1u || vtables->shapes.size() != 1u ||
+        vtables->slots.size() != 1u || vtables->stores[0].run_address != 0x1020u ||
+        vtables->stores[0].installation.receiver_offset != 4 ||
+        vtables->slots[0].slot_address != 0x1024u || vtables->slots[0].linked_target != 0x1004u)
+    {
+        return 96;
+    }
+    // Same run but interior base: do not force the run start to be the table base.
+    put(bytes, 324, 0x35081024u);
+    file = elf::c_file::open(bytes);
+    const auto interior = a::scan_vtable_evidence(*file);
+    if (!interior || interior->slots.size() != 1u || interior->slots[0].linked_target != 0x1008u)
+    {
+        return 97;
+    }
+    // Exact offset mismatch and nonmatching run must not produce a slot.
+    put(bytes, 328, 0xac880008u);
+    file = elf::c_file::open(bytes);
+    const auto mismatch = a::scan_vtable_evidence(*file);
+    if (!mismatch || mismatch->stores.size() != 1u || !mismatch->slots.empty())
+    {
+        return 98;
+    }
+    put(bytes, 324, 0x35081030u);
+    file = elf::c_file::open(bytes);
+    const auto unrelated = a::scan_vtable_evidence(*file);
+    if (!unrelated || !unrelated->stores.empty() || !unrelated->slots.empty() ||
+        a::inspect_table_installation(std::span{bytes}.subspan(320, 11), 0x1000, 0))
+    {
+        return 99;
     }
     return 0;
 }
