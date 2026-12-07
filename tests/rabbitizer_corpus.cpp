@@ -1,3 +1,5 @@
+#include <ee_reference/ee_encoding_audit.hpp>
+#include <ee_reference/ee_flow.hpp>
 #include <ee_reference/primary_constraints.hpp>
 #include <ee_reference/reference.hpp>
 
@@ -8,8 +10,14 @@
 
 namespace ee = ee_reference;
 
-int main()
+// Sidecar only: the default H3.2 stream remains byte-identical.
+int main(int argc, char** argv)
 {
+    const bool context = argc == 2 && std::string_view(argv[1]) == "--context";
+    if (argc != 1 && !context)
+    {
+        return 3;
+    }
     std::set<std::uint32_t> words;
     std::size_t leaves = 0u;
     for (const auto& ins : ee::all_instructions())
@@ -64,6 +72,42 @@ int main()
             ee::specified_encoding_fields(*ins,raw) : ee::e_spec_constraint::no_observation;
         const auto vi = ins != nullptr ?
             ee::specified_vu_vi_range(*ins,raw) : ee::e_spec_constraint::no_observation;
+        if (context)
+        {
+            const auto audit = ee::audit_ee_word_encoding(raw);
+            const auto operand = ins != nullptr ? ee::specified_vu_operand_fields(*ins,raw) :
+                ee::e_spec_constraint::no_observation;
+            auto format = ee::e_spec_constraint::no_observation;
+            if (ins != nullptr && ins->name == "pmfhl" && primary == ee::e_spec_constraint::matches)
+            {
+                format = audit.pmfhl_format ? ee::e_spec_constraint::matches : ee::e_spec_constraint::outside;
+            }
+            const auto flow = ee::analysis::ee_transfer(0x00100000u,raw);
+            std::cout << std::hex << std::setw(8) << std::setfill('0') << raw << std::dec
+                << '\t' << static_cast<unsigned>(operand)
+                << '\t' << static_cast<unsigned>(format)
+                << '\t' << static_cast<unsigned>(audit.branch_link_source)
+                << '\t' << static_cast<unsigned>(audit.packed_shift_range)
+                << '\t' << static_cast<unsigned>(audit.register_jump_source)
+                << '\t' << static_cast<unsigned>(audit.fcr_index)
+                << '\t' << static_cast<unsigned>(flow.kind)
+                << '\t' << flow.likely << '\t' << flow.link
+                << '\t' << (ins != nullptr ? ins->effect_hints : "")
+                << '\t';
+            if (ins != nullptr)
+            {
+                for (const auto& op : ee::instruction_operands(*ins))
+                {
+                    // Raw encoded units, including fields of noncanonical words.
+                    std::cout << op.name << ':' << static_cast<unsigned>(op.kind)
+                        << ':' << static_cast<unsigned>(op.access)
+                        << ':' << ee::extract_operand(raw,op)
+                        << ':' << ee::extract_bits(raw,op.component_bits) << ';';
+                }
+            }
+            std::cout << '\n';
+            continue;
+        }
         std::cout << std::hex << std::setw(8) << std::setfill('0') << raw << std::dec
             << '\t' << (ins != nullptr ? ins->identity : "-")
             << '\t' << (ins != nullptr ? ins->name : "-")

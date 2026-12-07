@@ -7,6 +7,8 @@ on:
       - 'tests/rabbitizer_corpus.cpp'
       - 'tests/peer_rabbitizer.c'
       - 'tests/compare_rabbitizer.py'
+      - 'tests/compare_rabbitizer_context.py'
+      - 'tests/test_rabbitizer_context.py'
       - '.github/workflows/peer-rabbitizer.yml'
   workflow_dispatch:
 
@@ -28,6 +30,7 @@ jobs:
         run: |
           c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/rabbitizer_corpus.cpp -o "$RUNNER_TEMP/rabbitizer-corpus"
           "$RUNNER_TEMP/rabbitizer-corpus" > "$RUNNER_TEMP/native.tsv"
+          "$RUNNER_TEMP/rabbitizer-corpus" --context > "$RUNNER_TEMP/native-context.tsv"
           cut -f1 "$RUNNER_TEMP/native.tsv" > "$RUNNER_TEMP/words.txt"
       - name: Verify and build pinned peer
         run: |
@@ -36,9 +39,14 @@ jobs:
           make -C peer-rabbitizer -j2 build/librabbitizer.a
           cc -std=c11 -Wall -Wextra -Werror -Ipeer-rabbitizer/include -Ipeer-rabbitizer/tables tests/peer_rabbitizer.c peer-rabbitizer/build/librabbitizer.a -o "$RUNNER_TEMP/rabbitizer-peer"
           "$RUNNER_TEMP/rabbitizer-peer" < "$RUNNER_TEMP/words.txt" > "$RUNNER_TEMP/peer.tsv"
+          "$RUNNER_TEMP/rabbitizer-peer" --context < "$RUNNER_TEMP/words.txt" > "$RUNNER_TEMP/peer-context.tsv"
           git -C peer-rabbitizer diff --exit-code
       - name: Compare all observations
         run: python3 -W error tests/compare_rabbitizer.py --native "$RUNNER_TEMP/native.tsv" --peer "$RUNNER_TEMP/peer.tsv" --report "$RUNNER_TEMP/rabbitizer-report.json"
+      - name: Compare contextual observations
+        run: |
+          python3 -W error tests/test_rabbitizer_context.py
+          python3 -W error tests/compare_rabbitizer_context.py --native "$RUNNER_TEMP/native.tsv" --peer "$RUNNER_TEMP/peer.tsv" --native-context "$RUNNER_TEMP/native-context.tsv" --peer-context "$RUNNER_TEMP/peer-context.tsv" --report "$RUNNER_TEMP/rabbitizer-context-report.json"
       - uses: actions/upload-artifact@v4
         with:
           name: rabbitizer-observations
@@ -46,5 +54,8 @@ jobs:
             ${{ runner.temp }}/native.tsv
             ${{ runner.temp }}/peer.tsv
             ${{ runner.temp }}/rabbitizer-report.json
+            ${{ runner.temp }}/native-context.tsv
+            ${{ runner.temp }}/peer-context.tsv
+            ${{ runner.temp }}/rabbitizer-context-report.json
           if-no-files-found: error
           retention-days: 3

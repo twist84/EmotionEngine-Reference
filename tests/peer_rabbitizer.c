@@ -3,9 +3,15 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-int main(void)
+int main(int argc, char** argv)
 {
+    const bool context = argc == 2 && strcmp(argv[1], "--context") == 0;
+    if (argc != 1 && !context)
+    {
+        return 5;
+    }
     RabbitizerConfig_Cfg.pseudos.enablePseudos = false;
     RabbitizerConfig_Cfg.regNames.namedRegisters = false;
     RabbitizerConfig_Cfg.toolchainTweaks.gnuMode = true;
@@ -27,6 +33,37 @@ int main(void)
         const bool valid = RabbitizerInstruction_isValid(&ins);
         const char* name = implemented ?
             RabbitizerInstrId_getOpcodeName(ins.uniqueId) : "-";
+        if (context)
+        {
+            printf("%08" PRIx32 "\t",word);
+            if (implemented)
+            {
+                const RabbitizerInstrDescriptor* d = ins.descriptor;
+                printf("%d%d%d%d%d%d%d%d%d%d%d%d%d%d%d",
+                    RabbitizerInstrDescriptor_doesLoad(d),
+                    RabbitizerInstrDescriptor_doesStore(d),
+                    RabbitizerInstrDescriptor_doesDereference(d),
+                    RabbitizerInstrDescriptor_isBranch(d),
+                    RabbitizerInstrDescriptor_isBranchLikely(d),
+                    RabbitizerInstrDescriptor_isJump(d),
+                    RabbitizerInstrDescriptor_doesLink(d),
+                    RabbitizerInstruction_hasDelaySlot(&ins),
+                    RabbitizerInstrDescriptor_readsRs(d),
+                    RabbitizerInstrDescriptor_readsRt(d),
+                    RabbitizerInstrDescriptor_readsRd(d),
+                    RabbitizerInstrDescriptor_modifiesRs(d),
+                    RabbitizerInstrDescriptor_modifiesRt(d),
+                    RabbitizerInstrDescriptor_modifiesRd(d),
+                    RabbitizerInstrDescriptor_isTrap(d));
+            }
+            else
+            {
+                putchar('-');
+            }
+            putchar('\n');
+            RabbitizerInstructionR5900_destroy(&ins);
+            continue;
+        }
         const size_t size = RabbitizerInstruction_getSizeForBuffer(&ins, 0u, 0);
         if (size > 4096u)
         {
