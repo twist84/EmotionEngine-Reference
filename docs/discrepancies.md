@@ -206,3 +206,5 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 I6-D2 additional actual corroboration: pinned DobieStation direct interpreter agrees with native/math on all 480 low64-initialized overlap cases including both QEMU ADDU witnesses; no changes to reference semantics or hardware disposition. See [I6.6–7 audit](analysis/phase-i-peer-execution.md). QEMU auto/explicit remain one lineage.
 
 I6-D2 additional Iris evidence: current pinned cached EE single-step agrees with native/math and DobieStation on all 480 common scalar cases, including both QEMU ADDU witnesses. Project lineage and execution modes retained separately; no physical inference or model change.
+
+I6-D2 PCSX2 corroboration: pinned isolated original scalar handlers agree on both QEMU ADDU witnesses and all 480 common low64 cases. Final eight-stream grouping retains exactly the two QEMU-only disagreements, no lineage conflicts; no reference model change or hardware inference.

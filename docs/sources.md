@@ -89,3 +89,8 @@ H3.4 exact Rabbitizer rendering/operand source pins and actual default/forced ob
 [I3.1 source audit](analysis/phase-i-residual-research.md) inspects seven exact blobs from the existing spimdisasm, splat and decomp-kit pins. No pin advanced; cumulative 2 executed tool/decoder, 14 source-inspected, 1 file-identity and 4 candidate-only dispositions. H7.4 remains the historical Phase H inventory.
 
 I3.2 [remaining four source screens](analysis/phase-i-residual-research.md#i32--remaining-four-pinned-source-screens): OpenRAC recipes, SDK scanner methodology, OpenGOAL form analysis and exact upstream LLVM feature/erratum source; 13 exact blobs, cumulative 2 executed tool/decoder, 18 source-inspected and 1 file-identity at unchanged pins. No actual new compiler or hardware run.
+
+
+## Phase I actual peer execution
+
+The existing pinned projects Play!, frno7 QEMU, DobieStation, Iris and PCSX2 are now also actual differential execution sources within the [I6 scoped acceptance](validation/phase-i6-acceptance.md). Exact source revisions, blob identities, original test adapters, build settings and raw artifact hashes are in the [peer execution audit](analysis/phase-i-peer-execution.md). No peer implementation is vendored or redistributed in the reference; optional workflows fetch the pinned sources independently. Evidence is differential, not physical; no automatic independence or reuse-rights inference.
