@@ -323,6 +323,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_gif_primary_pre_tests)
     add_test(NAME reference_gif_primary_pre COMMAND ee_gif_primary_pre_tests)
 
+    add_executable(ee_gs_ordered_dependency_tests tests/gs_ordered_dependencies.cpp)
+    ee_reference_strict(ee_gs_ordered_dependency_tests)
+    add_test(NAME reference_gs_ordered_dependencies COMMAND ee_gs_ordered_dependency_tests)
+
     add_executable(ee_mwo3_entry_tests tests/mwo3_entries.cpp)
     ee_reference_strict(ee_mwo3_entry_tests)
     add_test(NAME reference_mwo3_entries COMMAND ee_mwo3_entry_tests)

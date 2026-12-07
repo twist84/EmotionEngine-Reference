@@ -27,7 +27,7 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | G2 | Independent emulator comparisons | Active: [G2.1 COP1 and G2.2 GIF comparisons](analysis/phase-g-emulators.md); remaining device/execution observations pending |
 | G3 | Modern toolchain, ABI and debugger | Active: [CodeWarrior](analysis/phase-g-mwcc.md), [PS2 GDB](analysis/phase-g-ps2gdb.md), [binutils](analysis/phase-g-binutils.md), [additional toolchains](analysis/phase-g-toolchains.md) |
 | G4 | VU scheduling, assembly and simulation | Active: [G4.1–4 storage, object and simulator observations](analysis/phase-g-vcl.md); scoped actual simulator comparison accepted |
-| G5 | GS rendering and hardware reports | Active: [G5.1 captures and G5.2 storage/address comparison](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |
+| G5 | GS rendering and hardware reports | Active: [G5.1 captures, G5.2 storage/address, G5.3 ordered dependencies](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |
 | G6 | Executable formats and static discovery | Active: [G6.1–3 MWo3/MDEBUG](analysis/phase-g-ps2kit.md), [G6.4 recompiler discovery](analysis/phase-g-recompilers.md) |
 | G7 | Differential execution and validation methodology | Active: [G7.1 checkpoint comparison](analysis/phase-g-differential.md) |
 | G8 | Integration, discrepancy disposition and acceptance | Pending |

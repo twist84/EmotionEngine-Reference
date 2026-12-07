@@ -76,4 +76,6 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G3.8 [additional toolchains](phase-g-toolchains.md): CodeDesignerPS2 round-trip scope, ICO historical DVP shadow fill including exact upstream DVP pin, PS2 Fortran reported ABI/hardware scope. Independent shadow-fill observation, exact-source local DVP tests 2/2; Linux CI 47846387318 passed, Windows deferred.
 
-- G2.2 [GIF source comparison](phase-g-emulators.md): four pinned peer implementations, mask admission vs publication and double SIGNAL differences; optional primary PRE projection, exact-source local 2/2, structural CI passed, Linux library CI 47847786701 in progress.
+- G2.2 [GIF source comparison](phase-g-emulators.md): four pinned peer implementations, mask admission vs publication and double SIGNAL differences; optional primary PRE projection, exact-source local 2/2, structural CI passed, Linux library CI 47847786701 passed.
+
+- G5.3 [ordered storage dependencies](phase-g-gs.md): pinned peer transfer/cache policy and independent bounded ordered RAW/WAR/WAW query; Linux CI pending.

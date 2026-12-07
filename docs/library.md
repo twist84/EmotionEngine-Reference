@@ -720,3 +720,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Primary GIF PRE event candidate
 
 `ee_reference/gif_primary_pre.hpp` adds `devices::plan_gif_batch_primary_pre` to retain existing ordered batch parsing and suppress only primitive events excluded by the primary GIF tag rule. Legacy `plan_gif_batch` remains unchanged. This does not imply primary-complete scheduling or arbitration. See [G2 audit](analysis/phase-g-emulators.md).
+
+### Ordered GS storage dependencies
+
+`ee_reference/gs_ordered_dependencies.hpp` adds `devices::observe_gs_ordered_dependencies` over caller-supplied borrowed read/write storage footprints. Reports ordered RAW/WAR/WAW exact physical bit and conservative block conflicts; bounded, no cache/timing or safe reordering inference. See [G5 audit](analysis/phase-g-gs.md).
