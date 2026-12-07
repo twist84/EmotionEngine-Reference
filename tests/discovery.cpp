@@ -831,11 +831,56 @@ int main(int argc, char** argv)
     }
     put(bytes, 324, 0x35081030u);
     file = elf::c_file::open(bytes);
-    const auto unrelated = a::scan_vtable_evidence(*file);
-    if (!unrelated || !unrelated->stores.empty() || !unrelated->slots.empty() ||
+    const auto unrelated_vtable = a::scan_vtable_evidence(*file);
+    if (!unrelated_vtable || !unrelated_vtable->stores.empty() || !unrelated_vtable->slots.empty() ||
         a::inspect_table_installation(std::span{bytes}.subspan(320, 11), 0x1000, 0))
     {
         return 99;
+    }
+    // Two independently mapped zero words before a run are retained as
+    // raw prefix evidence, never assumed to be a particular ABI header.
+    bytes = fixture();
+    put(bytes, 204, 7); put(bytes, 68, 48); put(bytes, 216, 48);
+    put(bytes, 320, 0x3c080000u);
+    put(bytes, 324, 0x3508101cu);
+    put(bytes, 328, 0xac880004u);
+    put(bytes, 332, 0x8c990004u);
+    put(bytes, 336, 0x8f390008u);
+    put(bytes, 340, 0x03200008u);
+    put(bytes, 356, 0x1000); put(bytes, 360, 0x1004); put(bytes, 364, 0x1008);
+    file = elf::c_file::open(bytes);
+    const auto prefixed = a::scan_vtable_evidence(*file);
+    if (!prefixed || prefixed->stores.size() != 1u || prefixed->slots.size() != 1u ||
+        prefixed->stores[0].prefix_words != std::vector<std::uint32_t>{0, 0} ||
+        prefixed->stores[0].table_file_offset != 348u ||
+        prefixed->stores[0].run_address != 0x1024u || prefixed->slots[0].linked_target != 0x1000u)
+    {
+        return 100;
+    }
+    put(bytes, 348, 1);
+    file = elf::c_file::open(bytes);
+    const auto bad_prefix = a::scan_vtable_evidence(*file);
+    if (!bad_prefix || !bad_prefix->stores.empty())
+    {
+        return 101;
+    }
+    std::array<std::uint8_t, 20> interleaved{};
+    put(interleaved, 0, 0x3c080001u); put(interleaved, 4, 0x24060010u);
+    put(interleaved, 8, 0x2508fffcu); put(interleaved, 12, 0xac870000u);
+    put(interleaved, 16, 0xac88fffcu);
+    const auto store_slice = a::inspect_table_installation_at_store(interleaved, 0x1000u, 4);
+    if (!store_slice || store_slice->table_address != 0xfffcu ||
+        store_slice->receiver_offset != -4 || store_slice->words.size() != 5u)
+    {
+        return 102;
+    }
+    for (const auto barrier : {0x24080001u, 0x10000001u, 0x0000000cu})
+    {
+        put(interleaved, 12, barrier);
+        if (a::inspect_table_installation_at_store(interleaved, 0x1000u, 4))
+        {
+            return 103;
+        }
     }
     return 0;
 }

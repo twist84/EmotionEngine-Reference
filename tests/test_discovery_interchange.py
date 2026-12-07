@@ -353,6 +353,23 @@ def main():
                 assert report["slots"][0]["slot_address"] == address + 4
                 assert report["slots"][0]["linked_target"] == 0x1004 + address - 0x1020
                 assert report["slots"][0]["runtime_target"] is None
+        struct.pack_into("<12I", vtable_image, 336, 0x3c080000, 0x3508101c,
+                         0xac880004, 0x8c990004, 0x8f390008, 0x03200008,
+                         0, 0, 0, 0x1000, 0x1004, 0x1008)
+        image.write_bytes(vtable_image)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--vtable-evidence-json", str(image)], timeout=30))
+        assert len(report["stores"]) == len(report["slots"]) == 1
+        assert report["stores"][0]["prefix_words"] == [0, 0]
+        assert report["stores"][0]["table_address"] == 0x101c
+        assert report["stores"][0]["run_address"] == 0x1024
+        assert report["stores"][0]["table_file_offset"] == 364
+        assert report["slots"][0]["linked_target"] == 0x1000
+        struct.pack_into("<I", vtable_image, 364, 1)
+        image.write_bytes(vtable_image)
+        report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--vtable-evidence-json", str(image)], timeout=30))
+        assert not report["stores"] and not report["slots"]
         image.write_bytes(b"not an elf")
         assert subprocess.run([str(tool.resolve()), "--vtable-evidence-json", str(image)],
                               capture_output=True, timeout=30).returncode != 0

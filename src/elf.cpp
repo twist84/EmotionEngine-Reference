@@ -1146,7 +1146,16 @@ bool inspect_vtable_evidence(const elf::c_file& file)
                   << ",\"table_section_flags\":" << record.table_section_flags
                   << ",\"table_program_flags\":" << record.table_program_flags
                   << ",\"run_address\":" << record.run_address << ",\"run_words\":" << record.run_words
-                  << ",\"words\":[";
+                  << ",\"prefix_words\":[";
+        for (std::size_t i = 0; i < record.prefix_words.size(); ++i)
+        {
+            if (i != 0)
+            {
+                std::cout << ',';
+            }
+            std::cout << record.prefix_words[i];
+        }
+        std::cout << "],\"words\":[";
         for (std::size_t i = 0; i < store.words.size(); ++i)
         {
             if (i != 0) 
