@@ -74,3 +74,28 @@ Initial [optional GCC/GAS CI 47893970684](https://github.com/twist84/EmotionEngi
 ## I4.1 — Bounded interval coverage and symbol provenance
 
 Independent endpoint sweep in interval_coverage.hpp, with explicit coordinate-space identity and half-open 32-bit byte intervals (64-bit exclusive end including 0x100000000). Retain all input index memberships in sorted deterministic spans, including aliases and nested intervals; report internal gaps, unique covered bytes, multiply-covered bytes counted once, envelope and connected union components (touching endpoints connect). Separate coordinate spaces; no guessed extents or ownership. Limits on input records, output spans and retained memberships; reject invalid intervals and exhaustion without partial reports. Symbol adapter maps only declared nonzero extents to section-relative intervals, retaining original record indices and leaving entry-only/rejected observations in caller inventory. This directly addresses the distinction exposed by I3-D1 and the overlay envelope witness without importing peer code. Directed native tests and both package consumer modes; no shared ee-elf or existing interchange changes. Validation pending; additive CLI and dependency/receiver evidence next.
+
+### I4.1 local validation
+
+Implementation [11092b6](https://github.com/twist84/EmotionEngine-Reference/commit/11092b65fa354e4ee59cd1aa68a0754b6288c240); exact tracked-source artifact 16095620357 outer SHA-256 1d11e8cc30692d2b3c2174177fd2b1d2a7fc702681e017d31f1dfd0d56062671 and inner Git comment verified. GCC 14.2/Ninja Release strict focused tests reference_interval_coverage and reference_symbol_ranges 2/2 passed (0.02 s). Linux CI 47897644316 remains pending at this checkpoint. No legacy ee-elf source or shared headers changed.
+
+## I2.1 actual public GCC/GAS results
+
+Corrected [optional CI 47894586418](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47894586418), job 146893577560, completed successfully, all 16 original fixture objects produced, gate errors empty. GCC 17.0.0 20261207 experimental and GNU assembler 2.35.50.20210104; both exact previously documented source pins verified by workflow, GCC driver assembler digest matches standalone GAS. Artifact 16095346022 outer SHA-256 6599f5a8a664017683c8cea56ba7b5fe327b659358b8b2e5ba2ef8f44e41885d, report SHA-256 d98e321ff3031e5bb799cba50103e514b8dfa389632ae19f88fb497a2ab12562. Locally verified all 16 fixture source/object hashes against report and independently rebuilt strict GCC 14.2 native inspector from verified 11092b6 archive; all 16 native TSV files reproduced byte-for-byte. No local R5900 target compiler run. GCC driver digest 2cdfcbbd96563bd692a87dbe503756410a746231cc45fc825e8a5b13578d5618; cc1 997f99f2b5b78dddb23ee2d9562ffef65503a84b7b66b1a14ab4d99970f40aa9; assembler 6f642ecc13a805e72fee4cea9d9ac4408cd54e48af25bb6c8b2a38b8fc38c240.
+
+| Original fixture | Actual raw object observation |
+| --- | --- |
+| MMI control | 700a48f4 |
+| Short GAS fix | 2508ffff 25290001 1500fffd 00000000 (four-word loop) |
+| Short GAS no-fix | 2508ffff 1500fffe 25290001 (three-word loop) |
+| Long GAS fix/no-fix | Both eight-word loops, branch 1500fff9 at offset 24, useful delay 25290001 |
+| Explicit noreorder no-fix | Three-word loop, useful delay 25290001 |
+| Relocation -32769 | HI16 ffff, LO16 7fff |
+| Relocation -32768 | HI16 0000, LO16 8000 |
+| Relocation +32767 | HI16 0000, LO16 7fff |
+| Relocation +32768 | HI16 0001, LO16 8000 |
+| GCC -G0/-G2/-G8 | 0/2/3 GPREL16 records respectively; 3/1/0 HI16-LO16 pairs |
+| GCC spills | O32 soft-float fixture emits SW/LW and JAL; no universal retail ABI inference |
+| GCC loop fix/no-fix | Identical seven executable words including BNEL 5480fffe and useful delay 00441021; toggle not distinguished for this branch-likely case |
+
+All native word observations report zero outside-fixed-field flags. Short GAS fixture establishes actual tool workaround output, not physical erratum correctness. GCC loop has a branch-likely useful slot despite enabled fix; do not infer hardware failure or a peer bug from this observation alone; investigate source and branch-likely applicability before further conclusions. Remaining LLVM distinguishing useful-delay, GCC compiler-level distinguishing control and SN Systems actual executable identity open. No proprietary binaries or guest execution. I2.1 accepted within actual object scope.
