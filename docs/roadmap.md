@@ -60,7 +60,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I1 | Primary specification audits | Active; alternate GS retrieval failed, rendered review remains open |
 | I2 | Compiler/assembler differentials | I2.1 actual pinned GCC/GAS CI passed 16/16; distinguishing GAS short-loop and signed-low relocation controls accepted; GCC/LLVM distinguishing loops and SN Systems identity residual |
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
-| I4 | Advanced static analysis | I4.1 native interval coverage accepted (119/119 Linux, local 2/2); I4.2 additive coverage CLI/JSON implemented, validation pending; then dependency/receiver evidence |
+| I4 | Advanced static analysis | I4.1 native interval coverage accepted (119/119 Linux, local 2/2); I4.2 additive coverage CLI/JSON local 6/6 passed; Linux CI pending; then dependency/receiver evidence |
 | I5 | Independent instruction execution | Original fixtures and pinned execution/decoder peers, explicit numerical disagreements |
 | I6 | Multi-emulator validation | Matched checkpoint captures with source/lineage identity; no inferred hardware correctness |
 | I7 | Robustness | Whole-library sanitizer validation and bounded fuzzing; record toolchain and limits |
