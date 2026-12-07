@@ -119,3 +119,5 @@ Source-observed EFU candidate separately matches 208/208 in an independently exp
 - **R1 MADD1 bank prose conflict:** EE-ISA v6.0 p.143 names HI0/LO0 in part of the description despite specifying HI1/LO1 in the symbolic description and operation bit slices. Encoding independently verified; no new execution or timing behavior inferred.
 
 - **R1 memory manual conflicts:** EE-ISA p.79 LW restriction uses halfword terminology although the operation tests both low address bits as a field; p.116 SW prose says both bits nonzero, while operation tests field != 0. The independent address query follows the bit-level word-alignment checks. LWR p.82 operation tests byte=4 although byte is 0–3; prose specifies sign extension if bit 31 is loaded. Preserve discrepancy; no merge data or physical exception model introduced.
+
+- **R1 PADDSW operation conflict:** EE-ISA v6.0 p.166 prints an impossible underflow interval (lower bound 0x100000000, upper bound 0x80000000). The stated signed 32-bit saturation endpoints remain a separate primary observation; no new numerical implementation or hardware conclusion follows from this encoding audit.

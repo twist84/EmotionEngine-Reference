@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 161u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 180u)
     {
         return 7;
     }
@@ -407,6 +407,58 @@ int main()
         ee::specified_integer_memory_address(0x08000000u,0u))
     {
         return 41;
+    }
+    // Independently transcribed MMI patterns; unary forms fix RS to zero.
+    struct s_mmi_case
+    {
+        std::uint32_t value;
+        std::string_view name;
+        bool unary;
+    };
+    constexpr s_mmi_case packed_arithmetic[] =
+    {
+        {0x70000168u,"pabsh",true},
+        {0x70000068u,"pabsw",true},
+        {0x70000208u,"paddb",false},
+        {0x70000108u,"paddh",false},
+        {0x70000608u,"paddsb",false},
+        {0x70000508u,"paddsh",false},
+        {0x70000408u,"paddsw",false},
+        {0x70000628u,"paddub",false},
+        {0x70000528u,"padduh",false},
+        {0x70000428u,"padduw",false},
+        {0x70000008u,"paddw",false},
+        {0x70000128u,"padsbh",false},
+        {0x70000489u,"pand",false},
+        {0x700002a8u,"pceqb",false},
+        {0x700001a8u,"pceqh",false},
+        {0x700000a8u,"pceqw",false},
+        {0x70000288u,"pcgtb",false},
+        {0x70000188u,"pcgth",false},
+        {0x70000088u,"pcgtw",false},
+    };
+    for (const auto& entry : packed_arithmetic)
+    {
+        const auto canonical = ee::decode_ee(entry.value);
+        if (!canonical.instruction || canonical.instruction->name != entry.name)
+        {
+            return 42;
+        }
+        const unsigned combinations = entry.unary ? 1024u : 32768u;
+        for (unsigned regs = 0u; regs < combinations; ++regs)
+        {
+            const auto word = entry.value | (regs << 11u);
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 43;
+            }
+            if (entry.unary && ee::specified_encoding_fields(*canonical.instruction,word | 0x200000u) !=
+                ee::e_spec_constraint::outside)
+            {
+                return 44;
+            }
+        }
     }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {
