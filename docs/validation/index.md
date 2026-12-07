@@ -336,3 +336,5 @@ Stage 6.4 ccf5f08 Linux CI 47782478684 passed, Windows pending at inspection. Ex
 ## Stage 6 dynamic continuation acceptance (2026-12-07)
 
 [Final acceptance](discovery-acceptance.md), exact-source implementation baseline e714341. CI 47782478684 and 47782757531 both passed Linux/Windows. Verified CI source ZIP commit identity, GCC 14.2/Ninja Release local build, native fixture and CLI interchange/evidence/regression synthetic tests passed. Rebuilt original 4eda22a CLI from exact verified blob and unchanged dependencies; both pinned seven-mode reports identical except revision/tool hash/timings, all twelve private residual sets equal. Four pinned retail consumer exports, sixteen static scans and four synthetic null-target correlation bundles passed. No authentic retail runtime observations claimed.
+
+Post-Stage-6 DOT exporter added with synthetic and actual native-report CLI fixtures; Linux/Windows CI and optional local Graphviz syntax validation pending. No private report upload or new Graphviz build dependency.

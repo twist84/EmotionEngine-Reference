@@ -302,3 +302,7 @@ Extend the existing normalized version-1 transfer adapter with optional receiver
 ### Stage 6 completion
 
 The deferred dynamic implementation scope is accepted at e714341 following [final exact-source validation](../validation/discovery-acceptance.md). All original discovery dispositions, PC metrics and private residual sets remained identical in the original/current seven-mode comparison. Four related SDBZ executables passed the new static scans, consumer exporter and synthetic null-target runtime adapter validation. Real runtime target identities and object attribution remain separate evidence questions; no automatic promotion or candidate rejection.
+
+### Graphviz views
+
+Optional DOT export of native version-1 reports is available through `integrations/discovery_dot.py`. Use focused object dependency and table-family/slot views for the owner-requested method variation investigation, or EE/VU flow and entry relationship graphs. Edge styles distinguish provisional, unknown and caller-supplied observations from linked/structural evidence; none proves runtime reachability or ownership. Keep private graphs local. See library documentation for commands and filters.

@@ -608,3 +608,13 @@ Private staged comparison: `python integrations/discovery_regression.py --help`.
 Archive-independent consumer review: `python integrations/discovery_review.py --elf-tool PATH --elf PATH --elf-sha256 SHA256 --reference-revision FULL_COMMIT_SHA`. Exports every audit record and advisory source/review/context evidence, without an archived inventory. Keep private address-bearing reports outside the repository. See [interchange](interchange.md).
 
 For disconnected private local validation, a manually dispatched library CI run or a main-branch workflow-triggering commit containing `[source-archive]` in its message uploads a Linux-only `reference-source-<commit>` artifact with a `git archive` ZIP of exact tracked HEAD. Retention is three days. The archive excludes untracked files, external corpus checkout and build products. Verify its ZIP commit comment and use private input files locally only; never upload retail inputs or address-bearing reports to CI.
+
+
+### Graphviz DOT discovery export
+
+No Graphviz installation or Python package is required to generate DOT. Convert an existing version-1 native report using the standard-library adapter:
+
+    ee-elf --ee-intraprocedural-json game.elf 0x1000 | python integrations/discovery_dot.py --output flow.dot
+    ee-elf --vtable-families-json game.elf | python integrations/discovery_dot.py --slot-offset 0x2c --different-only --output methods.dot
+
+Or use --input REPORT.json, --output FILE.dot (stdout by default). Graphviz is optional for rendering, e.g. dot -Tsvg flow.dot -o flow.svg. Supported report kinds: EE direct/intraprocedural flow, VU flow, entry relationships, object dispatch, vtable evidence/families, pointer assignments, indirect evidence, and normalized transfer evidence. Discovery evidence bundles may select a single supported record using --source-index. --focus accepts an entry (relationship one-hop graph), dependency/jump PC (object dispatch), jump PC (table evidence), installed base (families), slot or consumer PC (assignments), start/jump PC (indirect evidence), or transfer PC (runtime evidence). For flow, select entry in the native command. Family --slot-offset and --different-only select pairwise structural relations and annotate corresponding linked values, not inheritance. Input max 256 MiB; graph limits 100000 nodes / 250000 edges, lowerable via --max-nodes/--max-edges. A limit failure produces no graph. Large unfiltered graphs may be expensive for Graphviz to lay out. DOT files are address-bearing local projections: preserve underlying JSON for complete evidence and do not publish private graphs.
