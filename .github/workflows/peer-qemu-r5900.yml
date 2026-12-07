@@ -1,0 +1,68 @@
+name: Optional pinned R5900 QEMU Linux-user execution
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-qemu-r5900.yml'
+      - 'tests/test_qemu_r5900_peer.py'
+      - 'tests/test_integer_exact_oracle.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  qemu-r5900:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: frno7/qemu
+          ref: 5f48e76da75409ac7aa23716c8a626d8f40539ef
+          persist-credentials: false
+          path: peer-qemu
+      - name: Verify pinned source
+        run: |
+          mkdir -p "$RUNNER_TEMP/qemu-evidence" "$RUNNER_TEMP/qemu-build"
+          git -C peer-qemu rev-parse HEAD > "$RUNNER_TEMP/qemu-evidence/source-revision.txt"
+          test "$(cat "$RUNNER_TEMP/qemu-evidence/source-revision.txt")" = 5f48e76da75409ac7aa23716c8a626d8f40539ef
+          test "$(git -C peer-qemu hash-object target/mips/translate.c)" = 25b595a17ddcd250e7be3f758c42b2dcfda691bb
+          test "$(git -C peer-qemu hash-object linux-user/mips64/target_elf.h)" = 5f2f2df29f7f496a559eeb320302d22f30706742
+          git -C peer-qemu diff --exit-code
+          git rev-parse HEAD > "$RUNNER_TEMP/qemu-evidence/reference-revision.txt"
+          python3 -W error tests/test_qemu_r5900_peer.py
+      - name: Install legacy build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libglib2.0-dev libpixman-1-dev zlib1g-dev python3 python3-distutils bison flex
+          { gcc --version; python3 --version; make --version; uname -a; } > "$RUNNER_TEMP/qemu-evidence/toolchain.txt"
+      - name: Configure isolated Linux-user build
+        run: |
+          cd "$RUNNER_TEMP/qemu-build"
+          "$GITHUB_WORKSPACE/peer-qemu/configure" --target-list=mips64el-linux-user --enable-linux-user --disable-system --disable-docs --disable-tools --disable-guest-agent --disable-capstone --disable-slirp --disable-fdt --disable-git-update --disable-werror 2>&1 | tee "$RUNNER_TEMP/qemu-evidence/configure.log"
+      - name: Build and verify source
+        run: |
+          make -C "$RUNNER_TEMP/qemu-build" -j 4 2>&1 | tee "$RUNNER_TEMP/qemu-evidence/build.log"
+          git -C peer-qemu diff --submodule=diff > "$RUNNER_TEMP/qemu-evidence/post-build.diff"
+          git -C peer-qemu diff --exit-code
+          qemu="$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el"
+          sha256sum "$qemu" > "$RUNNER_TEMP/qemu-evidence/executable.sha256"
+          "$qemu" --version > "$RUNNER_TEMP/qemu-evidence/version.txt"
+          "$qemu" -cpu help > "$RUNNER_TEMP/qemu-evidence/cpus.txt"
+          grep -w R5900 "$RUNNER_TEMP/qemu-evidence/cpus.txt"
+      - name: Execute original fixtures
+        run: |
+          ulimit -c 0
+          python3 -W error tests/test_qemu_r5900_peer.py --qemu "$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el" --output "$RUNNER_TEMP/qemu-evidence/matched"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-r5900-execution-evidence
+          path: ${{ runner.temp }}/qemu-evidence
+          retention-days: 3
+          if-no-files-found: warn
