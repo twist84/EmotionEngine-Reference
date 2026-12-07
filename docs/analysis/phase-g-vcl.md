@@ -24,3 +24,9 @@ Directed tests cover 18,432 finite local coordinate/mask/access combinations (2 
 ## Next G4 work
 
 Inspect object emitter/reader and actual assembler/decoder round-trip scope; compare special bypass evidence and static cost reports without equating issue-word counts with measured elapsed cycles. Then G5/G6/G7 high-value comparisons.
+
+G4.1 validation: [library CI 47823559873](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47823559873) passed both Linux and Windows; structural CI 47823559962 passed. Native exact-source fixture passed locally in combined G6.1 and G5.1 Release builds.
+
+## G4.2 initial object-format source review
+
+Pinned [elfout.go](https://github.com/ps2build/vcl/blob/6974db22ad67a13ffb8097263459fc71f001ffc2/internal/dvpas/elfout/elfout.go), blob 6374eefcf105e2b210ef8d29f19271b97f0e75f0: writer emits little-endian ELF32 ET_REL EM_MIPS, flags 0x20920024, .vutext PROGBITS ALLOC|EXEC, default alignment 8, .symtab/.strtab/.shstrtab; locals before globals, local section symbol, byte offsets within .vutext. This emitter has no relocation section output, and does not establish the complete Sony DVP ABI. Pinned [object.go](https://github.com/ps2build/vcl/blob/6974db22ad67a13ffb8097263459fc71f001ffc2/internal/vsm/object.go), blob 32fb73ba76e2c2435ec005560d77043be38129b0: Go ELF reader skips NULL sections, reads non-NOBITS bytes and named symbols/section symbols, declares Relocs without populating it in ReadObject. Do not infer relocation support from the type. Existing ELF/DVP read-only API is the foundation; next independently generated synthetic .vo profile and actual emitter/decoder interoperability where tooling is available.
