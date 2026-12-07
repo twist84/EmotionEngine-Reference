@@ -1,0 +1,29 @@
+# CI action versions and caching
+
+Owner-authorised 2026-12-07. All 17 workflows upgraded at [84525f8](https://github.com/twist84/EmotionEngine-Reference/commit/84525f84c935b3e785cfee6cc0c827f1ad10bdaf). Verified latest stable releases and each action.yml Node runtime at implementation: checkout v7.0.1, setup-python v7.1.0, setup-go v7.1.0, upload-artifact v7.0.2, download-artifact v8.0.2, cache v6.1.0. All use Node 24. Keep Python 3.12 and existing peer revisions; Ubuntu 22.04 in legacy QEMU and DobieStation jobs is deliberate compatibility scope, not an action-runtime pin. Linux and Windows remain active ordinary library gates.
+
+## Reusable build data
+
+[Compiler caches 3cc4a9b](https://github.com/twist84/EmotionEngine-Reference/commit/3cc4a9b82ac7ac07658e5f3fd9a7a5edfbe17035), [native/Windows/QEMU caches 5ffde76](https://github.com/twist84/EmotionEngine-Reference/commit/5ffde760ab8af38a8ca4c305128b508415000d9d).
+
+| Scope | Cached data | Invalidation |
+| --- | --- | --- |
+| Modern and historical GCC | Shared installed pinned binutils; independent modern GCC C/C++ installation and historical frontend binaries/headers | Exact host identity, build workflow/helper identity; pinned source verification each run |
+| LLVM contributor/upstream | Separate staged llc/MC or Clang/MC binaries and available Clang resource files | Exact host, separate pinned workflow/helper identity |
+| QEMU | Pinned Linux-user executable | Exact host/workflow/helper identity; source/gitlinks and CPU control checked again |
+| Linux library, sanitizer, CMake peer builds | ccache objects, separate scopes, 512 MiB per scope, content-based compiler check | OS/architecture/image/tool versions; cross-revision restore prefix; ccache checks actual compiler inputs and flags |
+| Windows library | Exact configured and compiled reference build directory, before CTest | Visual Studio installation version, image, architecture, workspace, CMake version and build input hashes; no partial restore |
+| VCL | Go module/build cache, native CMake object cache where applicable | Go version and module input; native content checks |
+
+Exact toolchain caches use a SHA-256 file inventory, file modes and symlink identities, keyed to the exact cache key. No prefix fallback for executable installations. The host fingerprint includes installed package versions and paths because these builds may embed them. Build caches are sealed and saved after successful compilation and before fixture execution, so a later fixture failure does not force rebuilding the compiler. A restored inventory mismatch fails closed; evict the bad key or revise cache policy rather than execute an unverifiable tool. This is an integrity check against the saved manifest, not independent attestation or hardware evidence. Runner image/package changes conservatively cause a new cache. GitHub cache retention/quota/eviction still apply; cache hits are not guaranteed.
+
+Fresh source pin checks, native fixture inspectors, all fixture executions, comparison reports and ordinary CTest/interchange/historical validation remain required. Windows installed/relocated and embedded consumers build/test anew. Linux sanitizer uses its own ccache scope, and existing sanitizer flags/fuzz execution bounds are preserved. No captured fixture reports, CTest results, retail inputs or private files are cached. Go simulator keeps -count=1. Linux ccache reports hits/misses in logs; exact installations record key and manifest digest.
+
+## Initial validation
+
+- Structural [47946292903](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47946292903) passed; new original integrity test verified rejection of changed bytes, incorrect key, missing and additional files, and modified executable permissions.
+- [VCL 47946292680](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47946292680) passed with Go cache hit (~13 MB restored), native ccache 3/3 cacheable calls, cold 3 misses, cache saved.
+- [Iris 47946292764](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47946292764) passed with 11/11 cacheable calls, one intra-run hit, ten misses, cache saved.
+- Earlier action-only revision completed structural, GS, VCL, Rabbitizer, fuzz and three integer peer jobs successfully; updated full integrated library, sanitizer, QEMU, Play and expensive compiler caches still need final run inspection. No warm exact executable or Windows build-cache hit claimed yet, nor measured time saving.
+
+Do not conflate cached compiler reuse with a newly built binary or cached test evidence. This policy changes CI only; no public library, CLI, package or production repository changes.
