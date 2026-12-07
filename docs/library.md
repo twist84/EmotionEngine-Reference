@@ -712,3 +712,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Wide pointer record observations
 
 `ee_reference/wide_pointer_families.hpp` adds `analysis::observe_wide_pointer_families` over caller-supplied mapped raw pointer entries. The optional 36–64 byte stride scan leaves default discovery unchanged and does not prove callable entry, class identity or ownership. See [G6.4 audit](analysis/phase-g-recompilers.md).
+
+### DVP shadow fill observations
+
+`ee_reference/dvp_shadow_fill.hpp` adds `elf::observe_dvp_shadow_fill` for a caller-selected typed shadow section, separately from `map_dvp_payload`. It reports raw file-byte uniformity and provenance, never interprets shadow bytes as VU instructions. See [toolchain audit](analysis/phase-g-toolchains.md).

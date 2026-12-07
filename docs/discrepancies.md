@@ -162,3 +162,5 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 
 - **G3.7 GAS short-loop erratum:** pinned modern binutils reports a workaround for short loops (up to six instructions including delay). Static shape query is not physical bug detection; CPU revision, dynamic conditions and actual assembly history are not inferred. See [G3.7 audit](analysis/phase-g-binutils.md).
 - **G4.3 VCL simulator scope:** source-inspected MAC layout and zero-divisor handling differ from primary projection; simulator interlock and completion policies are not physical timing or complete execution observations. See [G4.3 audit](analysis/phase-g-vcl.md).
+
+- **G3.8 DVP shadow fill:** the pinned assembler's shadow fragment fill byte is not assigned in the reviewed source path; ICO documents a patch and reported build-dependent uniform bytes. Shadow content is separate from the table-directed load payload. No inferred emitter identity or physical VU evidence. See [toolchain audit](analysis/phase-g-toolchains.md).

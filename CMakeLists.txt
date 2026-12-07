@@ -315,6 +315,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_wide_pointer_family_tests)
     add_test(NAME reference_wide_pointer_families COMMAND ee_wide_pointer_family_tests)
 
+    add_executable(ee_dvp_shadow_fill_tests tests/dvp_shadow_fill.cpp)
+    ee_reference_strict(ee_dvp_shadow_fill_tests)
+    add_test(NAME reference_dvp_shadow_fill COMMAND ee_dvp_shadow_fill_tests)
+
     add_executable(ee_mwo3_entry_tests tests/mwo3_entries.cpp)
     ee_reference_strict(ee_mwo3_entry_tests)
     add_test(NAME reference_mwo3_entries COMMAND ee_mwo3_entry_tests)

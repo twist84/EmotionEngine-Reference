@@ -72,4 +72,6 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G4.4 isolated pinned actual VCL simulator workflow, original finite and exceptional operand fixtures, exact-field comparison with explicitly retained differences; actual CI 47843772596 passed, 19/19 completed cases and 60/60 vector words; 30 expected flag/Q differences retained; native synthetic control and standard library CI 47843772552 both passed.
 
-- G6.4 [recompiler discovery comparison](phase-g-recompilers.md): EERecomp and PS2Recomp pinned source review, independent optional 36–64 byte pointer-family query; exact-source local 1/1; library CI 47844495981 Linux in_progress, Windows in_progress. No changes to default discovery or ee-elf.
+- G6.4 [recompiler discovery comparison](phase-g-recompilers.md): EERecomp and PS2Recomp pinned source review, independent optional 36–64 byte pointer-family query; exact-source local 1/1; library CI 47844495981 both passed. No changes to default discovery or ee-elf.
+
+- G3.8 [additional toolchains](phase-g-toolchains.md): CodeDesignerPS2 round-trip scope, ICO historical DVP shadow fill including exact upstream DVP pin, PS2 Fortran reported ABI/hardware scope. Independent shadow-fill observation and synthetic fixture, Linux CI pending.
