@@ -12,7 +12,7 @@
 | R2 — 4/4 | [VU/COP2 acceptance](r2-vu-acceptance.md) |
 | R5 — 3/3 | [Historical numerical acceptance](r5-numerical-audit.md) |
 | Phase G1–G7 — scoped validated | [Domain evidence index](../analysis/phase-g-source-audit.md); corrected [Linux CI 47851132254](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47851132254) 102/102, interchange and both consumer modes |
-| G8 integrated acceptance | Pending final compatibility/source disposition report; Windows deferred by owner |
+| Phase G — 8/8 scoped acceptance | [Acceptance report](phase-g-acceptance.md); final [Linux CI 47853876465](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47853876465) 102/102 plus extended consumers; exact-source parity, Windows deferred |
 
 The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
 
@@ -566,3 +566,5 @@ G2.3 exact archive 16072898193 inner SHA 217bac4f5c7a9b4ede71fdaffd3c0684b72ea8d
 G7.2 original exact archive 16073161985 verified, strict build exposed fixture field-name and redundant constexpr pointer check; corrected archive 16072792644 inner SHA 2c2d9ffd9476ff6d8affaec2b7be526ef1286df1 verified, GCC 14.2/Ninja Release strict hardware report and DMA comparison tests 2/2 passed (0.01 s). Structural CI 47850902705 passed; original library CI 47850902620 failure (superseded), corrected Linux CI 47851132254 in_progress. Windows deferred. No newly acquired physical results or shared inspection changes.
 
 G7.2 final corrected Linux library CI 47851132254 passed 102/102 CTest, interchange and synthetic discovery checks, installed/relocated and embedded consumers. Exact focused local 2/2 remains valid for implementation 2c2d9ff. All scoped G1–G7 batches validated, G8 final acceptance pending. Documentation review only; no new code, physical runs or private input replay.
+
+G8 final acceptance: implementation/consumer revision 75c73f2a4d9776bcd1499adb3450615ad666a908; Linux library CI 47853876465 job 146749468499 completed 102/102, all subsequent interchange/numerical/discovery checks and both extended consumer modes. Exact archives 16072792644 and 16075506851 verified; local GCC 14.2/Ninja Release ee-elf both SHA-256 cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52. Local 24/24 standalone installed headers, 2/2 consumer modes and 5/5 new CLI interchange tests passed. No fresh private replay required; Windows deferred, no new physical evidence. [Phase G acceptance](phase-g-acceptance.md) records all eight scoped stages and residuals.

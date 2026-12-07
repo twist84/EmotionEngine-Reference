@@ -15,7 +15,7 @@ Independent architectural reference research; not a runtime migration or emulato
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is active; retain earlier acceptance and reopen individual questions only with new evidence.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). No mandatory next implementation; retain earlier acceptance and reopen individual questions only with new evidence or an owner-directed new scope.
 
 ## Phase G — Extended cross-project consolidation
 
@@ -30,9 +30,9 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | G5 | GS rendering and hardware reports | Scoped validated: [G5.1 captures, G5.2 storage/address, G5.3 ordered dependencies](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |
 | G6 | Executable formats and static discovery | Scoped validated: [G6.1–3 MWo3/MDEBUG](analysis/phase-g-ps2kit.md), [G6.4 recompiler discovery](analysis/phase-g-recompilers.md) |
 | G7 | Differential execution and validation methodology | Scoped validated: [G7.1 checkpoint comparison and G7.2 expected-result projections](analysis/phase-g-differential.md) |
-| G8 | Integration, discrepancy disposition and acceptance | Next — Linux integrated suite 102/102 passed; final compatibility, source disposition and acceptance report pending |
+| G8 | Integration, discrepancy disposition and acceptance | [Accepted](validation/phase-g-acceptance.md) — final Linux suite 102/102, extended consumers, 24 independent headers, five CLI tests and private ee-elf binary parity |
 
-G1–G7 are scoped review and implementation milestones, not claims of exhaustive source, emulator or hardware coverage. G8 requires a final evidence/residual index, version-1 compatibility and both package consumers, active Linux CI, exact-source validation and private regression or binary parity where shared inspection changes warrant it. Windows is temporarily deferred by owner direction, not passed for current revisions. Reopen earlier batches only with new evidence; do not add an emulator/recompiler or mandatory third-party dependency.
+G1–G7 are scoped review and implementation milestones, not claims of exhaustive source, emulator or hardware coverage. G8 completed its final evidence/residual index, version-1 compatibility and both package consumers, active Linux CI, exact-source validation and private binary parity; see the acceptance report for limitations. Windows is temporarily deferred by owner direction, not passed for current revisions. Reopen earlier batches only with new evidence; do not add an emulator/recompiler or mandatory third-party dependency.
 
 ## R4 — Hardware interface residual work
 

@@ -172,3 +172,7 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 - **G2.3 DMA IRQ predicate differences:** primary unmasked BEIS and paired stall/MFIFO causes differ from inspected Play!, DobieStation and Iris pending-line predicates; Iris fixed callback delays and Reliquary zero-count/mode normalization are peer policies. No physical timing or full CPU delivery inference. See [G2 audit](analysis/phase-g-emulators.md).
 
 - **G7.2 HardwareTests:** modified VCLIP destination encoding has the reported same low-six-bit judgment but is outside primary fixed fields; undefined VIF 0x12 ER1/no-wait is a reported finding, not newly observed; progressive FIELD report retracts SMODE2-only explanation and points to VFP parity; TEXA display merge report is distinct from texture sampling. No physical execution or new legality/timing rules inferred. See [G7 audit](analysis/phase-g-differential.md).
+
+## Phase G disposition
+
+[Phase G acceptance](validation/phase-g-acceptance.md#residual-evidence-disposition) groups the residuals above by the evidence required to reopen them. Scoped acceptance does not resolve the disputed physical mechanisms or confer execution legality; no residual is closed by peer agreement alone. Earlier corrections and withdrawals remain controlling.
