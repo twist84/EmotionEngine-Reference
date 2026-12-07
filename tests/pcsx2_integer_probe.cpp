@@ -23,7 +23,7 @@ constexpr std::array<std::uint32_t,32> selectors{
     0x70000489u,0x700004a9u,0x700004c9u,0x700004e9u};
 
 constexpr std::array<void(*)(),32> handlers{
-    op::ADDU, op::SUBU, op::DADDU, op::DSUBU, op::AND, op::OR, op::XOR, op::NOR, op::SLT, op::SLTU, op::PADDW, op::PSUBW, op::PADDH, op::PSUBH, op::PADDB, op::PSUBB, op::PADDSW, op::PSUBSW, op::PADDSH, op::PSUBSH, op::PADDSB, op::PSUBSB, op::PADDUW, op::PSUBUW, op::PADDUH, op::PSUBUH, op::PADDUB, op::PSUBUB, op::PAND, op::POR, op::PXOR, op::PNOR};
+    op::ADDU, op::SUBU, op::DADDU, op::DSUBU, op::AND, op::OR, op::XOR, op::NOR, op::SLT, op::SLTU, op::MMI::PADDW, op::MMI::PSUBW, op::MMI::PADDH, op::MMI::PSUBH, op::MMI::PADDB, op::MMI::PSUBB, op::MMI::PADDSW, op::MMI::PSUBSW, op::MMI::PADDSH, op::MMI::PSUBSH, op::MMI::PADDSB, op::MMI::PSUBSB, op::MMI::PADDUW, op::MMI::PSUBUW, op::MMI::PADDUH, op::MMI::PSUBUH, op::MMI::PADDUB, op::MMI::PSUBUB, op::MMI::PAND, op::MMI::POR, op::MMI::PXOR, op::MMI::PNOR};
 
 bool read_word(const std::string& text,std::uint64_t& value)
 {
