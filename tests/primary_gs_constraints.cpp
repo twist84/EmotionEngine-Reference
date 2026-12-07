@@ -163,5 +163,83 @@ int main()
     {
         return 13;
     }
+
+    for (unsigned direction = 0u; direction < 4u; ++direction)
+    {
+        for (unsigned sw = 0u; sw < 64u; ++sw)
+        {
+            for (unsigned dw = 0u; dw < 64u; ++dw)
+            {
+                const d::s_gs_transfer_descriptor desc{{0u,sw,0u},{0u,dw,0u},
+                    0u,0u,0u,0u,0u,2u,1u,direction};
+                const auto result = d::specified_gs_transfer(desc);
+                if (!result || result->source_buffer_width_documented !=
+                    (direction == 1u || direction == 2u ?
+                        std::optional<bool>{sw >= 1u && sw <= 32u} : std::nullopt) ||
+                    result->destination_buffer_width_documented !=
+                    (direction == 0u || direction == 2u ?
+                        std::optional<bool>{dw >= 1u && dw <= 32u} : std::nullopt))
+                {
+                    return 14;
+                }
+            }
+        }
+    }
+    using privileged = d::e_specified_gs_privileged_register;
+    constexpr unsigned indices[] = {0x40u,0x41u,0x44u,0x48u};
+    constexpr std::uint64_t reads[] = {0xfffff01full,0ull,0ull,~0ull};
+    constexpr std::uint64_t writes[] = {0x31full,0x1f00ull,1ull,~0ull};
+    for (unsigned index = 0u; index < 5u; ++index)
+    {
+        const auto entry = d::specified_gs_privileged_register(static_cast<privileged>(index));
+        if (entry.has_value() != (index < 4u) ||
+            (entry && (entry->index != indices[index] || entry->read_mask != reads[index] ||
+                entry->write_mask != writes[index] ||
+                entry->required_one_mask != (index == 1u ? 0x6000ull : 0ull) ||
+                entry->required_zero_mask != (index == 0u ? 0x60ull : 0ull) ||
+                entry->access != (index == 0u || index == 3u ?
+                    d::e_specified_register_access::read_write : d::e_specified_register_access::write_only))))
+        {
+            return 15;
+        }
+    }
+    for (unsigned bits = 0u; bits < 512u; ++bits)
+    {
+        const std::uint64_t word = (bits & 31u) | (std::uint64_t{bits >> 5u} << 12u) |
+            0xa65b0000ull | 0xffffffff00000fe0ull;
+        const auto status = d::specified_gs_csr_read(word);
+        if (status.events != (bits & 31u) || status.fifo != (bits >> 7u) ||
+            status.nfield != ((bits & 32u) != 0u) || status.field != ((bits & 64u) != 0u) ||
+            status.fifo_documented != ((bits >> 7u) != 3u) || status.id != 0xa6u ||
+            status.revision != 0x5bu || status.outside_fields != 0xffffffff00000fe0ull)
+        {
+            return 16;
+        }
+    }
+    for (unsigned bits = 0u; bits < 128u; ++bits)
+    {
+        const auto mask = d::specified_gs_imr_write((std::uint64_t{bits} << 8u) | 0x8000000000008001ull);
+        if (mask.masked_events != (bits & 31u) || mask.prescribed_ones_present != (bits >= 96u) ||
+            mask.outside_fields != 0x8000000000008001ull)
+        {
+            return 17;
+        }
+    }
+    for (unsigned bits = 0u; bits < 8u; ++bits)
+    {
+        const bool pending = (bits & 1u) != 0u;
+        const bool masked = (bits & 2u) != 0u;
+        const bool next_mask = (bits & 4u) != 0u;
+        const auto signal = d::specified_gs_signal_request(0x12345678u,0x00ff00ffabcdef01ull,pending,masked);
+        const auto ack = d::specified_gs_signal_ack(pending);
+        if (signal.drawing_blocked != pending || signal.interrupt_requested != (!pending && !masked) ||
+            signal.signal_id != (pending ? std::nullopt : std::optional<std::uint32_t>{0x12cd5601u}) ||
+            ack.drawing_resumes != pending || ack.signal_pending != pending ||
+            d::specified_gs_second_signal_unmask(pending,masked,next_mask) != (pending && masked && !next_mask) ||
+            d::specified_gs_finish_boundary(pending,masked) != (pending && masked))
+        {
+            return 18;
+        }
+    }
     return 0;
 }

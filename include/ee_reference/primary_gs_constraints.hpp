@@ -34,6 +34,7 @@ struct s_specified_gs_transfer
     std::optional<bool> matching_depth,source_x_aligned,destination_x_aligned,width_aligned;
     std::optional<std::uint64_t> payload_bits;
     std::optional<bool> download_dma_size_aligned,download_io_size_aligned;
+    std::optional<bool> source_buffer_width_documented,destination_buffer_width_documented;
 };
 
 constexpr std::optional<s_specified_gs_transfer> specified_gs_transfer(
@@ -63,11 +64,15 @@ constexpr std::optional<s_specified_gs_transfer> specified_gs_transfer(
     }
     if (result.source_used)
     {
+        result.source_buffer_width_documented = transfer.source.width_raw >= 1u &&
+            transfer.source.width_raw <= 32u;
         result.source_format_documented = source.has_value() &&
             (transfer.direction != 1u || source->download_documented);
     }
     if (result.destination_used)
     {
+        result.destination_buffer_width_documented = transfer.destination.width_raw >= 1u &&
+            transfer.destination.width_raw <= 32u;
         result.destination_format_documented = destination.has_value();
     }
     if (transfer.direction == 2u && source && destination)
@@ -195,5 +200,108 @@ constexpr s_specified_gs_csr_write specified_gs_csr_write(std::uint64_t word)
 {
     return {static_cast<std::uint32_t>(word & 31u),(word & 0x100u) != 0u,
         (word & 0x200u) != 0u,word & ~0x31full};
+}
+
+// GS-HW pp.144-146,154,156. Privileged register indices are
+// distinct from general-purpose A+D destinations. Separate the
+// read fields, write request fields and prescribed write bits.
+enum class e_specified_gs_privileged_register { csr,imr,busdir,siglblid };
+struct s_specified_gs_privileged_register
+{
+    unsigned index;
+    std::uint64_t read_mask,write_mask,required_one_mask,required_zero_mask;
+    e_specified_register_access access;
+    unsigned printed_page;
+};
+
+constexpr std::optional<s_specified_gs_privileged_register> specified_gs_privileged_register(
+    e_specified_gs_privileged_register reg)
+{
+    using a = e_specified_register_access;
+    switch (reg)
+    {
+    case e_specified_gs_privileged_register::csr:
+        return s_specified_gs_privileged_register{0x40u,0xfffff01full,0x31full,0ull,0x60ull,a::read_write,145u};
+    case e_specified_gs_privileged_register::imr:
+        return s_specified_gs_privileged_register{0x41u,0ull,0x1f00ull,0x6000ull,0ull,a::write_only,154u};
+    case e_specified_gs_privileged_register::busdir:
+        return s_specified_gs_privileged_register{0x44u,0ull,1ull,0ull,0ull,a::write_only,144u};
+    case e_specified_gs_privileged_register::siglblid:
+        return s_specified_gs_privileged_register{0x48u,~0ull,~0ull,0ull,0ull,a::read_write,156u};
+    }
+    return {};
+}
+
+struct s_specified_gs_csr_read
+{
+    unsigned events,fifo,revision,id;
+    bool nfield,field,fifo_documented;
+    std::uint64_t outside_fields;
+};
+
+constexpr s_specified_gs_csr_read specified_gs_csr_read(std::uint64_t word)
+{
+    const unsigned fifo = static_cast<unsigned>((word >> 14u) & 3u);
+    return {static_cast<unsigned>(word & 31u),fifo,
+        static_cast<unsigned>((word >> 16u) & 255u),
+        static_cast<unsigned>((word >> 24u) & 255u),
+        (word & 0x1000ull) != 0ull,(word & 0x2000ull) != 0ull,
+        fifo != 3u,word & ~0xfffff01full};
+}
+
+struct s_specified_gs_imr_write
+{
+    unsigned masked_events;
+    bool prescribed_ones_present;
+    std::uint64_t outside_fields;
+};
+
+constexpr s_specified_gs_imr_write specified_gs_imr_write(std::uint64_t word)
+{
+    return {static_cast<unsigned>((word >> 8u) & 31u),
+        (word & 0x6000ull) == 0x6000ull,word & ~0x7f00ull};
+}
+
+// GS-HW p.95. Caller supplies the observed outstanding SIGNAL flag.
+// A second request blocks drawing and general-port writes, but
+// the page does not establish when the second ID becomes visible.
+struct s_specified_gs_signal_request
+{
+    bool drawing_blocked,interrupt_requested;
+    std::optional<std::uint32_t> signal_id;
+};
+
+constexpr s_specified_gs_signal_request specified_gs_signal_request(
+    std::uint32_t prior_id,std::uint64_t word,bool signal_pending,bool masked)
+{
+    return {signal_pending,!signal_pending && !masked,
+        signal_pending ? std::nullopt :
+            std::optional<std::uint32_t>{specified_gs_id_update(prior_id,word)}};
+}
+
+// On the first acknowledgement after a blocked second SIGNAL,
+// drawing resumes but the second event remains outstanding.
+// The subsequent mask transition is a separate explicit observation.
+struct s_specified_gs_signal_ack
+{
+    bool drawing_resumes,signal_pending;
+};
+
+constexpr s_specified_gs_signal_ack specified_gs_signal_ack(bool blocked_second_signal)
+{
+    return {blocked_second_signal,blocked_second_signal};
+}
+
+constexpr bool specified_gs_second_signal_unmask(
+    bool second_signal_pending,bool prior_masked,bool next_masked)
+{
+    return second_signal_pending && prior_masked && !next_masked;
+}
+
+// FINISH waits for both drawing and uploads; the flag value is
+// deliberately not projected (p.95 conflicts with pp.77,145).
+constexpr bool specified_gs_finish_boundary(bool drawing_complete,bool upload_complete)
+{
+    return drawing_complete && upload_complete;
 }
 }
