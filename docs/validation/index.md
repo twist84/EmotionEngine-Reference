@@ -556,3 +556,5 @@ G2.2 exact tracked archive 16071718719 inner SHA 0d0125c8d27e9c48e5d31c94bb85596
 G2.2 final Linux library CI 47847786701 passed. G5.3 ordered dependency source audit and independent query/fixture added; Linux CI pending, Windows deferred. No shared ELF/discovery or physical execution changes.
 
 G5.3 initial exact archive 16072354677 verified and standalone compilation caught missing <expected> include. Corrected archive 16073480485 inner SHA 98ae246e0581cd515c4e1fcae2ab224d5fdc6f3e verified; GCC 14.2/Ninja Release strict GS builds, focused CTest 5/5 (0.08 s). Structural CI 47848930146 passed; original library CI 47848930136 failure (superseded); corrected Linux CI 47849137508 in_progress. Windows deferred. No private regression or peer renderer execution.
+
+G5.3 corrected Linux CI 47849137508 passed. G2.3 DMA terminal/IRQ source audit and independent pending-cause comparison/fixture added, Linux CI and exact-source local test pending. Windows deferred; no shared inspection changes.

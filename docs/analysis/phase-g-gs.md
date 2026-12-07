@@ -62,3 +62,5 @@ New independent `gs_ordered_dependencies.hpp` takes up to 256 caller-supplied op
 Initial exact archive 16072354677 verified SHA d917cb5cc9d90bf6c18d664dfaa98fafa62f4078. GCC 14.2 strict standalone build exposed missing direct <expected> include; local one-line correction built and focused CTest 1/1 passed. Commit correction and revalidate exact corrected archive; original CI may fail at the obsolete header.
 
 Corrected exact tracked-source archive 16073480485 inner Git SHA 98ae246e0581cd515c4e1fcae2ab224d5fdc6f3e verified. GCC 14.2/Ninja Release strict builds for ordered dependency, capture, storage overlap, address and primary GS constraint targets; focused CTest 5/5 passed (0.08 s). Structural CI 47848930146 passed. Original library CI 47848930136 failure at inspection, superseded by corrected [Linux CI 47849137508](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47849137508) in_progress. Windows deferred. No actual new renderer or hardware run, no shared ELF inspection changes.
+
+Corrected Linux CI 47849137508 passed; scoped G5.3 accepted. Windows deferred.

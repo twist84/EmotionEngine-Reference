@@ -724,3 +724,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Ordered GS storage dependencies
 
 `ee_reference/gs_ordered_dependencies.hpp` adds `devices::observe_gs_ordered_dependencies` over caller-supplied borrowed read/write storage footprints. Reports ordered RAW/WAR/WAW exact physical bit and conservative block conflicts; bounded, no cache/timing or safe reordering inference. See [G5 audit](analysis/phase-g-gs.md).
+
+### DMAC pending-cause comparison
+
+`ee_reference/dmac_pending_comparison.hpp` adds `devices::compare_dmac_pending` over raw D_STAT, reporting independent primary, legacy and three peer-source cause masks without changing delivery or completion semantics. See [G2 audit](analysis/phase-g-emulators.md).
