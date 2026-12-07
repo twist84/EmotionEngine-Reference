@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 123u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 139u)
     {
         return 7;
     }
@@ -249,6 +249,75 @@ int main()
     if (ee::specified_branch_link_source(0xffffffffu) != ee::e_spec_constraint::no_observation)
     {
         return 26;
+    }
+    // The software code field is variable, not reserved zero.
+    for (const auto function : {0xcu,0xdu})
+    {
+        const auto canonical = ee::decode_ee(function);
+        if (!canonical.instruction || canonical.instruction->name != (function == 0xcu ? "syscall" : "break"))
+        {
+            return 27;
+        }
+        for (unsigned code = 0u; code < 1048576u; ++code)
+        {
+            const auto word = function | (code << 6u);
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 28;
+            }
+        }
+    }
+    for (const auto function : {0x30u,0x31u,0x32u,0x33u,0x34u,0x36u})
+    {
+        const auto canonical = ee::decode_ee(function);
+        if (!canonical.instruction)
+        {
+            return 29;
+        }
+        for (unsigned code = 0u; code < 1024u; ++code)
+        {
+            const auto word = function | (code << 6u) | 0x03ff0000u;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 30;
+            }
+        }
+    }
+    for (const auto selector : {0x04080000u,0x04090000u,0x040a0000u,0x040b0000u,0x040c0000u,0x040e0000u})
+    {
+        const auto canonical = ee::decode_ee(selector);
+        if (!canonical.instruction)
+        {
+            return 31;
+        }
+        for (unsigned imm = 0u; imm < 65536u; ++imm)
+        {
+            const auto word = selector | 0x03e00000u | imm;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 32;
+            }
+        }
+    }
+    for (const auto opcode : {0x08000000u,0x0c000000u})
+    {
+        const auto canonical = ee::decode_ee(opcode);
+        if (!canonical.instruction || canonical.instruction->name != (opcode == 0x08000000u ? "j" : "jal"))
+        {
+            return 33;
+        }
+        for (const auto index : {0u,0x01ffffffu,0x02000000u,0x03ffffffu})
+        {
+            const auto word = opcode | index;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 34;
+            }
+        }
     }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {
