@@ -1,4 +1,5 @@
 #include <ee_reference/function_fingerprint_json.hpp>
+#include <ee_reference/symbol_ranges_json.hpp>
 
 #include <charconv>
 #include <fstream>
@@ -27,20 +28,21 @@ std::optional<std::uint32_t> parse_number(std::string_view s)
 
 int main(int argc,char** argv)
 {
-    if (argc != 5)
+    const bool symbols = argc == 3 && std::string_view(argv[1]) == "--symbols";
+    if (argc != 5 && !symbols)
     {
-        std::cerr << "usage: ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>\n";
+        std::cerr << "usage: ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>\n       ee-fingerprint --symbols <elf-file>\n";
         return 1;
     }
-    const auto section = parse_number(argv[2]);
-    const auto offset = parse_number(argv[3]);
-    const auto size = parse_number(argv[4]);
-    if (!section || !offset || !size)
+    const auto section = symbols ? std::optional<std::uint32_t>{} : parse_number(argv[2]);
+    const auto offset = symbols ? std::optional<std::uint32_t>{} : parse_number(argv[3]);
+    const auto size = symbols ? std::optional<std::uint32_t>{} : parse_number(argv[4]);
+    if (!symbols && (!section || !offset || !size))
     {
         std::cerr << "error: invalid numeric range\n";
         return 1;
     }
-    std::ifstream input(argv[1],std::ios::binary | std::ios::ate);
+    std::ifstream input(argv[symbols ? 2 : 1],std::ios::binary | std::ios::ate);
     const auto length = input.tellg();
     constexpr std::uint64_t max_bytes = 256ULL * 1024ULL * 1024ULL;
     if (!input || length < std::streampos{0} ||
@@ -62,6 +64,17 @@ int main(int argc,char** argv)
     {
         std::cerr << "error: " << ee::elf::error_name(file.error().code) << '\n';
         return 3;
+    }
+    if (symbols)
+    {
+        const auto ranges = ee::analysis::observe_symbol_ranges(*file);
+        if (!ranges)
+        {
+            std::cerr << "error: unsupported, malformed or excessive symbol ranges\n";
+            return 4;
+        }
+        std::cout.imbue(std::locale::classic());
+        return ee::analysis::write_symbol_ranges_json(std::cout,*ranges) ? 0 : 5;
     }
     const auto fingerprint = ee::analysis::fingerprint_function_range(*file,*section,*offset,*size);
     if (!fingerprint)
