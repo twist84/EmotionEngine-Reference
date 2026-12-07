@@ -9,9 +9,9 @@ Read [AGENTS.md](AGENTS.md) first. Work directly on main; verify live HEAD befor
 - Package 0.1.0; C++ interface, interchange and source schema version 1 unchanged. Legacy ee-elf SHA-256 matches accepted private baseline `cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52`; no fresh retail replay required.
 - Original A–F, discovery stages 0–7, R1–R5 and [Phase G](docs/validation/phase-g-acceptance.md) remain accepted within their documented scopes.
 
-## Next action — owner review
+## Next action — Phase I
 
-Stop at H8 acceptance. Do not begin another major research phase without owner authorisation. H1 rendered GS primary documentation, H2 distinguishing short-loop/GCC/GAS/SN Systems evidence and the other residuals remain open; see [H7.4 inventory](docs/analysis/phase-h-evidence-coverage.md) and [H8 acceptance](docs/validation/phase-h-acceptance.md). H6-D1 and H7-D1 remain source-inspected precondition findings, not observed runtime failures.
+Owner authorised Phase I on 2026-12-07. [I1/I3.1 audit](docs/analysis/phase-i-residual-research.md): rendered GS retrieval still blocked; seven exact source blobs inspected across spimdisasm, splat and decomp-kit, increasing cumulative source-inspected pins from 11 to 14. Next: remaining four candidate source screens and actual compiler fixture work, then scoped static-analysis and validation improvements. Preserve earlier acceptance. H1 rendered GS primary documentation, H2 distinguishing short-loop/GCC/GAS/SN Systems evidence and the other residuals remain open; see [H7.4 inventory](docs/analysis/phase-h-evidence-coverage.md) and [H8 acceptance](docs/validation/phase-h-acceptance.md). H6-D1 and H7-D1 remain source-inspected precondition findings, not observed runtime failures.
 
 Windows CI remains deferred by owner direction; preserve compatibility, resume only when authorised. Linux remains the active gate.
 

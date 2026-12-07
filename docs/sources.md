@@ -83,3 +83,7 @@ G3.3 primary [DWARF 1.1.0](https://dwarfstd.org/doc/dwarf_1_1_0.pdf), UNIX Inter
 H2.1 LLVM R5900 support merged revision f4b593a792a61a53068f43b83854b39e304c03f9 and ps2max32/llvm development pin c8583461439e7c1fcd32798b99a2d8c75a74b277 recorded in [LLVM audit](analysis/phase-h-llvm.md). Upstream merge and later branch are distinct evidence sources; H2.1 was source-only. H2.3 subsequently ran the pinned contributor LLVM fixture, not upstream GCC/GAS or guest execution.
 
 H3.4 exact Rabbitizer rendering/operand source pins and actual default/forced observations in [decoder audit](analysis/phase-h-decoders.md). H2.3 LLVM release tag ca7933e47d3a3451d81e72ac174dcb5aa28b59d1 lacks R5900 Mips.td feature; use existing contributor pin c8583461439e7c1fcd32798b99a2d8c75a74b277 for optional source build, not a new distinct source project. [LLVM audit](analysis/phase-h-llvm.md) records precise file identities and execution status.
+
+## Phase I residual sources
+
+[I3.1 source audit](analysis/phase-i-residual-research.md) inspects seven exact blobs from the existing spimdisasm, splat and decomp-kit pins. No pin advanced; cumulative 2 executed tool/decoder, 14 source-inspected, 1 file-identity and 4 candidate-only dispositions. H7.4 remains the historical Phase H inventory.

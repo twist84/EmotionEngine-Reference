@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase H8 scoped acceptance. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I initial source screen. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -15,7 +15,7 @@ Independent architectural reference research; not a runtime migration or emulato
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). [Phase H8 is accepted within the delivered scope](validation/phase-h-acceptance.md); residual research remains open. No further major phase is authorised.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). [Phase H8 is accepted within the delivered scope](validation/phase-h-acceptance.md); residual research remains open. Phase I is owner-authorised; retain H8 acceptance and explicit residuals.
 
 ## Phase G — Extended cross-project consolidation
 
@@ -49,7 +49,23 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H7 | Validation infrastructure | Accepted within bounded scope: [mutation corpora, scoped sanitizers and multi-oracle grouping](analysis/phase-h-validation.md), [21-pin evidence inventory](analysis/phase-h-evidence-coverage.md); integrated Linux 118/118 passed; actual emulator/hardware captures and broader sanitizer coverage remain open |
 | H8 | Integrated acceptance | [Accepted within delivered scope](validation/phase-h-acceptance.md): CI and local Release 118/118, both consumers, 14 independent headers, version-1 contracts and exact legacy binary parity; Windows deferred |
 
-Stop at H8 acceptance pending owner authorisation for a further major phase. Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Windows remains deferred by owner direction. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Windows remains deferred by owner direction. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+
+## Phase I — Independent verification and residual research
+
+[Initial audit](analysis/phase-i-residual-research.md). Work on independent accessible tasks while blocked on primary or physical evidence. Each stage requires exact provenance, bounded scope and appropriate tests; no hardware accuracy claim from source agreement.
+
+| Stage | Scope | Status / acceptance target |
+| --- | --- | --- |
+| I1 | Primary specification audits | Active; alternate GS retrieval failed, rendered review remains open |
+| I2 | Compiler/assembler differentials | Actual pinned GCC/GAS and useful-delay short-loop control; SN Systems identities/recipes |
+| I3 | Remaining pinned sources | I3.1 three additional source screens, seven blobs; four candidate identities remain |
+| I4 | Advanced static analysis | Directed overlay/relocation/receiver provenance, explicit unknowns; no automatic ownership |
+| I5 | Independent instruction execution | Original fixtures and pinned execution/decoder peers, explicit numerical disagreements |
+| I6 | Multi-emulator validation | Matched checkpoint captures with source/lineage identity; no inferred hardware correctness |
+| I7 | Robustness | Whole-library sanitizer validation and bounded fuzzing; record toolchain and limits |
+| I8 | Physical evidence reconciliation | Actual verified captures where available; defer otherwise |
+| I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
 
 ## R4 — Hardware interface residual work
 
