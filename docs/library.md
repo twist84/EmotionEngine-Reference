@@ -630,3 +630,5 @@ GP relocation reference: `<ee_reference/mips_gp_relocations.hpp>`, `project_mips
 Single-field reference: `<ee_reference/mips_field_relocations.hpp>`, `project_mips_field(type, raw, terms)`. CLI `ee-elf --mips-field-json TYPE RAW S P EA G L MODEL`; all terms are explicit, unused terms may be zero. Models local/external/pc16-scaled/pc16-unscaled. See formats and interchange docs for fit and region limitations. Local GOT16 requires separate association and placement evidence.
 
 Local GOT pair reference: `<ee_reference/mips_got_relocations.hpp>`, `project_mips_local_got` and `observe_local_got_pair`; `ee-elf --mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE` with explicit supplied terms.
+
+ERX caller policy: `<ee_reference/erx_provider_policy.hpp>`, `observe_erx_provider_policy(stub, name, slot, providers, active_providers, policy, max_providers)`. Explicit active IDs and version comparison (`ignore`, `exact_low16`, `exact_raw`); no default policy, no binding or target validity inference. Native API only at initial R3.5 checkpoint.

@@ -1,5 +1,6 @@
 #include <ee_reference/sony_relocations.hpp>
 #include <ee_reference/erx.hpp>
+#include <ee_reference/erx_provider_policy.hpp>
 
 #include <array>
 
@@ -301,6 +302,60 @@ int main()
             {
                 return 28;
             }
+        }
+    }
+    {
+        using policy = elf::e_erx_version_policy;
+        using status = elf::e_erx_policy_status;
+        const std::array<std::uint64_t, 2> active_both{1u, 3u};
+        const std::array<std::uint64_t, 1> active_first{1u};
+        const std::array<std::uint64_t, 1> active_second{2u};
+        const std::array<std::uint64_t, 1> active_third{3u};
+        const std::array<std::uint64_t, 2> duplicate_active{1u, 1u};
+        const elf::s_erx_addressed_slot nonzero_slot{0x1008u,
+            elf::observe_erx_stub_slot(0x4du, 0x24000001u)};
+        const auto ambiguous = elf::observe_erx_provider_policy(bind_stub, "lib",
+            nonzero_slot, providers, active_both, policy::exact_low16);
+        if (!ambiguous || ambiguous->status != status::ambiguous_records ||
+            ambiguous->matching_records != 2u || ambiguous->unique_candidate ||
+            ambiguous->binding.candidates.size() != 3u ||
+            ambiguous->policy_candidates.size() != 3u ||
+            ambiguous->policy_candidates[1].active || ambiguous->policy_candidates[1].version_matches)
+        {
+            return 29;
+        }
+        const auto unique = elf::observe_erx_provider_policy(bind_stub, "lib",
+            nonzero_slot, providers, active_first, policy::exact_low16);
+        const auto exact = elf::observe_erx_provider_policy(bind_stub, "lib",
+            nonzero_slot, providers, active_first, policy::exact_raw);
+        const auto zero = elf::observe_erx_provider_policy(bind_stub, "lib",
+            bind_slot, providers, active_first, policy::ignore);
+        const auto absent = elf::observe_erx_provider_policy(bind_stub, "lib",
+            bind_slot, providers, active_second, policy::ignore);
+        const auto incomplete = elf::observe_erx_provider_policy(bind_stub, "lib",
+            nonzero_slot, providers, active_third, policy::ignore);
+        if (!unique || unique->status != status::unique_nonzero_word ||
+            unique->unique_candidate != 0u || unique->binding.candidates[0].raw_word != 0x2000u ||
+            !exact || exact->status != status::no_matching_record || exact->unique_candidate ||
+            !zero || zero->status != status::zero_word || zero->unique_candidate ||
+            !absent || absent->status != status::missing_ordinal || absent->unique_candidate ||
+            !incomplete || incomplete->status != status::incomplete_record || incomplete->unique_candidate)
+        {
+            return 30;
+        }
+        auto same_provider = providers;
+        same_provider[2].provider = 1u;
+        const auto duplicate_records = elf::observe_erx_provider_policy(bind_stub, "lib",
+            nonzero_slot, same_provider, active_first, policy::exact_low16);
+        if (!duplicate_records || duplicate_records->status != status::ambiguous_records ||
+            elf::observe_erx_provider_policy(bind_stub, "lib", bind_slot,
+                providers, duplicate_active, policy::ignore) ||
+            elf::observe_erx_provider_policy(bind_stub, "lib", bind_slot,
+                providers, active_first, static_cast<policy>(99)) ||
+            elf::observe_erx_provider_policy(bind_stub, "lib", bind_slot,
+                providers, active_first, policy::ignore, 3u))
+        {
+            return 31;
         }
     }
     return 0;
