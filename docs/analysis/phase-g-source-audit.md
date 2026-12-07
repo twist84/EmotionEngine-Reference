@@ -82,4 +82,4 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G2.3 [DMA terminal and IRQ source comparison](phase-g-emulators.md): four pinned peer paths and optional raw D_STAT pending-cause comparison; exact-source local 1/1, Linux CI 47850143855 passed.
 
-- G7.2 [HardwareTests expected-result projection review](phase-g-differential.md): all five reported experiments classified; three-domain native projection fixture, two display reports deferred; Linux CI/local fixture pending.
+- G7.2 [HardwareTests expected-result projection review](phase-g-differential.md): all five reported experiments classified; three-domain native projection fixture, two display reports deferred; corrected exact-source local 2/2, structural CI passed, corrected Linux CI 47851132254 in_progress.
