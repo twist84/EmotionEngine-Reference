@@ -435,3 +435,5 @@ R4.3 command/status batch: 8192 selector/unit/alignment, 64 FQC, 12288 UNPACK co
 R4.3 final register/context batch: 42 instances, access directions and stopped-state context, mask matrix, ERR warnings, MARK and launch projections. Command/status CI 47808135486 Linux passed, Windows in_progress; final CI pending. See [R4 audit](../hardware/r4-primary-audit.md#r43--register-access-mask-selection-and-explicit-launch-observations).
 
 R4.3 portability repair: CI 47808797090 Linux passed, Windows Build failed on C4456 test-local shadowing. Rename inner launch fixture only; no implementation or expected result change. Reference 47808797267 and prior command/status CI 47808135486 both platforms passed. Corrected CI pending.
+
+R4.4 initial GIF register/packet batch: primary field, pause, independent masks, boundary priority, XGKICK and tag/descriptor observations; 2097152 tag patterns and additional status/control fixtures. R4.3 corrected CI 47809352693 Linux passed, Windows in_progress. GIF CI pending. [R4 audit](../hardware/r4-primary-audit.md#r44--gif-register-and-packet-constraints).

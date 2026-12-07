@@ -6,8 +6,8 @@ Separate primary documented fields from existing source-observed policies and ph
 | --- | --- | --- |
 | R4.1 | INTC, timer registers and caller event boundaries | Accepted (47804964540) |
 | R4.2 | DMAC global and channel registers, chain/tag restrictions | Linux passed; Windows passed (47807347011) |
-| R4.3 | VIF register, command and transfer boundaries | Implementation complete; final CI pending |
-| R4.4 | GIF/GS path, packet and transfer constraints | Pending |
+| R4.3 | VIF register, command and transfer boundaries | Corrected Linux passed; Windows in_progress (47809352693) |
+| R4.4 | GIF/GS path, packet and transfer constraints | GIF batch implemented |
 | R4.5 | IPU/SIF documented fields and explicit residuals | Pending |
 | R4.6 | Inventory, native/CLI interchange, CI and private regression | Pending |
 
@@ -45,3 +45,9 @@ Fixtures cover 8,192 selector/unit/alignment combinations, 64 FQC observations, 
 EE-HW pp.95–99,124–146 HTML transcription reviewed. 42 VIF register instances (19 VIF0, 23 VIF1); access direction, documented mask, write-field mask, stopped-state requirement and representative page. VIF1 NUM diagram width conflict is explicit; no inferred 16-bit readback. MARK EE write clears MRK only with supplied stopped context; caller-observed MARK detection sets MRK. Mask selection uses one-based cycle with fourth row saturation, ROW by lane, COL by cycle; no fabricated decompression of unspecified V2/V3 lanes. Error masks expose MII/ME0/ME1 plus manual configuration warnings, not error generation. Explicit launch boundary copies ITOPS, projects VU0 XITOP low eight bits, VIF1 TOP from supplied TOPS and switches DBF with a bounded next-buffer address. Post-toggle DBF interpretation supported by p.99 and p.143; out-of-range sum is withheld. No launch, FIFO advancement, IRQ delivery or hardware timing. OFFSET TOP/TOPS wording and VIF1 NUM width conflicts recorded separately.
 
 Native fixtures enumerate 72 register queries, 252 access-context checks, 4096 mask selector cases (active and disabled), 16 ERR combinations, 65536 MARK values (two events each) and 1048576 BASE/OFFSET pairs (two launches each). Directed malformed inputs included. Final CI 47808797090 Linux passed; Windows Build failed on C4456 (test-local resume shadows prior command fixture). Reference 47808797267 passed. Test-only rename applied; corrected CI pending. R4.3 implementation complete within scoped evidence; next R4.4. No local execution or rendered page review claimed.
+
+## R4.4 — GIF register and packet constraints
+
+EE-HW v6.0 HTML transcription pp.148–153,159–171 reviewed. Ten control/status/debug registers, direction and explicit PSE pause requirements, documented masks including undefined TAG save bits. STAT FQC maximum 16; raw values outside fields preserved. M3R/M3P remain independent; a register mask requested mid-transmission is pending until an explicit transmission-end observation. Packet-boundary path priority and intermittent IMAGE eight-qword slice priority are separate; DIRECTHL does not preempt active PATH3 at a slice. XGKICK queue/stall candidates depend on supplied active path and queue state. No actual scheduler, clock or physical FIFO progression.
+
+Tag framing distinguishes FLG=3 disabled designation from image-equivalent operation, NREG=0 expansion, odd REGLIST padding, zero-NLOOP suppression of PRIM, and descriptor classes including reserved B and REGLIST A+D as no-output. Existing source-observed gif_execution.hpp preserved. New native tests enumerate 11 register queries, 60 access contexts, 131072 status combinations, 32 mask sequences, 192 packet/slice request contexts, 10 XGKICK contexts, 2097152 tag patterns and 68 descriptor queries. Test-only R4.3 repair 6883d3d, corrected CI 47809352693 Linux passed; Windows in_progress. New GIF CI pending. No local, rendered-page or hardware validation claimed. Next packed data projections and GS primary interfaces.

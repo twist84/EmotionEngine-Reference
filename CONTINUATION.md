@@ -5,15 +5,16 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation: R4.3 register/context batch; verify live HEAD/tree and CI before editing.
+- Latest implementation: R4.4 GIF register/packet batch; verify live HEAD/tree and CI before editing.
 - R4.1 INTC/timers accepted; [library CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) passed Linux and Windows, [reference CI 47804964557](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964557) passed.
 - R4.2 DMAC register CI 47805890938 both passed; transfer CI 47807347011 Linux passed, Windows passed at inspection.
-- R4.3 command/status CI 47808135486 passed both; final 47808797090 Linux passed, Windows failed on test-local shadowing (C4456). Reference 47808797267 passed. Test-only rename committed; corrected CI pending.
+- R4.3 command/status and reference passed; final Windows C4456 fixed in 6883d3d; corrected CI 47809352693 Linux passed, Windows in_progress.
+- R4.4 initial GIF batch implemented; CI pending.
 - No new local build or physical hardware execution claimed for R4.1/R4.2. No user-side test currently required.
 
-## Next action — R4.4 GIF/GS
+## Next action — R4.4 GIF/GS continuation
 
-Verify final R4.3 Linux and outstanding Windows CI; repair genuine failures. Continue primary GIF/GS register, path, packet and transfer constraints. R4.3 scope and unresolved source conflicts in [R4 audit](docs/hardware/r4-primary-audit.md). Existing source-observed execution models unchanged. EE-HW HTML transcription, not rendered diagrams or physical tests.
+Verify GIF Linux and outstanding Windows CI; repair genuine failures. Continue packed data projections and GS primary register/transfer constraints. Current GIF register, pause, mask, boundary-priority and packet queries are in `primary_gif_constraints.hpp`; see [R4 audit](docs/hardware/r4-primary-audit.md). Existing source-observed planner unchanged, zero-loop PRE difference documented. EE-HW HTML transcription, not rendered diagrams or physical tests.
 
 ## Accepted baselines — do not reopen without new evidence
 
