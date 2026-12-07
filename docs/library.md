@@ -716,3 +716,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### DVP shadow fill observations
 
 `ee_reference/dvp_shadow_fill.hpp` adds `elf::observe_dvp_shadow_fill` for a caller-selected typed shadow section, separately from `map_dvp_payload`. It reports raw file-byte uniformity and provenance, never interprets shadow bytes as VU instructions. See [toolchain audit](analysis/phase-g-toolchains.md).
+
+### Primary GIF PRE event candidate
+
+`ee_reference/gif_primary_pre.hpp` adds `devices::plan_gif_batch_primary_pre` to retain existing ordered batch parsing and suppress only primitive events excluded by the primary GIF tag rule. Legacy `plan_gif_batch` remains unchanged. This does not imply primary-complete scheduling or arbitration. See [G2 audit](analysis/phase-g-emulators.md).

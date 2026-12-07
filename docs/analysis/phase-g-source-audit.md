@@ -74,4 +74,6 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G6.4 [recompiler discovery comparison](phase-g-recompilers.md): EERecomp and PS2Recomp pinned source review, independent optional 36–64 byte pointer-family query; exact-source local 1/1; library CI 47844495981 both passed. No changes to default discovery or ee-elf.
 
-- G3.8 [additional toolchains](phase-g-toolchains.md): CodeDesignerPS2 round-trip scope, ICO historical DVP shadow fill including exact upstream DVP pin, PS2 Fortran reported ABI/hardware scope. Independent shadow-fill observation, exact-source local DVP tests 2/2; Linux CI 47846387318 in progress, Windows deferred.
+- G3.8 [additional toolchains](phase-g-toolchains.md): CodeDesignerPS2 round-trip scope, ICO historical DVP shadow fill including exact upstream DVP pin, PS2 Fortran reported ABI/hardware scope. Independent shadow-fill observation, exact-source local DVP tests 2/2; Linux CI 47846387318 passed, Windows deferred.
+
+- G2.2 [GIF source comparison](phase-g-emulators.md): four pinned peer implementations, mask admission vs publication and double SIGNAL differences; optional primary PRE projection with directed fixtures, Linux CI pending.
