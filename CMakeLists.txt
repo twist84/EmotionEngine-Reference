@@ -118,6 +118,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vif_observation_tests)
     add_test(NAME reference_vif_observations COMMAND ee_vif_observation_tests)
 
+    add_executable(ee_vu_memory_overlap_tests tests/vu_memory_overlap.cpp)
+    ee_reference_strict(ee_vu_memory_overlap_tests)
+    add_test(NAME reference_vu_memory_overlap COMMAND ee_vu_memory_overlap_tests)
+
     add_executable(ee_primary_vu_dependency_tests tests/primary_vu_dependencies.cpp)
     ee_reference_strict(ee_primary_vu_dependency_tests)
     add_test(NAME reference_primary_vu_dependencies COMMAND ee_primary_vu_dependency_tests)

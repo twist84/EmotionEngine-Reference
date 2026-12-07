@@ -36,3 +36,7 @@ All 17 repositories below resolved through GitHub to exact commits. Repository-l
 - HardwareTests: already screened during R5; retain original pin, do not count it twice.
 
 G1 pins are complete. Remaining repositories require domain-specific file inspection, not assumed implementation features. In G2–G7 record exact file/blob and locations, compare with existing reference, classify equivalent/differing/unsupported cases and implement independently only where justified. G8 requires validated additions, explicit residuals, cross-platform CI and exact-source/retail parity when shared inspection changes.
+
+## Domain audits
+
+- [G4.1 VCL scheduling and storage overlap](phase-g-vcl.md): implemented native bounded query; CI pending.
