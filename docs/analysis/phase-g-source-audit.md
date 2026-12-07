@@ -64,3 +64,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G7.1 [Differential checkpoint evidence](phase-g-differential.md): pinned methodology and independent three-way native comparator; exact-source local 1/1, CI 47838192644 both platforms passed.
 
 - G2.1 [COP1 exceptional arithmetic peer comparison](phase-g-emulators.md): all four pinned emulator sources inspected for selected DIV/SQRT/RSQRT paths; source-only differences in saturation, signed zero and flag handling. No model change or new physical evidence.
+
+- G3.6 [PS2 GDB wire payload](phase-g-ps2gdb.md): pinned source inspection and independent bounded native read-only decoder; fixture/CI pending. No live debugger or hardware evidence.

@@ -530,3 +530,5 @@ G6.3 exact source artifact 16067401773 inner SHA 931b4c53ddb52a6edef1165602153ca
 Final G5.2 library CI 47836471072 both passed. G6.3 library CI 47837557133 both passed, including actual overlay entry CLI and both package consumers. G7.1 exact source artifact 16068206650 inner SHA c24fee517b7de1d4ab923248029d14c102a294ef verified; GCC 14.2/Ninja Release checkpoint comparison 1/1 (0.01 s). CI 47838192644 Windows in_progress, Linux in_progress. No shared ELF/discovery changes, no new private or physical execution evidence.
 
 G7.1 final CI 47838192644: Linux and Windows completed successfully. Existing exact-source local result 1/1. G2.1 documentation-only COP1 source comparison of four pinned peers; no new executable test, peer execution, shared ELF change or hardware recording. No private regression warranted.
+
+G3.6 PS2 GDB 90-slot read-only wire payload decoder and synthetic malformed-input fixture added; CI pending. No prior ABI/interchange or shared ELF changes. No actual peer session.

@@ -303,6 +303,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_checkpoint_comparison_tests)
     add_test(NAME reference_checkpoint_comparison COMMAND ee_checkpoint_comparison_tests)
 
+    add_executable(ee_ps2gdb_payload_tests tests/ps2gdb_payload.cpp)
+    ee_reference_strict(ee_ps2gdb_payload_tests)
+    add_test(NAME reference_ps2gdb_payload COMMAND ee_ps2gdb_payload_tests)
+
     add_executable(ee_mwo3_entry_tests tests/mwo3_entries.cpp)
     ee_reference_strict(ee_mwo3_entry_tests)
     add_test(NAME reference_mwo3_entries COMMAND ee_mwo3_entry_tests)

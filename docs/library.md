@@ -700,3 +700,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Differential checkpoint comparison
 
 `ee_reference/checkpoint_comparison.hpp` compares three explicitly aligned raw observation streams by ordered ordinal/domain/field keys. Retains missing/unknown/unequal extents and exact pairwise byte differences, with separate reference-match relations. Caller establishes configuration and boundary equivalence; no hardware claim or safe execution inference. See [G7 audit](analysis/phase-g-differential.md).
+
+### PS2 GDB payload observation
+
+`ee_reference/ps2gdb_payload.hpp` provides `analysis::decode_ps2gdb_payload` and `analysis::ps2gdb_slot` for the explicitly selected pinned 90-slot debugger wire profile. It retains raw 64-bit wire values and separate source-width/slot-role metadata. See [G3.6 audit](analysis/phase-g-ps2gdb.md); it does not reconstruct a complete saved context or negotiate a target profile.
