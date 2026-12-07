@@ -1,3 +1,4 @@
+#include <ee_reference/primary_hardware_json.hpp>
 #include <ee_reference/vu_capture_json.hpp>
 #include <ee_reference/vu_uploads.hpp>
 #include <ee_reference/vu_flow_json.hpp>
@@ -55,6 +56,7 @@ void fields(const ee::s_register_layout* layout, ee::s_u128 value)
 int usage()
 {
     std::cerr << "Usage: ee-hw [--json] dma|gif LOW64 HIGH64\n"
+              << "       ee-hw --json primary-inventory\n"
               << "       ee-hw vif WORD [CL WL]\n"
               << "       ee-hw gs-ad ID VALUE | gs-priv ADDRESS VALUE\n"
               << "       ee-hw ipu WORD | timer WORD | mmio ADDRESS\n"
@@ -520,6 +522,15 @@ int main(int argc, char** argv)
         }
     }
     const std::string_view mode = argv[1];
+    if (mode == "primary-inventory")
+    {
+        if (!json || argc != 2)
+        {
+            return usage();
+        }
+        d::write_primary_hardware_inventory_json(std::cout);
+        return std::cout ? 0 : 1;
+    }
     if (json && mode != "dma" && mode != "gif" && mode != "vif" &&
         mode != "dma-chain" && mode != "vif-stream" && mode != "gif-stream" &&
         mode != "gs-ad" && mode != "gs-priv" && mode != "layout" &&

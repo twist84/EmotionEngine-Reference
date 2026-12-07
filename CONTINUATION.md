@@ -5,7 +5,7 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation: R4.5 IPU event and SIF interface batch; verify live HEAD/tree and CI before editing.
+- Latest implementation: R4.6 native primary register inventory and opt-in CLI JSON; verify live HEAD/tree and CI before editing.
 - R4.1 INTC/timers accepted; [library CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) passed Linux and Windows, [reference CI 47804964557](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964557) passed.
 - R4.2 DMAC register CI 47805890938 both passed; transfer CI 47807347011 Linux passed, Windows passed at inspection.
 - R4.3 accepted: corrected CI 47809352693 passed Linux and Windows; test-only rename 6883d3d.
@@ -15,7 +15,7 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 
 ## Next action — R4.6 integrated hardware acceptance
 
-Verify R4.5 Linux and Windows CI, repair genuine failures. Add native inventory and opt-in version-1 CLI interchange, verify package consumers and integration. SIF primary evidence is limited to EE-side channels, SMFLG identity and SBUS falling request edge; other mailbox/SDMA/protocol policies remain source-observed. See R4 audit. Do not rerun private ELF parity unless shared inspection behavior changes; verified diff from 5539484 consists only of additive hardware headers/tests, test targets and documentation.
+Verify inventory Linux and Windows CI and final R4.5 Windows CI. Inspect exact-source archive and run focused local checks if available. Review scoped evidence/unknowns and complete acceptance; then R2. The new `ee-hw --json primary-inventory` mode does not affect existing modes or ELF inspection. No private ELF parity rerun unless shared inspection behavior changes.
 
 ## Accepted baselines — do not reopen without new evidence
 

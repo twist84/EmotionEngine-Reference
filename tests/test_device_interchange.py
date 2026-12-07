@@ -176,3 +176,36 @@ with tempfile.TemporaryDirectory() as directory:
     run("vutrace", path, success=False)
     path.write_bytes(b"VUTR" + struct.pack("<I", 2))
     run("vutrace", path, success=False)
+
+# Separate opt-in primary inventory; legacy evidence labels unchanged.
+from collections import Counter
+result = subprocess.run([str(exe), "--json", "primary-inventory"],
+                        capture_output=True, text=True, check=True)
+inventory = json.loads(result.stdout)
+assert inventory["kind"] == "primary_hardware_inventory"
+assert inventory["interchange_version"] == 1
+assert inventory["evidence"] == "primary_specification"
+rows = inventory["registers"]
+assert inventory["count"] == len(rows) == 137
+assert Counter(row["domain"] for row in rows) == {
+    "intc": 2, "timer": 14, "dmac": 9, "dmac_channel": 44,
+    "vif": 42, "gif": 10, "gs_transfer": 5, "gs_privileged": 4,
+    "ipu": 6, "sif": 1,
+}
+assert len({(row["space"], row["location"]) for row in rows}) == len(rows)
+assert all(row["edition"] == "6.0" and 0 < row["first_page"] <= row["last_page"]
+           for row in rows)
+by_id = {(row["space"], row["location"]): row for row in rows}
+imr = by_id["gs_privileged_index", 0x41]
+assert imr["required_one_mask"] == "0x0000000000006000"
+assert imr["write_mask"] == "0x0000000000001f00"
+assert by_id["gs_ad", 0x54]["documented_mask"] == "0xffffffffffffffff"
+assert by_id["ee_mmio", 0x10002010]["write_mask"] == "0x0000000047f30000"
+assert by_id["ee_mmio", 0x10003c60]["width_conflict"] is True
+sif = by_id["ee_mmio", 0x1000f230]
+assert all(sif[key] is None for key in ("access", "documented_mask", "read_mask", "write_mask"))
+assert by_id["ee_mmio", 0x10007010]["width_bits"] == 128
+assert by_id["ee_mmio", 0x10003810]["write_mask"] == "0x000000000000000f"
+for args in (("primary-inventory",), ("--json", "primary-inventory", "1")):
+    bad = subprocess.run([str(exe), *args], capture_output=True, text=True, check=False)
+    assert bad.returncode != 0 and not bad.stdout

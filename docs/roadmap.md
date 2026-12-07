@@ -26,7 +26,7 @@ The current residual sequence is **R4 → R2 → R5**. R1 and R3 are accepted wi
 | R4.3 | VIF register, command and transfer constraints | Accepted (47809352693) |
 | R4.4 | GIF/GS register, path and packet constraints | Accepted (47811931467) |
 | R4.5 | IPU/SIF documented fields and unresolved event boundaries | IPU and SIF implemented; final CI pending |
-| R4.6 | Native inventory/CLI, integrated CI and private regression as applicable | Pending |
+| R4.6 | Native inventory/CLI, integrated CI and private regression as applicable | Native register inventory and CLI implemented; integrated validation pending |
 
 Acceptance: separate primary documented fields from peer and support masks, report unknowns and conflicting evidence explicitly, preserve raw values and units, validate independent positive/negative/boundary fixtures and actual CLI output, maintain installed/embedded consumers and existing interchange. Verify both CI platforms, exact-source local tests and pinned retail parity where shared inspection behavior could change. Keep primary transcription versus rendered-diagram evidence explicit. Do not convert candidate timing models into hardware facts.
 

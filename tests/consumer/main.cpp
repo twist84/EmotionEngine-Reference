@@ -1,3 +1,4 @@
+#include <ee_reference/primary_hardware_inventory.hpp>
 #include <ee_reference/version.hpp>
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/device_streams.hpp>
@@ -133,6 +134,14 @@ int main()
         branch.branch->successor != 0x108u)
     {
         return 12;
+    }
+    const auto primary_registers = d::primary_hardware_registers();
+    if (primary_registers.size() != 137u ||
+        primary_registers.front().location != 0x1000f000u ||
+        primary_registers.back().location != d::specified_sif_smflg_address ||
+        primary_registers.back().documented_mask || primary_registers.back().access)
+    {
+        return 13;
     }
     return 0;
 }
