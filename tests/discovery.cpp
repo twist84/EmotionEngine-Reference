@@ -6,6 +6,7 @@
 #include <ee_reference/loaded_transfers.hpp>
 #include <ee_reference/object_dispatch.hpp>
 #include <ee_reference/vtable_candidates.hpp>
+#include <ee_reference/vtable_families.hpp>
 #include <ee_reference/indirect_target_audit.hpp>
 
 #include <array>
@@ -865,11 +866,11 @@ int main(int argc, char** argv)
         {
             return 101;
         }
-        std::array<std::uint8_t, 20> interleaved{};
-        put(interleaved, 0, 0x3c080001u); put(interleaved, 4, 0x24060010u);
-        put(interleaved, 8, 0x2508fffcu); put(interleaved, 12, 0xac870000u);
-        put(interleaved, 16, 0xac88fffcu);
-        const auto store_slice = a::inspect_table_installation_at_store(interleaved, 0x1000u, 4);
+        std::array<std::uint8_t, 20> vtable_store_words{};
+        put(vtable_store_words, 0, 0x3c080001u); put(vtable_store_words, 4, 0x24060010u);
+        put(vtable_store_words, 8, 0x2508fffcu); put(vtable_store_words, 12, 0xac870000u);
+        put(vtable_store_words, 16, 0xac88fffcu);
+        const auto store_slice = a::inspect_table_installation_at_store(vtable_store_words, 0x1000u, 4);
         if (!store_slice || store_slice->table_address != 0xfffcu ||
             store_slice->receiver_offset != -4 || store_slice->words.size() != 5u)
         {
@@ -877,11 +878,43 @@ int main(int argc, char** argv)
         }
         for (const auto barrier : {0x24080001u, 0x10000001u, 0x0000000cu})
         {
-            put(interleaved, 12, barrier);
-            if (a::inspect_table_installation_at_store(interleaved, 0x1000u, 4))
+            put(vtable_store_words, 12, barrier);
+            if (a::inspect_table_installation_at_store(vtable_store_words, 0x1000u, 4))
             {
                 return 103;
             }
+        }
+    }
+    {
+        std::vector<a::s_family_layout> family_layouts{
+            {0x2000, 0x2008, 2, {0}, {0}, {{8, 0x1000}, {12, 0x1004}, {16, 0x1008}}},
+            {0x2100, 0x2108, 2, {1}, {0}, {{8, 0x1000}, {12, 0x1004}, {16, 0x100c}}},
+            {0x2200, 0x2208, 2, {2}, {4}, {{8, 0x1000}, {12, 0x1004}, {16, 0x1008}}},
+            {0x2004, 0x2008, 2, {3}, {0}, {{8, 0x1010}, {12, 0x1010}, {16, 0x1010}}},
+            {0x2300, 0x2308, 2, {4}, {0}, {{8, 0x1000}, {12, 0x1000}, {16, 0x1000}}}
+        };
+        const auto family_result = a::compare_vtable_layouts(family_layouts);
+        if (!family_result || family_result->relations.size() != 1u ||
+            family_result->relations[0].first != 0u || family_result->relations[0].second != 1u ||
+            family_result->relations[0].shared_offsets != std::vector<std::uint32_t>{8, 12} ||
+            family_result->relations[0].different_offsets != std::vector<std::uint32_t>{16} ||
+            family_result->relations[0].distinct_shared != 2u)
+        {
+            return 104;
+        }
+        a::s_discovery_limits family_limits;
+        family_limits.mapping_work = 0;
+        if (a::compare_vtable_layouts(family_layouts, family_limits))
+        {
+            return 105;
+        }
+        // Interior aliases of one physical run are not independent layouts.
+        family_layouts.resize(2);
+        family_layouts[1].run_address = family_layouts[0].run_address;
+        const auto family_alias = a::compare_vtable_layouts(family_layouts);
+        if (!family_alias || !family_alias->relations.empty())
+        {
+            return 106;
         }
     }
     return 0;

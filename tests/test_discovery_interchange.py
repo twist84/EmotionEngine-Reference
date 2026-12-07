@@ -373,6 +373,35 @@ def main():
         image.write_bytes(b"not an elf")
         assert subprocess.run([str(tool.resolve()), "--vtable-evidence-json", str(image)],
                               capture_output=True, timeout=30).returncode != 0
+        # Two independently installed pointer runs, shared methods and a differing slot.
+        family_image = bytearray(data)
+        struct.pack_into("<II", family_image, 68, 80, 80)
+        struct.pack_into("<I", family_image, 164+8, 7)
+        struct.pack_into("<I", family_image, 164+20, 80)
+        struct.pack_into("<20I", family_image, 336,
+                         0x3c080000, 0x35081030, 0xac880000,
+                         0x3c080000, 0x35081040, 0xac880000,
+                         0x03e00008, 0, 0, 0, 0, 0,
+                         0x1000, 0x1004, 0x1008, 0,
+                         0x1000, 0x1004, 0x100c, 0)
+        image.write_bytes(family_image)
+        family_report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--vtable-families-json", str(image)], timeout=30))
+        assert family_report["kind"] == "ee_vtable_families"
+        assert family_report["interchange_version"] == 1
+        assert [x["base"] for x in family_report["layouts"]] == [0x1030, 0x1040]
+        assert family_report["relations"] == [{
+            "first": 0, "second": 1, "shared": 2, "distinct_shared": 2,
+            "different": 1, "shared_offsets": [0, 4], "different_offsets": [8]}]
+        # Different receiver field: common targets alone do not qualify.
+        struct.pack_into("<I", family_image, 356, 0xac880004)
+        image.write_bytes(family_image)
+        family_report = json.loads(subprocess.check_output(
+            [str(tool.resolve()), "--vtable-families-json", str(image)], timeout=30))
+        assert len(family_report["layouts"]) == 2 and not family_report["relations"]
+        image.write_bytes(b"not an elf")
+        assert subprocess.run([str(tool.resolve()), "--vtable-families-json", str(image)],
+                              capture_output=True, timeout=30).returncode != 0
     print("Native discovery interchange: OK")
 
 
