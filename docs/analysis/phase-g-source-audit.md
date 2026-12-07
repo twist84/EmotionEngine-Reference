@@ -56,3 +56,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G3.3–5 [DWARF1 and compiler codegen evidence](phase-g-mwcc.md): bounded raw/association metadata, independently authored probe fixtures and optional provenance collector. Exact local DWARF tests and both CI platforms passed (89/89 final DWARF batch); collector synthetic test and six generic MIPS32 Clang control objects passed locally. Actual MWCC comparison not performed.
 
 - G5.2 [GS storage footprint observations](phase-g-gs.md): exact physical word masks and conservative block-mask candidates, native tests pending.
+
+- G5.2 isolated pinned paraLLEl-GS swizzle comparison workflow and exact-source storage footprint tests 3/3; actual peer workflow pending.

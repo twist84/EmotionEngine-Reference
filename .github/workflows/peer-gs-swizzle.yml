@@ -1,0 +1,49 @@
+name: Pinned paraLLEl-GS address comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'include/ee_reference/gs_address.hpp'
+      - 'tests/gs_peer_swizzle.cpp'
+      - 'tests/compare_gs_swizzle.py'
+      - '.github/workflows/peer-gs-swizzle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swizzle-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: Arntzen-Software/parallel-gs
+          ref: cc6184af7e0c03da603045ca371ffa5dae9b0655
+          path: peer-gs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Themaister/Granite
+          ref: 16e7395f6a4858c1783dbf6f521f90b9d5f82ac5
+          path: peer-granite
+          persist-credentials: false
+      - name: Verify source identities
+        run: |
+          test "$(git -C peer-gs rev-parse HEAD)" = cc6184af7e0c03da603045ca371ffa5dae9b0655
+          test "$(git -C peer-granite rev-parse HEAD)" = 16e7395f6a4858c1783dbf6f521f90b9d5f82ac5
+          test "$(git -C peer-gs ls-tree HEAD Granite | awk '{print $3}')" = "$(git -C peer-granite rev-parse HEAD)"
+          test "$(git -C peer-gs hash-object gs/shaders/swizzle_utils.h)" = 0f6852bc4f6bd8062bb634a3e6c010408028bb06
+          test "$(git -C peer-gs hash-object gs/shaders/data_structures.h)" = 62882abf7d6cadc3fbd0ad71a120f83676059c15
+          test "$(git -C peer-granite hash-object math/muglm/muglm.hpp)" = 5a0c5aff819e6d95d5971489a8aba477e2851bc2
+      - name: Build separate native and peer observation drivers
+        run: |
+          c++ -std=c++23 -O2 -Wall -Wextra -Werror -Iinclude tests/gs_peer_swizzle.cpp -o "${{ runner.temp }}/gs-native"
+          c++ -std=c++23 -O2 -DEE_GS_SWIZZLE_PEER -isystem peer-gs/gs/shaders -isystem peer-granite/math tests/gs_peer_swizzle.cpp -o "${{ runner.temp }}/gs-peer"
+      - name: Compare every normalized bit coordinate and payload width
+        run: python -W error tests/compare_gs_swizzle.py "${{ runner.temp }}/gs-native" "${{ runner.temp }}/gs-peer"
