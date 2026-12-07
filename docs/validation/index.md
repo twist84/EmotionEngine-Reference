@@ -332,3 +332,7 @@ Stage 6.3 initial CI 47780731065 passed Linux and Windows. Refined exact-header 
 Stage 6.3 refined CI 47781370944 passed both platforms. Stage 6.4 optional runtime transfer adapter correlation and malformed-input fixtures added; CI/local validation pending. Synthetic observations are not retail runtime execution evidence.
 
 Stage 6.4 ccf5f08 Linux CI 47782478684 passed, Windows pending at inspection. Exact-source local build remains pending; opt-in CI tracked-source archive added for disconnected validation. No retail runtime captures or private inputs used in CI.
+
+## Stage 6 dynamic continuation acceptance (2026-12-07)
+
+[Final acceptance](discovery-acceptance.md), exact-source implementation baseline e714341. CI 47782478684 and 47782757531 both passed Linux/Windows. Verified CI source ZIP commit identity, GCC 14.2/Ninja Release local build, native fixture and CLI interchange/evidence/regression synthetic tests passed. Rebuilt original 4eda22a CLI from exact verified blob and unchanged dependencies; both pinned seven-mode reports identical except revision/tool hash/timings, all twelve private residual sets equal. Four pinned retail consumer exports, sixteen static scans and four synthetic null-target correlation bundles passed. No authentic retail runtime observations claimed.

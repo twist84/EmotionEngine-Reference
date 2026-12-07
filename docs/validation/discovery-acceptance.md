@@ -12,7 +12,7 @@ Implementation baseline: [884e46a](https://github.com/twist84/EmotionEngine-Refe
 | 3 — Pointer sources | Accepted | Unique mappings, raw slots, arrays, fixed-stride families, opt-in mixed WAX |
 | 4 — Data/flow discrimination | Accepted within advisory scope | Existing data dispositions, separately mapped lexical/scalar/storage observations and non-destructive review sets; no ground-truth code/data classifier |
 | 5 — Shared bodies and thunks | Accepted within static scope | Independent ordinary/delay memberships and provisional thunk evidence; no exclusive ownership |
-| 6 — Indirect transfers | Static subset validated; dynamic residual deferred | Linked slot loads, guarded absolute/relative tables, mapping and source-slot correlation; no runtime object/vtable inference |
+| 6 — Indirect transfers | Accepted within bounded static and optional runtime-evidence scope | Linked slots/switches; two-load object dependencies; table installations and structural families; writable-slot assignments/consumers; optional normalized runtime correlation; pinned regression and cross-build validation |
 | 7 — Private staged comparison | Accepted within pinned SDBZ scope | Exact input identities, all seven modes, candidate and coverage summaries, residual sets and archive-independent consumer export |
 
 The library and CLI synthetic fixtures and consumer package remain the independent development gate. Latest [native scalar-evidence CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47711761263) and [consumer-export CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47712010713) both passed Linux and Windows. [Detailed stop reasons CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47711207880) also passed both. No new physical-console testing is claimed.
@@ -70,3 +70,38 @@ Additional input SHA-256 pins: Europe 9fd07e1678978ae283471cb4d0ad6a9bf31e14f3bc
 Use the archive-independent candidate review export to order investigation, retaining every record and its provenance. Prefer explicit/direct then structural and returning pointer evidence for initial work; defer unresolved, bounded and review-flagged candidates for suitable independent checks or runtime observations. No automatic pruning or mandatory dependency. See [discovery](../analysis/discovery.md), [interchange](../interchange.md), [private regression history](../analysis/sdbz-discovery-regression.md).
 
 Remaining 31 archived entries, 8703 unmatched retained candidates, dynamic indirect resolution, stronger code/data distinction and complete ownership/reachability remain unproven. Avoid fitting patterns to individual addresses or increasing archive agreement without independently useful evidence. Further discovery accuracy work should use a genuinely distinct executable with independently checked boundaries or runtime provenance, not simply more related builds. No production repository modifications or hardware accuracy claims. The scoped milestone is closed; any expansion is a new evidence-driven research task.
+
+## Stage 6 dynamic continuation — final acceptance (2026-12-07)
+
+Implementation and exact locally built source baseline: [e714341](https://github.com/twist84/EmotionEngine-Reference/commit/e714341d513f2c8663ef2ff8262dd8155b18ec3b). This completes the previously deferred Stage 6 implementation scope, not proof that every dynamic transfer has been resolved.
+
+| Batch | Accepted evidence |
+| --- | --- |
+| 6.1 Object-dependent dispatch | Bounded lexical two-load dependencies, copy provenance, signed offsets and unknown roots/targets; positive/negative/limit fixtures |
+| 6.2 Table layouts and families | Exact mapped installation evidence, observed zero prefixes, offset-compatible linked slots, shared/differing method slots; no type or ABI identity inferred |
+| 6.3 Runtime-populated pointer investigation | Bounded lexical stores and consumers, exact writable linked/zero-fill mapping, conflicting and unknown values, legacy load observations preserved |
+| 6.4 Optional runtime correlation | Version-1 input compatibility; receiver/read observations, exact source PC/word/register gating, address/value consistency, explicit conflicts/unknowns, retained native reports and recomputation in validator |
+| 6.5 Final validation | Exact-source local native/CLI fixtures; baseline and current pinned seven-mode reports with exact private residual-set equality; four consumer exports and four new static scans per image; four synthetic null-target correlation bundles |
+
+Cross-platform CI passed for 6.1 (47714739910, 47714920597), final 6.2 (47780011486), 6.3 (47780731065, 47781370944), 6.4 (47782478684), and the tracked-source archive workflow (47782757531). Earlier fixture failures are recorded in the validation ledger and corrected. No proprietary executable or capture entered CI.
+
+### Exact-source local reproduction
+
+Git network DNS remained unavailable locally. Linux CI produced a tracked-source-only git archive; embedded ZIP commit comment verified as e714341d513f2c8663ef2ff8262dd8155b18ec3b. GCC 14.2, Ninja Release, C++23, -Wall -Wextra -Wpedantic -Werror. Built ee-elf, ee-hw and ee_discovery_tests. Native discovery fixture generation, test_discovery_interchange.py, test_discovery_evidence.py and test_discovery_regression.py passed. Current ee-elf SHA-256: 6169ed67a8c6f55a8b80eeab7036fcb9b002d55c8a8567695c0a001eba08a996.
+
+Compared with the original 4eda22a3bcea2a1a5dc8be00f1fe30404d3e643f implementation: repository compare confirms unchanged legacy native headers and regression/review scripts. Reconstructed its original src/elf.cpp by removing only the added Stage 6 CLI functions/options/includes, verified exact Git blob 2760d991d39e6e4de8cd6892deb8071974a24a5f, and compiled with the same GCC flags and unchanged dependencies. Ran the full seven-mode runner on both binaries with the pinned original USA ELF and archived inventory. Every report field was exactly equal except reference_revision, tool_sha256 and wall_ms_including_process_io, including all twelve private residual address sets. Independently checked the 2734 retained consumer review addresses against the private extended review set: exact equality. No new candidate dispositions, seeds, PC coverage, or ownership changes.
+
+### Final cross-build static and consumer observations
+
+| Variant | Dispatch sites | Shapes | Installations | Unique table bases | Compatible slots | Family relations | Pointer slots | Indirect consumers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| USA | 5898 | 460 | 1338 | 788 | 8524 | 3611 | 255 | 9 |
+| Europe | 5916 | 470 | 1326 | 782 | 8452 | 3461 | 255 | 9 |
+| Europe beta | 5874 | 458 | 1322 | 782 | 8418 | 3461 | 256 | 9 |
+| Japan | 5902 | 460 | 1322 | 780 | 8427 | 3413 | 255 | 9 |
+
+All four exact SHA-256 pins were verified; native CLI scans, archive-independent consumer exports, and supplied-ELF validation of synthetic null-target correlation bundles passed. Consumer dispositions and extended review counts equal the earlier cross-build table. Original seven legacy writable indirect slots remain; two additional lexical consumers in each build. Two slots per build have a single observed unknown-valued assignment; no actual destination for these consumers established. The owner-specified USA thunk dependency was automatically recovered. Receiver offset 0 / table offset 44 has 207 offset-compatible slot observations, 55 distinct linked targets, 203 equal-target and 23 different-target structural family relationships with 17 distinct implementations among differing pairs, in all four variants. These aggregates support investigating method variation, not naming characters, establishing inheritance, or asserting receiver-specific targets. Same aggregates do not establish cross-build address identity.
+
+### Remaining evidence boundary
+
+Real runtime captures were not supplied. Retail adapter smoke inputs deliberately sampled only static source PC/word/register with null target; they are synthetic test requests, not gameplay observations. Directed synthetic fixtures cover actual correlation field consistency, contradictions, duplicate events, bad ELF identity and malformed fields. No complete dynamic target coverage, receiver identity, dominance, function ownership, or hardware-accuracy claim. Obtaining authentic runtime observations or independently annotated additional titles is future evidence collection rather than an outstanding implementation requirement. Phase F remains 16/16; stages 0–7 are accepted within their documented scopes. No private raw bytes, address inventories or generated private reports were published.
