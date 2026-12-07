@@ -309,6 +309,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_ps2gdb_payload_tests)
     add_test(NAME reference_ps2gdb_payload COMMAND ee_ps2gdb_payload_tests)
 
+    add_executable(ee_overlay_inventory_tests tests/overlay_inventory.cpp)
+    ee_reference_strict(ee_overlay_inventory_tests)
+    add_test(NAME reference_overlay_inventory COMMAND ee_overlay_inventory_tests)
+
     add_executable(ee_symbol_range_tests tests/symbol_ranges.cpp)
     ee_reference_strict(ee_symbol_range_tests)
     add_test(NAME reference_symbol_ranges COMMAND ee_symbol_range_tests)
@@ -390,6 +394,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             add_test(NAME dwarf1_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dwarf1_interchange.py" $<TARGET_FILE:ee-toolchain>)
+            add_test(NAME symbol_overlay_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_symbol_overlay_interchange.py"
+                    $<TARGET_FILE:ee-fingerprint> $<TARGET_FILE:ee-mwo3>)
             add_test(NAME fingerprint_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fingerprint_interchange.py" $<TARGET_FILE:ee-fingerprint>)
