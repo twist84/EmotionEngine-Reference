@@ -1,0 +1,50 @@
+name: Pinned Rabbitizer decoder observations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/rabbitizer_corpus.cpp'
+      - 'tests/peer_rabbitizer.c'
+      - 'tests/compare_rabbitizer.py'
+      - '.github/workflows/peer-rabbitizer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decoder-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Decompollaborate/rabbitizer
+          ref: 724a49a5b4dbfb99f1a9e6992e63964fd29c90c8
+          path: peer-rabbitizer
+          persist-credentials: false
+      - name: Build original reference corpus
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/rabbitizer_corpus.cpp -o "$RUNNER_TEMP/rabbitizer-corpus"
+          "$RUNNER_TEMP/rabbitizer-corpus" > "$RUNNER_TEMP/native.tsv"
+          cut -f1 "$RUNNER_TEMP/native.tsv" > "$RUNNER_TEMP/words.txt"
+      - name: Verify and build pinned peer
+        run: |
+          test "$(git -C peer-rabbitizer rev-parse HEAD)" = 724a49a5b4dbfb99f1a9e6992e63964fd29c90c8
+          test "$(git -C peer-rabbitizer hash-object src/instructions/RabbitizerInstructionR5900/RabbitizerInstructionR5900_ProcessUniqueId.c)" = 4f1cd91cde27814ca02a29b70faffa544c937096
+          make -C peer-rabbitizer -j2 build/librabbitizer.a
+          cc -std=c11 -Wall -Wextra -Werror -Ipeer-rabbitizer/include -Ipeer-rabbitizer/tables tests/peer_rabbitizer.c peer-rabbitizer/build/librabbitizer.a -o "$RUNNER_TEMP/rabbitizer-peer"
+          "$RUNNER_TEMP/rabbitizer-peer" < "$RUNNER_TEMP/words.txt" > "$RUNNER_TEMP/peer.tsv"
+          git -C peer-rabbitizer diff --exit-code
+      - name: Compare all observations
+        run: python3 -W error tests/compare_rabbitizer.py --native "$RUNNER_TEMP/native.tsv" --peer "$RUNNER_TEMP/peer.tsv" --report "$RUNNER_TEMP/rabbitizer-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rabbitizer-observations
+          path: |
+            ${{ runner.temp }}/native.tsv
+            ${{ runner.temp }}/peer.tsv
+            ${{ runner.temp }}/rabbitizer-report.json
+          if-no-files-found: error
+          retention-days: 3
