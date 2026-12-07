@@ -59,3 +59,7 @@ See [decoder audit](phase-h-decoders.md). Pinned source contains VIADDI, VSQRT a
 ## H2.1 LLVM source review
 
 [Upstream merge and contributor development pin](phase-h-llvm.md): verified historical merged support, scoped soft-float, atomic lowering restriction, conservative same-block short-loop policy and 12 negative assembler expectations. No actual LLVM execution or reference model change.
+
+## H2.4 GCC source screen
+
+See [pinned GCC audit](phase-h-llvm.md#h24--pinned-upstream-gcc-source-screen) for scalar selection predicates, assembler-managed short-loop policy and reused compiler real format. Seven exact source blobs inspected; no GCC execution, no imported implementation or new hardware claim.
