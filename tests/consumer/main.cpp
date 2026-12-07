@@ -49,7 +49,7 @@
 #include <ee_reference/ee_linked_data_flow_json.hpp>
 #include <ee_reference/symbol_coverage_json.hpp>
 #include <ee_reference/candidate_dependencies.hpp>
-#include <ee_reference/indirect_dependencies.hpp>
+#include <ee_reference/indirect_provenance_json.hpp>
 #include <sstream>
 
 namespace ee = ee_reference;
@@ -241,6 +241,12 @@ int main()
     if (!indirect || !indirect->evidence.empty() || !indirect->graph.candidates.empty())
     {
         return 20;
+    }
+    std::ostringstream indirect_output;
+    if (!ee::analysis::write_indirect_dependencies_json(indirect_output,{},*indirect) ||
+        indirect_output.str().find("ee_linked_indirect_dependencies") == std::string::npos)
+    {
+        return 21;
     }
     return 0;
 }

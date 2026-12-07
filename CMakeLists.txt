@@ -451,6 +451,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_symbol_overlay_interchange.py"
                     $<TARGET_FILE:ee-fingerprint> $<TARGET_FILE:ee-mwo3>)
+            add_test(NAME indirect_provenance_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_indirect_provenance_interchange.py"
+                    $<TARGET_FILE:ee-data-flow>)
             add_test(NAME ee_data_flow_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ee_data_flow_interchange.py" $<TARGET_FILE:ee-data-flow>)
