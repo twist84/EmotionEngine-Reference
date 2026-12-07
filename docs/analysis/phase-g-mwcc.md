@@ -59,3 +59,17 @@ Primary DWARF 1.1.0 §§2.3, 3.1, 3.3 (printed pp.4,9–12) distinguishes compil
 Original C90/C++98-compatible fixtures in `tests/fixtures/mwcc`: calls/known versus external register preservation and leaf/nonleaf frames; dense/sparse switch and small/large C aggregate returns; multiple-inheritance virtual dispatch, base adjustment and dynamic global initialization. External callees intentionally unresolved, no target SDK/game source or link step. Compiler may inline, reorder or omit a thunk; no prescribed pattern or exact version inferred.
 
 `tools/collect_mwcc_codegen.py` accepts explicitly supplied compiler, optional runner, common/language-specific flags, native ee-elf and new output directory. Collects unlinked ELF32/MIPS objects, complete native JSONL, exact SHA-256 source/tool/object/report identities, argv and caller label. Rejects non-ET_REL/non-MIPS or incomplete reports, stale output and tool changes. No downloads or compiler attribution. Local paths and output bytes remain private. Synthetic compiler-contract fixture in normal CTest. Actual MWCC comparison needs a lawful toolchain; none acquired or invoked.
+
+### G3.3–G3.5 verified checkpoint
+
+- G3.3 library CI [47832793156](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47832793156) Linux and Windows passed 88/88, structural CI 47832793031 passed. G3.4 exact archive 16065901417 inner SHA b1f9efbec26481cffcd06d9eb535a6f25a65b97e verified; GCC 14.2/Ninja Release focused 5/5 (2.66 s), library CI [47833264251](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47833264251) both passed 89/89 and both package consumer modes. A missing PC range alone does not prove an abstract inlined declaration; the raw tag, range and reference observations remain separate.
+- G3.5 exact archive 16066107093 inner SHA 4e6136bd9a10adfaa0f2d792cd7036cb0296d724 verified; synthetic collector contract passed with previously accepted native ee-elf (SHA-256 cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52). Structural CI 47834423629 passed; library CI [47834423910](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47834423910) Windows in_progress, Linux in_progress.
+- Actual local open-source control: Clang 17.0.0, LLVM revision 10999b6d034fe318f3d56c83bddb6572593a8bb0, executable SHA-256 aa7389d9766be7e61df76cf094ac4f1861fd067e12908d1e9fd5cd7eb2a078f4. Common flags `--target=mipsel-unknown-none -mabi=32 -pedantic-errors`, O0/O3, C90/C++98. Six of six objects compiled and completed native inspection. All had R5900 flag false; this is explicitly generic MIPS32 syntax/collector control, not EE ABI evidence.
+
+| Source | O0 bytes / sections / symbols / relocs | O3 bytes / sections / symbols / relocs |
+| --- | --- | --- |
+| calls.c | 2092 / 15 / 12 / 20 | 2080 / 15 / 10 / 13 |
+| layout.c | 3176 / 17 / 17 / 62 | 2704 / 17 / 17 / 48 |
+| objects.cpp | 4500 / 21 / 32 / 55 | 3964 / 21 / 31 / 46 |
+
+Counts describe complete unlinked object files, not code size, performance or function count. No object bytes or local path manifests committed. No proprietary compiler acquired or run. Existing ee-elf shared source/header paths unchanged; no fresh private discovery test required. Defer MWCC-specific fingerprint attribution until actual lawful comparative evidence exists; continue other independent Phase G research.
