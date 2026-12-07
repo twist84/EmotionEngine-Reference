@@ -256,6 +256,42 @@ with tempfile.TemporaryDirectory() as directory:
     struct.pack_into("<I", duplicate_gp, 336, 16)
     gp_report = gp_disp(duplicate_gp)
     assert not gp_report["pairs"] and len(gp_report["unresolved"]) == 2
+    def local_got(image, success=True, slot=0x8000, slot_value=0x12350000):
+        path.write_bytes(image)
+        result = subprocess.run([str(exe), "--mips-local-got-json", str(path),
+                                 "3", "0", "0x12348000", "0x10000", hex(slot), hex(slot_value)],
+                                capture_output=True, check=False)
+        assert (result.returncode == 0) == success, result.stderr
+        if not success:
+            assert not result.stdout
+            return None
+        return json.loads(result.stdout)
+
+    got_image = bytearray(data)
+    # Local section symbol; GOT16 and LO16 need adjacent relocation records,
+    # not adjacent instructions.
+    struct.pack_into("<BBH", got_image, 284, 3, 0, 4)
+    struct.pack_into("<I", got_image, 340, 9)
+    struct.pack_into("<I", got_image, 344, 8)
+    struct.pack_into("<I", got_image, 352, 4)
+    struct.pack_into("<I", got_image, 304, 0x8f880001)
+    struct.pack_into("<I", got_image, 312, 0x2508ffff)
+    got = local_got(got_image)
+    assert got["kind"] == "mips_local_got_projection" and got["interchange_version"] == 1
+    assert got["got_offset"] == 0 and got["lo_offset"] == 8 and got["ahl"] == 0xffff
+    assert got["projected_got"] == 0x8f888000 and got["projected_lo"] == 0x25088000
+    assert got["page_matches"] and got["slot_aligned"] and got["delta_fits_signed16"]
+    got = local_got(got_image, slot=0x18001, slot_value=0x12340000)
+    assert not got["page_matches"] and not got["slot_aligned"] and not got["delta_fits_signed16"]
+    bad_got = bytearray(got_image)
+    struct.pack_into("<I", bad_got, 352, 8)
+    local_got(bad_got, success=False)
+    bad_got = bytearray(got_image)
+    struct.pack_into("<I", bad_got, 348, 0x106)
+    local_got(bad_got, success=False)
+    local_got(data, success=False)
+    local_got(ordinary, success=False)
+    local_got(sony, success=False)
     extended_mode = "--mips-rel-extended-halves-json"
     repeated = bytearray(data)
     struct.pack_into("<4I", repeated, 304, 0x3c080001, 0x3c090002, 0x2508ffff, 0x25088000)

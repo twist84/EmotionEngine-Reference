@@ -24,6 +24,7 @@
 #include <ee_reference/mips_relocations.hpp>
 #include <ee_reference/mips_gp_relocations.hpp>
 #include <ee_reference/mips_field_relocations.hpp>
+#include <ee_reference/mips_got_relocations.hpp>
 
 #include <charconv>
 #include <fstream>
@@ -1120,6 +1121,42 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+bool inspect_local_got(const elf::c_file& file, char** argv)
+{
+    std::uint32_t section = 0, index = 0, destination = 0, gp = 0, address = 0, value = 0;
+    if (!parse_number(argv[3], section) || !parse_number(argv[4], index) ||
+        !parse_number(argv[5], destination) || !parse_number(argv[6], gp) ||
+        !parse_number(argv[7], address) || !parse_number(argv[8], value))
+    {
+        return false;
+    }
+    const auto pair = elf::observe_local_got_pair(file, section, index, destination, gp, address, value);
+    if (!pair)
+    {
+        std::cerr << "error: unsupported or invalid local GOT pair\n";
+        return false;
+    }
+    const auto& projection = pair->projection;
+    const auto boolean = [](bool flag) { return flag ? "true" : "false"; };
+    std::cout << "{\"kind\":\"mips_local_got_projection\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"terms_source\":\"caller_supplied\""
+              << ",\"relocation_section\":" << pair->relocation_section
+              << ",\"got_index\":" << pair->got_index << ",\"lo_index\":" << pair->lo_index
+              << ",\"target_section\":" << pair->target_section
+              << ",\"symbol_table\":" << pair->symbol_table << ",\"symbol_index\":" << pair->symbol_index
+              << ",\"symbol_section\":" << pair->symbol_section
+              << ",\"got_offset\":" << pair->got_offset << ",\"lo_offset\":" << pair->lo_offset
+              << ",\"got_word\":" << pair->got_word << ",\"lo_word\":" << pair->lo_word
+              << ",\"ahl\":" << projection.ahl << ",\"destination\":" << destination
+              << ",\"gp\":" << gp << ",\"slot_address\":" << address << ",\"slot_value\":" << value
+              << ",\"required_page\":" << projection.required_page << ",\"got_delta\":" << projection.got_delta
+              << ",\"projected_got\":" << projection.got_word << ",\"projected_lo\":" << projection.lo_word
+              << ",\"slot_aligned\":" << boolean(projection.slot_aligned)
+              << ",\"delta_fits_signed16\":" << boolean(projection.delta_fits_signed16)
+              << ",\"page_matches\":" << boolean(projection.page_matches) << "}\n";
+    return static_cast<bool>(std::cout);
+}
+
 int inspect_mips_field(char** argv)
 {
     std::uint32_t type = 0, raw = 0;
@@ -1932,6 +1969,7 @@ int main(int argc, char** argv)
     {
         return inspect_mips_field(argv);
     }
+    const bool local_got = argc == 9 && std::string_view(argv[1]) == "--mips-local-got-json";
     const bool gp_disp = argc == 6 && std::string_view(argv[1]) == "--mips-gp-disp-json";
     const bool extended_halves = argc == 3 && std::string_view(argv[1]) == "--mips-rel-extended-halves-json";
     const bool mips_halves = extended_halves || (argc == 3 && std::string_view(argv[1]) == "--mips-rel-halves-json");
@@ -1967,10 +2005,11 @@ int main(int argc, char** argv)
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !local_got && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
         std::cerr << "Usage: ee-elf [--mips-rel-halves-json|--mips-rel-extended-halves-json|--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
-        std::cerr << "       ee-elf --mips-field-json TYPE RAW S P EA G L local|external|pc16-scaled|pc16-unscaled\n"
+        std::cerr << "       ee-elf --mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE\n"
+                  << "       ee-elf --mips-field-json TYPE RAW S P EA G L local|external|pc16-scaled|pc16-unscaled\n"
                   << "       ee-elf --mips-gp-disp-json FILE SECTION BASE GP\n"
                   << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
@@ -1982,7 +2021,7 @@ int main(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[local_got || gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -2008,6 +2047,10 @@ int main(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (local_got)
+    {
+        return inspect_local_got(*file, argv) ? 0 : 1;
     }
     if (gp_disp)
     {

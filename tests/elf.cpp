@@ -2,6 +2,7 @@
 #include <ee_reference/mips_relocations.hpp>
 #include <ee_reference/mips_gp_relocations.hpp>
 #include <ee_reference/mips_field_relocations.hpp>
+#include <ee_reference/mips_got_relocations.hpp>
 
 #include <array>
 #include <fstream>
@@ -518,11 +519,11 @@ int main(int argc, char** argv)
                 auto scaled_terms = terms;
                 scaled_terms.model = field_model::pc16_scaled;
                 const auto scaled = elf::project_mips_field(10, 0x10000000u | low, scaled_terms);
-                const auto bytes = static_cast<std::uint32_t>(a * 4 + delta);
-                const auto signed_bytes = static_cast<std::int64_t>(bytes) -
-                    (bytes >= 0x80000000u ? 0x100000000LL : 0LL);
-                if (!scaled || scaled->value != bytes ||
-                    scaled->projected != (0x10000000u | ((bytes >> 2u) & 0xffffu)) ||
+                const auto branch_bytes = static_cast<std::uint32_t>(a * 4 + delta);
+                const auto signed_bytes = static_cast<std::int64_t>(branch_bytes) -
+                    (branch_bytes >= 0x80000000u ? 0x100000000LL : 0LL);
+                if (!scaled || scaled->value != branch_bytes ||
+                    scaled->projected != (0x10000000u | ((branch_bytes >> 2u) & 0xffffu)) ||
                     scaled->fits_signed16 != (signed_bytes >= -131072 && signed_bytes <= 131068))
                 {
                     return 42;
@@ -548,6 +549,31 @@ int main(int argc, char** argv)
         static_assert(!elf::project_mips_field(5, 0, external));
         static_assert(!elf::project_mips_field(9, 0,
             {0, 0, 0, 0, 0, field_model::local_section}));
+    }
+    {
+        for (const auto high_page : {0u, 0x12340000u, 0xffff0000u})
+        {
+            for (std::uint32_t low = 0; low < 65536u; ++low)
+            {
+                const auto destination = high_page | low;
+                const auto page = static_cast<std::uint32_t>(
+                    (std::uint64_t{destination} + 32768u) & 0xffff0000ULL);
+                const auto got_projection = elf::project_mips_local_got(
+                    0x8f880001u, 0x2508ffffu, destination, 0x10000u, 0x8000u, page);
+                if (got_projection.ahl != 0xffffu || got_projection.required_page != page ||
+                    got_projection.got_word != 0x8f888000u ||
+                    got_projection.lo_word != (0x25080000u | low) ||
+                    page + elf::mips_signed_low(got_projection.lo_word) != destination ||
+                    !got_projection.page_matches || !got_projection.slot_aligned ||
+                    !got_projection.delta_fits_signed16)
+                {
+                    return 44;
+                }
+            }
+        }
+        constexpr auto invalid_got = elf::project_mips_local_got(0, 0, 0x8000u, 0, 0x8001u, 0);
+        static_assert(!invalid_got.page_matches && !invalid_got.slot_aligned &&
+            !invalid_got.delta_fits_signed16);
     }
     if (argc == 4)
     {
