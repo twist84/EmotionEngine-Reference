@@ -445,5 +445,118 @@ int main()
     {
         return 30;
     }
+    using vif_reg = d::e_specified_vif_register;
+    unsigned vif_registers = 0u;
+    for (unsigned unit = 0u; unit < 3u; ++unit)
+    {
+        for (unsigned index = 0u; index < 24u; ++index)
+        {
+            const auto reg = d::specified_vif_register(unit,static_cast<vif_reg>(index));
+            const bool expected = unit < 2u && index < 23u &&
+                (unit == 1u || (index != 10u && index != 11u && index != 12u && index != 14u));
+            if (reg.has_value() != expected)
+            {
+                return 31;
+            }
+            if (!reg)
+            {
+                continue;
+            }
+            ++vif_registers;
+            const unsigned offset = index < 15u ? index * 16u : (index + 1u) * 16u;
+            if (reg->address != 0x10003800u + unit * 0x400u + offset ||
+                reg->requires_stopped != (index >= 3u) ||
+                reg->width_conflict != (unit == 1u && index == 6u))
+            {
+                return 32;
+            }
+            for (bool write : {false,true})
+            {
+                for (const auto stopped : {std::optional<bool>{},std::optional<bool>{false},std::optional<bool>{true}})
+                {
+                    const bool denied = write ? (index > 3u || (index == 0u && unit == 0u)) : index == 1u;
+                    const auto access = d::specified_vif_register_access(*reg,write,stopped);
+                    if (access != (denied ? std::optional<bool>{false} :
+                        index >= 3u ? stopped : std::optional<bool>{true}))
+                    {
+                        return 33;
+                    }
+                }
+            }
+        }
+    }
+    if (vif_registers != 42u)
+    {
+        return 34;
+    }
+    using mask_source = d::e_specified_vif_mask_source;
+    for (unsigned cycle = 1u; cycle <= 256u; ++cycle)
+    {
+        for (unsigned lane = 0u; lane < 4u; ++lane)
+        {
+            for (unsigned selector = 0u; selector < 4u; ++selector)
+            {
+                const unsigned row = cycle < 4u ? cycle - 1u : 3u;
+                const auto mask = selector << (row * 8u + lane * 2u);
+                const auto active = d::specified_vif_mask_lane(mask,true,cycle,lane);
+                const auto disabled = d::specified_vif_mask_lane(mask,false,cycle,lane);
+                if (!active || !disabled || active->source != static_cast<mask_source>(selector) ||
+                    active->register_index != (selector == 2u ? row : lane) ||
+                    disabled->source != mask_source::data)
+                {
+                    return 35;
+                }
+            }
+        }
+    }
+    for (unsigned word = 0u; word < 8u; ++word)
+    {
+        for (bool v3 : {false,true})
+        {
+            const auto err = d::specified_vif_error_mask(word | 0xfffffff8u,v3);
+            if (err.command_irq_masked != ((word & 1u) != 0u) ||
+                err.tag_mismatch_masked != ((word & 2u) != 0u) ||
+                err.undefined_code_as_nop != ((word & 4u) != 0u) ||
+                err.tag_mismatch_warning != ((word & 2u) == 0u) ||
+                err.v3_16_warning != (v3 && (word & 4u) == 0u) || err.outside_fields != 0xfffffff8u)
+            {
+                return 36;
+            }
+        }
+    }
+    for (unsigned word = 0u; word < 65536u; ++word)
+    {
+        const auto write = d::specified_vif_mark(0xffffffffu,word | 0xffff0000u,true,true);
+        const auto detect = d::specified_vif_mark(0u,word,false);
+        if (!write || !detect || write->mark != word || detect->mark != word ||
+            write->status != 0xffffffbfu || detect->status != 0x40u)
+        {
+            return 37;
+        }
+    }
+    for (unsigned base = 0u; base < 1024u; ++base)
+    {
+        for (unsigned offset = 0u; offset < 1024u; ++offset)
+        {
+            const auto launch = d::specified_vif_launch(1u,1023u,base,offset,base,false);
+            const auto resume = d::specified_vif_launch(1u,0u,base,offset,1023u,true);
+            if (!launch || !resume || launch->itop != 1023u || launch->xitop != 1023u ||
+                launch->top != base || !launch->dbf || launch->tops.has_value() != (base + offset < 1024u) ||
+                (launch->tops && *launch->tops != base + offset) ||
+                resume->dbf || resume->top != 1023u || resume->tops != base)
+            {
+                return 38;
+            }
+        }
+    }
+    const auto vu0 = d::specified_vif_launch(0u,1023u,0u,0u,0u,false);
+    if (!vu0 || vu0->itop != 1023u || vu0->xitop != 255u || vu0->tops ||
+        d::specified_vif_launch(1u,1024u,0u,0u,0u,false) ||
+        d::specified_vif_mask_lane(0u,true,0u,0u) ||
+        d::specified_vif_mask_lane(0u,true,1u,4u) ||
+        d::specified_vif_mark(0u,0u,true) || d::specified_vif_mark(0u,0u,true,false))
+    {
+        return 39;
+    }
     return 0;
 }

@@ -729,4 +729,148 @@ constexpr s_specified_vif_fbrst specified_vif_fbrst(std::uint32_t prior_status,s
         cancel && (word & 7u) == 0u ? std::optional<std::uint32_t>{prior_status & ~0x3f00u} : std::nullopt,
         word & ~15u};
 }
+
+// EE-HW pp.124-146. The stopped-state condition is an explicit
+// prerequisite for EE access to the VIF data-register bank.
+enum class e_specified_vif_register
+{
+    stat, fbrst, err, mark, cycle, mode, num, mask, code, itops,
+    base, ofst, tops, itop, top, r0, r1, r2, r3, c0, c1, c2, c3
+};
+struct s_specified_vif_register
+{
+    std::uint32_t address, documented_mask, writable_mask;
+    unsigned printed_page;
+    e_specified_register_access access;
+    bool requires_stopped;
+    bool width_conflict;
+};
+
+constexpr std::optional<s_specified_vif_register> specified_vif_register(
+    unsigned unit,e_specified_vif_register reg)
+{
+    if (unit > 1u)
+    {
+        return {};
+    }
+    using a = e_specified_register_access;
+    const auto base = 0x10003800u + unit * 0x400u;
+    const auto field = static_cast<unsigned>(reg);
+    if (field >= 23u || (unit == 0u && (field == 10u || field == 11u ||
+        field == 12u || field == 14u)))
+    {
+        return {};
+    }
+    constexpr unsigned offsets[] = {0x00u,0x10u,0x20u,0x30u,0x40u,0x50u,
+        0x60u,0x70u,0x80u,0x90u,0xa0u,0xb0u,0xc0u,0xd0u,0xe0u,
+        0x100u,0x110u,0x120u,0x130u,0x140u,0x150u,0x160u,0x170u};
+    constexpr unsigned pages[] = {140u,141u,142u,136u,127u,129u,137u,128u,
+        139u,131u,132u,133u,135u,130u,134u,125u,125u,125u,125u,
+        126u,126u,126u,126u};
+    constexpr std::uint32_t masks[] = {0x0f003f47u,15u,7u,0xffffu,0xffffu,
+        3u,0xffu,0xffffffffu,0xffffffffu,0x3ffu,0x3ffu,0x3ffu,0x3ffu,
+        0x3ffu,0x3ffu,0xffffffffu,0xffffffffu,0xffffffffu,0xffffffffu,
+        0xffffffffu,0xffffffffu,0xffffffffu,0xffffffffu};
+    const auto mask = field == 0u && unit == 1u ? 0x1f803fcfu : masks[field];
+    const auto writable = field == 0u ? (unit == 1u ? 0x800000u : 0u) :
+        field <= 3u ? mask : 0u;
+    const auto page = unit == 1u && field <= 2u ? (field == 0u ? 143u : pages[field] + 4u) :
+        unit == 1u && field == 6u ? 138u : pages[field];
+    return s_specified_vif_register{base + offsets[field],mask,writable,page,
+        field == 1u ? a::write_only : writable != 0u ? a::read_write : a::read_only,
+        field >= 3u,unit == 1u && field == 6u};
+}
+
+// Absent stopped-state context is not permission or a refusal.
+constexpr std::optional<bool> specified_vif_register_access(
+    const s_specified_vif_register& reg,bool write,std::optional<bool> stopped)
+{
+    if ((write && reg.access == e_specified_register_access::read_only) ||
+        (!write && reg.access == e_specified_register_access::write_only))
+    {
+        return false;
+    }
+    return reg.requires_stopped ? stopped : std::optional<bool>{true};
+}
+
+// EE-HW pp.95-98,128. Write-cycle index is one-based.
+// Select only the source, not the unknown decompressed lane value.
+enum class e_specified_vif_mask_source { data, row, column, protect };
+struct s_specified_vif_mask_lane
+{
+    e_specified_vif_mask_source source;
+    unsigned register_index;
+};
+
+constexpr std::optional<s_specified_vif_mask_lane> specified_vif_mask_lane(
+    std::uint32_t mask,bool enabled,unsigned write_cycle,unsigned lane)
+{
+    if (write_cycle == 0u || lane >= 4u)
+    {
+        return {};
+    }
+    const auto row = write_cycle >= 4u ? 3u : write_cycle - 1u;
+    const auto source = static_cast<e_specified_vif_mask_source>(
+        enabled ? (mask >> (8u * row + 2u * lane)) & 3u : 0u);
+    return s_specified_vif_mask_lane{source,
+        source == e_specified_vif_mask_source::column ? row : lane};
+}
+
+struct s_specified_vif_error_mask
+{
+    bool command_irq_masked, tag_mismatch_masked, undefined_code_as_nop;
+    bool tag_mismatch_warning, v3_16_warning;
+    std::uint32_t outside_fields;
+};
+
+// EE-HW pp.142,146: warnings are documented configuration advice,
+// not an assertion that an error is currently present.
+constexpr s_specified_vif_error_mask specified_vif_error_mask(std::uint32_t err,bool v3_16)
+{
+    return {(err & 1u) != 0u,(err & 2u) != 0u,(err & 4u) != 0u,
+        (err & 2u) == 0u,v3_16 && (err & 4u) == 0u,err & ~7u};
+}
+
+struct s_specified_vif_mark
+{
+    std::uint32_t mark,status;
+};
+
+// EE-HW pp.110,136,140,144. An EE write requires stopped context;
+// a caller-observed MARK detection is a distinct event.
+constexpr std::optional<s_specified_vif_mark> specified_vif_mark(
+    std::uint32_t status,std::uint32_t value,bool ee_write,std::optional<bool> stopped = {})
+{
+    if (ee_write && stopped != true)
+    {
+        return {};
+    }
+    return s_specified_vif_mark{value & 0xffffu,
+        ee_write ? status & ~0x40u : status | 0x40u};
+}
+
+// EE-HW pp.99,130-135,143. The post-toggle DBF interpretation is
+// supported by the DBF field table. Do not invent overflow wrapping.
+struct s_specified_vif_launch
+{
+    unsigned itop,xitop,top;
+    std::optional<unsigned> tops;
+    bool dbf;
+};
+
+constexpr std::optional<s_specified_vif_launch> specified_vif_launch(
+    unsigned unit,unsigned itops,unsigned base,unsigned offset,unsigned tops,bool dbf)
+{
+    if (unit > 1u || itops > 1023u || base > 1023u || offset > 1023u || tops > 1023u)
+    {
+        return {};
+    }
+    if (unit == 0u)
+    {
+        return s_specified_vif_launch{itops,itops & 0xffu,0u,std::nullopt,false};
+    }
+    const unsigned next = dbf ? base : base + offset;
+    return s_specified_vif_launch{itops,itops,tops,
+        next <= 1023u ? std::optional<unsigned>{next} : std::nullopt,!dbf};
+}
 }

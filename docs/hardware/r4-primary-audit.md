@@ -6,7 +6,7 @@ Separate primary documented fields from existing source-observed policies and ph
 | --- | --- | --- |
 | R4.1 | INTC, timer registers and caller event boundaries | Accepted (47804964540) |
 | R4.2 | DMAC global and channel registers, chain/tag restrictions | Linux passed; Windows passed (47807347011) |
-| R4.3 | VIF register, command and transfer boundaries | Command/status batch implemented |
+| R4.3 | VIF register, command and transfer boundaries | Implementation complete; final CI pending |
 | R4.4 | GIF/GS path, packet and transfer constraints | Pending |
 | R4.5 | IPU/SIF documented fields and explicit residuals | Pending |
 | R4.6 | Inventory, native/CLI interchange, CI and private regression | Pending |
@@ -38,4 +38,10 @@ Native tests add 30,720 tag cases, 65,280 interleave geometries, 1,600 stall com
 
 EE-HW v6.0 HTML transcription pp.87–89,93–94,103–123,129,140–146. Independent command observations cover 20 named selectors and 26 UNPACK selectors (13 formats with either mask flag). Distinguish unavailable unit, unestablished selector and explicit conflict (MSCALF on VIF0: summary p.87 versus p.116). MARK interrupt-stall result is withheld for the conflicting p.110 table/prose. Immediate-use masks do not assert that other bits must be zero. MPG address units are eight bytes, DIRECT/DIRECTHL counts are quadwords; alignment uses the caller's logical packet offset. MSCNT does not invent a continuation address. FLUSHE/FLUSH/FLUSHA and launch/transfer wait predicates are descriptive requirements only. UNPACK count projection uses ordinary nonzero CL/WL, explicit element widths including V4-5, NUM zero as 256; no zero-cycle convention, physical decompression or VU-memory wrap inferred. VIF0/VIF1 STAT fields, FQC capacities and writable FDR are separately reported. FBRST requests remain independent; only lone STC gets a flag-clear projection, without scheduling or implicit FIFO reset. MODE 3 is undefined in p.129; existing historical evidence is not erased.
 
-Fixtures cover 8,192 selector/unit/alignment combinations, 64 FQC observations, 12,288 UNPACK payload combinations, 16 FBRST patterns and directed boundaries. No local or physical run claimed; new CI pending. Next register access/context and independent event/mask observations.
+Fixtures cover 8,192 selector/unit/alignment combinations, 64 FQC observations, 12,288 UNPACK payload combinations, 16 FBRST patterns and directed boundaries. Command/status library CI 47808135486: Linux passed, Windows in_progress; reference 47808135522 passed. No local or physical run claimed.
+
+## R4.3 — Register access, mask selection and explicit launch observations
+
+EE-HW pp.95–99,124–146 HTML transcription reviewed. 42 VIF register instances (19 VIF0, 23 VIF1); access direction, documented mask, write-field mask, stopped-state requirement and representative page. VIF1 NUM diagram width conflict is explicit; no inferred 16-bit readback. MARK EE write clears MRK only with supplied stopped context; caller-observed MARK detection sets MRK. Mask selection uses one-based cycle with fourth row saturation, ROW by lane, COL by cycle; no fabricated decompression of unspecified V2/V3 lanes. Error masks expose MII/ME0/ME1 plus manual configuration warnings, not error generation. Explicit launch boundary copies ITOPS, projects VU0 XITOP low eight bits, VIF1 TOP from supplied TOPS and switches DBF with a bounded next-buffer address. Post-toggle DBF interpretation supported by p.99 and p.143; out-of-range sum is withheld. No launch, FIFO advancement, IRQ delivery or hardware timing. OFFSET TOP/TOPS wording and VIF1 NUM width conflicts recorded separately.
+
+Native fixtures enumerate 72 register queries, 252 access-context checks, 4096 mask selector cases (active and disabled), 16 ERR combinations, 65536 MARK values (two events each) and 1048576 BASE/OFFSET pairs (two launches each). Directed malformed inputs included. New CI pending. R4.3 implementation complete within scoped evidence; next R4.4. No local execution or rendered page review claimed.

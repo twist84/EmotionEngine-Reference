@@ -5,15 +5,15 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation: R4.3 command/status batch; verify live HEAD/tree and CI before editing.
+- Latest implementation: R4.3 register/context batch; verify live HEAD/tree and CI before editing.
 - R4.1 INTC/timers accepted; [library CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) passed Linux and Windows, [reference CI 47804964557](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964557) passed.
 - R4.2 DMAC register CI 47805890938 both passed; transfer CI 47807347011 Linux passed, Windows passed at inspection.
-- R4.3 command/status batch implemented, CI pending.
+- R4.3 command/status CI 47808135486 Linux passed, Windows in_progress; final register/context batch implemented, CI pending.
 - No new local build or physical hardware execution claimed for R4.1/R4.2. No user-side test currently required.
 
-## Next action — R4.3 VIF continuation
+## Next action — R4.4 GIF/GS
 
-Verify R4.3 Linux CI and outstanding Windows CI. Review VIF register access/context, mask and explicit event constraints; then R4.4 GIF/GS. Current primary VIF command framing, unit availability/conflicts, status/FQC and FBRST observations are in [R4 audit](docs/hardware/r4-primary-audit.md). Existing source-observed execution models unchanged. EE-HW HTML transcription, not rendered diagrams or physical tests.
+Verify final R4.3 Linux and outstanding Windows CI; repair genuine failures. Continue primary GIF/GS register, path, packet and transfer constraints. R4.3 scope and unresolved source conflicts in [R4 audit](docs/hardware/r4-primary-audit.md). Existing source-observed execution models unchanged. EE-HW HTML transcription, not rendered diagrams or physical tests.
 
 ## Accepted baselines — do not reopen without new evidence
 
