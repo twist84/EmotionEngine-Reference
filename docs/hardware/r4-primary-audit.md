@@ -5,8 +5,8 @@ Separate primary documented fields from existing source-observed policies and ph
 | Batch | Scope | State |
 | --- | --- | --- |
 | R4.1 | INTC, timer registers and caller event boundaries | Accepted (47804964540) |
-| R4.2 | DMAC global and channel registers, chain/tag restrictions | Register batch implemented |
-| R4.3 | VIF register, command and transfer boundaries | Pending |
+| R4.2 | DMAC global and channel registers, chain/tag restrictions | Linux passed; Windows passed (47807347011) |
+| R4.3 | VIF register, command and transfer boundaries | Command/status batch implemented |
 | R4.4 | GIF/GS path, packet and transfer constraints | Pending |
 | R4.5 | IPU/SIF documented fields and explicit residuals | Pending |
 | R4.6 | Inventory, native/CLI interchange, CI and private regression | Pending |
@@ -32,4 +32,10 @@ EE-HW v6.0 HTML transcription pp.42–62,67,73–74 reviewed. Source and destina
 
 Interleave geometry is restricted to complete nonzero rows on SPR channels; memory span excludes a trailing skip. Stall checks use byte addresses and the documented eight-qword comparison, only for a caller-supplied targeted slice; SIF0→SIF1 excluded. Caller-supplied events project STR and D_STAT independently of scheduling. Stall/MFIFO empty preserve STR; resume preserves latched flags. The stop-sequence query checks the supplied interrupt-disabled, hold-write, two uncached reads and restore checkpoints; it does not establish actual bus quiescence or validate every register write. No tag fetch, memory transfer, physical scheduling or exception delivery.
 
-Native tests add 30,720 tag cases, 65,280 interleave geometries, 1,600 stall combinations, 80 event combinations and directed suspension cases. Earlier register batch CI 47805890938 passed both platforms. This batch CI pending. No rendered diagrams or new physical observations claimed.
+Native tests add 30,720 tag cases, 65,280 interleave geometries, 1,600 stall combinations, 80 event combinations and directed suspension cases. Earlier register batch CI 47805890938 passed both platforms. Transfer batch CI 47807347011: Linux passed; Windows passed at inspection. No rendered diagrams or new physical observations claimed.
+
+## R4.3 — Command framing and status fields
+
+EE-HW v6.0 HTML transcription pp.87–89,93–94,103–123,129,140–146. Independent command observations cover 20 named selectors and 26 UNPACK selectors (13 formats with either mask flag). Distinguish unavailable unit, unestablished selector and explicit conflict (MSCALF on VIF0: summary p.87 versus p.116). MARK interrupt-stall result is withheld for the conflicting p.110 table/prose. Immediate-use masks do not assert that other bits must be zero. MPG address units are eight bytes, DIRECT/DIRECTHL counts are quadwords; alignment uses the caller's logical packet offset. MSCNT does not invent a continuation address. FLUSHE/FLUSH/FLUSHA and launch/transfer wait predicates are descriptive requirements only. UNPACK count projection uses ordinary nonzero CL/WL, explicit element widths including V4-5, NUM zero as 256; no zero-cycle convention, physical decompression or VU-memory wrap inferred. VIF0/VIF1 STAT fields, FQC capacities and writable FDR are separately reported. FBRST requests remain independent; only lone STC gets a flag-clear projection, without scheduling or implicit FIFO reset. MODE 3 is undefined in p.129; existing historical evidence is not erased.
+
+Fixtures cover 8,192 selector/unit/alignment combinations, 64 FQC observations, 12,288 UNPACK payload combinations, 16 FBRST patterns and directed boundaries. No local or physical run claimed; new CI pending. Next register access/context and independent event/mask observations.

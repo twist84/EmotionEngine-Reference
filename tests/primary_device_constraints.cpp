@@ -342,5 +342,108 @@ int main()
     {
         return 24;
     }
+    using vif_availability = d::e_specified_vif_availability;
+    constexpr unsigned commands[] = {0u,1u,2u,3u,4u,5u,6u,7u,0x10u,0x11u,0x13u,
+        0x14u,0x15u,0x17u,0x20u,0x30u,0x31u,0x4au,0x50u,0x51u};
+    for (unsigned unit = 0u; unit < 2u; ++unit)
+    {
+        for (unsigned cmd = 0u; cmd < 256u; ++cmd)
+        {
+            const unsigned selector = cmd & 127u;
+            bool known = false;
+            for (const auto entry : commands)
+            {
+                known |= entry == selector;
+            }
+            const bool unpack = selector >= 96u && ((0xf777u >> (selector & 15u)) & 1u) != 0u;
+            const bool other = unit == 0u && (selector == 2u || selector == 3u || selector == 6u ||
+                selector == 0x11u || selector == 0x13u || selector == 0x50u || selector == 0x51u);
+            const auto expected = other ? vif_availability::other_unit :
+                unit == 0u && selector == 0x15u ? vif_availability::conflicting :
+                known || unpack ? vif_availability::documented : vif_availability::unspecified;
+            for (unsigned offset = 0u; offset < 16u; ++offset)
+            {
+                const auto result = d::specified_vif_command(unit,(cmd << 24u) | 0xffffu,offset,d::s_vif_cycle{1u,1u});
+                const unsigned alignment = selector == 0x4au ? 8u :
+                    selector == 0x50u || selector == 0x51u ? 16u : 4u;
+                if (!result || result->availability != expected ||
+                    result->irq_requested != (cmd >= 128u) ||
+                    result->payload_words.has_value() != (known || unpack) ||
+                    result->payload_aligned.has_value() != (known || unpack) ||
+                    (result->payload_aligned && *result->payload_aligned != ((offset + 4u) % alignment == 0u)) ||
+                    (result->irq_stalls.has_value() != ((known || unpack) && !(selector == 7u && cmd >= 128u))))
+                {
+                    return 25;
+                }
+            }
+        }
+        for (unsigned fifo = 0u; fifo < 32u; ++fifo)
+        {
+            const auto status = d::specified_vif_status(unit,(fifo << 24u) | 0x803fcfu);
+            const auto expected_count = unit == 0u ? fifo % 16u : fifo;
+            if (!status || status->fifo_qwords != expected_count ||
+                status->fifo_count_documented != (expected_count <= (unit == 0u ? 8u : 16u)) ||
+                status->writable_mask != (unit == 0u ? 0u : 0x800000u) ||
+                status->outside_fields != (unit == 0u ? ((fifo & 16u) << 24u) | 0x800088u : 0u))
+            {
+                return 26;
+            }
+        }
+    }
+    constexpr unsigned sizes[] = {4u,2u,1u,0u,8u,4u,2u,0u,12u,6u,3u,0u,16u,8u,4u,2u};
+    for (unsigned format = 0u; format < 16u; ++format)
+    {
+        const auto bytes = d::specified_vif_unpack_source_bytes(format);
+        if (bytes.has_value() != (sizes[format] != 0u) || (bytes && *bytes != sizes[format]))
+        {
+            return 27;
+        }
+        for (unsigned num = 0u; num < 256u; ++num)
+        {
+            const unsigned total = num == 0u ? 256u : num;
+            for (const auto cycle : {d::s_vif_cycle{1u,1u},d::s_vif_cycle{2u,3u},d::s_vif_cycle{3u,2u}})
+            {
+                const auto payload = d::specified_vif_unpack_payload(format,num,cycle);
+                unsigned consumed = 0u;
+                for (unsigned vector = 0u; vector < total; ++vector)
+                {
+                    consumed += vector % cycle.wl < cycle.cl ? 1u : 0u;
+                }
+                if (payload.has_value() != (sizes[format] != 0u) ||
+                    (payload && (payload->consumed_vectors != consumed ||
+                        payload->words != (consumed * sizes[format] + 3u) / 4u)))
+                {
+                    return 28;
+                }
+            }
+        }
+    }
+    for (unsigned word = 0u; word < 16u; ++word)
+    {
+        const auto reset = d::specified_vif_fbrst(0xffffffffu,word | 0xfffffff0u);
+        if (reset.outside_fields != 0xfffffff0u || reset.reset != ((word & 1u) != 0u) ||
+            reset.force_break != ((word & 2u) != 0u) || reset.stop != ((word & 4u) != 0u) ||
+            reset.cancel != ((word & 8u) != 0u) || reset.status_after_cancel.has_value() != (word == 8u) ||
+            (reset.status_after_cancel && *reset.status_after_cancel != 0xffffc0ffu))
+        {
+            return 29;
+        }
+    }
+    const auto mpg = d::specified_vif_command(0u,0x4a000123u,4u);
+    const auto direct = d::specified_vif_command(1u,0x50000000u,12u);
+    const auto resume = d::specified_vif_command(1u,0x1700ffffu);
+    const auto flush = d::specified_vif_command(1u,0x13000000u);
+    if (!mpg || mpg->micro_address_bytes != 0x918u || mpg->payload_words != 512u ||
+        !direct || direct->payload_words != 262144u || direct->payload_aligned != true ||
+        !resume || !resume->continuation || resume->micro_address_bytes ||
+        !flush || !flush->waits_for_micro_end || !flush->waits_for_path1_path2 ||
+        !flush->waits_for_path3_request_end ||
+        d::specified_vif_command(0u,0x05000003u)->mode_documented ||
+        d::specified_vif_unpack_payload(0u,1u,{0u,1u}) ||
+        d::specified_vif_unpack_payload(0u,1u,{1u,0u}) ||
+        d::specified_vif_command(2u,0u) || d::specified_vif_status(2u,0u))
+    {
+        return 30;
+    }
     return 0;
 }

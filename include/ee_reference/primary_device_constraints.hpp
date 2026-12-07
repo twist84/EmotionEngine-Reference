@@ -509,4 +509,224 @@ constexpr bool specified_dma_stop_sequence(bool interrupts_disabled,
     return interrupts_disabled && hold_write == (original_enabler | 0x10000u) &&
         uncached_reads >= 2u && restored_enable == original_enabler;
 }
+
+// EE-HW v6.0 pp.87-89,103-123. Availability and framing are
+// independent of runtime handler support and execution acceptance.
+enum class e_specified_vif_availability { documented, other_unit, conflicting, unspecified };
+
+struct s_specified_vif_command
+{
+    e_specified_vif_availability availability;
+    unsigned printed_page;
+    unsigned immediate_used_mask;
+    bool num_used;
+    std::optional<unsigned> payload_words;
+    unsigned payload_alignment_bytes;
+    std::optional<bool> payload_aligned;
+    std::optional<unsigned> micro_address_bytes;
+    bool waits_for_micro_end, waits_for_path1_path2, waits_for_path3_request_end;
+    bool waits_for_path3_image_end, continuation;
+    bool irq_requested;
+    std::optional<bool> irq_stalls;
+    bool mode_documented;
+};
+
+constexpr std::optional<unsigned> specified_vif_unpack_source_bytes(unsigned format)
+{
+    if (format >= 16u)
+    {
+        return {};
+    }
+    if (format == 15u)
+    {
+        return 2u;
+    }
+    const unsigned vl = format & 3u;
+    if (vl == 3u)
+    {
+        return {};
+    }
+    return ((format >> 2u) + 1u) * (4u >> vl);
+}
+
+constexpr std::optional<s_vif_payload> specified_vif_unpack_payload(
+    unsigned format,unsigned raw_num,s_vif_cycle cycle)
+{
+    const auto bytes = specified_vif_unpack_source_bytes(format);
+    // The ordinary nonzero-cycle case only. Do not generalize the
+    // source-observed zero-cycle convention into primary evidence.
+    if (!bytes || raw_num > 255u || cycle.cl == 0u || cycle.cl > 255u ||
+        cycle.wl == 0u || cycle.wl > 255u)
+    {
+        return {};
+    }
+    const unsigned num = raw_num == 0u ? 256u : raw_num;
+    const unsigned tail = num % cycle.wl;
+    const unsigned consumed = cycle.cl >= cycle.wl ? num :
+        num / cycle.wl * cycle.cl + (tail < cycle.cl ? tail : cycle.cl);
+    return s_vif_payload{(consumed * *bytes + 3u) / 4u,consumed};
+}
+
+constexpr std::optional<s_specified_vif_command> specified_vif_command(
+    unsigned unit,std::uint32_t word,std::optional<std::uint64_t> command_byte_offset = {},
+    std::optional<s_vif_cycle> cycle = {})
+{
+    if (unit > 1u)
+    {
+        return {};
+    }
+    const auto code = decode_vif(word);
+    using availability = e_specified_vif_availability;
+    s_specified_vif_command result{};
+    result.availability = availability::documented;
+    result.payload_words = 0u;
+    result.payload_alignment_bytes = 4u;
+    result.irq_requested = code.irq;
+    result.irq_stalls = code.irq;
+    result.mode_documented = true;
+    bool vif1_only = false;
+    switch (code.command)
+    {
+    case 0x00u: result.printed_page = 103u; break;
+    case 0x01u: result.printed_page = 104u; result.immediate_used_mask = 0xffffu; break;
+    case 0x02u: result.printed_page = 105u; result.immediate_used_mask = 0x3ffu; vif1_only = true; break;
+    case 0x03u: result.printed_page = 106u; result.immediate_used_mask = 0x3ffu; vif1_only = true; break;
+    case 0x04u: result.printed_page = 107u; result.immediate_used_mask = 0x3ffu; break;
+    case 0x05u:
+        result.printed_page = 108u;
+        result.immediate_used_mask = 3u;
+        result.mode_documented = (code.immediate & 3u) != 3u;
+        break;
+    case 0x06u: result.printed_page = 109u; result.immediate_used_mask = 0x8000u; vif1_only = true; break;
+    case 0x07u:
+        result.printed_page = 110u;
+        result.immediate_used_mask = 0xffffu;
+        // MARK's table says no stall; the following boilerplate says
+        // subsequent non-MARK processing stalls. Preserve the conflict.
+        if (code.irq)
+        {
+            result.irq_stalls.reset();
+        }
+        break;
+    case 0x10u: result.printed_page = 111u; result.waits_for_micro_end = true; break;
+    case 0x11u:
+        result.printed_page = 112u;
+        vif1_only = true;
+        result.waits_for_micro_end = result.waits_for_path1_path2 = true;
+        break;
+    case 0x13u:
+        result.printed_page = 113u;
+        vif1_only = true;
+        result.waits_for_micro_end = result.waits_for_path1_path2 = result.waits_for_path3_request_end = true;
+        break;
+    case 0x14u:
+    case 0x15u:
+        result.printed_page = code.command == 0x14u ? 114u : 116u;
+        result.immediate_used_mask = 0xffffu;
+        result.micro_address_bytes = code.immediate * 8u;
+        result.waits_for_micro_end = true;
+        result.waits_for_path1_path2 = code.command == 0x15u;
+        // The p.87 summary says VIF1 only; p.116 table says both.
+        if (code.command == 0x15u && unit == 0u)
+        {
+            result.availability = availability::conflicting;
+        }
+        break;
+    case 0x17u:
+        result.printed_page = 115u;
+        result.continuation = result.waits_for_micro_end = true;
+        break;
+    case 0x20u: result.printed_page = 117u; result.payload_words = 1u; break;
+    case 0x30u: result.printed_page = 118u; result.payload_words = 4u; break;
+    case 0x31u: result.printed_page = 119u; result.payload_words = 4u; break;
+    case 0x4au:
+        result.printed_page = 120u;
+        result.immediate_used_mask = 0xffffu;
+        result.num_used = true;
+        result.payload_words = (code.num == 0u ? 256u : code.num) * 2u;
+        result.payload_alignment_bytes = 8u;
+        result.micro_address_bytes = code.immediate * 8u;
+        result.waits_for_micro_end = true;
+        break;
+    case 0x50u:
+    case 0x51u:
+        result.printed_page = code.command == 0x50u ? 121u : 122u;
+        result.immediate_used_mask = 0xffffu;
+        result.payload_words = (code.immediate == 0u ? 65536u : code.immediate) * 4u;
+        result.payload_alignment_bytes = 16u;
+        result.waits_for_path3_image_end = code.command == 0x51u;
+        vif1_only = true;
+        break;
+    default:
+        if (code.is_unpack() && specified_vif_unpack_source_bytes(code.command & 15u))
+        {
+            result.printed_page = 123u;
+            result.num_used = true;
+            // USN applies to 8/16-bit formats; FLG belongs to VIF1.
+            const auto vl = code.command & 3u;
+            result.immediate_used_mask = 0x3ffu | (vl == 1u || vl == 2u ? 0x4000u : 0u) |
+                (unit == 1u ? 0x8000u : 0u);
+            const auto payload = cycle ? specified_vif_unpack_payload(code.command & 15u,code.num,*cycle) : std::nullopt;
+            result.payload_words = payload ? std::optional<unsigned>{payload->words} : std::nullopt;
+        }
+        else
+        {
+            result.availability = availability::unspecified;
+            result.payload_words.reset();
+            result.irq_stalls.reset();
+        }
+        break;
+    }
+    if (vif1_only && unit == 0u)
+    {
+        result.availability = availability::other_unit;
+    }
+    if (result.availability != availability::unspecified && command_byte_offset)
+    {
+        // Modulo arithmetic avoids overflow at the end of uint64.
+        const auto alignment = result.payload_alignment_bytes;
+        result.payload_aligned = (*command_byte_offset % 4u == 0u) &&
+            ((*command_byte_offset % alignment + 4u) % alignment == 0u);
+    }
+    return result;
+}
+
+// EE-HW pp.140,143-144. FQC is a field observation, not an estimate
+// of a live FIFO. VIF1's FDR is writable; VIF0 has no such field.
+struct s_specified_vif_status
+{
+    std::uint32_t fields,outside_fields,writable_mask;
+    unsigned fifo_qwords,fifo_capacity;
+    bool fifo_count_documented;
+};
+
+constexpr std::optional<s_specified_vif_status> specified_vif_status(unsigned unit,std::uint32_t word)
+{
+    if (unit > 1u)
+    {
+        return {};
+    }
+    const std::uint32_t mask = unit == 0u ? 0x0f003f47u : 0x1f803fcfu;
+    const unsigned capacity = unit == 0u ? 8u : 16u;
+    const unsigned count = (word >> 24u) & (unit == 0u ? 15u : 31u);
+    return s_specified_vif_status{word & mask,word & ~mask,unit == 0u ? 0u : 0x800000u,
+        count,capacity,count <= capacity};
+}
+
+// EE-HW pp.141,145. Observe requested actions independently.
+// Simultaneous reset/break/stop/cancel priority is not established.
+struct s_specified_vif_fbrst
+{
+    bool reset,force_break,stop,cancel;
+    std::optional<std::uint32_t> status_after_cancel;
+    std::uint32_t outside_fields;
+};
+
+constexpr s_specified_vif_fbrst specified_vif_fbrst(std::uint32_t prior_status,std::uint32_t word)
+{
+    const bool cancel = (word & 8u) != 0u;
+    return {(word & 1u) != 0u,(word & 2u) != 0u,(word & 4u) != 0u,cancel,
+        cancel && (word & 7u) == 0u ? std::optional<std::uint32_t>{prior_status & ~0x3f00u} : std::nullopt,
+        word & ~15u};
+}
 }
