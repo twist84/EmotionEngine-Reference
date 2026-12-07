@@ -10,6 +10,7 @@
 | R1 — 6/6 | [Scalar acceptance](r1-scalar-acceptance.md) |
 | R4 — 6/6 | [Hardware acceptance](r4-hardware-acceptance.md) |
 | R2 — 4/4 | [VU/COP2 acceptance](r2-vu-acceptance.md) |
+| R5 — 3/3 | [Historical numerical acceptance](r5-numerical-audit.md) |
 
 The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
 
@@ -473,3 +474,5 @@ Native Release probe vs 77 PS2Float static expected rows obtained by pinned conn
 ## R5 scoped acceptance (2026-12-07)
 
 R5.1 f35ef66 CI 47820488910 Linux/Windows passed. R5.2 8e7fe10 CI 47821176636 Linux job 146635780085 passed 77/77 CTest, exact pinned PS2Float source comparison 66/77 mathematical and 76/77 source-observed with twelve differing rows preserved, plus installed/relocated and embedded consumers; Windows still running at acceptance inspection. Rust ADD/SUB fixture source explicitly cites ps2autotests adaptation; not independent evidence. R5.3 [scoped acceptance](r5-numerical-audit.md) records residual dispositions for FMAC, FDIV, EFU, conversion, ACC, flags and COP1; no physical run, no changed reference implementation, no retail rerun, no historical double counting. R1–R5 accepted within their scopes.
+
+Final R5.2 Windows CI verification (2026-12-07): job 146635779663 in run 47821176636 completed successfully; log confirms 77/77 CTest, the same 66/77 mathematical and 76/77 source-observed pinned peer expectations and exact cancellation-underflow difference, plus both package consumer modes. Both platforms now verified; no outstanding required validation. Documentation-only closeout, no new physical run or private retail execution.

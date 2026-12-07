@@ -5,14 +5,14 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest accepted implementation: R2.4 integration 2ca8282, fixture correction d61a1b9; CI 47819118779 both passed 75/75 CTest and both package consumers; exact-source local 8/8 and ee-elf parity.
+- R2 accepted implementation: R2.4 integration 2ca8282, fixture correction d61a1b9; CI 47819118779 both passed 75/75 CTest and both package consumers; exact-source local 8/8 and ee-elf parity.
 - R4.1–R4.6 accepted; [R4 acceptance](docs/validation/r4-hardware-acceptance.md) records individual evidence boundaries, six focused local passes and identical ee-elf binary SHA-256 versus R1/R3.
-- R5.1–R5.3 accepted; [R5 numerical audit](docs/validation/r5-numerical-audit.md), final implementation 8e7fe10, CI 47821176636 Linux 77/77 plus both consumers; windows still running at acceptance inspection.
+- R5.1–R5.3 accepted; [R5 numerical audit](docs/validation/r5-numerical-audit.md), final implementation 8e7fe10, CI 47821176636 both Linux and Windows passed 77/77 CTest, exact pinned peer comparison and both consumer modes.
 - No user-side test currently required.
 
 ## Next action — scoped research complete
 
-R1–R5 are accepted. No required implementation milestone remains. Check the final R5.2 Windows CI outcome and repair any genuine failure. Otherwise stop at this checkpoint; reopen specific questions only with new evidence or explicit owner-directed scope. Preserve the existing evidence distinctions and private regression policy.
+R1–R5 are accepted. No required implementation milestone remains. Final R5.2 Linux and Windows CI both passed. No outstanding validation failure or user-side test. Stop at this checkpoint; reopen specific questions only with new evidence or explicit owner-directed scope. Preserve the existing evidence distinctions and private regression policy.
 
 ## Accepted baselines — do not reopen without new evidence
 
@@ -23,7 +23,7 @@ R1–R5 are accepted. No required implementation milestone remains. Check the fi
 | R3 formats | [R3 acceptance](docs/validation/r3-formats-acceptance.md); implementation b225700, fixture correction 17c740a, CI 47794363331 both passed |
 | R1 scalar ISA | [R1 acceptance](docs/validation/r1-scalar-acceptance.md); implementation 5539484, CI 47803138109 both passed; 267/267 primary patterns, four aggregate, one ADDI reconciliation; zero selector/peer conflicts and unclassified leaves |
 | R2 primary VU/COP2 | [R2 acceptance](docs/validation/r2-vu-acceptance.md); implementation 2ca8282, fixture correction d61a1b9, CI 47819118779 both passed; local 8/8 and identical ee-elf |
-| R5 historical numerical evidence | [R5 acceptance](docs/validation/r5-numerical-audit.md); implementation 8e7fe10, Linux CI 47821176636 passed 77/77, independent reported pairs 2/2 source-observed, peer expectations 76/77; windows still running at acceptance inspection |
+| R5 historical numerical evidence | [R5 acceptance](docs/validation/r5-numerical-audit.md); implementation 8e7fe10, CI 47821176636 both passed 77/77, independent reported pairs 2/2 source-observed, peer expectations 76/77 |
 | R4 hardware interfaces | [R4 acceptance](docs/validation/r4-hardware-acceptance.md); implementation 77cf29b, CI 47814338148 both passed; 137 register rows, six focused local checks, identical ee-elf binary |
 
 R1–R5 are accepted within their recorded scopes. The scoped reference is not a full emulator, linker, hardware-legality oracle or console timing model. Package 0.1.0, interface/interchange/source schema version 1; preserve compatibility.

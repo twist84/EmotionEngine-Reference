@@ -5,7 +5,7 @@ R5 extends the original [F4 acceptance](phase-f-acceptance.md) without double-co
 | Batch | Scope | State |
 | --- | --- | --- |
 | R5.1 | Independent reported VU multiplier results and operand-order discriminator | Accepted; both CI platforms passed |
-| R5.2 | Additional source-pinned numerical candidates and historical evidence assessment | Accepted; Linux exact-source CI passed |
+| R5.2 | Additional source-pinned numerical candidates and historical evidence assessment | Accepted; Linux and Windows exact pinned-source CI passed |
 | R5.3 | Residual ACC, conversion, flags, FDIV and EFU dispositions; integrated acceptance | Accepted within historical evidence scope |
 
 ## R5.1 — Independent reported VU multiply evidence
@@ -45,7 +45,7 @@ Native probe compiled and ran locally against verified R2 headers under GCC 14.2
 | SQRT | 13 | 11 | 13 |
 | Total | 77 | 66 | 76 |
 
-All twelve differing rows preserved by `tools/verify_peer_numerical.py`, including 11 mathematical mismatches and one distinct source-observed mismatch. ADD 0a7ffff8 + 8a800001: peer 80000000, mathematical 80000000, source-observed 80200000. The pinned existing source-observed model deliberately retains a nonzero raw exponent-zero fraction after cancellation underflow, whereas the peer expectation is signed zero. This is a peer-model disagreement, not a confirmed physical regression or reason to alter either candidate. Need an ordered physical raw result and flags probe with cancellation underflow and subsequent read/transfer; distinguish visible raw result from input flush. No candidate modifications. Exact pinned-source Linux CI verified the same counts and full discrepancy signature.
+All twelve differing rows preserved by `tools/verify_peer_numerical.py`, including 11 mathematical mismatches and one distinct source-observed mismatch. ADD 0a7ffff8 + 8a800001: peer 80000000, mathematical 80000000, source-observed 80200000. The pinned existing source-observed model deliberately retains a nonzero raw exponent-zero fraction after cancellation underflow, whereas the peer expectation is signed zero. This is a peer-model disagreement, not a confirmed physical regression or reason to alter either candidate. Need an ordered physical raw result and flags probe with cancellation underflow and subsequent read/transfer; distinguish visible raw result from input flush. No candidate modifications. Exact pinned-source Linux and Windows CI verified the same counts and full discrepancy signature.
 
 
 ## R5.3 — Residual disposition and scoped acceptance
@@ -67,7 +67,7 @@ The comparative arithmetic counts above are not a combined accuracy metric. Deta
 ### Validation and acceptance
 
 - R5.1 implementation f35ef6691839e16bde0cf919cede1a03a34dd735; [CI 47820488910](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47820488910) passed Linux and Windows.
-- R5.2 implementation 8e7fe107b8af96f51f41219047c21e1ba28819cb; [CI 47821176636](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47821176636) Linux job 146635780085 passed 77/77 CTest, pinned-source peer comparison (exact source Git identities, normalized SHA-256 and all twelve differing rows), and installed/relocated and embedded consumers. Windows still running at acceptance inspection (job 146635779663). Linux is the immediate gate per AGENTS.md.
+- R5.2 implementation 8e7fe107b8af96f51f41219047c21e1ba28819cb; [CI 47821176636](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47821176636) Linux job 146635780085 passed 77/77 CTest, pinned-source peer comparison (exact source Git identities, normalized SHA-256 and all twelve differing rows), and installed/relocated and embedded consumers. Windows job 146635779663 subsequently completed successfully: 77/77 CTest, identical per-operation peer comparison counts and full discrepancy signature, installed/relocated and embedded consumers. The final Windows consumer test completed at 12:36:35 UTC on 2026-12-07. Linux is the immediate gate per AGENTS.md.
 - Local GCC 14.2 Release standalone multiplier and peer probes passed against exact R2 correction archive headers; peer comparison local input was a normalized transfer, not an independent exact external Git checkout. CI independently verifies the exact external source.
 - R5 modifies only tests, verification scripts, build/test configuration and evidence documentation. No production reference implementation, public API, ELF inspection or discovery behavior changed. R2 exact-source ee-elf binary parity therefore remains the relevant private-regression baseline; no fresh retail invocation needed.
 - No new hardware run, no proprietary data published, no upstream submission, no dependency on external implementation introduced into the package.

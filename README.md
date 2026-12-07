@@ -73,9 +73,9 @@ The library also supports local installation and `find_package(EmotionEngineRefe
 
 ## Current implementation status
 
-Original Phases A–F are accepted within their documented scope, including Phase F's 16/16 deliverables. Discovery stages 0–7 and the DOT export are accepted. Residual R1 scalar and R3 format audits are accepted; R4 hardware interface verification is active, followed by R2 VU/COP2 and R5 numerical evidence.
+Original Phases A–F are accepted within their documented scope, including Phase F's 16/16 deliverables. Discovery stages 0–7 and the DOT export are accepted. All five residual milestones R1–R5 are accepted within their documented scopes. Final integrated validation passed on Linux and Windows (77/77 CTest on each, installed/relocated and embedded consumers). No required implementation milestone remains; physical accuracy and unresolved architectural questions remain evidence-dependent.
 
-[Current roadmap](docs/roadmap.md) · [R1 scalar acceptance](docs/validation/r1-scalar-acceptance.md) · [R3 format acceptance](docs/validation/r3-formats-acceptance.md) · [R4 hardware audit](docs/hardware/r4-primary-audit.md) · [Discovery acceptance](docs/validation/discovery-acceptance.md) · [Documentation history](docs/history/README.md).
+[Current roadmap](docs/roadmap.md) · [R1 scalar acceptance](docs/validation/r1-scalar-acceptance.md) · [R3 format acceptance](docs/validation/r3-formats-acceptance.md) · [R2 VU/COP2 acceptance](docs/validation/r2-vu-acceptance.md) · [R4 hardware acceptance](docs/validation/r4-hardware-acceptance.md) · [R5 numerical acceptance](docs/validation/r5-numerical-audit.md) · [Discovery acceptance](docs/validation/discovery-acceptance.md) · [Documentation history](docs/history/README.md).
 
 The scalar audit now has independent primary pattern evidence for all 267 current scalar decoder leaves (including common-field aggregates), not a full architectural legality or execution proof.
 
