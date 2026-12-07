@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase G documentation review. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase H H3.4/H2.3 checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -41,8 +41,8 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | Stage | Scope | Status / acceptance target |
 | --- | --- | --- |
 | H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
-| H2 | Compiler and assembler consolidation | Active: [H2.1 merged LLVM source review](analysis/phase-h-llvm.md); later R5900 branches, GCC, SN Systems and actual lawful object fixtures pending |
-| H3 | Independent decoder validation | Active: [Rabbitizer initial source screen](analysis/phase-h-decoders.md); actual pinned 11981-word differential complete, 387/387 identities; contextual operand/effect and spelling triage remain |
+| H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 optional pinned object pipeline](analysis/phase-h-llvm.md); actual compiler build active, GCC/SN Systems and broader toolchain review pending |
+| H3 | Independent decoder validation | Scoped Rabbitizer H3.1–4 validated: [11981-word selector/context and 37019-word targeted operand differential](analysis/phase-h-decoders.md); broader multi-oracle/effect coverage under H7 |
 | H4 | Advanced static analysis | Pending: bounded relocation-aware matching, overlays, symbol and data-flow evidence; no inferred ownership |
 | H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
 | H6 | Device and runtime observations | Pending: graphics submission, cache, SIF/IPU and runtime ordering; compare lineage, no inferred physical timing |
