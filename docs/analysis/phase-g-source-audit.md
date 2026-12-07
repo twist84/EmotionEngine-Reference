@@ -78,4 +78,4 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 
 - G2.2 [GIF source comparison](phase-g-emulators.md): four pinned peer implementations, mask admission vs publication and double SIGNAL differences; optional primary PRE projection, exact-source local 2/2, structural CI passed, Linux library CI 47847786701 passed.
 
-- G5.3 [ordered storage dependencies](phase-g-gs.md): pinned peer transfer/cache policy and independent bounded ordered RAW/WAR/WAW query; Linux CI pending.
+- G5.3 [ordered storage dependencies](phase-g-gs.md): pinned peer transfer/cache policy and independent bounded ordered RAW/WAR/WAW query; corrected exact-source local 5/5, structural CI passed, corrected Linux CI 47849137508 in_progress.
