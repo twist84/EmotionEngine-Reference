@@ -5,13 +5,13 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation: R4.6 native hardware inventory at 77cf29b, accepted; [integrated CI 47814338148](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47814338148) passed Linux and Windows.
+- Latest implementation: R2.1 primary VU CCR and lifecycle observations; verify live HEAD/tree and CI before editing.
 - R4.1–R4.6 accepted; [R4 acceptance](docs/validation/r4-hardware-acceptance.md) records individual evidence boundaries, six focused local passes and identical ee-elf binary SHA-256 versus R1/R3.
 - No user-side test currently required.
 
-## Next action — R2 residual VU/COP2
+## Next action — R2 residual placement and transfer context
 
-Review the [F2 acceptance](docs/isa/vu-reference-acceptance.md), [encoding](docs/isa/vu-encoding-audit.md), [control](docs/isa/vu-control-audit.md), [flag](docs/isa/vu-flag-audit.md), [numerical](docs/isa/vu-numerical-audit.md) and primary manual audits. Identify remaining independently verifiable unit/context, placement, control-register and transfer constraints before adding narrowly scoped primary projections; distinguish hardware-probe-only issues and defer historical numerical work to R5. Do not reopen the accepted 288 fixed patterns without new evidence. Verify current HEAD/tree before editing.
+Verify R2.1 Linux CI and inspect Windows opportunistically. Continue R2.2 unit/placement, launch and transfer constraints using rendered EE-VU pages. See [R2 audit](docs/isa/r2-primary-audit.md) for scoped plan and R2.1 evidence. Existing F2 288 patterns and bounded execution APIs unchanged; no private ELF rerun unless shared inspection changes.
 
 ## Accepted baselines — do not reopen without new evidence
 

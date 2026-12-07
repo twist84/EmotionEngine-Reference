@@ -118,6 +118,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vif_observation_tests)
     add_test(NAME reference_vif_observations COMMAND ee_vif_observation_tests)
 
+    add_executable(ee_primary_vu_control_tests tests/primary_vu_control.cpp)
+    ee_reference_strict(ee_primary_vu_control_tests)
+    add_test(NAME reference_primary_vu_control COMMAND ee_primary_vu_control_tests)
+
     add_executable(ee_primary_constraint_tests tests/primary_constraints.cpp)
     ee_reference_strict(ee_primary_constraint_tests)
     add_test(NAME reference_primary_constraints COMMAND ee_primary_constraint_tests)
