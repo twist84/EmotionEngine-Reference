@@ -123,10 +123,21 @@ jobs:
           ref: 97469ffbed8631277b94e28d01dabd702aa97ef3
           path: historical-corpus
           sparse-checkout: |
+            tests/cpu/ee
+            tests/cpu/ee_simd
             tests/vu/lower
             tests/vu/games
             tests/vu/upper
           persist-credentials: false
+      - name: Reconcile historical scalar and packed integer observations
+        run: python -W error tests/test_historical_integer.py --reference-root historical-corpus --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_peer_oracle_probe.exe' || 'build/ee_peer_oracle_probe' }}" --integer "${{ matrix.os == 'windows-latest' && 'build/Release/ee_integer_exact_probe.exe' || 'build/ee_integer_exact_probe' }}" --revision "${{ github.sha }}" --output historical-integer.json
+      - name: Preserve historical integer comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-integer-${{ matrix.os }}
+          path: historical-integer.json
+          retention-days: 3
+          if-no-files-found: error
       - name: Compare native mathematical EFU baseline
         run: python -W error tools/verify_efu_candidate.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_efu_probe.exe' || 'build/ee_vu_efu_probe' }}" --reference-root historical-corpus --report-only
       - name: Verify source-observed EFU candidate exact words

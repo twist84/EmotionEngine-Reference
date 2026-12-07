@@ -64,7 +64,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
 | I6 | Multi-emulator validation | [Scoped acceptance](validation/phase-i6-acceptance.md): five actual peers, joint grouping validated, final Linux 132/132 and both consumers; no hardware inference |
 | I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 fuzz executions without observed findings, final integrated Linux gate passed |
-| I8 | Physical evidence reconciliation | Actual verified captures where available; defer otherwise |
+| I8 | Physical evidence reconciliation | Owner-approved historical/specification review only; I8.1 additional 816 historical integer observations agree in offline comparison, native replay pending; unavailable physical results are nonblocking residuals |
 | I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
 
 ## R4 — Hardware interface residual work

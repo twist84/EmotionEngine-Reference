@@ -708,3 +708,5 @@ I7.3 68837d8 strict local GCC14.2 Release and ASan/UBSan sequence test passed; L
 Final I7 integrated Linux 47936573664 passed. I7 accepted within the recorded scope.
 
 2026-12-07: Owner authorised routine Windows CI resumption. Standalone library matrix restored to ubuntu-latest and windows-latest; existing Windows-specific checks retained. First resumed Windows gate pending. Optional Linux-only evidence workflows unchanged.
+
+Windows reinstatement 810a55a: matrix 47937471502 passed 134/134 CTest and both consumers on Linux and Windows. I8.1 historical scalar/MMI comparison against pinned ps2autotests 816/816 offline scoped observations, native replay and group CI pending. No new hardware requirement by owner direction.

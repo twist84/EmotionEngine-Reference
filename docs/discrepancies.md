@@ -208,3 +208,5 @@ I6-D2 additional actual corroboration: pinned DobieStation direct interpreter ag
 I6-D2 additional Iris evidence: current pinned cached EE single-step agrees with native/math and DobieStation on all 480 common scalar cases, including both QEMU ADDU witnesses. Project lineage and execution modes retained separately; no physical inference or model change.
 
 I6-D2 PCSX2 corroboration: pinned isolated original scalar handlers agree on both QEMU ADDU witnesses and all 480 common low64 cases. Final eight-stream grouping retains exactly the two QEMU-only disagreements, no lineage conflicts; no reference model change or hardware inference.
+
+I8.1 historical integer review: broader pinned ps2autotests scalar/packed transcript rows corroborate the mathematical projections (816 scoped observations, offline comparison; native replay pending). No exact encoded QEMU witness or Play VU conversion/overflow hardware transcript inferred. New physical measurement is not an acceptance prerequisite; residuals remain open.
