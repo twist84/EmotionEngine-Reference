@@ -230,5 +230,117 @@ int main()
             }
         }
     }
+    using chain = d::e_specified_dma_chain;
+    using stop = d::e_specified_dma_tag_stop;
+    for (unsigned channel = 0u; channel < 10u; ++channel)
+    {
+        for (const auto direction : {chain::source,chain::destination})
+        {
+            for (unsigned id = 0u; id < 8u; ++id)
+            {
+                for (unsigned depth = 0u; depth < 3u; ++depth)
+                {
+                    for (unsigned bits = 0u; bits < 64u; ++bits)
+                    {
+                        const bool source = direction == chain::source;
+                        const bool tie = (bits & 1u) != 0u;
+                        const bool irq = (bits & 2u) != 0u;
+                        const bool mfifo = (bits & 4u) != 0u;
+                        const bool packet_end = (bits & 8u) != 0u;
+                        const unsigned pce = bits >> 4u;
+                        const std::uint64_t low = (std::uint64_t{id} << 28u) |
+                            (std::uint64_t{pce} << 26u) | (irq ? 0x80000000ull : 0u) | 0xffffu;
+                        const auto result = d::specified_dma_tag_constraints(channel,direction,low,
+                            depth,tie,mfifo,packet_end);
+                        const bool channel_ok = source ? ((0x257u >> channel) & 1u) != 0u :
+                            channel == 5u || channel == 8u;
+                        const bool mfifo_ok = !mfifo || (source && (channel == 1u || channel == 2u));
+                        const unsigned ids = source ? (channel < 3u ? (channel == 0u ? 0xefu : 0xffu) :
+                            channel == 6u ? 0x9fu : 0x8fu) : 0x83u;
+                        const bool id_ok = ((ids >> id) & 1u) != 0u &&
+                            (!mfifo || (source && ((0x9bu >> id) & 1u) != 0u));
+                        const bool before = !id_ok || (source && id == 5u && depth == 2u);
+                        const bool after = id == 7u || (source && (id == 0u || (id == 6u && depth == 0u))) ||
+                            (tie && irq);
+                        const auto expected = !channel_ok || !mfifo_ok ? stop::none :
+                            before ? stop::before_payload : after ? stop::after_payload : stop::none;
+                        if (!result || result->channel_documented != channel_ok ||
+                            result->id_documented != id_ok || result->mfifo_configuration_documented != mfifo_ok ||
+                            result->priority_documented != (pce != 1u) ||
+                            result->tag_interrupt != (tie && irq) || result->stop != expected ||
+                            result->payload_bytes != 1048560u ||
+                            result->mfifo_packet_end_restricted != (mfifo && packet_end &&
+                                (id == 0u || id == 3u || id == 4u)))
+                        {
+                            return 19;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (unsigned transfer = 1u; transfer < 256u; ++transfer)
+    {
+        for (unsigned skip = 0u; skip < 256u; ++skip)
+        {
+            const auto qwc = transfer * 3u;
+            const auto result = d::specified_dma_interleave(8u,qwc,(transfer << 16u) | skip);
+            if (!result || result->rows != 3u || result->payload_bytes != qwc * 16u ||
+                result->memory_span_bytes != (qwc + 2u * skip) * 16u ||
+                d::specified_dma_interleave(9u,transfer - 1u,(transfer << 16u) | skip))
+            {
+                return 20;
+            }
+        }
+    }
+    if (d::specified_dma_interleave(0u,1u,0x10000u) ||
+        d::specified_dma_interleave(8u,1u,0u))
+    {
+        return 21;
+    }
+    for (unsigned source = 0u; source < 10u; ++source)
+    {
+        for (unsigned drain = 0u; drain < 10u; ++drain)
+        {
+            for (unsigned qwords = 0u; qwords < 16u; ++qwords)
+            {
+                const auto result = d::specified_dma_stall_slice(source,drain,0x1000u,0x1000u + qwords * 16u);
+                const bool expected = (source == 3u || source == 5u || source == 8u) &&
+                    (drain == 1u || drain == 2u || drain == 6u) && (source != 5u || drain != 6u);
+                if (result.has_value() != expected || (result && *result != (qwords < 8u)))
+                {
+                    return 22;
+                }
+            }
+        }
+    }
+    using event = d::e_specified_dma_event;
+    for (unsigned channel = 0u; channel < 10u; ++channel)
+    {
+        for (unsigned index = 0u; index < 8u; ++index)
+        {
+            const auto result = d::specified_dma_event(channel,{0xabcd0105u,0x10000u},
+                static_cast<event>(index));
+            const bool valid = index < 5u || index == 7u ||
+                (index == 5u && (channel == 1u || channel == 2u || channel == 6u)) ||
+                (index == 6u && (channel == 1u || channel == 2u));
+            const auto added = index < 5u ? (1u << channel) | (index == 4u ? 0x8000u : 0u) :
+                index == 5u ? 0x2000u : index == 6u ? 0x4000u : 0u;
+            if (result.has_value() != valid || (result &&
+                (result->chcr != (index < 5u ? 0xabcd0005u : 0xabcd0105u) ||
+                result->dstat != (0x10000u | added))))
+            {
+                return 23;
+            }
+        }
+    }
+    if (!d::specified_dma_stop_sequence(true,0u,0x10000u,2u,0u) ||
+        !d::specified_dma_stop_sequence(true,0x10000u,0x10000u,3u,0x10000u) ||
+        d::specified_dma_stop_sequence(false,0u,0x10000u,2u,0u) ||
+        d::specified_dma_stop_sequence(true,0u,0x10000u,1u,0u) ||
+        d::specified_dma_stop_sequence(true,0u,0x10000u,2u,0x10000u))
+    {
+        return 24;
+    }
     return 0;
 }

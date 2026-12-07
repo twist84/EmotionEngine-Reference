@@ -349,4 +349,164 @@ constexpr std::optional<s_specified_dmac_start_fields> specified_dmac_start_fiel
         !requires_count || (qwc & 0xffffu) != 0u,channel == 1u || channel == 7u,
         chcr & ~0xffff01fdu,qwc & ~0xffffu};
 }
+
+// EE-HW pp.42-43,46,48,57,59-61,73. Separate direction namespaces
+// from the three CHCR modes. Do not infer peripheral readiness.
+enum class e_specified_dma_chain { source, destination };
+enum class e_specified_dma_tag_stop { none, before_payload, after_payload };
+struct s_specified_dma_tag_constraints
+{
+    bool channel_documented, id_documented, priority_documented;
+    bool address_aligned, scratchpad_field_documented;
+    bool mfifo_configuration_documented, mfifo_packet_end_restricted;
+    bool stall_tag, tag_interrupt;
+    e_specified_dma_tag_stop stop;
+    std::uint32_t payload_bytes;
+    std::uint64_t outside_fields;
+};
+
+constexpr std::optional<s_specified_dma_tag_constraints> specified_dma_tag_constraints(
+    unsigned channel,e_specified_dma_chain chain,std::uint64_t low,
+    unsigned stack_depth,bool tie,bool mfifo,bool producer_packet_end)
+{
+    if (channel >= 10u || stack_depth > 2u ||
+        (chain != e_specified_dma_chain::source && chain != e_specified_dma_chain::destination))
+    {
+        return {};
+    }
+    const bool source = chain == e_specified_dma_chain::source;
+    const unsigned id = static_cast<unsigned>((low >> 28u) & 7u);
+    const unsigned pce = static_cast<unsigned>((low >> 26u) & 3u);
+    const bool irq = tie && (low & 0x80000000ull) != 0u;
+    const bool channel_ok = source ? ((0x257u >> channel) & 1u) != 0u :
+        channel == 5u || channel == 8u;
+    const bool mfifo_ok = !mfifo || (source && (channel == 1u || channel == 2u));
+    bool id_ok = source ? ((id != 4u || channel == 1u || channel == 2u || channel == 6u) &&
+        ((id != 5u && id != 6u) || channel < 3u)) : id == 0u || id == 1u || id == 7u;
+    if (mfifo)
+    {
+        id_ok = id_ok && source && (id == 0u || id == 1u || id == 3u || id == 4u || id == 7u);
+    }
+    const bool overflow = source && id == 5u && stack_depth == 2u;
+    const bool terminal = id == 7u || (source && (id == 0u || (id == 6u && stack_depth == 0u)));
+    // Only documented tag termination/undefined-ID observations. Do not
+    // predict an outcome for an unsupported channel or MFIFO setup.
+    auto stop = e_specified_dma_tag_stop::none;
+    if (channel_ok && mfifo_ok)
+    {
+        if (!id_ok || overflow)
+        {
+            stop = e_specified_dma_tag_stop::before_payload;
+        }
+        else if (terminal || irq)
+        {
+            stop = e_specified_dma_tag_stop::after_payload;
+        }
+    }
+    return s_specified_dma_tag_constraints{channel_ok,id_ok,pce != 1u,
+        (low & 0xf00000000ull) == 0u,
+        (low >> 63u) == 0u || channel < 8u,mfifo_ok,
+        mfifo && producer_packet_end && (id == 0u || id == 3u || id == 4u),
+        source ? id == 4u : id == 0u,irq,stop,
+        static_cast<std::uint32_t>(low & 0xffffu) * 16u,
+        low & 0x0000000003ff0000ull};
+}
+
+// EE-HW pp.50,67. Only complete rows with nonzero transfer size;
+// no trailing skip/address publication or scratchpad wrap inferred.
+struct s_specified_dma_interleave
+{
+    unsigned transfer_qwords, skip_qwords, rows;
+    std::uint64_t payload_bytes, memory_span_bytes;
+};
+
+constexpr std::optional<s_specified_dma_interleave> specified_dma_interleave(
+    unsigned channel,std::uint32_t qwc,std::uint32_t sqwc)
+{
+    const unsigned count = qwc & 0xffffu;
+    const unsigned transfer = (sqwc >> 16u) & 0xffu;
+    const unsigned skip = sqwc & 0xffu;
+    if ((channel != 8u && channel != 9u) || count == 0u ||
+        transfer == 0u || count % transfer != 0u)
+    {
+        return {};
+    }
+    const auto rows = count / transfer;
+    return s_specified_dma_interleave{transfer,skip,rows,std::uint64_t{count} * 16u,
+        (std::uint64_t{count} + std::uint64_t{rows - 1u} * skip) * 16u};
+}
+
+// EE-HW p.52. Both addresses are byte addresses; compare eight qwords
+// using wide arithmetic. Caller supplies a targeted drain-slice check.
+constexpr std::optional<bool> specified_dma_stall_slice(
+    unsigned source,unsigned drain,std::uint32_t madr,std::uint32_t stadr)
+{
+    if ((source != 3u && source != 5u && source != 8u) ||
+        (drain != 1u && drain != 2u && drain != 6u) ||
+        (source == 5u && drain == 6u) || ((madr | stadr) & 0x8000000fu) != 0u)
+    {
+        return {};
+    }
+    return std::uint64_t{madr} + 128u > stadr;
+}
+
+// EE-HW pp.55-56: event is observed by caller. No event generation,
+// peripheral acceptance, timing or interrupt delivery is synthesized.
+enum class e_specified_dma_event { terminal, stack_overflow, undefined_tag,
+    tag_interrupt, bus_error, stall, mfifo_empty, resumed };
+struct s_specified_dma_event_state
+{
+    std::uint32_t chcr, dstat;
+};
+constexpr std::optional<s_specified_dma_event_state> specified_dma_event(
+    unsigned channel,s_specified_dma_event_state prior,e_specified_dma_event event)
+{
+    if (channel >= 10u || (prior.chcr & 0x100u) == 0u)
+    {
+        return {};
+    }
+    switch (event)
+    {
+    case e_specified_dma_event::terminal:
+    case e_specified_dma_event::stack_overflow:
+    case e_specified_dma_event::undefined_tag:
+    case e_specified_dma_event::tag_interrupt:
+    case e_specified_dma_event::bus_error:
+        prior.chcr &= ~0x100u;
+        prior.dstat |= 1u << channel;
+        if (event == e_specified_dma_event::bus_error)
+        {
+            prior.dstat |= 0x8000u;
+        }
+        break;
+    case e_specified_dma_event::stall:
+        if (channel != 1u && channel != 2u && channel != 6u)
+        {
+            return {};
+        }
+        prior.dstat |= 0x2000u;
+        break;
+    case e_specified_dma_event::mfifo_empty:
+        if (channel != 1u && channel != 2u)
+        {
+            return {};
+        }
+        prior.dstat |= 0x4000u;
+        break;
+    case e_specified_dma_event::resumed:
+        break;
+    default: return {};
+    }
+    return prior;
+}
+
+// EE-HW pp.62,74: check supplied checkpoints of the documented stop
+// procedure. This is not proof that an actual DMA channel is quiescent.
+constexpr bool specified_dma_stop_sequence(bool interrupts_disabled,
+    std::uint32_t original_enabler,std::uint32_t hold_write,
+    unsigned uncached_reads,std::uint32_t restored_enable)
+{
+    return interrupts_disabled && hold_write == (original_enabler | 0x10000u) &&
+        uncached_reads >= 2u && restored_enable == original_enabler;
+}
 }

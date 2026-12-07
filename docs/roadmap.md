@@ -22,7 +22,7 @@ The current residual sequence is **R4 → R2 → R5**. R1 and R3 are accepted wi
 | Batch | Scope | Status |
 | --- | --- | --- |
 | R4.1 | INTC and timer register observations | Accepted ([47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540)) |
-| R4.2 | DMAC registers, source/destination chain constraints, MFIFO, stall and completion boundaries | Register batch implemented; Linux: Passed; Windows: Passed; chain review next |
+| R4.2 | DMAC registers, source/destination chain constraints, MFIFO, stall and completion boundaries | Register and transfer batches implemented; final CI pending |
 | R4.3 | VIF register, command and transfer constraints | Pending |
 | R4.4 | GIF/GS register, path and packet constraints | Pending |
 | R4.5 | IPU/SIF documented fields and unresolved event boundaries | Pending |

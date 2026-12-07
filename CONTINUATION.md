@@ -5,20 +5,14 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation at review: [5c54405](https://github.com/twist84/EmotionEngine-Reference/commit/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7). Verify live HEAD/tree and any concurrent changes before editing.
+- Latest implementation: R4.2 transfer-boundary batch; verify live HEAD/tree and CI before editing.
 - R4.1 INTC/timers accepted; [library CI 47804964540](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964540) passed Linux and Windows, [reference CI 47804964557](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47804964557) passed.
-- R4.2 DMAC register batch implemented; [library CI 47805890938](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47805890938): Linux: Passed; Windows: Passed at inspection. Recheck before further implementation; repair genuine failures.
+- R4.2 DMAC register batch [CI 47805890938](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47805890938) passed both platforms; transfer-boundary batch implemented, CI pending.
 - No new local build or physical hardware execution claimed for R4.1/R4.2. No user-side test currently required.
 
-## Next action — R4.2 continuation
+## Next action — R4.3 VIF
 
-Continue the [R4 primary hardware audit](docs/hardware/r4-primary-audit.md) after the CI gate:
-
-1. Review source and destination chain tag restrictions, channel-specific transfer modes and address units against EE-HW. Add narrowly scoped independent queries/tests.
-2. Review MFIFO and stall boundaries, suspend/restart and explicit completion events. Do not infer physical arbitration, FIFO timing, exception delivery or remote completion.
-3. Continue R4.3 VIF, R4.4 GIF/GS, R4.5 IPU/SIF, R4.6 inventory/interchange and integrated validation. See the [roadmap](docs/roadmap.md).
-
-Current R4 code lives in `include/ee_reference/primary_device_constraints.hpp` and `tests/primary_device_constraints.cpp`. The latest batch adds nine global and 44 channel register instances, D_STAT documented cause and mask fields, CPCOND0, D_CTRL, MFIFO ring geometry and start-field observations. Existing source-observed helpers remain separate. EE-HW v6.0 pp.28–31,34–39,63–80 were reviewed through an HTML transcription; rendered-page corroboration is still outstanding.
+Verify final R4.2 Linux CI and repair failures, then review VIF register and command constraints, transfer units and explicit event boundaries. R4.2 implementation adds source/destination tag constraints, MFIFO restrictions, interleave geometry, targeted stall checks, caller-supplied event projections and stop-sequence checkpoint validation. See [R4 audit](docs/hardware/r4-primary-audit.md). Continue R4.4 GIF/GS, R4.5 IPU/SIF and R4.6 interchange and integrated validation. EE-HW evidence remains HTML-transcription-based, not rendered diagrams. No new physical hardware observations.
 
 ## Accepted baselines — do not reopen without new evidence
 
