@@ -5,13 +5,13 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 ## Verified checkpoint — 2026-12-07
 
 - Repository: [twist84/EmotionEngine-Reference](https://github.com/twist84/EmotionEngine-Reference), work directly on `main`.
-- Latest implementation: R2.2 primary VU placement and launch context; verify live HEAD/tree and CI before editing.
+- Latest implementation: R2.3 primary dependency, publication and flag queries; verify live HEAD/tree and CI before editing.
 - R4.1–R4.6 accepted; [R4 acceptance](docs/validation/r4-hardware-acceptance.md) records individual evidence boundaries, six focused local passes and identical ee-elf binary SHA-256 versus R1/R3.
 - No user-side test currently required.
 
-## Next action — R2.3 dependency and flag evidence
+## Next action — R2.4 integrated acceptance
 
-Verify R2.2 Linux CI and R2.1 Windows CI. Continue nominal dependency/flag observations and explicit residual dispositions from rendered EE-VU pages. See [R2 audit](docs/isa/r2-primary-audit.md). Existing F2 execution and encoding APIs unchanged; no private ELF rerun unless shared inspection changes.
+Verify R2.3 Linux CI and R2.2 Windows CI. Integrate native/opt-in CLI inventory, package consumer checks and exact-source focused validation; document residual physical evidence and proceed to R5 after acceptance. See [R2 audit](docs/isa/r2-primary-audit.md). Existing F2 execution and encoding APIs unchanged; recheck ee-elf binary parity at acceptance.
 
 ## Accepted baselines — do not reopen without new evidence
 

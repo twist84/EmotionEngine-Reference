@@ -4,9 +4,9 @@ Original F2 acceptance and 288 fixed patterns remain intact. This audit adds ind
 
 | Batch | Scope | State |
 | --- | --- | --- |
-| R2.1 | CCR metadata, status and lifecycle | Linux passed (47815842920); Windows pending at inspection |
-| R2.2 | Placement, unit and launch/transfer context | Implemented; CI pending |
-| R2.3 | Nominal dependency/flag evidence and residual dispositions | Pending |
+| R2.1 | CCR metadata, status and lifecycle | Accepted (47815842920) |
+| R2.2 | Placement, unit and launch/transfer context | Linux passed (47816594199); Windows pending at inspection |
+| R2.3 | Nominal dependency/flag evidence and residual dispositions | Implemented; CI pending |
 | R2.4 | Integrated native/CLI and acceptance | Pending |
 
 ## R2.1 — CCR metadata and lifecycle
@@ -18,3 +18,7 @@ The state transition query separates Ready, Run and debug Stop for explicit obse
 ## R2.2 — Placement, address units and launch contexts
 
 EE-VU v6.0 rendered pp.18–19,50–55,61,63–64,127–128,175–176,204,249–250 inspected 2026-12-07. Canonical EE micro/data windows and element alignment separate from caller-observed VPU operation (p.55 describes direct access while inactive; no active bus result inferred). VCALLMS raw Imm15 and CMSAR0 values use eight-byte units; CMSAR1 uses bytes. VIF launch input is already normalized to bytes, not a raw immediate. Out-of-range or missing address with otherwise available launch yields indeterminate, not a physical trap or wrap. Concurrent VU0 EE/VIF launch explicitly indeterminate. Pair-level placement combines existing encoding/unit/E-delay queries with literal-lower suppression and nested E restriction. Delay/relative target coordinates retain unwrapped byte arithmetic and independently report in-range status; no inferred wrapped execution or indirect VI link representation. Existing execution, static flow and encoding APIs unchanged. Fixtures cover 196608 aperture contexts, 524288 launch queries, 5242880 delay/target combinations, 256 placement contexts and directed malformed/conflict tests. R2.1 Linux passed (47815842920), Windows pending at inspection. New CI pending; no local/physical tests claimed.
+
+## R2.3 — Dependency, publication and flag classes
+
+Rendered EE-VU v6.0 pp.40–41,44–46,48–50,211 inspected 2026-12-07. New separate queries classify actual pending ordinary destinations: micro VF read hazards use lane overlap, same-pair dependency does not stall, VI load dependency waits while ordinary IALU forwards; macro checks nonconstant register number including cross-bank and WAW. Micro WAW, special-register resource policy and asynchronous conflicts remain separate/unspecified. Explicit same-S ordinary whole-register write priority COP2 > upper > lower, never merges disjoint lane writes. Nominal T-to-S four cycles for FMAC and VI loads/calculations, IALU forwarding after one; T-to-F seven/thirteen for FDIV. No physical timing assertion. Flag effect classes preserve MAC, current and sticky STATUS, product sticky, CLIP and SQRT D clear independently; same-pair CLIP/FCSET lower replacement, FMAC/FSSET unresolved. Independent FDIV/FSSET retirement precedence remains unresolved. Existing F2 flag/transfer and execution APIs unchanged; see F2 control, encoding and numerical audit for remaining probes. Fixtures: 262144 VF operand pairs each with four queries (1048576), 16 VI contexts each with five queries (80), 8 writer priorities, 10 flag classes, 81 flag pair classes, 7 nominal publication queries and directed malformed inputs. R2.1 both passed, R2.2 Linux passed, Windows pending at inspection. New CI pending; no local or physical execution claimed.
