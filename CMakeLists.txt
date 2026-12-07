@@ -162,6 +162,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_clip_probe)
     add_test(NAME reference_vu_clip_probe COMMAND ee_vu_clip_probe)
 
+    add_executable(ee_vu_peer_numerical_probe tests/vu_peer_numerical_probe.cpp)
+    ee_reference_strict(ee_vu_peer_numerical_probe)
+
     add_executable(ee_vu_reported_multiply tests/vu_reported_multiply.cpp)
     ee_reference_strict(ee_vu_reported_multiply)
     add_test(NAME reference_vu_reported_multiply COMMAND ee_vu_reported_multiply)
@@ -186,6 +189,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_efu_probe)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME reference_vu_peer_numerical_probe_interchange
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_peer_numerical.py"
+                --probe $<TARGET_FILE:ee_vu_peer_numerical_probe> --self-test)
         add_test(NAME reference_vu_efu_probe_interchange
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_efu_candidate.py"

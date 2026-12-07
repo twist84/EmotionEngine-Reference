@@ -5,7 +5,7 @@ R5 extends the original [F4 acceptance](phase-f-acceptance.md) without double-co
 | Batch | Scope | State |
 | --- | --- | --- |
 | R5.1 | Independent reported VU multiplier results and operand-order discriminator | Implemented; local standalone fixture passed; CI pending |
-| R5.2 | Additional source-pinned numerical candidates and historical evidence assessment | Next |
+| R5.2 | Additional source-pinned numerical candidates and historical evidence assessment | Implemented; exact CI verification pending |
 | R5.3 | Residual ACC, conversion, flags, FDIV and EFU dispositions; integrated acceptance | Pending |
 
 ## R5.1 — Independent reported VU multiply evidence
@@ -32,3 +32,17 @@ Pinned [tellowkrinkle/PS2Float a5b2c0c8](https://github.com/tellowkrinkle/PS2Flo
 [PCSX2/HardwareTests 18db3791](https://github.com/PCSX2/HardwareTests/tree/18db379128d8643285afc774ecf29a2f5eb58fdb) complete tree inspected: no paths named FPU, VU or float. This does not rule out numerical tests under other names, but no additional numerical transcript established. [gregorygaines/ps2-floating-point-rs 9182dfdc](https://github.com/gregorygaines/ps2-floating-point-rs/tree/9182dfdc42971a4e3734d60e2a5aa0bff3d0bf6f) README describes using PS2 as experiment baseline; tests/lib.rs blob d9244f85525f9a7fc677b6514b5f4dba35e735ab requires per-case provenance review. [hch12907/eefloat a0e7110b](https://github.com/hch12907/eefloat/tree/a0e7110b631f49d5b935628a1bc06e9621448a13) contains a small source model; no separate recorded corpus identified from tree inspection.
 
 Continue with distinct evidence from pinned source and recorded transcripts, residual FDIV/EFU/ACC/conversion/flag analysis and scoped acceptance. New physical experiments are not required for this repository's bounded research objective; unresolved questions remain explicit.
+
+### Pinned peer numerical comparison
+
+Native probe compiled and ran locally against verified R2 headers under GCC 14.2 Release. A local normalized transfer of the 77 rows parsed from the connector's pinned main.cpp produced SHA-256 88f29a4e989b6c84b217abe0e910c51bfe1b6dd2cee73900b4aed841935a7b1b. This is not a locally checked-out exact external source file; the new CI script authenticates exact Git revision/blob and normalized rows independently. Probe output is two raw result words per row; strict malformed-input and synthetic smoke cases separate. Expected words unchanged.
+
+| Operation | Rows | Mathematical matches | Existing source-observed matches |
+| --- | ---: | ---: | ---: |
+| ADD | 21 | 17 | 20 |
+| MUL | 21 | 17 | 21 |
+| DIV | 22 | 21 | 22 |
+| SQRT | 13 | 11 | 13 |
+| Total | 77 | 66 | 76 |
+
+All twelve differing rows preserved by `tools/verify_peer_numerical.py`, including 11 mathematical mismatches and one distinct source-observed mismatch. ADD 0a7ffff8 + 8a800001: peer 80000000, mathematical 80000000, source-observed 80200000. The pinned existing source-observed model deliberately retains a nonzero raw exponent-zero fraction after cancellation underflow, whereas the peer expectation is signed zero. This is a peer-model disagreement, not a confirmed physical regression or reason to alter either candidate. Need an ordered physical raw result and flags probe with cancellation underflow and subsequent read/transfer; distinguish visible raw result from input flush. No candidate modifications. Actual pinned-source CI run pending.

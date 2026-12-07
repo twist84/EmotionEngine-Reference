@@ -465,3 +465,7 @@ Implementation 2ca8282, fixture correction d61a1b9. CI 47819118779 Linux/Windows
 ## R5.1 independent reported multiplier cases (2026-12-07)
 
 Separately reported retail SCPH-90K results with inspected console-output image: two distinct raw operand/result pairs sufficiently specified, mathematical 1/2 and source-observed primitive 2/2, local GCC 14.2 Release standalone fixture against exact R2 headers. Full seven-case reporter results not independently replayed. New CTest pending. [R5 numerical audit](r5-numerical-audit.md) records provenance, identity and exact results; no new physical execution or duplicate corpus count.
+
+## R5.2 preliminary pinned peer-source comparison (2026-12-07)
+
+Native Release probe vs 77 PS2Float static expected rows obtained by pinned connector source, normalized local transfer: mathematical 66/77, source-observed 76/77. One source-observed ADD cancellation-underflow disagreement retained exactly. New script verifies exact peer Git source identity, normalized row hash, full difference set and malformed input; full CI comparison pending. Peer expectations are not counted as physical observations. See [R5 numerical audit](r5-numerical-audit.md).

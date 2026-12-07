@@ -19,6 +19,7 @@ on:
       - 'tools/verify_fdiv_sequences.py'
       - 'tools/verify_fmac_sequence.py'
       - 'tools/verify_clip_sequences.py'
+      - 'tools/verify_peer_numerical.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -47,6 +48,7 @@ on:
       - 'tools/verify_fdiv_sequences.py'
       - 'tools/verify_fmac_sequence.py'
       - 'tools/verify_clip_sequences.py'
+      - 'tools/verify_peer_numerical.py'
       - 'tools/generate_reference.py'
       - 'tools/generate_metadata.py'
       - 'tools/generate_support.py'
@@ -135,6 +137,15 @@ jobs:
         run: python -W error tools/verify_fmac_sequence.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_fmac_probe.exe' || 'build/ee_vu_fmac_probe' }}" --reference-root historical-corpus
       - name: Verify historical CLIP and FCGET pair visibility
         run: python -W error tools/verify_clip_sequences.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_clip_probe.exe' || 'build/ee_vu_clip_probe' }}" --reference-root historical-corpus
+      - name: Checkout pinned peer numerical reference
+        uses: actions/checkout@v4
+        with:
+          repository: tellowkrinkle/PS2Float
+          ref: a5b2c0c80312e2582143fa801a25f4c4984fbe08
+          path: peer-numerical-source
+          persist-credentials: false
+      - name: Compare unchanged peer numerical source expectations
+        run: python -W error tools/verify_peer_numerical.py --probe "${{ matrix.os == 'windows-latest' && 'build/Release/ee_vu_peer_numerical_probe.exe' || 'build/ee_vu_peer_numerical_probe' }}" --reference-root peer-numerical-source
       - name: Report deterministic VU model differentials
         run: ctest --test-dir build -C Release -V -R "^reference_vu_numeric_differential$"
       - name: Validate device interchange
