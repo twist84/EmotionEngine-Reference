@@ -92,13 +92,13 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 70u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 79u)
     {
         return 7;
     }
     // Enumerate every raw register field combination and every immediate
     // independently of the generated selector/operand tables.
-    for (const auto function : {0x20u,0x21u,0x24u,0x2cu,0x2du})
+    for (const auto function : {0x20u,0x21u,0x24u,0x2cu,0x2du,0x17u,0x16u,0x2eu,0x2fu})
     {
         const auto canonical = ee::decode_ee(function);
         if (!canonical.instruction)
@@ -113,6 +113,25 @@ int main()
                 ee::specified_encoding_fields(*canonical.instruction,word | 0x40u) != ee::e_spec_constraint::outside)
             {
                 return 14;
+            }
+        }
+    }
+    // The constant shift forms use RT/RD/SA, not RS/RT/RD.
+    for (const auto function : {0x38u,0x3cu,0x3bu,0x3au,0x3eu})
+    {
+        const auto canonical = ee::decode_ee(function);
+        if (!canonical.instruction)
+        {
+            return 17;
+        }
+        for (unsigned fields = 0u; fields < 32768u; ++fields)
+        {
+            const auto word = function | (fields << 6u);
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches ||
+                ee::specified_encoding_fields(*canonical.instruction,word | 0x200000u) != ee::e_spec_constraint::outside)
+            {
+                return 18;
             }
         }
     }
