@@ -670,3 +670,7 @@ Include `ee_reference/vu_memory_overlap.hpp` and call `observe_vu_local_overlap(
 `ee_reference/gs_capture_comparison.hpp` exposes `ee_reference::devices::compare_gs_captures` for one candidate and 2–64 equal-length samples (nonempty multiple of four bytes, up to 4 MiB). Four mutually exclusive raw-word classifications plus first-sample difference count. Caller supplies identical extent/origin and evidence provenance. No inferred colour accuracy, sample independence or physical mechanism. See [G5.1 audit](analysis/phase-g-gs.md).
 
 The optional installed `ee-mwo3 <overlay-file>` tool emits version-1 JSON through `ee_reference/mwo3_json.hpp`. It is a separate executable, not a change to `ee-elf` discovery. See [interchange](interchange.md) for coordinates and limits.
+
+### MDEBUG file-relative procedure associations
+
+`ee_reference/mdebug_files.hpp` provides `ee_reference::elf::c_mdebug_files::open`, using strict existing absolute table offsets. `descriptor` exposes raw FDR bytes/fields; `file` validates FDR-local string, symbol and procedure intervals; `association(file_index,ordinal)` retains PDR/SYMR indices, raw addresses, bounded name bytes and widened relative-address candidate. High-bit procedure count is a disputed source interpretation, not silently unsigned. Does not infer exclusive ownership or verified executable entry. See [G6.2 audit](analysis/phase-g-ps2kit.md).

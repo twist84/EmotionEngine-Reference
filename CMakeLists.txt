@@ -273,6 +273,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_abi_tests)
     add_test(NAME reference_abi COMMAND ee_abi_tests)
 
+    add_executable(ee_mdebug_files_tests tests/mdebug_files.cpp)
+    ee_reference_strict(ee_mdebug_files_tests)
+    add_test(NAME reference_mdebug_files COMMAND ee_mdebug_files_tests)
+
     add_executable(ee_mdebug_tests tests/mdebug.cpp)
     ee_reference_strict(ee_mdebug_tests)
     add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)
