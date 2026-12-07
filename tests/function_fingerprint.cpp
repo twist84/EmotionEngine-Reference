@@ -161,5 +161,26 @@ int main()
     {
         return 13;
     }
+    for (const auto raw : {0x7842ffffu,0x7c42ffffu})
+    {
+        if (a::fingerprint_relocation_mask(6u,raw) != 0xffffu ||
+            a::fingerprint_relocation_mask(5u,raw))
+        {
+            return 14;
+        }
+        auto quad=bytes;
+        put(quad,256,raw);
+        const auto q=elf::c_file::open(quad);
+        if (!q)
+        {
+            return 15;
+        }
+        const auto report=a::fingerprint_function_range(*q,1,0,24);
+        if (!report || report->words[1].raw!=raw ||
+            report->words[1].normalized!=(raw&0xffff0000u))
+        {
+            return 16;
+        }
+    }
     return 0;
 }

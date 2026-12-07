@@ -64,7 +64,8 @@ constexpr std::optional<std::uint32_t> fingerprint_relocation_mask(unsigned type
         return 0xffffu;
     }
     if (type == 6u && (name == "addiu" || name == "daddiu" || name == "ori" ||
-        name == "lw" || name == "sw" || name == "ld" || name == "sd"))
+        name == "lw" || name == "sw" || name == "ld" || name == "sd" ||
+        name == "lq" || name == "sq"))
     {
         return 0xffffu;
     }

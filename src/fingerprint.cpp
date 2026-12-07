@@ -1,6 +1,8 @@
 #include <ee_reference/function_fingerprint_json.hpp>
 #include <ee_reference/symbol_ranges_json.hpp>
+#include <ee_reference/function_matching_json.hpp>
 
+#include <array>
 #include <charconv>
 #include <fstream>
 #include <iostream>
@@ -26,12 +28,58 @@ std::optional<std::uint32_t> parse_number(std::string_view s)
     return value;
 }
 
+int match_objects(const char* left,const char* right)
+{
+    constexpr std::uint64_t max_bytes=256ULL*1024ULL*1024ULL;
+    std::uint64_t remaining=max_bytes;
+    std::array<std::vector<std::uint8_t>,2> storage;
+    const std::array paths{left,right};
+    for (std::size_t i=0u;i<paths.size();++i)
+    {
+        std::ifstream input(paths[i],std::ios::binary|std::ios::ate);
+        const auto length=input.tellg();
+        if (!input || length<std::streampos{0} ||
+            static_cast<std::uint64_t>(static_cast<std::streamoff>(length))>remaining)
+        {
+            std::cerr << "error: input unavailable or exceeds aggregate limit\n";
+            return 2;
+        }
+        auto& bytes=storage[i];
+        bytes.resize(static_cast<std::size_t>(static_cast<std::streamoff>(length)));
+        remaining-=bytes.size();
+        input.seekg(0);
+        if (!input || (!bytes.empty() && !input.read(reinterpret_cast<char*>(bytes.data()),
+            static_cast<std::streamsize>(bytes.size()))))
+        {
+            return 2;
+        }
+    }
+    const auto a=ee::elf::c_file::open(storage[0]),b=ee::elf::c_file::open(storage[1]);
+    if (!a || !b)
+    {
+        std::cerr << "error: malformed object input\n";
+        return 3;
+    }
+    const auto report=ee::analysis::match_declared_functions(*a,*b);
+    if (!report)
+    {
+        std::cerr << "error: unsupported, malformed or excessive function matching input\n";
+        return 4;
+    }
+    std::cout.imbue(std::locale::classic());
+    return ee::analysis::write_function_matches_json(std::cout,*report)?0:5;
+}
+
 int main(int argc,char** argv)
 {
+    if (argc==4 && std::string_view(argv[1])=="--match")
+    {
+        return match_objects(argv[2],argv[3]);
+    }
     const bool symbols = argc == 3 && std::string_view(argv[1]) == "--symbols";
     if (argc != 5 && !symbols)
     {
-        std::cerr << "usage: ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>\n       ee-fingerprint --symbols <elf-file>\n";
+        std::cerr << "usage: ee-fingerprint <elf-relocatable> <section-index> <byte-offset> <byte-size>\n       ee-fingerprint --symbols <elf-file>\n       ee-fingerprint --match <left-object> <right-object>\n";
         return 1;
     }
     const auto section = symbols ? std::optional<std::uint32_t>{} : parse_number(argv[2]);
