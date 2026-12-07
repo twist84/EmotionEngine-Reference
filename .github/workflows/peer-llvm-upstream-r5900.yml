@@ -1,0 +1,67 @@
+name: Optional upstream LLVM R5900 compiler objects
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/probe_upstream_llvm_r5900.py'
+      - '.github/workflows/peer-llvm-upstream-r5900.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream-r5900:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build independent native object inspector
+        run: c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/llvm_r5900_object.cpp -o "$RUNNER_TEMP/r5900-object"
+      - uses: actions/checkout@v4
+        with:
+          repository: llvm/llvm-project
+          ref: 35809df27db6549d657b67e8c84a4df88cae6cf5
+          path: peer-llvm
+          persist-credentials: false
+          sparse-checkout: |
+            llvm
+            clang
+            cmake
+            third-party
+            libc
+      - name: Verify source and build tools
+        run: |
+          test "$(git -C peer-llvm rev-parse HEAD)" = 35809df27db6549d657b67e8c84a4df88cae6cf5
+          test "$(git -C peer-llvm hash-object llvm/lib/Target/Mips/Mips.td)" = 6178f18cc83684e302a6192083ee02944f54c3ff
+          test "$(git -C peer-llvm hash-object clang/lib/Basic/Targets/Mips.cpp)" = d9803969150e75b13cf8d1d49bdb3f062ce5a26c
+          test "$(git -C peer-llvm hash-object clang/lib/Driver/ToolChains/Arch/Mips.cpp)" = e3187351a0b555a6b38fad01e591ce4895a2ab83
+          clang++ --version
+          cmake --version
+          ninja --version
+      - name: Configure and build Clang and MC for MIPS only
+        run: |
+          cmake -S peer-llvm/llvm -B "$RUNNER_TEMP/llvm-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            '-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG' '-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG' \
+            -DLLVM_ENABLE_PROJECTS=clang -DLLVM_TARGETS_TO_BUILD=Mips \
+            -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF \
+            -DCLANG_INCLUDE_TESTS=OFF -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF \
+            -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_ASSERTIONS=OFF
+          cmake --build "$RUNNER_TEMP/llvm-build" --target clang llvm-mc --parallel 4
+          git -C peer-llvm diff --exit-code
+      - name: Execute original shared object fixtures
+        run: |
+          python3 -W error tests/probe_upstream_llvm_r5900.py \
+            --clang "$RUNNER_TEMP/llvm-build/bin/clang" \
+            --mc "$RUNNER_TEMP/llvm-build/bin/llvm-mc" \
+            --inspector "$RUNNER_TEMP/r5900-object" \
+            --output "$RUNNER_TEMP/upstream-r5900-objects"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upstream-r5900-objects
+          path: ${{ runner.temp }}/upstream-r5900-objects
+          retention-days: 7
+          if-no-files-found: warn
