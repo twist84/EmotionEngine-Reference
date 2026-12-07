@@ -157,5 +157,117 @@ int main()
             }
         }
     }
+    // Independent bit-routing oracle. Source bit positions are absolute
+    // within the input qword; Q is checked in a separate sequence.
+    for (unsigned desc = 0u; desc < 16u; ++desc)
+    {
+        for (unsigned bit = 0u; bit < 128u; ++bit)
+        {
+            const ee_reference::s_u128 raw{bit < 64u ? 1ull << bit : 0ull,
+                bit >= 64u ? 1ull << (bit - 64u) : 0ull};
+            const auto packed = d::specified_gif_packed(desc,raw,{{0u}});
+            if (!packed)
+            {
+                return 11;
+            }
+            std::optional<unsigned> output;
+            switch (desc)
+            {
+            case 0u:
+                if (bit < 11u) { output = bit; }
+                break;
+            case 1u:
+                if (bit % 32u < 8u) { output = bit / 32u * 8u + bit % 32u; }
+                break;
+            case 3u:
+                if (bit < 14u) { output = bit; }
+                if (bit >= 32u && bit < 46u) { output = bit - 16u; }
+                break;
+            case 4u:
+            case 5u:
+                if (bit < 16u) { output = bit; }
+                if (bit >= 32u && bit < 48u) { output = bit - 16u; }
+                if (desc == 4u && bit >= 68u && bit < 92u) { output = bit - 36u; }
+                if (desc == 4u && bit >= 100u && bit < 108u) { output = bit - 44u; }
+                if (desc == 5u && bit >= 64u && bit < 96u) { output = bit - 32u; }
+                break;
+            case 10u:
+                if (bit >= 100u && bit < 108u) { output = bit - 44u; }
+                break;
+            case 11u:
+            case 15u:
+                break;
+            default:
+                if (bit < 64u) { output = bit; }
+                break;
+            }
+            const auto expected_data = output ? 1ull << *output : 0ull;
+            if (packed->data != expected_data ||
+                (packed->data & ~packed->known_fields) != 0u)
+            {
+                return 12;
+            }
+            if (desc == 4u || desc == 5u)
+            {
+                if (packed->address != desc + (bit == 111u ? 8u : 0u) ||
+                    packed->drawing_kick != (bit != 111u))
+                {
+                    return 13;
+                }
+            }
+            if (desc == 14u && packed->address != (bit >= 64u && bit < 72u ? 1u << (bit - 64u) : 0u))
+            {
+                return 14;
+            }
+            const auto expected_q = desc == 2u && bit >= 64u && bit < 96u ?
+                1u << (bit - 64u) : 0u;
+            if (packed->q_after.bits != expected_q)
+            {
+                return 15;
+            }
+        }
+    }
+    for (unsigned component = 0u; component < 256u; ++component)
+    {
+        const std::uint64_t rgba = std::uint64_t{component} * 0x01010101ull;
+        const ee_reference::s_u128 colours{std::uint64_t{component} * 0x100000001ull,
+            std::uint64_t{component} * 0x100000001ull};
+        const auto initial = d::specified_gif_tag_q();
+        const auto first = d::specified_gif_packed(1u,colours,initial);
+        const auto st = d::specified_gif_packed(2u,{0x123456789abcdef0ull,0x7fffffffull},initial);
+        const auto second = d::specified_gif_packed(1u,colours,st->q_after);
+        const auto unknown = d::specified_gif_packed(1u,colours);
+        if (first->data != (0x3f80000000000000ull | rgba) ||
+            second->data != (0x7fffffff00000000ull | rgba) ||
+            unknown->data != rgba || unknown->known_fields != 0xffffffffull ||
+            unknown->q_after.bits || st->data != 0x123456789abcdef0ull ||
+            d::specified_gif_tag_q().bits != 0x3f800000u)
+        {
+            return 16;
+        }
+    }
+    for (unsigned path = 0u; path < 4u; ++path)
+    {
+        for (bool parallel : {false,true})
+        {
+            for (unsigned address = 0u; address < 256u; ++address)
+            {
+                const auto ad = d::specified_gif_packed(14u,{0xdeadbeefull,0xffffff00ull | address},{},path,parallel);
+                if (!ad || ad->address != address || ad->data != 0xdeadbeefull ||
+                    ad->parallel_ad_warning != (path == 3u && parallel))
+                {
+                    return 17;
+                }
+            }
+        }
+    }
+    const auto reserved = d::specified_gif_packed(11u,{0u,0u});
+    const auto nop = d::specified_gif_packed(15u,{0u,0u});
+    if (!reserved || reserved->kind != kind::unspecified || reserved->address ||
+        !nop || nop->kind != kind::no_output || nop->address ||
+        d::specified_gif_packed(16u,{0u,0u}) || d::specified_gif_packed(14u,{0u,0u},{},4u))
+    {
+        return 18;
+    }
     return 0;
 }

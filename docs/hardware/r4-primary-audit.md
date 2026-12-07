@@ -6,8 +6,8 @@ Separate primary documented fields from existing source-observed policies and ph
 | --- | --- | --- |
 | R4.1 | INTC, timer registers and caller event boundaries | Accepted (47804964540) |
 | R4.2 | DMAC global and channel registers, chain/tag restrictions | Linux passed; Windows passed (47807347011) |
-| R4.3 | VIF register, command and transfer boundaries | Corrected Linux passed; Windows in_progress (47809352693) |
-| R4.4 | GIF/GS path, packet and transfer constraints | GIF batch implemented |
+| R4.3 | VIF register, command and transfer boundaries | Accepted (47809352693) |
+| R4.4 | GIF/GS path, packet and transfer constraints | GIF register and packed batches implemented |
 | R4.5 | IPU/SIF documented fields and explicit residuals | Pending |
 | R4.6 | Inventory, native/CLI interchange, CI and private regression | Pending |
 
@@ -51,3 +51,9 @@ Native fixtures enumerate 72 register queries, 252 access-context checks, 4096 m
 EE-HW v6.0 HTML transcription pp.148–153,159–171 reviewed. Ten control/status/debug registers, direction and explicit PSE pause requirements, documented masks including undefined TAG save bits. STAT FQC maximum 16; raw values outside fields preserved. M3R/M3P remain independent; a register mask requested mid-transmission is pending until an explicit transmission-end observation. Packet-boundary path priority and intermittent IMAGE eight-qword slice priority are separate; DIRECTHL does not preempt active PATH3 at a slice. XGKICK queue/stall candidates depend on supplied active path and queue state. No actual scheduler, clock or physical FIFO progression.
 
 Tag framing distinguishes FLG=3 disabled designation from image-equivalent operation, NREG=0 expansion, odd REGLIST padding, zero-NLOOP suppression of PRIM, and descriptor classes including reserved B and REGLIST A+D as no-output. Existing source-observed gif_execution.hpp preserved. New native tests enumerate 11 register queries, 60 access contexts, 131072 status combinations, 32 mask sequences, 192 packet/slice request contexts, 10 XGKICK contexts, 2097152 tag patterns and 68 descriptor queries. Test-only R4.3 repair 6883d3d, corrected CI 47809352693 Linux passed; Windows in_progress. New GIF CI pending. No local, rendered-page or hardware validation claimed. Next packed data projections and GS primary interfaces.
+
+### R4.4 — Packed data projection
+
+EE-HW v6.0 [HTML transcription](https://studylib.net/doc/25813272/emotion-engine-user-s-manual), printed pp.153–155, inspected 2026-12-07. Native `specified_gif_packed` separately projects documented significant data bits, raw GS destination, Q state and optional drawing-kick selector. Explicit `specified_gif_tag_q` establishes the 0x3f800000 latch on an observed tag load. ST copies S/T bits and updates Q without host floating-point conversion. RGBAQ uses caller-supplied Q; absent Q leaves upper output bits unknown. ADC selects XYZF2/3 and XYZ2/3; FOG and XYZF extract their documented subfields. A+D returns the raw 8-bit address, without inferring register validity, and flags the documented parallel PATH1/PATH3 warning when the caller supplies that context. Reserved descriptor B differs from NOP. No physical GS side effects, primitive rasterization, packet scheduling or per-path Q storage policy inferred.
+
+Native fixtures add 2048 single-bit routing cases across all descriptors, 256 Q/RGBA sequences, 2048 A+D address/context cases and directed malformed cases. Corrected VIF CI 47809352693 passed both platforms. Initial GIF CI 47809681367 Linux passed, Windows passed; reference 47809681518 passed. Packed batch CI pending. No rendered page or local/physical validation claimed.

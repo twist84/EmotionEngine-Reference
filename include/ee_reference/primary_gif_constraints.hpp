@@ -195,4 +195,103 @@ constexpr std::optional<s_specified_gif_descriptor> specified_gif_descriptor(
     }
     return s_specified_gif_descriptor{kind::direct,descriptor};
 }
+
+// EE-HW v6.0 pp.153-155. Bit projection only: no floating point
+// conversion, GS register side effects, primitive assembly or scheduling.
+// The caller owns the Q context and supplies each observed tag boundary.
+struct s_specified_gif_q
+{
+    std::optional<std::uint32_t> bits;
+};
+
+constexpr s_specified_gif_q specified_gif_tag_q()
+{
+    return {0x3f800000u};
+}
+
+struct s_specified_gif_packed
+{
+    e_specified_gif_descriptor_kind kind;
+    std::optional<unsigned> address;
+    std::uint64_t data, known_fields;
+    s_specified_gif_q q_after;
+    std::optional<bool> drawing_kick;
+    bool parallel_ad_warning;
+};
+
+constexpr std::optional<s_specified_gif_packed> specified_gif_packed(
+    unsigned descriptor,s_u128 raw,s_specified_gif_q q = {},
+    unsigned path = 0u,bool parallel_path1 = false)
+{
+    const auto info = specified_gif_descriptor(0u,descriptor);
+    if (!info || path > 3u)
+    {
+        return {};
+    }
+    s_specified_gif_packed result{info->kind,info->address,0u,0u,q,{},false};
+    const auto xy = (raw.low & 0xffffull) | ((raw.low >> 16u) & 0xffff0000ull);
+    const bool adc = (raw.high & (1ull << 47u)) != 0u;
+    const auto fog = (raw.high >> 36u) & 0xffull;
+    switch (descriptor)
+    {
+    case 0u:
+        result.data = raw.low & 0x7ffull;
+        result.known_fields = 0x7ffull;
+        break;
+    case 1u:
+        result.data = (raw.low & 0xffull) | ((raw.low >> 24u) & 0xff00ull) |
+            ((raw.high & 0xffull) << 16u) | ((raw.high >> 8u) & 0xff000000ull);
+        result.known_fields = 0xffffffffull;
+        if (q.bits)
+        {
+            result.data |= std::uint64_t{*q.bits} << 32u;
+            result.known_fields = 0xffffffffffffffffull;
+        }
+        break;
+    case 2u:
+        result.data = raw.low;
+        result.known_fields = 0xffffffffffffffffull;
+        result.q_after.bits = static_cast<std::uint32_t>(raw.high);
+        break;
+    case 3u:
+        result.data = (raw.low & 0x3fffull) | ((raw.low >> 16u) & 0x3fff0000ull);
+        result.known_fields = 0x3fff3fffull;
+        break;
+    case 4u:
+        result.address = adc ? 12u : 4u;
+        result.data = xy | (((raw.high >> 4u) & 0xffffffull) << 32u) | (fog << 56u);
+        result.known_fields = 0xffffffffffffffffull;
+        result.drawing_kick = !adc;
+        break;
+    case 5u:
+        result.address = adc ? 13u : 5u;
+        result.data = xy | ((raw.high & 0xffffffffull) << 32u);
+        result.known_fields = 0xffffffffffffffffull;
+        result.drawing_kick = !adc;
+        break;
+    case 6u:
+    case 7u:
+    case 8u:
+    case 9u:
+    case 12u:
+    case 13u:
+        result.data = raw.low;
+        result.known_fields = 0xffffffffffffffffull;
+        break;
+    case 10u:
+        result.data = fog << 56u;
+        result.known_fields = 0xff00000000000000ull;
+        break;
+    case 14u:
+        result.address = static_cast<unsigned>(raw.high & 0xffull);
+        result.data = raw.low;
+        result.known_fields = 0xffffffffffffffffull;
+        result.parallel_ad_warning = path == 3u && parallel_path1;
+        break;
+    default:
+        // Reserved descriptor B and NOP remain distinguishable.
+        break;
+    }
+    return result;
+}
 }

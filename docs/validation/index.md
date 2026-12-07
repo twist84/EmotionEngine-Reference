@@ -437,3 +437,5 @@ R4.3 final register/context batch: 42 instances, access directions and stopped-s
 R4.3 portability repair: CI 47808797090 Linux passed, Windows Build failed on C4456 test-local shadowing. Rename inner launch fixture only; no implementation or expected result change. Reference 47808797267 and prior command/status CI 47808135486 both platforms passed. Corrected CI pending.
 
 R4.4 initial GIF register/packet batch: primary field, pause, independent masks, boundary priority, XGKICK and tag/descriptor observations; 2097152 tag patterns and additional status/control fixtures. R4.3 corrected CI 47809352693 Linux passed, Windows in_progress. GIF CI pending. [R4 audit](../hardware/r4-primary-audit.md#r44--gif-register-and-packet-constraints).
+
+R4.4 packed GIF projection: 2048 bit-routing, 256 Q/RGBA and 2048 A+D address/context cases plus malformed inputs. Corrected VIF CI 47809352693 passed both. Initial GIF CI 47809681367 Linux passed, Windows passed; reference 47809681518 passed. New CI pending. See [R4 audit](../hardware/r4-primary-audit.md#r44--packed-data-projection).
