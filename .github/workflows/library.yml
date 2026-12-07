@@ -72,6 +72,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Archive exact tracked reference source for private local validation
+        if: ${{ matrix.os == 'ubuntu-latest' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[source-archive]'))) }}
+        run: git archive --format=zip --prefix=EmotionEngine-Reference/ --output="${{ runner.temp }}/reference-source.zip" HEAD
+      - name: Upload exact reference source archive
+        if: ${{ matrix.os == 'ubuntu-latest' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[source-archive]'))) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-source-${{ github.sha }}
+          path: ${{ runner.temp }}/reference-source.zip
+          retention-days: 3
+          if-no-files-found: error
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

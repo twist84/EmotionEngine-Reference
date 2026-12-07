@@ -330,3 +330,5 @@ Stage 6.2 family CI 47780011486 passed Linux and Windows. Stage 6.3 initial e890
 Stage 6.3 initial CI 47780731065 passed Linux and Windows. Refined exact-header native probe passed all four pinned retail executables, with two additional writable indirect-load consumers and one additional unknown-valued assignment per build. See private regression aggregate evidence. Refined CI 47781370944 pending at observation.
 
 Stage 6.3 refined CI 47781370944 passed both platforms. Stage 6.4 optional runtime transfer adapter correlation and malformed-input fixtures added; CI/local validation pending. Synthetic observations are not retail runtime execution evidence.
+
+Stage 6.4 ccf5f08 Linux CI 47782478684 passed, Windows pending at inspection. Exact-source local build remains pending; opt-in CI tracked-source archive added for disconnected validation. No retail runtime captures or private inputs used in CI.
