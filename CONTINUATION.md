@@ -21,7 +21,15 @@ The library is header-oriented, C++23, independently consumable through `find_pa
 
 For limitations and detailed observations, see [library](docs/library.md), [interchange](docs/interchange.md), [discovery](docs/analysis/discovery.md), [Ghidra comparison](docs/analysis/ghidra-reloaded.md), [CCC/vutrace audit](docs/analysis/ccc-vutrace.md), [ELF formats](docs/formats/elf.md), and the [discrepancy ledger](docs/discrepancies.md). Source revisions are maintained in [docs/sources.md](docs/sources.md); do not duplicate or silently advance them here.
 
-## Next action — post-R3 residual formats milestone (2026-12-07)
+## Next action — R1 residual ISA verification (2026-12-07)
+
+Corrected R3 CI 47794363331 at 17c740a3de91bece30dc5a4f9995aad2da5ac820 completed successfully on Linux and Windows. No repair required; R3.1–R3.6 cross-platform scoped acceptance complete.
+
+Owner authorized R1. R1.1 initial ordinary scalar batch: ten independently reviewed primary patterns (ADD, ADDI, ADDIU, ADDU, AND, ANDI, DADD, DADDI, DADDIU, DADDU); EE-ISA v6.0 printed pp.24–29,47–50,396–397 directly rendered. ADDI uses appendix p.396 selector (opcode 8), not the inconsistent p.25 opcode diagram (0); remaining operand positions agree. No decoder or execution change. 70/267 scalar leaves now have primary rows, including the explicitly corroborated ADDI interpretation. Native tests enumerate 163840 register-field combinations (each also checked with a fixed-zero bit set), 327680 immediate patterns and existing all-bit mutation tests. CI pending. Remaining logical, comparison, subtraction and shift diagrams are next.
+
+Use Linux CI as immediate gate, request exact tracked-source archive at meaningful checkpoint, and run private retail parity if shared discovery/consumer observations may change. Preserve Phase F and discovery acceptance.
+
+## Historical post-R3 residual formats milestone (2026-12-07)
 
 R3.1–R3.6 planned implementation complete within bounded scope. Final native implementation b225700; corrected fixtures 17c740a, local full 65/65 CTest, two package consumers, eight additional integration suites and exact four-build SDBZ discovery parity passed. Corrected CI 47794363331: library (ubuntu-latest): success; library (windows-latest): in_progress. See [R3 integrated acceptance](docs/validation/r3-formats-acceptance.md). Verify pending Windows CI and repair genuine failures before final cross-platform closure. Then return to the broader roadmap at the next owner-authorized residual milestone (R1/R2/R4/R5 audits), maintaining scoped Phase F/discovery/DOT acceptance and evidence distinctions. Actual general linker behavior and authentic ERX loader negotiation remain evidence-dependent. No user-side tests required; no production changes or private uploads.
 

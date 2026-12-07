@@ -92,9 +92,46 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 60u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 70u)
     {
         return 7;
+    }
+    // Enumerate every raw register field combination and every immediate
+    // independently of the generated selector/operand tables.
+    for (const auto function : {0x20u,0x21u,0x24u,0x2cu,0x2du})
+    {
+        const auto canonical = ee::decode_ee(function);
+        if (!canonical.instruction)
+        {
+            return 13;
+        }
+        for (unsigned regs = 0u; regs < 32768u; ++regs)
+        {
+            const auto word = function | (regs << 11u);
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches ||
+                ee::specified_encoding_fields(*canonical.instruction,word | 0x40u) != ee::e_spec_constraint::outside)
+            {
+                return 14;
+            }
+        }
+    }
+    for (const auto opcode : {8u,9u,12u,24u,25u})
+    {
+        const auto canonical = ee::decode_ee(opcode << 26u);
+        if (!canonical.instruction)
+        {
+            return 15;
+        }
+        for (unsigned imm = 0u; imm < 65536u; ++imm)
+        {
+            const auto word = (opcode << 26u) | 0x03ff0000u | imm;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 16;
+            }
+        }
     }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {
