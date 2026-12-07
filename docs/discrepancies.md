@@ -196,3 +196,5 @@ G3.3 reconciliation: DWARF 1.1.0 §4.3 explicitly sets the short-record threshol
 ## Phase H disposition
 
 [H8 acceptance](validation/phase-h-acceptance.md) retains the [H7.4 residual inventory](analysis/phase-h-evidence-coverage.md). H6-D1 and H7-D1 remain source-inspected comparator precondition findings, not observed runtime failures. Earlier corrections and withdrawals (including EE-019) remain controlling. No architectural question closed by CI, binary parity or peer agreement alone.
+
+- **I3-D1 scanner nested trace interval grouping:** at the pinned source revision, previous-member end replaces running coverage end, and group end is the last entry end. Constructed nested interval witness in [I3.2 audit](analysis/phase-i-residual-research.md#i3-d1--nested-interval-trace-grouping). Inspected trace logging caller only; actual scanner overlap reachability and impact unverified, not a symbol-resolution failure or external submission.

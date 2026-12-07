@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I initial source screen. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I I3 scoped source screen. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -59,7 +59,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | --- | --- | --- |
 | I1 | Primary specification audits | Active; alternate GS retrieval failed, rendered review remains open |
 | I2 | Compiler/assembler differentials | Actual pinned GCC/GAS and useful-delay short-loop control; SN Systems identities/recipes |
-| I3 | Remaining pinned sources | I3.1 three additional source screens, seven blobs; four candidate identities remain |
+| I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | Directed overlay/relocation/receiver provenance, explicit unknowns; no automatic ownership |
 | I5 | Independent instruction execution | Original fixtures and pinned execution/decoder peers, explicit numerical disagreements |
 | I6 | Multi-emulator validation | Matched checkpoint captures with source/lineage identity; no inferred hardware correctness |

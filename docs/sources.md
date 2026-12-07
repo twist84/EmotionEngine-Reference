@@ -87,3 +87,5 @@ H3.4 exact Rabbitizer rendering/operand source pins and actual default/forced ob
 ## Phase I residual sources
 
 [I3.1 source audit](analysis/phase-i-residual-research.md) inspects seven exact blobs from the existing spimdisasm, splat and decomp-kit pins. No pin advanced; cumulative 2 executed tool/decoder, 14 source-inspected, 1 file-identity and 4 candidate-only dispositions. H7.4 remains the historical Phase H inventory.
+
+I3.2 [remaining four source screens](analysis/phase-i-residual-research.md#i32--remaining-four-pinned-source-screens): OpenRAC recipes, SDK scanner methodology, OpenGOAL form analysis and exact upstream LLVM feature/erratum source; 13 exact blobs, cumulative 2 executed tool/decoder, 18 source-inspected and 1 file-identity at unchanged pins. No actual new compiler or hardware run.
