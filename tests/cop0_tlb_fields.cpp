@@ -109,5 +109,33 @@ int main()
     {
         return 11;
     }
+    using c = ee::e_spec_constraint;
+    using s = ee::e_spec_tlb_successor;
+    using p = ee::e_spec_tlb_placement;
+    constexpr std::array successors{s::unknown, s::sync_p, s::eret, s::memory_access, s::other};
+    constexpr std::array placements{p::unknown, p::unmapped, p::global_mapped, p::non_global_mapped};
+    constexpr std::array words{0x42000008u, 0x42000001u, 0x42000002u, 0x42000006u, 0x42000009u};
+    constexpr std::array expected_successors{
+        std::array{c::no_observation, c::matches, c::matches, c::outside, c::matches},
+        std::array{c::no_observation, c::matches, c::matches, c::outside, c::outside},
+        std::array{c::no_observation, c::matches, c::matches, c::no_observation, c::no_observation},
+        std::array{c::no_observation, c::matches, c::matches, c::no_observation, c::no_observation},
+        std::array{c::no_observation, c::no_observation, c::no_observation, c::no_observation, c::no_observation}};
+    constexpr std::array expected_placements{c::no_observation, c::matches, c::matches, c::outside};
+    for (std::size_t i = 0; i < words.size(); ++i)
+    {
+        for (std::size_t j = 0; j < successors.size(); ++j)
+        {
+            for (std::size_t k = 0; k < placements.size(); ++k)
+            {
+                const auto sequence = ee::specified_tlb_sequence(words[i], successors[j], placements[k]);
+                const auto expected_placement = i == 0 || i == 4 ? c::no_observation : expected_placements[k];
+                if (sequence.successor != expected_successors[i][j] || sequence.placement != expected_placement)
+                {
+                    return 12;
+                }
+            }
+        }
+    }
     return 0;
 }

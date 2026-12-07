@@ -98,4 +98,56 @@ constexpr s_spec_tlb_probe specified_tlb_probe(std::span<const s_spec_tlb_entry>
     }
     return {e::miss, 0x80000000u, 0xffffffc0u};
 }
+
+// Adjacent dynamically executed instruction and placement supplied by caller.
+enum class e_spec_tlb_successor { unknown, sync_p, eret, memory_access, other };
+enum class e_spec_tlb_placement { unknown, unmapped, global_mapped, non_global_mapped };
+
+struct s_spec_tlb_sequence
+{
+    e_spec_constraint successor, placement;
+};
+
+// EE-ISA v6.0 pp.337–340. These are separate scoped constraints, not
+// proof of correct execution. A non-barrier immediate successor of a
+// write does not establish whether a later required barrier is reached.
+constexpr s_spec_tlb_sequence specified_tlb_sequence(std::uint32_t word,
+    e_spec_tlb_successor successor, e_spec_tlb_placement placement)
+{
+    using c = e_spec_constraint;
+    using s = e_spec_tlb_successor;
+    using p = e_spec_tlb_placement;
+    s_spec_tlb_sequence result{c::no_observation, c::no_observation};
+    if (word == 0x42000008u) // TLBP
+    {
+        if (successor == s::memory_access)
+        {
+            result.successor = c::outside;
+        }
+        else if (successor == s::sync_p || successor == s::eret || successor == s::other)
+        {
+            result.successor = c::matches;
+        }
+    }
+    else if (word == 0x42000001u || word == 0x42000002u || word == 0x42000006u)
+    {
+        if (successor == s::sync_p || successor == s::eret)
+        {
+            result.successor = c::matches;
+        }
+        else if (word == 0x42000001u && (successor == s::memory_access || successor == s::other))
+        {
+            result.successor = c::outside;
+        }
+        if (placement == p::unmapped || placement == p::global_mapped)
+        {
+            result.placement = c::matches;
+        }
+        else if (placement == p::non_global_mapped)
+        {
+            result.placement = c::outside;
+        }
+    }
+    return result;
+}
 }
