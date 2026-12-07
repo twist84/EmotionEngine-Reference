@@ -1,4 +1,4 @@
-#include <ee_reference/indirect_provenance.hpp>
+#include <ee_reference/indirect_dependencies.hpp>
 
 #include <array>
 
@@ -131,6 +131,57 @@ int main()
         invalid->sites[0].constant_target || invalid->sites[0].receiver)
     {
         return 12;
+    }
+    const auto destination = a::inspect_indirect_provenance(*file,0x1040);
+    if (!destination)
+    {
+        return 13;
+    }
+    // Same-address aliases remain separate; another image never matches.
+    const std::array<a::s_indirect_candidate_input,6> sources{{
+        {1u,std::cref(*report),true},{1u,std::cref(*direct),true},
+        {1u,std::cref(*destination),true},{1u,std::cref(*destination),false},
+        {2u,std::cref(*destination),true},{1u,std::cref(*unknown),true}}};
+    const auto deps = a::observe_indirect_dependencies(sources);
+    if (!deps || deps->evidence.size() != 6u ||
+        deps->evidence[0].alternatives.size() != 2u ||
+        deps->evidence[0].alternatives[0].candidate != 2u ||
+        !deps->evidence[0].alternatives[0].receiver ||
+        deps->evidence[0].alternatives[0].constant ||
+        deps->evidence[0].alternatives[1].candidate != 3u ||
+        deps->evidence[1].alternatives.size() != 2u ||
+        !deps->evidence[1].alternatives[0].constant ||
+        deps->evidence[1].alternatives[0].receiver ||
+        deps->graph.dependencies[0].retained_alternatives != std::vector<std::size_t>{2u} ||
+        deps->graph.dependencies[0].state != a::e_dependency_state::open_unknown ||
+        deps->graph.dependencies[5].state != a::e_dependency_state::open_unknown ||
+        !deps->evidence[5].alternatives.empty())
+    {
+        return 14;
+    }
+    const std::array<a::s_indirect_candidate_input,2> excluded{{
+        {1u,std::cref(*report),true},{1u,std::cref(*destination),false}}};
+    const auto all_excluded = a::observe_indirect_dependencies(excluded);
+    if (!all_excluded || all_excluded->graph.candidates[0].state != a::e_candidate_state::retained ||
+        all_excluded->graph.dependencies[0].state != a::e_dependency_state::open_unknown ||
+        !all_excluded->graph.dependencies[0].retained_alternatives.empty())
+    {
+        return 15;
+    }
+    for (const auto limits : {a::s_candidate_dependency_limits{5u,6u,4u},
+        a::s_candidate_dependency_limits{6u,5u,4u},
+        a::s_candidate_dependency_limits{6u,6u,3u}})
+    {
+        const auto over = a::observe_indirect_dependencies(sources,limits);
+        if (over || over.error() != a::e_candidate_dependency_error::work_limit)
+        {
+            return 16;
+        }
+    }
+    if (!a::observe_indirect_dependencies(sources,{6u,6u,4u}) ||
+        !a::observe_indirect_dependencies({}))
+    {
+        return 17;
     }
     return 0;
 }

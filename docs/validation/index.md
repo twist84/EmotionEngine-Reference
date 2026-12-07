@@ -640,3 +640,5 @@ I4.2 implementation [00cb586](https://github.com/twist84/EmotionEngine-Reference
 I4.2 integrated Linux CI 47898677766 passed 120/120 and both package consumers. I4.3 bounded native candidate dependencies added; directed tests and consumer validation pending.
 
 I4.3 recovered Linux CI 47909214857 passed 121/121 and both consumers; exact tracked-source artifact 16099753802 outer SHA-256 f22710a0f59d975f6740c2b2468af821d19b63332d58e028e1214b4794940b68, inner Git revision cdf4f6c540de741c5ac8949f126596313f1edd34 verified. Local GCC 14.2 strict ISO C++23 native candidate dependency test passed. I4.4 native indirect provenance implementation and directed tests added, CI pending.
+
+I4.4 native provenance c72be7d exact archive 16098874857 verified (outer SHA-256 2e23fbe4b60a59980fd67d9fc60819871f012648dd7faa5c431ffbbdf06a94a0; inner Git revision c72be7d691cd9db514b9d89b355a5fbc15925545); local GCC 14.2/Ninja Release focused CTest reference_indirect_provenance and reference_candidate_dependencies 2/2 passed (0.01 s). Linux CI 47910785624 pending at checkpoint. Open indirect dependency adapter and test extensions implemented, validation pending.

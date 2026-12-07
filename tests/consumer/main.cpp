@@ -49,7 +49,7 @@
 #include <ee_reference/ee_linked_data_flow_json.hpp>
 #include <ee_reference/symbol_coverage_json.hpp>
 #include <ee_reference/candidate_dependencies.hpp>
-#include <ee_reference/indirect_provenance.hpp>
+#include <ee_reference/indirect_dependencies.hpp>
 #include <sstream>
 
 namespace ee = ee_reference;
@@ -236,6 +236,11 @@ int main()
         graph->dependencies[0].state != ee::analysis::e_dependency_state::unique_known_target)
     {
         return 19;
+    }
+    const auto indirect = ee::analysis::observe_indirect_dependencies({});
+    if (!indirect || !indirect->evidence.empty() || !indirect->graph.candidates.empty())
+    {
+        return 20;
     }
     return 0;
 }
