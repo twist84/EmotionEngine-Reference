@@ -7,10 +7,14 @@ on:
       - 'tests/llvm_r5900_object.cpp'
       - 'tests/probe_llvm_r5900.py'
       - '.github/workflows/peer-llvm-r5900.yml'
+      - 'tools/ci_toolchain_cache.py'
   workflow_dispatch:
 
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 
 jobs:
   r5900-object-fixtures:
@@ -38,7 +42,23 @@ jobs:
           clang++ --version
           cmake --version
           ninja --version
+      - name: Identify host build environment
+        id: host
+        run: |
+          key=$(python3 -W error tools/ci_toolchain_cache.py host)
+          test -n "$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Restore llvm installation
+        id: llvm
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/llvm-tools
+          key: r5900-contributor-llvm-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.host.outputs.key }}-${{ hashFiles('.github/workflows/peer-llvm-r5900.yml', 'tools/ci_toolchain_cache.py') }}
+      - name: Verify restored llvm installation
+        if: steps.llvm.outputs.cache-hit == 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/llvm-tools" --key "${{ steps.llvm.outputs.cache-primary-key }}"
       - name: Configure and build only MIPS compiler and assembler
+        if: steps.llvm.outputs.cache-hit != 'true'
         run: |
           cmake -S peer-llvm/llvm -B "$RUNNER_TEMP/llvm-build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
@@ -49,11 +69,25 @@ jobs:
             -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_ASSERTIONS=OFF
           cmake --build "$RUNNER_TEMP/llvm-build" --target llc llvm-mc --parallel 4
           git -C peer-llvm diff --exit-code
+          mkdir -p "$RUNNER_TEMP/llvm-tools/bin"
+          cp -L "$RUNNER_TEMP/llvm-build/bin/llvm-mc" "$RUNNER_TEMP/llvm-tools/bin/"
+          cp -L "$RUNNER_TEMP/llvm-build/bin/llc" "$RUNNER_TEMP/llvm-tools/bin/"
+      - name: Seal llvm installation
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py seal --root "$RUNNER_TEMP/llvm-tools" --key "${{ steps.llvm.outputs.cache-primary-key }}"
+      - name: Save llvm installation
+        if: steps.llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/llvm-tools
+          key: ${{ steps.llvm.outputs.cache-primary-key }}
+      - name: Verify llvm installation before fixtures
+        run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/llvm-tools" --key "${{ steps.llvm.outputs.cache-primary-key }}"
       - name: Execute original R5900 object fixtures
         run: |
           python3 -W error tests/probe_llvm_r5900.py \
-            --llc "$RUNNER_TEMP/llvm-build/bin/llc" \
-            --mc "$RUNNER_TEMP/llvm-build/bin/llvm-mc" \
+            --llc "$RUNNER_TEMP/llvm-tools/bin/llc" \
+            --mc "$RUNNER_TEMP/llvm-tools/bin/llvm-mc" \
             --inspector "$RUNNER_TEMP/r5900-object" \
             --output "$RUNNER_TEMP/r5900-objects"
       - uses: actions/upload-artifact@v7.0.2

@@ -1,0 +1,60 @@
+name: Pinned R5900 binutils cache
+description: Restore or build exact verified R5900 binutils.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        repository: ps2dev/binutils-gdb
+        ref: 530530b9df4ca59bb66fa01f31a6fc5600f67c97
+        path: peer-binutils
+        persist-credentials: false
+    - name: Verify pinned binutils
+      shell: bash
+      run: |
+        test "$(git -C peer-binutils rev-parse HEAD)" = 530530b9df4ca59bb66fa01f31a6fc5600f67c97
+        test "$(git -C peer-binutils hash-object gas/config/tc-mips.c)" = 538b69710f5dbc2c69fb0a305f4bb9825aa7b35e
+        git -C peer-binutils diff --exit-code
+    - name: Identify host build environment
+      id: host
+      shell: bash
+      run: |
+        key=$(python3 -W error tools/ci_toolchain_cache.py host)
+        test -n "$key"
+        echo "key=$key" >> "$GITHUB_OUTPUT"
+    - name: Restore binutils installation
+      id: binutils
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: ${{ runner.temp }}/r5900-toolchain
+        key: r5900-binutils-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.host.outputs.key }}-${{ hashFiles('.github/actions/r5900-binutils/action.yml', 'tools/ci_toolchain_cache.py') }}
+    - name: Verify restored binutils installation
+      if: steps.binutils.outputs.cache-hit == 'true'
+      shell: bash
+      run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/r5900-toolchain" --key "${{ steps.binutils.outputs.cache-primary-key }}"
+    - name: Build pinned binutils
+      if: steps.binutils.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir "$RUNNER_TEMP/binutils-build"
+        cd "$RUNNER_TEMP/binutils-build"
+        # This pinned source uses static_assert as a typedef identifier (pre-C23).
+        CFLAGS="-O2 -g -std=gnu17" "$GITHUB_WORKSPACE/peer-binutils/configure" --target=mipsel-unknown-elf \
+          --prefix="$RUNNER_TEMP/r5900-toolchain" --disable-nls --disable-werror \
+          --disable-gdb --disable-sim --disable-gprofng --disable-gprof --disable-gold
+        make -j4 all-gas all-binutils all-ld
+        make install-gas install-binutils install-ld
+        git -C "$GITHUB_WORKSPACE/peer-binutils" diff --exit-code
+    - name: Seal binutils installation
+      if: steps.binutils.outputs.cache-hit != 'true'
+      shell: bash
+      run: python3 -W error tools/ci_toolchain_cache.py seal --root "$RUNNER_TEMP/r5900-toolchain" --key "${{ steps.binutils.outputs.cache-primary-key }}"
+    - name: Save binutils installation
+      if: steps.binutils.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: ${{ runner.temp }}/r5900-toolchain
+        key: ${{ steps.binutils.outputs.cache-primary-key }}
+    - name: Verify binutils installation before fixtures
+      shell: bash
+      run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/r5900-toolchain" --key "${{ steps.binutils.outputs.cache-primary-key }}"

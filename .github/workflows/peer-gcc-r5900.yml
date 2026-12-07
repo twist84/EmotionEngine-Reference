@@ -7,10 +7,15 @@ on:
       - 'tests/probe_gcc_r5900.py'
       - 'tests/llvm_r5900_object.cpp'
       - '.github/workflows/peer-gcc-r5900.yml'
+      - 'tools/ci_toolchain_cache.py'
+      - '.github/actions/r5900-binutils/action.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 
 jobs:
   r5900-object-fixtures:
@@ -21,44 +26,45 @@ jobs:
       - name: Install build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgmp-dev libmpfr-dev libmpc-dev flex bison texinfo
+          sudo apt-get install -y --no-install-recommends libgmp-dev libmpfr-dev libmpc-dev flex bison texinfo patch
           c++ --version
       - name: Build independent native object inspector
         run: c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/llvm_r5900_object.cpp -o "$RUNNER_TEMP/r5900-object"
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: ps2dev/binutils-gdb
-          ref: 530530b9df4ca59bb66fa01f31a6fc5600f67c97
-          path: peer-binutils
-          persist-credentials: false
-      - name: Verify and build pinned binutils
-        run: |
-          test "$(git -C peer-binutils rev-parse HEAD)" = 530530b9df4ca59bb66fa01f31a6fc5600f67c97
-          test "$(git -C peer-binutils hash-object gas/config/tc-mips.c)" = 538b69710f5dbc2c69fb0a305f4bb9825aa7b35e
-          mkdir "$RUNNER_TEMP/binutils-build"
-          cd "$RUNNER_TEMP/binutils-build"
-          # This pinned source uses static_assert as a typedef identifier (pre-C23).
-          CFLAGS="-O2 -g -std=gnu17" "$GITHUB_WORKSPACE/peer-binutils/configure" --target=mipsel-unknown-elf \
-            --prefix="$RUNNER_TEMP/r5900-toolchain" --disable-nls --disable-werror \
-            --disable-gdb --disable-sim --disable-gprofng --disable-gprof --disable-gold
-          make -j4 all-gas all-binutils all-ld
-          make install-gas install-binutils install-ld
-          git -C "$GITHUB_WORKSPACE/peer-binutils" diff --exit-code
+      - uses: ./.github/actions/r5900-binutils
       - uses: actions/checkout@v7.0.1
         with:
           repository: gcc-mirror/gcc
           ref: 82bc3811be13a463e147c69989f4d4728a14c714
           path: peer-gcc
           persist-credentials: false
-      - name: Verify and build pinned freestanding C and C++ compilers
+      - name: Verify pinned freestanding C and C++ compiler source
         run: |
           test "$(git -C peer-gcc rev-parse HEAD)" = 82bc3811be13a463e147c69989f4d4728a14c714
           test "$(git -C peer-gcc hash-object gcc/config/mips/mips-cpus.def)" = 4783cf32ab6e198fb83074698e05c48b2c113477
+          git -C peer-gcc diff --exit-code
+      - name: Identify host build environment
+        id: host
+        run: |
+          key=$(python3 -W error tools/ci_toolchain_cache.py host)
+          test -n "$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Restore gcc installation
+        id: gcc
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/r5900-gcc
+          key: r5900-gcc-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.host.outputs.key }}-${{ hashFiles('.github/workflows/peer-gcc-r5900.yml', '.github/actions/r5900-binutils/action.yml', 'tools/ci_toolchain_cache.py') }}
+      - name: Verify restored gcc installation
+        if: steps.gcc.outputs.cache-hit == 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/r5900-gcc" --key "${{ steps.gcc.outputs.cache-primary-key }}"
+      - name: Build pinned C and C++ compiler
+        if: steps.gcc.outputs.cache-hit != 'true'
+        run: |
           mkdir "$RUNNER_TEMP/gcc-build"
           cd "$RUNNER_TEMP/gcc-build"
           export PATH="$RUNNER_TEMP/r5900-toolchain/bin:$PATH"
           "$GITHUB_WORKSPACE/peer-gcc/configure" --target=mipsel-unknown-elf \
-            --prefix="$RUNNER_TEMP/r5900-toolchain" --enable-languages=c,c++ \
+            --prefix="$RUNNER_TEMP/r5900-gcc" --enable-languages=c,c++ \
             --disable-bootstrap --without-headers --disable-multilib --disable-nls \
             --disable-shared --disable-threads --disable-libssp --disable-libquadmath \
             --disable-libgomp --disable-libatomic --disable-libsanitizer \
@@ -68,10 +74,21 @@ jobs:
           make -j4 all-gcc
           make install-gcc
           git -C "$GITHUB_WORKSPACE/peer-gcc" diff --exit-code
+      - name: Seal gcc installation
+        if: steps.gcc.outputs.cache-hit != 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py seal --root "$RUNNER_TEMP/r5900-gcc" --key "${{ steps.gcc.outputs.cache-primary-key }}"
+      - name: Save gcc installation
+        if: steps.gcc.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/r5900-gcc
+          key: ${{ steps.gcc.outputs.cache-primary-key }}
+      - name: Verify gcc installation before fixtures
+        run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/r5900-gcc" --key "${{ steps.gcc.outputs.cache-primary-key }}"
       - name: Execute original compiler and assembler object fixtures
         run: |
           python3 -W error tests/probe_gcc_r5900.py \
-            --gcc "$RUNNER_TEMP/r5900-toolchain/bin/mipsel-unknown-elf-gcc" \
+            --gcc "$RUNNER_TEMP/r5900-gcc/bin/mipsel-unknown-elf-gcc" \
             --as "$RUNNER_TEMP/r5900-toolchain/bin/mipsel-unknown-elf-as" \
             --inspector "$RUNNER_TEMP/r5900-object" \
             --output "$RUNNER_TEMP/gcc-r5900-objects"
