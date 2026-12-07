@@ -47,6 +47,7 @@
 #include <ee_reference/vu_memory_overlap.hpp>
 #include <ee_reference/wide_pointer_families.hpp>
 #include <ee_reference/ee_linked_data_flow_json.hpp>
+#include <ee_reference/symbol_coverage.hpp>
 
 namespace ee = ee_reference;
 static_assert(ee::version_string == "0.1.0");
@@ -206,6 +207,14 @@ int main()
         progress.remaining_fifo_words != 3u || !order || order->violation != d::e_order_violation::none)
     {
         return 16;
+    }
+    constexpr std::array<ee::analysis::s_coverage_interval,2> extents{{
+        {1u,0u,16u},{1u,4u,8u}}};
+    const auto coverage = ee::analysis::observe_interval_coverage(extents);
+    if (!coverage || coverage->spaces.size() != 1u ||
+        coverage->spaces[0].covered_bytes != 16u || coverage->spaces[0].overlap_bytes != 4u)
+    {
+        return 17;
     }
     return 0;
 }

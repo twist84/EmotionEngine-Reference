@@ -766,3 +766,7 @@ Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original so
 ### Multi-oracle checkpoint grouping
 
 `ee_reference/multi_oracle.hpp` provides `compare_oracles` for 1–8 caller-identified streams. Exact sorted checkpoint keys and raw byte equality yield deterministic equivalence groups with missing/unknown/extent distinctions and caller-declared lineage conflicts. Group labels are stream indices, not rankings. No automatic correctness decision or assumed independence. Existing three-stream API remains unchanged. See [H7.3](analysis/phase-h-validation.md#h73--bounded-multi-oracle-checkpoint-grouping).
+
+### Candidate interval coverage
+
+`interval_coverage.hpp` provides `observe_interval_coverage` over caller-supplied isolated coordinate-space IDs and nonempty half-open 32-bit byte intervals (64-bit exclusive endpoint). Produces endpoint-partitioned spans with input-index membership, internal gaps, per-space envelope, unique covered bytes, multiply-covered bytes and connected-component count. Bounds interval, span and membership retention; no partial result on error. `symbol_coverage.hpp` projects only valid declared nonzero symbol extents in section-relative coordinates and maps coverage members back to original record indices; does not guess entry-only extents or combine section identities. Not an ownership or occupancy assertion.
