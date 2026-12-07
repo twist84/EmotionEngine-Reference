@@ -92,13 +92,14 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 79u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 100u)
     {
         return 7;
     }
     // Enumerate every raw register field combination and every immediate
     // independently of the generated selector/operand tables.
-    for (const auto function : {0x20u,0x21u,0x24u,0x2cu,0x2du,0x17u,0x16u,0x2eu,0x2fu})
+    for (const auto function : {0x20u,0x21u,0x24u,0x2cu,0x2du,0x17u,0x16u,0x2eu,0x2fu,
+        0x27u,0x25u,4u,0x2au,0x2bu,7u,6u,0x22u,0x23u,0x26u})
     {
         const auto canonical = ee::decode_ee(function);
         if (!canonical.instruction)
@@ -117,7 +118,7 @@ int main()
         }
     }
     // The constant shift forms use RT/RD/SA, not RS/RT/RD.
-    for (const auto function : {0x38u,0x3cu,0x3bu,0x3au,0x3eu})
+    for (const auto function : {0x38u,0x3cu,0x3bu,0x3au,0x3eu,0u,3u,2u})
     {
         const auto canonical = ee::decode_ee(function);
         if (!canonical.instruction)
@@ -135,7 +136,7 @@ int main()
             }
         }
     }
-    for (const auto opcode : {8u,9u,12u,24u,25u})
+    for (const auto opcode : {8u,9u,12u,24u,25u,13u,10u,11u,14u})
     {
         const auto canonical = ee::decode_ee(opcode << 26u);
         if (!canonical.instruction)
@@ -149,6 +150,26 @@ int main()
                 ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
             {
                 return 16;
+            }
+        }
+    }
+    for (const auto function : {0x10u,0x12u,0x11u,0x13u})
+    {
+        const auto canonical = ee::decode_ee(function);
+        if (!canonical.instruction)
+        {
+            return 19;
+        }
+        const bool from_accumulator = (function & 1u) == 0u;
+        for (unsigned reg = 0u; reg < 32u; ++reg)
+        {
+            const auto word = function | (reg << (from_accumulator ? 11u : 21u));
+            const auto malformed = word | (from_accumulator ? 0x200000u : 0x800u);
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches ||
+                ee::specified_encoding_fields(*canonical.instruction,malformed) != ee::e_spec_constraint::outside)
+            {
+                return 20;
             }
         }
     }
