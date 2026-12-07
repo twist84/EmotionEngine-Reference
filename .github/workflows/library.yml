@@ -72,7 +72,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          # - windows-latest  # Temporarily deferred; re-enable when Windows validation resumes.
+          - windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

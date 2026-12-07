@@ -32,7 +32,7 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | G7 | Differential execution and validation methodology | Scoped validated: [G7.1 checkpoint comparison and G7.2 expected-result projections](analysis/phase-g-differential.md) |
 | G8 | Integration, discrepancy disposition and acceptance | [Accepted](validation/phase-g-acceptance.md) — final Linux suite 102/102, extended consumers, 24 independent headers, five CLI tests and private ee-elf binary parity |
 
-G1–G7 are scoped review and implementation milestones, not claims of exhaustive source, emulator or hardware coverage. G8 completed its final evidence/residual index, version-1 compatibility and both package consumers, active Linux CI, exact-source validation and private binary parity; see the acceptance report for limitations. Windows is temporarily deferred by owner direction, not passed for current revisions. Reopen earlier batches only with new evidence; do not add an emulator/recompiler or mandatory third-party dependency.
+G1–G7 are scoped review and implementation milestones, not claims of exhaustive source, emulator or hardware coverage. G8 completed its final evidence/residual index, version-1 compatibility and both package consumers, active Linux CI, exact-source validation and private binary parity; see the acceptance report for limitations. Windows was deferred during earlier development; routine Windows validation resumed on 2026-12-07. Historical acceptance scopes remain unchanged. Reopen earlier batches only with new evidence; do not add an emulator/recompiler or mandatory third-party dependency.
 
 ## Phase H — Additional architecture, toolchain and analysis research
 
@@ -49,7 +49,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H7 | Validation infrastructure | Accepted within bounded scope: [mutation corpora, scoped sanitizers and multi-oracle grouping](analysis/phase-h-validation.md), [21-pin evidence inventory](analysis/phase-h-evidence-coverage.md); integrated Linux 118/118 passed; actual emulator/hardware captures and broader sanitizer coverage remain open |
 | H8 | Integrated acceptance | [Accepted within delivered scope](validation/phase-h-acceptance.md): CI and local Release 118/118, both consumers, 14 independent headers, version-1 contracts and exact legacy binary parity; Windows deferred |
 
-Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Windows remains deferred by owner direction. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux and Windows are active CI gates following the owner's 2026-12-07 reinstatement. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
 
 ## Phase I — Independent verification and residual research
 
@@ -63,7 +63,7 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
 | I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
 | I6 | Multi-emulator validation | [Scoped acceptance](validation/phase-i6-acceptance.md): five actual peers, joint grouping validated, final Linux 132/132 and both consumers; no hardware inference |
-| I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 fuzz executions without observed findings, final integrated gate running |
+| I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 fuzz executions without observed findings, final integrated Linux gate passed |
 | I8 | Physical evidence reconciliation | Actual verified captures where available; defer otherwise |
 | I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
 
