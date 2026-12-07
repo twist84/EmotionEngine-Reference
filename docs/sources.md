@@ -75,3 +75,7 @@ G3 CodeWarrior toolchain evidence: [Decompedia MWCC pinned source](https://githu
 G3.1 pinned reconstruction configurations and release catalogue source revision: [CodeWarrior audit](analysis/phase-g-mwcc.md). Build recipes inspected only, not game source or compiler downloads.
 
 G3.3 primary [DWARF 1.1.0](https://dwarfstd.org/doc/dwarf_1_1_0.pdf), UNIX International 1992-10-06, §§4.3–4.4 and Appendix 2; primary extracted text inspected, screenshots unavailable. See [G3 audit](analysis/phase-g-mwcc.md) for scope and peer discrepancy.
+
+## Phase H additional references
+
+[Phase H source audit](analysis/phase-h-source-audit.md) and [version-1 revision inventory](../data/comparisons/phase-h-sources.json) identify 20 distinct pinned GitHub projects. Source discovery only unless a linked domain audit records file-level inspection or actual execution. The PS2Docs fork is deduplicated; the non-GitHub LLVM sources and hpsx64 require exact identity resolution. No proprietary manuals or external implementation imported.

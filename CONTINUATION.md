@@ -10,9 +10,9 @@ Read [AGENTS.md](AGENTS.md) first. Work directly on `main`; verify live HEAD bef
 - Exact-source GCC 14.2/Ninja Release validation: 24/24 independent installed headers compiled, both extended consumer modes passed, five new CLI interchange tests passed. ee-elf SHA-256 matches the accepted private baseline; no fresh retail replay required.
 - Original A–F (F: 16/16), discovery stages 0–7 including DOT, and R1–R5 remain accepted within their documented scopes. Package 0.1.0; C++ interface, interchange and source schema version 1.
 
-## Next action
+## Next action — Phase H
 
-The scoped implementation and consolidation roadmap is complete. No mandatory next implementation or user-side test. Further work requires an owner-directed new scope or a concrete evidence gap. See [roadmap](docs/roadmap.md), [Phase G domain index](docs/analysis/phase-g-source-audit.md) and [discrepancies](docs/discrepancies.md); preserve evidence-dependent residuals. Do not reopen validated source batches or manufacture hardware completeness.
+Owner-authorised [Phase H](docs/roadmap.md#phase-h--additional-architecture-toolchain-and-analysis-research) is active. [Source inventory](docs/analysis/phase-h-source-audit.md) pins 20 distinct GitHub projects. H1 manual archive identities verified but rendered GS PDF access blocked. H3 [Rabbitizer](docs/analysis/phase-h-decoders.md) initial source screen complete. Resolve exact R5900 LLVM/toolchain revision and accessible primary PDF sources in parallel with an actual pinned Rabbitizer decoder differential (canonical/noncanonical COP2 and SYNC first, then scalar/MMI). Continue H2–H7 as justified; H8 final integrated acceptance. No user-side test required; preserve G acceptance and version-1 interfaces.
 
 Windows is temporarily commented out of the OS matrix by owner direction. Preserve compatibility and existing platform-specific steps. Resume routine Windows CI only after owner authorisation; final Phase G Windows validation is deferred, not passed.
 

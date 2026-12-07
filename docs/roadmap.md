@@ -15,7 +15,7 @@ Independent architectural reference research; not a runtime migration or emulato
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). No mandatory next implementation; retain earlier acceptance and reopen individual questions only with new evidence or an owner-directed new scope.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). Phase H is now owner-authorised; retain earlier acceptance and reopen individual questions only with new evidence.
 
 ## Phase G — Extended cross-project consolidation
 
@@ -33,6 +33,23 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | G8 | Integration, discrepancy disposition and acceptance | [Accepted](validation/phase-g-acceptance.md) — final Linux suite 102/102, extended consumers, 24 independent headers, five CLI tests and private ee-elf binary parity |
 
 G1–G7 are scoped review and implementation milestones, not claims of exhaustive source, emulator or hardware coverage. G8 completed its final evidence/residual index, version-1 compatibility and both package consumers, active Linux CI, exact-source validation and private binary parity; see the acceptance report for limitations. Windows is temporarily deferred by owner direction, not passed for current revisions. Reopen earlier batches only with new evidence; do not add an emulator/recompiler or mandatory third-party dependency.
+
+## Phase H — Additional architecture, toolchain and analysis research
+
+[Source inventory and initial review](analysis/phase-h-source-audit.md). Owner-authorised after Phase G acceptance.
+
+| Stage | Scope | Status / acceptance target |
+| --- | --- | --- |
+| H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
+| H2 | Compiler and assembler consolidation | Pending: exact R5900 LLVM/GCC, SN Systems and compiler toolchain evidence; actual lawful object fixtures where possible |
+| H3 | Independent decoder validation | Active: [Rabbitizer initial source screen](analysis/phase-h-decoders.md); actual pinned differential and mutation corpus, separate legality and formatting |
+| H4 | Advanced static analysis | Pending: bounded relocation-aware matching, overlays, symbol and data-flow evidence; no inferred ownership |
+| H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
+| H6 | Device and runtime observations | Pending: graphics submission, cache, SIF/IPU and runtime ordering; compare lineage, no inferred physical timing |
+| H7 | Validation infrastructure | Pending: bounded corpus, mutation, malformed formats, multi-oracle and evidence coverage |
+| H8 | Integrated acceptance | Pending: version-1 compatibility, active Linux CI, package consumers, exact-source and private parity where warranted |
+
+Continue independent work when a source is inaccessible. Preserve earlier accepted baselines. No mandatory runtime dependencies, proprietary imports or production changes. Windows remains deferred by owner direction. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
 
 ## R4 — Hardware interface residual work
 

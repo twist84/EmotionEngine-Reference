@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-07",
+  "evidence": "repository metadata and exact revision identity",
+  "limitations": "Source candidates, not completed technical reviews. Repository-level licence metadata is not per-file reuse permission. All reference-only; no implementation, manual or game binary imported.",
+  "records": [
+    {
+      "repository": "ninjadynamics/PS2Docs",
+      "revision": "3a6e97416b0e23c4e94288515adef521cf077682",
+      "branch": "main",
+      "repository_license": null,
+      "stage": "H1/H6",
+      "scope": "Manual archive and reported renderer lessons",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "OpenRAC/rac1-decomp",
+      "revision": "df077d6cb2aec583375d460103fcf2f4fe6dabad",
+      "branch": "main",
+      "repository_license": "GPL-3.0",
+      "stage": "H2",
+      "scope": "Toolchain recipes only; no game code",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "kira-502/decomp-kit",
+      "revision": "3ae9a231d887f187617e25756c7fa866703fa5a1",
+      "branch": "main",
+      "repository_license": "CC0-1.0",
+      "stage": "H2/H4",
+      "scope": "Compiler and overlay tooling",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "Decompollaborate/rabbitizer",
+      "revision": "724a49a5b4dbfb99f1a9e6992e63964fd29c90c8",
+      "branch": "1.x",
+      "repository_license": "MIT",
+      "stage": "H3",
+      "scope": "R5900 selectors and operands",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "Decompollaborate/spimdisasm",
+      "revision": "999252b56aa8c40a2da51626d30cff22a5a03692",
+      "branch": "1.x",
+      "repository_license": "MIT",
+      "stage": "H4",
+      "scope": "Symbol, relocation and overlay observations",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ethteck/splat",
+      "revision": "b35a4414b31725c3b3f423829427b08ccde119dc",
+      "branch": "main",
+      "repository_license": "MIT",
+      "stage": "H4",
+      "scope": "Segmentation and toolchain profiles",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "LostTemplarRH/sce-symbol-scanner",
+      "revision": "211920996aa3655dcd9e8fd5ddeded90ca6caccb",
+      "branch": "master",
+      "repository_license": null,
+      "stage": "H4",
+      "scope": "SDK recognition methodology only",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "open-goal/jak-project",
+      "revision": "acf0c39262c03b9df5f4e2b7ff377c593cd2ae88",
+      "branch": "master",
+      "repository_license": "ISC",
+      "stage": "H4",
+      "scope": "Decompiler analysis; no game assets",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "SandstoneDev/PS2RC",
+      "revision": "8cd56bb6feee32f963d6e430ff0eda85565d1005",
+      "branch": "main",
+      "repository_license": "NOASSERTION",
+      "stage": "H7",
+      "scope": "Differential fixtures",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "frno7/linux",
+      "revision": "82c5894db8469566d45c7f45bf4d3f230ce3da3f",
+      "branch": "ps2-main",
+      "repository_license": "NOASSERTION",
+      "stage": "H5",
+      "scope": "R5900 kernel and MMU",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "frno7/qemu",
+      "revision": "5f48e76da75409ac7aa23716c8a626d8f40539ef",
+      "branch": "r5900",
+      "repository_license": "NOASSERTION",
+      "stage": "H5/H7",
+      "scope": "Scalar execution peer",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "Arawn-Davies/kernelreloaded",
+      "revision": "9619ab7d6846baaba63c9b4037e7eb2e3774feb2",
+      "branch": "main",
+      "repository_license": "GPL-2.0",
+      "stage": "H5",
+      "scope": "Boot and kernel interface evidence",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "andruxaster/ps2-linux",
+      "revision": "4e5c36b4666d28a0917078420fc2bc02ef494f4d",
+      "branch": "main",
+      "repository_license": null,
+      "stage": "H5",
+      "scope": "Modern PS2 Linux policy",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "TamaribaEmu/OpenPS2BIOS",
+      "revision": "85646a49cbf69137389b972fb2eb9c7d104d8ba3",
+      "branch": "main",
+      "repository_license": "MIT",
+      "stage": "H5",
+      "scope": "Open kernel service observations",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "m7kor/Zmbor",
+      "revision": "d3d91a1e38a006b26a01863fe69ab8d6d8e1e6e4",
+      "branch": "main",
+      "repository_license": "GPL-3.0",
+      "stage": "H6/H7",
+      "scope": "PS2Recomp lineage; compare changes, not independent vote",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "libretro/parallel-ps2",
+      "revision": "b21c33b45cfd72a6c81e651a44e2ed38fbd604d9",
+      "branch": "master",
+      "repository_license": "GPL-3.0",
+      "stage": "H6",
+      "scope": "Runtime/JIT and scheduling policy",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2dev/gsKit",
+      "revision": "19e43bcfb40a1ab76feab170385334122e0fe648",
+      "branch": "master",
+      "repository_license": "NOASSERTION",
+      "stage": "H6",
+      "scope": "GS packet and memory management",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2dev/ps2gl",
+      "revision": "881fbae441c69ef1c8b40316e4054b670d364abc",
+      "branch": "master",
+      "repository_license": "LGPL-2.1",
+      "stage": "H6",
+      "scope": "VU1 rendering and DMA submission",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "gcc-mirror/gcc",
+      "revision": "82bc3811be13a463e147c69989f4d4728a14c714",
+      "branch": "master",
+      "repository_license": "GPL-2.0",
+      "stage": "H2",
+      "scope": "Upstream MIPS backend",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "llvm/llvm-project",
+      "revision": "35809df27db6549d657b67e8c84a4df88cae6cf5",
+      "branch": "main",
+      "repository_license": "NOASSERTION",
+      "stage": "H2",
+      "scope": "Upstream comparison baseline, not R5900 fork",
+      "disposition": "reference_only"
+    }
+  ]
+}
