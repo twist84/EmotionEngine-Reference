@@ -70,6 +70,6 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G3.7 [modern binutils short-loop observations](phase-g-binutils.md): independent bounded shape query, exact-source corrected fixture 1/1, structural CI passed, corrected library CI 47842692230 both passed; source-reported erratum only.
 - G4.3 [VCL simulator](phase-g-vcl.md): source comparison of forwarding, interlocks, MAC, Q and completion scope; scoped actual execution completed below.
 
-- G4.4 isolated pinned actual VCL simulator workflow, original finite and exceptional operand fixtures, exact-field comparison with explicitly retained differences; actual CI 47843772596 passed, 19/19 completed cases and 60/60 vector words; 30 expected flag/Q differences retained; native synthetic control passed.
+- G4.4 isolated pinned actual VCL simulator workflow, original finite and exceptional operand fixtures, exact-field comparison with explicitly retained differences; actual CI 47843772596 passed, 19/19 completed cases and 60/60 vector words; 30 expected flag/Q differences retained; native synthetic control and standard library CI 47843772552 both passed.
 
-- G6.4 [recompiler discovery comparison](phase-g-recompilers.md): EERecomp and PS2Recomp pinned source review, independent optional 36–64 byte pointer-family query; fixture/CI pending. No changes to default discovery or ee-elf.
+- G6.4 [recompiler discovery comparison](phase-g-recompilers.md): EERecomp and PS2Recomp pinned source review, independent optional 36–64 byte pointer-family query; exact-source local 1/1; library CI 47844495981 Linux in_progress, Windows in_progress. No changes to default discovery or ee-elf.
