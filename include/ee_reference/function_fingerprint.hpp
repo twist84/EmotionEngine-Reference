@@ -162,21 +162,27 @@ inline std::expected<s_function_fingerprint,e_fingerprint_error> fingerprint_fun
             {
                 return std::unexpected(e::malformed_relocation);
             }
-            // Conservative eight-byte overlap envelope for unknown field
-            // types, not an assertion of their storage size.
-            if (rel->offset >= end || std::uint64_t{rel->offset} + 8u <= offset)
+            // Unknown storage widths are not guessed. A record starting
+            // after the range cannot affect it in this forward-field model;
+            // any unsupported record before its end blocks normalization.
+            if (rel->offset >= end)
             {
                 continue;
             }
-            if (rel->offset < offset || rel->offset % 4u != 0u ||
-                std::uint64_t{rel->offset} + 4u > end)
+            if (rel->type != 4u && rel->type != 5u && rel->type != 6u && rel->type != 10u)
             {
-                // Known four-byte fields wholly before the range are safe.
-                if ((rel->type == 4u || rel->type == 5u || rel->type == 6u || rel->type == 10u) &&
-                    rel->offset % 4u == 0u && std::uint64_t{rel->offset} + 4u <= offset)
-                {
-                    continue;
-                }
+                return std::unexpected(e::unsupported_relocation);
+            }
+            if (rel->offset % 4u != 0u || std::uint64_t{rel->offset} + 4u > bytes->size())
+            {
+                return std::unexpected(e::malformed_relocation);
+            }
+            if (std::uint64_t{rel->offset} + 4u <= offset)
+            {
+                continue;
+            }
+            if (rel->offset < offset || std::uint64_t{rel->offset} + 4u > end)
+            {
                 return std::unexpected(e::malformed_relocation);
             }
             auto& word = result.words[(rel->offset - offset) / 4u];

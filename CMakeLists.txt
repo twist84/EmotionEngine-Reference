@@ -39,6 +39,8 @@ if(EE_REFERENCE_BUILD_TOOLS)
     ee_reference_strict(ee-mwo3)
     add_executable(ee-toolchain src/toolchain.cpp)
     ee_reference_strict(ee-toolchain)
+    add_executable(ee-fingerprint src/fingerprint.cpp)
+    ee_reference_strict(ee-fingerprint)
 endif()
 
 if(EE_REFERENCE_INSTALL)
@@ -62,7 +64,7 @@ if(EE_REFERENCE_INSTALL)
         "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfigVersion.cmake"
         DESTINATION "${ee_reference_package_dir}")
     if(EE_REFERENCE_BUILD_TOOLS)
-        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 ee-toolchain RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 ee-toolchain ee-fingerprint RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     endif()
 endif()
 
@@ -384,6 +386,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             add_test(NAME dwarf1_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dwarf1_interchange.py" $<TARGET_FILE:ee-toolchain>)
+            add_test(NAME fingerprint_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_fingerprint_interchange.py" $<TARGET_FILE:ee-fingerprint>)
             add_test(NAME toolchain_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_toolchain_comments.py" $<TARGET_FILE:ee-toolchain>)

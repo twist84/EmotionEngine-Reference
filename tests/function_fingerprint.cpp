@@ -54,6 +54,11 @@ t_bytes fixture(bool alternate)
     return bytes;
 }
 
+bool is_error(const std::expected<a::s_function_fingerprint,e>& value, e error)
+{
+    return !value && value.error() == error;
+}
+
 int main()
 {
     const auto bytes = fixture(false);
@@ -88,12 +93,12 @@ int main()
     {
         return 4;
     }
-    if (a::fingerprint_function_range(*file,1,0,24,5).error() != e::work_limit ||
-        a::fingerprint_function_range(*file,1,0,24,6,3).error() != e::work_limit ||
-        a::fingerprint_function_range(*file,1,0,24,6,4,1).error() != e::work_limit ||
-        a::fingerprint_function_range(*file,1,1,4).error() != e::invalid_range ||
-        a::fingerprint_function_range(*file,1,0,0).error() != e::invalid_range ||
-        a::fingerprint_function_range(*file,2,0,4).error() != e::invalid_range)
+    if (!is_error(a::fingerprint_function_range(*file,1,0,24,5),e::work_limit) ||
+        !is_error(a::fingerprint_function_range(*file,1,0,24,6,3),e::work_limit) ||
+        !is_error(a::fingerprint_function_range(*file,1,0,24,6,4,1),e::work_limit) ||
+        !is_error(a::fingerprint_function_range(*file,1,1,4),e::invalid_range) ||
+        !is_error(a::fingerprint_function_range(*file,1,0,0),e::invalid_range) ||
+        !is_error(a::fingerprint_function_range(*file,2,0,4),e::invalid_range))
     {
         return 5;
     }
@@ -140,9 +145,21 @@ int main()
     auto executable = bytes;
     put(executable,16,2,2);
     const auto exec = elf::c_file::open(executable);
-    if (!exec || a::fingerprint_function_range(*exec,1,0,24).error() != e::unsupported_file)
+    if (!exec || !is_error(a::fingerprint_function_range(*exec,1,0,24),e::unsupported_file))
     {
         return 11;
+    }
+    auto unknown = bytes;
+    put(unknown,324,258);
+    const auto u = elf::c_file::open(unknown);
+    if (!u || !is_error(a::fingerprint_function_range(*u,1,16,8),e::unsupported_relocation))
+    {
+        return 12;
+    }
+    const auto front = a::fingerprint_function_range(*u,1,0,8);
+    if (!front || front->words.size() != 2u)
+    {
+        return 13;
     }
     return 0;
 }
