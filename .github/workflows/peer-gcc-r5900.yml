@@ -36,7 +36,8 @@ jobs:
           test "$(git -C peer-binutils hash-object gas/config/tc-mips.c)" = 538b69710f5dbc2c69fb0a305f4bb9825aa7b35e
           mkdir "$RUNNER_TEMP/binutils-build"
           cd "$RUNNER_TEMP/binutils-build"
-          "$GITHUB_WORKSPACE/peer-binutils/configure" --target=mipsel-unknown-elf \
+          # This pinned source uses static_assert as a typedef identifier (pre-C23).
+          CFLAGS="-O2 -g -std=gnu17" "$GITHUB_WORKSPACE/peer-binutils/configure" --target=mipsel-unknown-elf \
             --prefix="$RUNNER_TEMP/r5900-toolchain" --disable-nls --disable-werror \
             --disable-gdb --disable-sim --disable-gprofng --disable-gprof --disable-gold
           make -j4 all-gas all-binutils all-ld
