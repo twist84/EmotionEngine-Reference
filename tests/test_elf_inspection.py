@@ -252,6 +252,10 @@ with tempfile.TemporaryDirectory() as directory:
     struct.pack_into("<I", separated, 376, 12)
     gp_report = gp_disp(separated)
     assert not gp_report["pairs"] and len(gp_report["unresolved"]) == 2
+    duplicate_gp = bytearray(data)
+    struct.pack_into("<I", duplicate_gp, 336, 16)
+    gp_report = gp_disp(duplicate_gp)
+    assert not gp_report["pairs"] and len(gp_report["unresolved"]) == 2
     extended_mode = "--mips-rel-extended-halves-json"
     repeated = bytearray(data)
     struct.pack_into("<4I", repeated, 304, 0x3c080001, 0x3c090002, 0x2508ffff, 0x25088000)

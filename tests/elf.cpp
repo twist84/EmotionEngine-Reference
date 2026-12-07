@@ -467,6 +467,9 @@ int main(int argc, char** argv)
         gp_image[261] = 0;
         put(gp_image, 132 + 16, 272);
         put(gp_image, 272, 1);
+        put(gp_image, 276, 0);
+        put(gp_image, 280, 0);
+        put(gp_image, 284, 0);
         put(gp_image, 172 + 4, 9); put(gp_image, 172 + 16, 320);
         put(gp_image, 172 + 20, 16); put(gp_image, 172 + 36, 8);
         put(gp_image, 212 + 4, 1); put(gp_image, 212 + 16, 288);
