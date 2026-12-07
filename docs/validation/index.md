@@ -536,3 +536,5 @@ G3.6 PS2 GDB 90-slot read-only wire payload decoder and synthetic malformed-inpu
 G3.6 exact archive 16067249213 inner SHA 93af7f9fb028b0ba34509d7cad6d2a2513532c30 verified; GCC 14.2/Ninja Release strict target, focused CTest 1/1 passed (0.01 s). Library CI 47840637837 Linux/Windows in_progress. No private regression required for this additive header and test.
 
 G3.6 final CI 47840637837 passed Linux and Windows. G3.7 bounded short-loop shape query and G4.3 simulator source review added; focused synthetic fixture/CI pending. No physical, actual GAS or simulator execution evidence, no shared ELF changes.
+
+G3.7 exact archive 16071080406 inner SHA 4a26527d0134be6dbbb564c810007ea7b71697a7 verified; corrected strict GCC 14.2/Ninja Release target, focused CTest 1/1 passed (0.00 s). Fixture correction: 0xffffffff is valid SD, use SYSCALL for explicit exception boundary. Structural CI 47842537797 passed; corrected library CI 47842692230 both platforms in progress. No shared ELF/discovery change or private regression.
