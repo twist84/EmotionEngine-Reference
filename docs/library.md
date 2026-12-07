@@ -690,3 +690,7 @@ The optional installed `ee-mwo3 <overlay-file>` tool emits version-1 JSON throug
 `ee_reference/dwarf1_associations.hpp` adds reference-coordinate and selected tag metadata observations for parsed DWARF1 sections; `ee-toolchain --dwarf1-associations <elf>` emits the optional report. No executable mapping or function ownership inferred.
 
 Optional compiler research: `tools/collect_mwcc_codegen.py` compiles original source-only probes with caller-supplied compiler/runner and inspects unlinked objects using `ee-elf`. Records exact input/tool/output hashes and flags locally; does not download a compiler or identify a retail build. See [G3 audit](analysis/phase-g-mwcc.md).
+
+### GS storage footprints
+
+`ee_reference/gs_storage_overlap.hpp` builds exact sparse word-bit sets from normalized payload locations or bounded source-observed rectangles. Page/block summaries and conservative per-block union masks are distinct from exact intersections. Optional mask uses physical word coordinates; no FBMSK policy, cache effects or access-order guarantee inferred. See [G5 audit](analysis/phase-g-gs.md).
