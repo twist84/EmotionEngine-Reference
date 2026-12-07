@@ -43,3 +43,8 @@ Additional residual boundaries:
 - I2 residual toolchain distinguishing useful-delay loops and SN executable identity do not become hardware evidence through successful compilation. No licence inference, upstream submissions or production changes.
 
 No new physical measurement, peer rerun or numerical model change is required to close this evidence review. Once the I8.1 software replay gates pass, record scoped I8 acceptance and proceed to I9 with these residuals explicitly nonblocking by owner direction.
+
+
+## I8 final validation
+
+Both jobs in 47939048347 passed 134/134 CTest, all existing checks and both consumers. Both historical integer artifacts independently downloaded and verified; each four-partition grouping has identical coordinates, protocol and native group hashes, 816/816 observations agree. Exact digests and scope recorded in [I8 acceptance](../validation/phase-i8-acceptance.md). I8 accepted; new physical measurements nonblocking. I9 next.

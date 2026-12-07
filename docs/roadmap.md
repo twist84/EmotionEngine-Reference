@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I7 robustness checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase I8 evidence acceptance checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -57,15 +57,15 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 
 | Stage | Scope | Status / acceptance target |
 | --- | --- | --- |
-| I1 | Primary specification audits | Active; alternate GS retrieval failed, rendered review remains open |
+| I1 | Primary specification audits | Scoped prior audit retained; alternate GS retrieval failed, rendered review remains a nonblocking residual |
 | I2 | Compiler/assembler differentials | I2.1 actual pinned GCC/GAS CI passed 16/16; distinguishing GAS short-loop and signed-low relocation controls accepted; GCC/LLVM distinguishing loops and SN Systems identity residual |
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
 | I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
 | I6 | Multi-emulator validation | [Scoped acceptance](validation/phase-i6-acceptance.md): five actual peers, joint grouping validated, final Linux 132/132 and both consumers; no hardware inference |
 | I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 fuzz executions without observed findings, final integrated Linux gate passed |
-| I8 | Physical evidence reconciliation | Owner-approved historical/specification review only; I8.1 additional 816 historical integer observations agree in offline comparison, native replay pending; I8.2 evidence/discrepancy review recorded in [audit](analysis/phase-i-physical-evidence.md); unavailable physical results are nonblocking residuals |
-| I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
+| I8 | Physical evidence reconciliation | [Accepted within scope](validation/phase-i8-acceptance.md): 816/816 historical integer results on both platforms; discrepancies retained; no new physical measurement required |
+| I9 | Integration and acceptance | Next: version-1 compatibility, Linux and Windows gates, both package consumers, sanitizer/fuzz evidence, legacy parity and residual ledger |
 
 ## R4 — Hardware interface residual work
 

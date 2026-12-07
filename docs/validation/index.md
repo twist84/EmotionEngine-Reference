@@ -712,3 +712,5 @@ Final I7 integrated Linux 47936573664 passed. I7 accepted within the recorded sc
 Windows reinstatement 810a55a: matrix 47937471502 passed 134/134 CTest and both consumers on Linux and Windows. I8.1 historical scalar/MMI comparison against pinned ps2autotests 816/816 offline scoped observations, native replay and group CI pending. No new hardware requirement by owner direction.
 
 I8.1 d8d9e99 integrated historical integer replay into both platforms (47939048347 running); structural 47939048359 passed. I8.2 reconciled existing primary, historical, actual peer and synthetic evidence scopes, no model change or new physical requirement. See [I8 audit](../analysis/phase-i-physical-evidence.md). Final I8 software replay gates pending.
+
+I8 final [scoped acceptance](phase-i8-acceptance.md): d8d9e99, structural 47939048359 passed; integrated Linux and Windows 47939048347 passed 134/134 and both consumers, 816/816 historical integer results each. Verified artifact 16113752623 (Linux) and 16113653008 (Windows); identical four-partition coordinate/protocol/native-group hashes. No model change or new hardware requirement; I9 next.
