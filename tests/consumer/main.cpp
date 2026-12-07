@@ -44,6 +44,7 @@
 #include <ee_reference/toolchain_json.hpp>
 #include <ee_reference/vu_memory_overlap.hpp>
 #include <ee_reference/wide_pointer_families.hpp>
+#include <ee_reference/ee_linked_data_flow_json.hpp>
 
 namespace ee = ee_reference;
 static_assert(ee::version_string == "0.1.0");

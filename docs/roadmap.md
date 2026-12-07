@@ -43,7 +43,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
 | H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 actual pinned LLVM objects](analysis/phase-h-llvm.md) validated within fixture scope; GCC/SN Systems, distinguishing short-loop fixture and broader toolchain review pending |
 | H3 | Independent decoder validation | Scoped Rabbitizer H3.1–4 validated: [11981-word selector/context and 37019-word targeted operand differential](analysis/phase-h-decoders.md); broader multi-oracle/effect coverage under H7 |
-| H4 | Advanced static analysis | Active: [H4.1–3 ET_REL fingerprints, symbol ranges, MWo3 overlays and candidate matching](analysis/phase-h-static-analysis.md); H4.4 initial bounded graph low-word propagation locally validated, Linux CI and linked ELF/CLI pending; no inferred ownership |
+| H4 | Advanced static analysis | Active: [H4.1–3 ET_REL fingerprints, symbol ranges, MWo3 overlays and candidate matching](analysis/phase-h-static-analysis.md); H4.4 native graph propagation validated (110/110 Linux); linked ELF/CLI implemented, validation pending; no inferred ownership |
 | H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
 | H6 | Device and runtime observations | Pending: graphics submission, cache, SIF/IPU and runtime ordering; compare lineage, no inferred physical timing |
 | H7 | Validation infrastructure | Pending: bounded corpus, mutation, malformed formats, multi-oracle and evidence coverage |

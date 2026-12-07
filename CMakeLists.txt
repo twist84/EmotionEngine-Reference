@@ -41,6 +41,8 @@ if(EE_REFERENCE_BUILD_TOOLS)
     ee_reference_strict(ee-toolchain)
     add_executable(ee-fingerprint src/fingerprint.cpp)
     ee_reference_strict(ee-fingerprint)
+    add_executable(ee-data-flow src/data_flow.cpp)
+    ee_reference_strict(ee-data-flow)
 endif()
 
 if(EE_REFERENCE_INSTALL)
@@ -64,7 +66,7 @@ if(EE_REFERENCE_INSTALL)
         "${CMAKE_CURRENT_BINARY_DIR}/EmotionEngineReferenceConfigVersion.cmake"
         DESTINATION "${ee_reference_package_dir}")
     if(EE_REFERENCE_BUILD_TOOLS)
-        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 ee-toolchain ee-fingerprint RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+        install(TARGETS ee-disasm ee-elf ee-hw ee-mwo3 ee-toolchain ee-fingerprint ee-data-flow RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     endif()
 endif()
 
@@ -264,6 +266,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_ee_data_flow_tests)
     add_test(NAME reference_ee_data_flow COMMAND ee_ee_data_flow_tests)
 
+    add_executable(ee_ee_linked_data_flow_tests tests/ee_linked_data_flow.cpp)
+    ee_reference_strict(ee_ee_linked_data_flow_tests)
+    add_test(NAME reference_ee_linked_data_flow COMMAND ee_ee_linked_data_flow_tests)
+
     add_executable(ee_ee_flow_tests tests/ee_flow.cpp)
     ee_reference_strict(ee_ee_flow_tests)
     add_test(NAME reference_ee_flow COMMAND ee_ee_flow_tests)
@@ -406,6 +412,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_symbol_overlay_interchange.py"
                     $<TARGET_FILE:ee-fingerprint> $<TARGET_FILE:ee-mwo3>)
+            add_test(NAME ee_data_flow_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_ee_data_flow_interchange.py" $<TARGET_FILE:ee-data-flow>)
             add_test(NAME function_matching_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_function_matching_interchange.py" $<TARGET_FILE:ee-fingerprint>)
