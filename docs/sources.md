@@ -99,3 +99,5 @@ The existing pinned projects Play!, frno7 QEMU, DobieStation, Iris and PCSX2 are
 ## Phase I8 historical integer evidence
 
 The existing [ps2autotests pin](https://github.com/unknownbrackets/ps2autotests/tree/97469ffbed8631277b94e28d01dabd702aa97ef3) was not advanced. [I8 acceptance](validation/phase-i8-acceptance.md) records exact blob checks and 816 historical scalar/MMI result comparisons on both platforms. The source/setup distinction between scalar low64 and packed full128 is preserved in the [evidence audit](analysis/phase-i-physical-evidence.md). These are existing published expected transcripts, not new console runs. No upstream source or transcript content vendored.
+
+I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exact public PS2DEV GCC 3.2.3 patch blob d05fc369bfbf9e8e9756a7f05ee353f03b0c5de0 at 33030016e8d4d4f95ec62b0e088361c3cbe9aca3 and OpenRAC public build recipe blob 60056aab44d3dba64102439723204d9afe6b683d. Source-inspected target/loop policy, optional original fixture build pending; commercial compiler attribution remains secondary, no binary import.

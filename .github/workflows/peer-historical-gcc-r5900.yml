@@ -1,0 +1,86 @@
+name: Optional historical PS2DEV GCC 3.2.3 object observations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/probe_historical_gcc_r5900.py'
+      - '.github/workflows/peer-historical-gcc-r5900.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  historical-gcc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flex bison texinfo patch
+          gcc --version
+      - name: Build independent native object inspector
+        run: c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/llvm_r5900_object.cpp -o "$RUNNER_TEMP/r5900-object"
+      - uses: actions/checkout@v4
+        with:
+          repository: ps2dev/binutils-gdb
+          ref: 530530b9df4ca59bb66fa01f31a6fc5600f67c97
+          path: peer-binutils
+          persist-credentials: false
+      - name: Verify and build pinned binutils
+        run: |
+          test "$(git -C peer-binutils rev-parse HEAD)" = 530530b9df4ca59bb66fa01f31a6fc5600f67c97
+          test "$(git -C peer-binutils hash-object gas/config/tc-mips.c)" = 538b69710f5dbc2c69fb0a305f4bb9825aa7b35e
+          mkdir "$RUNNER_TEMP/binutils-build"
+          cd "$RUNNER_TEMP/binutils-build"
+          # This pinned source uses static_assert as a typedef identifier (pre-C23).
+          CFLAGS="-O2 -g -std=gnu17" "$GITHUB_WORKSPACE/peer-binutils/configure" --target=mipsel-unknown-elf \
+            --prefix="$RUNNER_TEMP/r5900-toolchain" --disable-nls --disable-werror \
+            --disable-gdb --disable-sim --disable-gprofng --disable-gprof --disable-gold
+          make -j4 all-gas all-binutils all-ld
+          make install-gas install-binutils install-ld
+          git -C "$GITHUB_WORKSPACE/peer-binutils" diff --exit-code
+      - uses: actions/checkout@v4
+        with:
+          repository: ps2dev/ps2toolchain
+          ref: 33030016e8d4d4f95ec62b0e088361c3cbe9aca3
+          path: peer-historical-patch
+          persist-credentials: false
+      - name: Verify public source archive and patch
+        run: |
+          test "$(git -C peer-historical-patch rev-parse HEAD)" = 33030016e8d4d4f95ec62b0e088361c3cbe9aca3
+          test "$(git -C peer-historical-patch hash-object patches/gcc-3.2.3-PS2.patch)" = d05fc369bfbf9e8e9756a7f05ee353f03b0c5de0
+          echo "0f563efed36319b8ad08c343aa324286c7c4038a239faa926826bde2e0afcfc7  peer-historical-patch/patches/gcc-3.2.3-PS2.patch" | sha256sum -c -
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 https://ftp.gnu.org/gnu/gcc/gcc-3.2.3/gcc-3.2.3.tar.bz2 -o gcc-3.2.3.tar.bz2
+          echo "9229434cfdfb79d3183149ac09e1093be642d4be377cc491e75c23b856243fda  gcc-3.2.3.tar.bz2" | sha256sum -c -
+          tar -xjf gcc-3.2.3.tar.bz2
+          cd gcc-3.2.3
+          patch --batch -p1 < "$GITHUB_WORKSPACE/peer-historical-patch/patches/gcc-3.2.3-PS2.patch"
+      - name: Build historical C frontend without target libraries
+        run: |
+          mkdir "$RUNNER_TEMP/historical-build"
+          cd "$RUNNER_TEMP/historical-build"
+          export CFLAGS="-O2 -std=gnu89 -fno-strict-aliasing -fcommon -D_FILE_OFFSET_BITS=64"
+          "$RUNNER_TEMP/gcc-3.2.3/configure" --target=ee --enable-languages=c \
+            --with-newlib --without-headers --disable-shared --disable-threads \
+            --disable-multilib --disable-nls
+          make -j4 all-libiberty CFLAGS="$CFLAGS" MAKEINFO=true
+          make -C gcc -j4 cc1 xgcc cpp0 stmp-int-hdrs CFLAGS="$CFLAGS" MAKEINFO=true
+      - name: Execute independent C fixtures and assemble separately
+        run: |
+          python3 -W error tests/probe_historical_gcc_r5900.py \
+            --gcc "$RUNNER_TEMP/historical-build/gcc/xgcc" \
+            --as "$RUNNER_TEMP/r5900-toolchain/bin/mipsel-unknown-elf-as" \
+            --inspector "$RUNNER_TEMP/r5900-object" \
+            --output "$RUNNER_TEMP/historical-gcc-objects"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-gcc-objects
+          path: ${{ runner.temp }}/historical-gcc-objects
+          retention-days: 7
+          if-no-files-found: warn
