@@ -532,3 +532,5 @@ Final G5.2 library CI 47836471072 both passed. G6.3 library CI 47837557133 both 
 G7.1 final CI 47838192644: Linux and Windows completed successfully. Existing exact-source local result 1/1. G2.1 documentation-only COP1 source comparison of four pinned peers; no new executable test, peer execution, shared ELF change or hardware recording. No private regression warranted.
 
 G3.6 PS2 GDB 90-slot read-only wire payload decoder and synthetic malformed-input fixture added; CI pending. No prior ABI/interchange or shared ELF changes. No actual peer session.
+
+G3.6 exact archive 16067249213 inner SHA 93af7f9fb028b0ba34509d7cad6d2a2513532c30 verified; GCC 14.2/Ninja Release strict target, focused CTest 1/1 passed (0.01 s). Library CI 47840637837 Linux/Windows in_progress. No private regression required for this additive header and test.
