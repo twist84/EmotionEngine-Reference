@@ -1,5 +1,6 @@
 #include <ee_reference/mwo3_json.hpp>
 #include <ee_reference/mwo_header_json.hpp>
+#include <ee_reference/mwo3_entries_json.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -12,13 +13,14 @@ int main(int argc,char** argv)
 {
     int status = 1;
     const bool neutral = argc == 3 && std::string_view(argv[1]) == "--observe-header";
-    if (argc != 2 && !neutral)
+    const bool entries = argc == 3 && std::string_view(argv[1]) == "--entries";
+    if (argc != 2 && !neutral && !entries)
     {
-        std::cerr << "usage: ee-mwo3 [--observe-header] <overlay-file>\n";
+        std::cerr << "usage: ee-mwo3 [--observe-header|--entries] <overlay-file>\n";
     }
     else
     {
-        std::ifstream stream(argv[neutral ? 2 : 1],std::ios::binary | std::ios::ate);
+        std::ifstream stream(argv[neutral || entries ? 2 : 1],std::ios::binary | std::ios::ate);
         const auto end = stream.tellg();
         constexpr std::uint64_t max_file_bytes = 256ULL * 1024ULL * 1024ULL;
         if (!stream || end < std::streampos{0} ||
@@ -65,6 +67,22 @@ int main(int argc,char** argv)
                     case elf::e_mwo3_error::payload_size: break;
                     }
                     std::cerr << "error: " << reason << '\n';
+                }
+                else if (entries)
+                {
+                    const auto report = elf::observe_mwo3_entries(*image);
+                    if (!report)
+                    {
+                        std::cerr << "error: invalid text coordinates or exceeded observation budget\n";
+                    }
+                    else
+                    {
+                        std::cout.imbue(std::locale::classic());
+                        if (elf::write_mwo3_entries_json(std::cout,*report))
+                        {
+                            status=0;
+                        }
+                    }
                 }
                 else
                 {

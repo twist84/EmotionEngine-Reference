@@ -746,3 +746,7 @@ MWo3 v1 qualification: `bss_start`, `bss_start_repeat` and related candidate pla
 ### DWARF 1 association observations
 
 `ee-toolchain --dwarf1-associations <elf>` emits `kind=elf_dwarf1_associations`, v1, per-section indices and file offsets. `references` contains source/attribute section offsets, raw identifier and target, coordinate class (`entry`, `padding`, `short_record`, `zero_tail`, `interior`, `outside`), strict forward flag and CU sibling-end candidate flag. `metadata` retains CU/global/static/inline/entry-point tags, ordered raw name/producer hex lists, low/high PC arrays and numeric `range_status` (`missing`, `duplicate`, `reversed`, `empty`, `ordered`). None implies resolved executable mapping or function ownership. No recursion, relocation or changes to raw-mode output.
+
+### MWo3 entry observations
+
+`ee-mwo3 --entries <file>` emits `kind=mwo3_entry_observations`, version 1, selected header-inclusive profile, raw number/load, widened text interval, text/data word counts and data tail byte count, external count (zero in CLI). Each observation retains evidence kind, target/target word, nullable absolute source file offset, source word and opaque decimal-string external key. Repeated evidence retained in scan order. Entry shapes are provisional; no reachability, owner or active overlay inferred. Default record unchanged.

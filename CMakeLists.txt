@@ -299,6 +299,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_mwo_header_tests)
     add_test(NAME reference_mwo_header COMMAND ee_mwo_header_tests)
 
+    add_executable(ee_mwo3_entry_tests tests/mwo3_entries.cpp)
+    ee_reference_strict(ee_mwo3_entry_tests)
+    add_test(NAME reference_mwo3_entries COMMAND ee_mwo3_entry_tests)
+
     add_executable(ee_mwo3_tests tests/mwo3.cpp)
     ee_reference_strict(ee_mwo3_tests)
     add_test(NAME reference_mwo3 COMMAND ee_mwo3_tests)
@@ -343,6 +347,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             add_test(NAME toolchain_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_toolchain_comments.py" $<TARGET_FILE:ee-toolchain>)
+            add_test(NAME mwo3_entry_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mwo3_entries.py" $<TARGET_FILE:ee-mwo3>)
             add_test(NAME mwo3_cli_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mwo3_interchange.py" $<TARGET_FILE:ee-mwo3>)
