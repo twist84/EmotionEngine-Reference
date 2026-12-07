@@ -14,12 +14,12 @@ int main()
 {
     constexpr auto canonical=ee::decode_ee(0x4bc209ffu);
     constexpr auto modified=ee::decode_ee(0x4b8209ffu);
-    if (!canonical.instruction || canonical.instruction!=modified.instruction ||
+    if (canonical.instruction!=modified.instruction ||
         canonical.instruction->name!="vclipw" ||
         canonical.status!=ee::e_selector_status::recognized ||
         modified.status!=ee::e_selector_status::recognized ||
-        ee::specified_encoding_fields(*canonical.instruction,canonical.word)!=ee::e_spec_constraint::matches ||
-        ee::specified_encoding_fields(*modified.instruction,modified.word)!=ee::e_spec_constraint::outside)
+        ee::specified_encoding_fields(*canonical.instruction,canonical.raw)!=ee::e_spec_constraint::matches ||
+        ee::specified_encoding_fields(*modified.instruction,modified.raw)!=ee::e_spec_constraint::outside)
     {
         return 1;
     }
