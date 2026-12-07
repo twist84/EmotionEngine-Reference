@@ -512,3 +512,5 @@ G3.1 final CI 47830697366 Linux/Windows 84/84, both package consumer modes; G3.2
 G3.2 final Windows CI 47831280035 passed. G3.3 primary format text reviewed, independent bounded DWARF1 native/CLI fixtures added; CI pending. No shared ELF inspection change.
 
 G3.3 exact archive 16065268687, inner SHA 04c53bff4a250f6d59637394fab1d0e272e06f8d verified, GCC 14.2/Ninja Release focused 4/4 (2.06 s). G3.4 optional DWARF1 reference and range observation native API/CLI fixture implemented; CI pending. No shared ee-elf source/header changes.
+
+G3.5 original compiler-comparison C/C++ probes and explicit-tool provenance collector added, synthetic contract test pending CI. No proprietary compiler execution or source import.

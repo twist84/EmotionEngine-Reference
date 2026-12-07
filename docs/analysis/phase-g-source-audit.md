@@ -52,3 +52,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G3 [CodeWarrior compiler/linker identification](phase-g-mwcc.md): pinned secondary source, private metadata-only confirmation and conflicting overlay interpretation; compiler version unresolved.
 
 - G3.1/2 [CodeWarrior profile and toolchain metadata](phase-g-mwcc.md): neutral MWo header and standalone ELF toolchain CLI; exact local 5/5 combined, four private metadata-only replays. G3.1 both platforms passed; G3.2 Linux passed, Windows in_progress. G3.3 DWARF1 preliminary source review; implementation pending.
+
+- G3.3–5 [DWARF1 and compiler codegen evidence](phase-g-mwcc.md): bounded raw/association metadata, independently authored probe fixtures and optional provenance collector. Exact local DWARF tests passed; actual MWCC comparison not yet performed.
