@@ -39,3 +39,24 @@ Implementation [03c5829](https://github.com/twist84/EmotionEngine-Reference/comm
 Exact archive 16079076421 inner SHA 03c582969a27ea56bb242e383e38c85acf3a1451 verified. Local GCC 14.2 strict C++23 inspector build and Python compile passed. Local Clang 17 generic MIPS III n32 assembly control (explicitly NOT R5900) produced ELF flags 0x20000021, five executable words (ADDIU/JAL/SLL/JR/SLL), R_MIPS_26 raw relocation info 516 at section-relative offset 4, external_symbol bytes preserved; inspector and Python summary passed. Truncated three-byte object rejected with status 2. This verifies inspector path only, not actual pinned LLVM target behavior. At handover [LLVM CI 47862223464](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47862223464) active, [Linux library CI 47862223424](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47862223424) active; no completed R5900 object run yet. Continue H4/H1 independent work while the expensive job runs; review actual result separately. Windows deferred, no shared inspection or private regression change.
 
 First optional job 47862223464 (146779045418) reached verified pinned checkout and native inspector build, then failed configuration at llvm/CMakeLists.txt:719 because sparse checkout omitted required libc common utilities. Pinned cmake/Modules/FindLibcCommonUtils.cmake establishes that the directory is required for the interface header target independently of building a libc runtime. Correct sparse checkout to include libc; no upstream source patch or runtime dependency introduced. Linux library CI 47862223424 passed; actual compiler fixture results remain pending corrected workflow.
+
+### H2.3 actual pinned compiler results — 2026-12-07
+
+[Corrected optional CI 47862982313](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47862982313), job 146781734891, passed all steps including actual fixture execution. Exact contributor source c8583461439e7c1fcd32798b99a2d8c75a74b277 and required Mips.td blob verified by workflow; host Clang 21.1.8, MIPS-only LLVM 24.0.0git llc/llvm-mc, N32 little-endian ELF. 1902 build steps completed; fixture gate errors empty. Artifact 16081324314 report SHA-256 50080c5d6e2430ed4a5db4230082c332eadb097fd352a254f911081a8e676cb6; llc 8fb8f7bfa98441d45bb5f898a8644f5efbad34118baa3a8231c91b597fc2463a, llvm-mc 4df3065d62f4e771c4479fc3c01263994ec29d98e56a3c2caf3d5ad0b80ceca5, CI native inspector ea854c6a35a0d9b750510ffb84080765d451697a7c2d2cb05dd1e22d49fc027e. Local recomputed all 19 source hashes and 14 object hashes from artifact. Strict GCC 14.2 build of unchanged inspector from exact archive 16080743243 (73a0bed410264df0dbcafc97e1dd869cf6b0547d) reproduced all 14 native output TSV files byte-for-byte. No local R5900 compiler execution; actual compilation was CI.
+
+All 14 positive object fixtures produced ELF flags 0x20920025, R5900 machine flag true; 75/75 executable words recognized, zero outside-primary-fixed-field observations. Three independent assembler encoding controls PSLLH 700a48f4, SQRT.S 460b00c4, VADD 4beb21e8 matched. Five negative DMULT/DDIV/LL/SC/ADD.D each exited 1 with explicit CPU-feature rejection. No generic target fallback.
+
+| IR fixture | Actual scoped observation |
+| --- | --- |
+| widen | JR + PMULTW 70851309 in delay word |
+| divide64 | JAL relocation to __divdi3, no DMULT/DDIV |
+| atomic | JAL relocation to __atomic_fetch_add_4, no LL/SC |
+| finite_fadd | JR + ADD.S 460d6000 (nnan+ninf) |
+| strict_fadd | JAL relocation to __addsf3, no hardware ADD.S |
+| mmi | LQ x2, PADDW, SQ |
+| shuffle | PCPYUD 70410ba9, PXOR, LQ x3, SQ; HI16/LO16 to constant section |
+| vu0_abi | JR + VADD 4bed6068, VF1 destination, VF12/VF13 sources |
+| vu0_memory | LQC2 x2, VMUL 4be2086a, SQC2 |
+| loop_fix / loop_no_fix | identical eight words; loop SW/ADDIU/BNE/NOP. Workaround toggling does not distinguish this canonical NOP-delay fixture; no claim of erratum validation. Object hashes differ due to file symbol names. |
+
+H2.3 actual pinned compiler pipeline accepted within fixture scope. No claim of physical instruction execution, complete compiler behavior, retail ABI or erratum correctness. A stronger useful-delay short-loop fixture and additional GCC/SN Systems source review remain H2 residuals. No need to rebuild compiler for documentation-only updates. Artifact is original synthetic source/object evidence, not proprietary input. See [H4 actual-object cross-check](phase-h-static-analysis.md).

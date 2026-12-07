@@ -41,7 +41,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | Stage | Scope | Status / acceptance target |
 | --- | --- | --- |
 | H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
-| H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 optional pinned object pipeline](analysis/phase-h-llvm.md); actual compiler build active, GCC/SN Systems and broader toolchain review pending |
+| H2 | Compiler and assembler consolidation | Active: [H2.1–2 source review, H2.3 actual pinned LLVM objects](analysis/phase-h-llvm.md) validated within fixture scope; GCC/SN Systems, distinguishing short-loop fixture and broader toolchain review pending |
 | H3 | Independent decoder validation | Scoped Rabbitizer H3.1–4 validated: [11981-word selector/context and 37019-word targeted operand differential](analysis/phase-h-decoders.md); broader multi-oracle/effect coverage under H7 |
 | H4 | Advanced static analysis | Active: [H4.1 ET_REL fingerprints, H4.2 symbol ranges and MWo3 overlay inventories](analysis/phase-h-static-analysis.md); candidate correlation and data-flow evidence pending; no inferred ownership |
 | H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
