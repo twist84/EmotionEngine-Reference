@@ -11,7 +11,7 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 
 ## Next action — R5 historical numerical evidence
 
-R2 is accepted. Review original F4, identify independently verifiable historical hardware recordings, preserve exact provenance, compare unchanged expected results against distinct mathematical and source-observed numerical candidates. Do not count repeated transcripts as new evidence; unresolved physical behavior remains separate. See [R2 acceptance](docs/validation/r2-vu-acceptance.md) and [F4 acceptance](docs/validation/phase-f-acceptance.md).
+R2 is accepted. R5.1 implemented: two independently reported VU multiplier pairs, mathematical 1/2, source-observed 2/2; local standalone fixture passed, integrated CI pending. Continue R5.2 pinned numerical-source comparisons and provenance assessment, then R5.3 residual FDIV/EFU, conversion, ACC and flag dispositions and scoped acceptance. See [R5 numerical audit](docs/validation/r5-numerical-audit.md). Do not count repeated transcripts as new hardware evidence. See [R2 acceptance](docs/validation/r2-vu-acceptance.md) and [F4 acceptance](docs/validation/phase-f-acceptance.md).
 
 ## Accepted baselines — do not reopen without new evidence
 

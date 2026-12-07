@@ -461,3 +461,7 @@ R2.3 dependency/publication/flag queries: rendered EE-VU pp.40–41,44–46,48�
 ## R2 integrated acceptance (2026-12-07)
 
 Implementation 2ca8282, fixture correction d61a1b9. CI 47819118779 Linux/Windows both 75/75 CTest, historical comparisons and installed/embedded consumers. Verified inner git archive SHA, GCC 14.2 Release focused 8/8; ee-elf SHA-256 identical to R1/R3/R4. [R2 acceptance](r2-vu-acceptance.md) records scope, archive identity, exact hashes and residual evidence. No fresh retail or physical hardware execution.
+
+## R5.1 independent reported multiplier cases (2026-12-07)
+
+Separately reported retail SCPH-90K results with inspected console-output image: two distinct raw operand/result pairs sufficiently specified, mathematical 1/2 and source-observed primitive 2/2, local GCC 14.2 Release standalone fixture against exact R2 headers. Full seven-case reporter results not independently replayed. New CTest pending. [R5 numerical audit](r5-numerical-audit.md) records provenance, identity and exact results; no new physical execution or duplicate corpus count.
