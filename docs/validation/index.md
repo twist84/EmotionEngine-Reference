@@ -710,3 +710,5 @@ Final I7 integrated Linux 47936573664 passed. I7 accepted within the recorded sc
 2026-12-07: Owner authorised routine Windows CI resumption. Standalone library matrix restored to ubuntu-latest and windows-latest; existing Windows-specific checks retained. First resumed Windows gate pending. Optional Linux-only evidence workflows unchanged.
 
 Windows reinstatement 810a55a: matrix 47937471502 passed 134/134 CTest and both consumers on Linux and Windows. I8.1 historical scalar/MMI comparison against pinned ps2autotests 816/816 offline scoped observations, native replay and group CI pending. No new hardware requirement by owner direction.
+
+I8.1 d8d9e99 integrated historical integer replay into both platforms (47939048347 running); structural 47939048359 passed. I8.2 reconciled existing primary, historical, actual peer and synthetic evidence scopes, no model change or new physical requirement. See [I8 audit](../analysis/phase-i-physical-evidence.md). Final I8 software replay gates pending.
