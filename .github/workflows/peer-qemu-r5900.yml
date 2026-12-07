@@ -36,6 +36,18 @@ jobs:
           git -C peer-qemu diff --exit-code
           git rev-parse HEAD > "$RUNNER_TEMP/qemu-evidence/reference-revision.txt"
           python3 -W error tests/test_qemu_r5900_peer.py
+      - name: Initialise exact required gitlinks
+        run: |
+          cd peer-qemu
+          git config submodule.ui/keycodemapdb.url https://github.com/qemu/keycodemapdb.git
+          git config submodule.tests/fp/berkeley-testfloat-3.url https://github.com/qemu/berkeley-testfloat-3.git
+          git config submodule.tests/fp/berkeley-softfloat-3.url https://github.com/qemu/berkeley-softfloat-3.git
+          sh scripts/git-submodule.sh update ui/keycodemapdb tests/fp/berkeley-testfloat-3 tests/fp/berkeley-softfloat-3
+          git submodule status ui/keycodemapdb tests/fp/berkeley-testfloat-3 tests/fp/berkeley-softfloat-3 > "$RUNNER_TEMP/qemu-evidence/submodules.txt"
+          if grep -Eq '^[-+U]' "$RUNNER_TEMP/qemu-evidence/submodules.txt"; then
+            exit 1
+          fi
+          git diff --exit-code
       - name: Install legacy build prerequisites
         run: |
           sudo apt-get update
@@ -50,6 +62,8 @@ jobs:
           make -C "$RUNNER_TEMP/qemu-build" -j 4 2>&1 | tee "$RUNNER_TEMP/qemu-evidence/build.log"
           git -C peer-qemu diff --submodule=diff > "$RUNNER_TEMP/qemu-evidence/post-build.diff"
           git -C peer-qemu diff --exit-code
+          git -C peer-qemu submodule status ui/keycodemapdb tests/fp/berkeley-testfloat-3 tests/fp/berkeley-softfloat-3 > "$RUNNER_TEMP/qemu-evidence/post-build-submodules.txt"
+          cmp "$RUNNER_TEMP/qemu-evidence/submodules.txt" "$RUNNER_TEMP/qemu-evidence/post-build-submodules.txt"
           qemu="$RUNNER_TEMP/qemu-build/mips64el-linux-user/qemu-mips64el"
           sha256sum "$qemu" > "$RUNNER_TEMP/qemu-evidence/executable.sha256"
           "$qemu" --version > "$RUNNER_TEMP/qemu-evidence/version.txt"
