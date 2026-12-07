@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 139u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 161u)
     {
         return 7;
     }
@@ -318,6 +318,95 @@ int main()
                 return 34;
             }
         }
+    }
+    struct s_memory_case
+    {
+        unsigned opcode;
+        std::string_view name;
+        unsigned alignment;
+    };
+    constexpr s_memory_case memory_cases[] =
+    {
+        {32u,"lb",1u},
+        {36u,"lbu",1u},
+        {55u,"ld",8u},
+        {26u,"ldl",1u},
+        {27u,"ldr",1u},
+        {33u,"lh",2u},
+        {37u,"lhu",2u},
+        {35u,"lw",4u},
+        {34u,"lwl",1u},
+        {38u,"lwr",1u},
+        {39u,"lwu",4u},
+        {40u,"sb",1u},
+        {63u,"sd",8u},
+        {44u,"sdl",1u},
+        {45u,"sdr",1u},
+        {41u,"sh",2u},
+        {43u,"sw",4u},
+        {42u,"swl",1u},
+        {46u,"swr",1u},
+        {30u,"lq",16u},
+        {31u,"sq",16u},
+        {51u,"pref",0u},
+    };
+    for (const auto& entry : memory_cases)
+    {
+        const auto opcode = entry.opcode << 26u;
+        const auto canonical = ee::decode_ee(opcode);
+        if (!canonical.instruction || canonical.instruction->name != entry.name)
+        {
+            return 35;
+        }
+        for (unsigned imm = 0u; imm < 65536u; ++imm)
+        {
+            const auto word = opcode | 0x03ff0000u | imm;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 36;
+            }
+            const auto base = 0xfffffff8u;
+            const auto offset = static_cast<std::int64_t>(imm) - (imm >= 32768u ? 65536 : 0);
+            const auto effective = static_cast<std::uint32_t>(static_cast<std::int64_t>(base) + offset);
+            const auto address = ee::specified_integer_memory_address(word,base);
+            if (entry.alignment == 0u)
+            {
+                if (address)
+                {
+                    return 37;
+                }
+            }
+            else if (!address || address->effective != effective ||
+                address->translation_address != (entry.alignment == 16u ? effective / 16u * 16u : effective) ||
+                address->alignment_fault != (entry.alignment != 16u && effective % entry.alignment != 0u))
+            {
+                return 38;
+            }
+        }
+        // Every base and data register, including GPR0, at offset -1.
+        for (unsigned rs = 0u; rs < 32u; ++rs)
+        {
+            for (unsigned rt = 0u; rt < 32u; ++rt)
+            {
+                const auto word = opcode | (rs << 21u) | (rt << 16u) | 0xffffu;
+                if (ee::decode_ee(word).instruction != canonical.instruction ||
+                    ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+                {
+                    return 39;
+                }
+                const auto address = ee::specified_integer_memory_address(word,17u);
+                if (entry.alignment != 0u && (!address || address->effective != (rs == 0u ? 0xffffffffu : 16u)))
+                {
+                    return 40;
+                }
+            }
+        }
+    }
+    if (ee::specified_integer_memory_address(0u,0u) ||
+        ee::specified_integer_memory_address(0x08000000u,0u))
+    {
+        return 41;
     }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {

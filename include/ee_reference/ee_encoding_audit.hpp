@@ -85,6 +85,51 @@ constexpr e_spec_constraint specified_branch_link_source(std::uint32_t word)
     return ((word >> 21u) & 31u) == 31u ? e_spec_constraint::outside : e_spec_constraint::matches;
 }
 
+// EE-ISA pp.69-84,97-103,116-119,141,287: this is only
+// the virtual address/alignment projection of integer memory operations.
+// Merge transfers retain the original address for translation; physical
+// byte selection, privilege, TLB, cache and exception delivery are external.
+struct s_ee_memory_address
+{
+    std::uint32_t effective;
+    std::uint32_t translation_address;
+    bool alignment_fault;
+};
+
+constexpr std::optional<s_ee_memory_address> specified_integer_memory_address(
+    std::uint32_t word, std::uint32_t base_low32)
+{
+    unsigned alignment = 1u;
+    bool mask_quadword = false;
+    switch (word >> 26u)
+    {
+        case 32u: case 36u: case 40u:
+        case 26u: case 27u: case 34u: case 38u:
+        case 44u: case 45u: case 42u: case 46u:
+            break;
+        case 33u: case 37u: case 41u:
+            alignment = 2u;
+            break;
+        case 35u: case 39u: case 43u:
+            alignment = 4u;
+            break;
+        case 55u: case 63u:
+            alignment = 8u;
+            break;
+        case 30u: case 31u:
+            mask_quadword = true;
+            break;
+        default:
+            return {};
+    }
+    const auto raw_offset = word & 0xffffu;
+    const auto offset = raw_offset | ((raw_offset & 0x8000u) != 0u ? 0xffff0000u : 0u);
+    const auto base = ((word >> 21u) & 31u) == 0u ? 0u : base_low32;
+    const std::uint32_t effective = base + offset;
+    return s_ee_memory_address{effective, mask_quadword ? effective & ~0xfu : effective,
+        (effective & (alignment - 1u)) != 0u};
+}
+
 enum class e_ee_pmfhl_format { lw, uw, slw, lh, sh };
 
 // EE-ISA v6.0 pp.227–229,231,233. The broad PMFHL leaf
