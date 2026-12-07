@@ -1,6 +1,7 @@
 #include <ee_reference/elf.hpp>
 #include <ee_reference/mips_relocations.hpp>
 #include <ee_reference/mips_gp_relocations.hpp>
+#include <ee_reference/mips_field_relocations.hpp>
 
 #include <array>
 #include <fstream>
@@ -499,6 +500,54 @@ int main(int argc, char** argv)
         {
             return 40;
         }
+    }
+    {
+        using field_model = elf::e_field_model;
+        for (std::uint32_t low = 0; low < 65536u; ++low)
+        {
+            const auto a = static_cast<std::int64_t>(low) - (low >= 32768u ? 65536 : 0);
+            for (const auto delta : {0u, 4u, 0x7ffcu, 0xfffffffcu})
+            {
+                const elf::s_field_terms terms{delta, 0, 0, delta, delta, field_model::external};
+                const auto half = elf::project_mips_field(1, low, terms);
+                const auto expected = static_cast<std::uint32_t>(a + delta);
+                if (!half || half->projected != (expected & 0xffffu) || half->value != expected)
+                {
+                    return 41;
+                }
+                auto scaled_terms = terms;
+                scaled_terms.model = field_model::pc16_scaled;
+                const auto scaled = elf::project_mips_field(10, 0x10000000u | low, scaled_terms);
+                const auto bytes = static_cast<std::uint32_t>(a * 4 + delta);
+                const auto signed_bytes = static_cast<std::int64_t>(bytes) -
+                    (bytes >= 0x80000000u ? 0x100000000LL : 0LL);
+                if (!scaled || scaled->value != bytes ||
+                    scaled->projected != (0x10000000u | ((bytes >> 2u) & 0xffffu)) ||
+                    scaled->fits_signed16 != (signed_bytes >= -131072 && signed_bytes <= 131068))
+                {
+                    return 42;
+                }
+                auto unscaled_terms = terms;
+                unscaled_terms.model = field_model::pc16_unscaled;
+                const auto unscaled = elf::project_mips_field(10, 0x10000000u | low, unscaled_terms);
+                if (!unscaled || unscaled->value != expected ||
+                    unscaled->projected != (0x10000000u | (expected & 0xffffu)))
+                {
+                    return 43;
+                }
+            }
+        }
+        constexpr elf::s_field_terms external{4, 0x0ffffffcu, 8, 0xffff8000u, 4, field_model::external};
+        constexpr auto jump = elf::project_mips_field(4, 0x0bffffffu, external);
+        static_assert(jump && jump->value == 0 && jump->projected == 0x08000000u &&
+            jump->jump_region_matches == false && jump->decoded_jump_target == 0x10000000u);
+        constexpr auto got_high = elf::project_mips_field(21, 0x3c080001u, external);
+        static_assert(got_high && got_high->projected == 0x3c080001u);
+        static_assert(elf::project_mips_field(3, 1, external)->value == 0xfffffffdu);
+        static_assert(!elf::project_mips_field(1, 0x10000u, external));
+        static_assert(!elf::project_mips_field(5, 0, external));
+        static_assert(!elf::project_mips_field(9, 0,
+            {0, 0, 0, 0, 0, field_model::local_section}));
     }
     if (argc == 4)
     {

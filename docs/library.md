@@ -626,3 +626,5 @@ Ordinary MIPS REL halfword observations: `<ee_reference/mips_relocations.hpp>`, 
 R3.2 opt-in `observe_extended_mips_halves` / `--mips-rel-extended-halves-json FILE` preserves strict adjacent observations and adds bounded historical GNU consecutive-high and contextual orphan-low candidates. `project_mips_low(word, symbol_term)` projects just the low field independently of any high half.
 
 GP relocation reference: `<ee_reference/mips_gp_relocations.hpp>`, `project_mips_gp_disp`, `project_mips_gprel16` with explicit local/external model, `project_mips_gprel32`, and `observe_gp_disp`. CLI: `ee-elf --mips-gp-disp-json FILE SECTION BASE GP`. BASE and GP are caller-supplied 32-bit values, SECTION is the target section index. No implicit GP selection.
+
+Single-field reference: `<ee_reference/mips_field_relocations.hpp>`, `project_mips_field(type, raw, terms)`. CLI `ee-elf --mips-field-json TYPE RAW S P EA G L MODEL`; all terms are explicit, unused terms may be zero. Models local/external/pc16-scaled/pc16-unscaled. See formats and interchange docs for fit and region limitations. Local GOT16 requires separate association and placement evidence.

@@ -23,6 +23,7 @@
 #include <ee_reference/sony_relocations.hpp>
 #include <ee_reference/mips_relocations.hpp>
 #include <ee_reference/mips_gp_relocations.hpp>
+#include <ee_reference/mips_field_relocations.hpp>
 
 #include <charconv>
 #include <fstream>
@@ -1119,6 +1120,77 @@ bool inspect_entry_relationships(const elf::c_file& file)
     return static_cast<bool>(std::cout);
 }
 
+int inspect_mips_field(char** argv)
+{
+    std::uint32_t type = 0, raw = 0;
+    elf::s_field_terms terms{};
+    if (!parse_number(argv[2], type) || !parse_number(argv[3], raw) ||
+        !parse_number(argv[4], terms.symbol) || !parse_number(argv[5], terms.place) ||
+        !parse_number(argv[6], terms.effective_address) || !parse_number(argv[7], terms.got_offset) ||
+        !parse_number(argv[8], terms.literal_delta))
+    {
+        return 2;
+    }
+    const std::string_view model = argv[9];
+    if (model == "local")
+    {
+        terms.model = elf::e_field_model::local_section;
+    }
+    else if (model == "external")
+    {
+        terms.model = elf::e_field_model::external;
+    }
+    else if (model == "pc16-scaled")
+    {
+        terms.model = elf::e_field_model::pc16_scaled;
+    }
+    else if (model == "pc16-unscaled")
+    {
+        terms.model = elf::e_field_model::pc16_unscaled;
+    }
+    else
+    {
+        return 2;
+    }
+    const auto result = elf::project_mips_field(type, raw, terms);
+    if (!result)
+    {
+        std::cerr << "error: unsupported relocation field/model or invalid input\n";
+        return 1;
+    }
+    const auto boolean = [](bool value) { return value ? "true" : "false"; };
+    std::cout << "{\"kind\":\"mips_field_projection\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"type\":" << type
+              << ",\"raw\":" << raw << ",\"model\":\"" << model
+              << "\",\"terms_source\":\"caller_supplied\",\"symbol\":" << terms.symbol
+              << ",\"place\":" << terms.place << ",\"effective_address\":" << terms.effective_address
+              << ",\"got_offset\":" << terms.got_offset << ",\"literal_delta\":" << terms.literal_delta
+              << ",\"value\":" << result->value << ",\"projected\":" << result->projected
+              << ",\"mask\":" << result->mask << ",\"aligned\":" << boolean(result->aligned)
+              << ",\"fits_signed16\":" << boolean(result->fits_signed16)
+              << ",\"fits_unsigned16\":" << boolean(result->fits_unsigned16)
+              << ",\"jump_region_matches\":";
+    if (result->jump_region_matches)
+    {
+        std::cout << boolean(*result->jump_region_matches);
+    }
+    else
+    {
+        std::cout << "null";
+    }
+    std::cout << ",\"decoded_jump_target\":";
+    if (result->decoded_jump_target)
+    {
+        std::cout << *result->decoded_jump_target;
+    }
+    else
+    {
+        std::cout << "null";
+    }
+    std::cout << "}\n";
+    return std::cout ? 0 : 1;
+}
+
 bool inspect_gp_disp(const elf::c_file& file, std::uint32_t section,
     std::uint32_t base, std::uint32_t gp)
 {
@@ -1856,6 +1928,10 @@ bool inspect(const elf::c_file& file, bool chains)
 
 int main(int argc, char** argv)
 {
+    if (argc == 10 && std::string_view(argv[1]) == "--mips-field-json")
+    {
+        return inspect_mips_field(argv);
+    }
     const bool gp_disp = argc == 6 && std::string_view(argv[1]) == "--mips-gp-disp-json";
     const bool extended_halves = argc == 3 && std::string_view(argv[1]) == "--mips-rel-extended-halves-json";
     const bool mips_halves = extended_halves || (argc == 3 && std::string_view(argv[1]) == "--mips-rel-halves-json");
@@ -1894,7 +1970,8 @@ int main(int argc, char** argv)
     if (argc != 2 && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
         std::cerr << "Usage: ee-elf [--mips-rel-halves-json|--mips-rel-extended-halves-json|--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
-        std::cerr << "       ee-elf --mips-gp-disp-json FILE SECTION BASE GP\n"
+        std::cerr << "       ee-elf --mips-field-json TYPE RAW S P EA G L local|external|pc16-scaled|pc16-unscaled\n"
+                  << "       ee-elf --mips-gp-disp-json FILE SECTION BASE GP\n"
                   << "       ee-elf --dvp-vu-json FILE TABLE RECORD vu0|vu1 BASE\n"
                   << "       ee-elf --dvp-flow-json FILE TABLE RECORD vu0|vu1 BASE ENTRY\n"
                   << "       ee-elf --ee-flow-json FILE ENTRY [GP]\n"

@@ -299,3 +299,42 @@ with tempfile.TemporaryDirectory() as directory:
     assert result["pairs"] == 0 and result["records"][1]["association"] == "invalid_site"
     halves(ordinary, success=False)
     halves(sony, success=False)
+
+# Standalone field projection: terms are explicit, no ELF or linker state.
+def field(kind, raw, symbol=0, place=0, ea=0, got=0, literal=0, model="external", success=True):
+    result = subprocess.run([str(exe), "--mips-field-json",
+                             *map(hex, (kind, raw, symbol, place, ea, got, literal)), model],
+                            capture_output=True, check=False)
+    assert (result.returncode == 0) == success, result.stderr
+    if not success:
+        assert not result.stdout
+        return None
+    report = json.loads(result.stdout)
+    assert report["kind"] == "mips_field_projection" and report["terms_source"] == "caller_supplied"
+    return report
+
+assert field(0, 0xdeadbeef)["projected"] == 0xdeadbeef
+assert field(1, 0xffff, symbol=1)["projected"] == 0
+assert field(1, 0x7fff, symbol=1)["fits_signed16"] is False
+assert field(2, 0xffffffff, symbol=1)["projected"] == 0
+assert field(3, 1, symbol=4, ea=8)["projected"] == 0xfffffffd
+jump = field(4, 0x0bffffff, symbol=4, place=0x0ffffffc)
+assert jump["projected"] == 0x08000000 and jump["jump_region_matches"] is False
+assert jump["decoded_jump_target"] == 0x10000000
+assert field(4, 0x08000000, symbol=4, place=0x10000000, model="local")["decoded_jump_target"] == 0x10000004
+assert field(4, 0x08000000, symbol=3)["aligned"] is False
+assert field(8, 0xc780ffff, literal=4, model="local")["projected"] == 0xc7800003
+for kind in (9, 11):
+    assert field(kind, 0x8f990001, got=0xffff8000)["projected"] == 0x8f998000
+for kind in (21, 30):
+    assert field(kind, 0x3c080001, got=0x8000)["projected"] == 0x3c080002
+for kind in (22, 31):
+    assert field(kind, 0x25080000, got=0x1234abcd)["projected"] == 0x2508abcd
+assert field(10, 0x1000ffff, symbol=8, model="pc16-scaled")["projected"] == 0x10000001
+assert field(10, 0x1000ffff, symbol=8, model="pc16-unscaled")["projected"] == 0x10000007
+assert field(10, 0x10000000, symbol=0x20000, model="pc16-scaled")["fits_signed16"] is False
+assert field(10, 0x10000000, symbol=3, model="pc16-scaled")["aligned"] is False
+field(1, 0x10000, success=False)
+field(9, 0, model="local", success=False)
+field(10, 0, success=False)
+field(250, 0, success=False)
