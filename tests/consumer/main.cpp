@@ -1,3 +1,4 @@
+#include <ee_reference/integer_candidate.hpp>
 #include <ee_reference/primary_hardware_inventory.hpp>
 #include <ee_reference/primary_vu_inventory.hpp>
 #include <ee_reference/version.hpp>
@@ -247,6 +248,15 @@ int main()
         indirect_output.str().find("ee_linked_indirect_dependencies") == std::string::npos)
     {
         return 21;
+    }
+    ee::s_integer_local_state integer{};
+    integer.gpr[1] = {0x7fffffffu,0u};
+    integer.gpr[2] = {1u,0u};
+    integer.gpr[3][1] = 0x1234u;
+    if (ee::retire_integer_candidate(integer,0x00221821u) != ee::e_integer_local_status::completed ||
+        integer.gpr[3] != ee::s_integer_gpr{0xffffffff80000000ULL,0x1234u})
+    {
+        return 22;
     }
     return 0;
 }
