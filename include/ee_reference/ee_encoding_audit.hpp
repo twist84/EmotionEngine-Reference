@@ -71,6 +71,20 @@ constexpr std::optional<s_ee_encoding_audit> audit_ee_encoding(const s_instructi
     return result;
 }
 
+// EE-ISA pp.33-34,41-42: GPR31 as the source of a conditional
+// branch-and-link is explicitly undefined. This checks that operand
+// restriction only, not branch placement, execution or exception delivery.
+constexpr e_spec_constraint specified_branch_link_source(std::uint32_t word)
+{
+    const auto selector = word & 0xfc1f0000u;
+    if (selector != 0x04100000u && selector != 0x04110000u &&
+        selector != 0x04120000u && selector != 0x04130000u)
+    {
+        return e_spec_constraint::no_observation;
+    }
+    return ((word >> 21u) & 31u) == 31u ? e_spec_constraint::outside : e_spec_constraint::matches;
+}
+
 enum class e_ee_pmfhl_format { lw, uw, slw, lh, sh };
 
 // EE-ISA v6.0 pp.227–229,231,233. The broad PMFHL leaf

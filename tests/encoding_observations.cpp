@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 107u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 123u)
     {
         return 7;
     }
@@ -173,6 +173,82 @@ int main()
                 return 20;
             }
         }
+    }
+    // Primary branch diagrams: offset is a raw 16-bit field, while
+    // REGIMM and zero-comparison forms fix the RT-position bits.
+    struct s_branch_case
+    {
+        std::uint32_t value;
+        std::string_view name;
+        bool two_registers;
+        bool link;
+        bool fixed_zero_rt;
+    };
+    constexpr s_branch_case branches[] =
+    {
+        {0x10000000u,"beq",true,false,false},
+        {0x50000000u,"beql",true,false,false},
+        {0x04010000u,"bgez",false,false,false},
+        {0x04110000u,"bgezal",false,true,false},
+        {0x04130000u,"bgezall",false,true,false},
+        {0x04030000u,"bgezl",false,false,false},
+        {0x1c000000u,"bgtz",false,false,true},
+        {0x5c000000u,"bgtzl",false,false,true},
+        {0x18000000u,"blez",false,false,true},
+        {0x58000000u,"blezl",false,false,true},
+        {0x04000000u,"bltz",false,false,false},
+        {0x04100000u,"bltzal",false,true,false},
+        {0x04120000u,"bltzall",false,true,false},
+        {0x04020000u,"bltzl",false,false,false},
+        {0x14000000u,"bne",true,false,false},
+        {0x54000000u,"bnel",true,false,false},
+    };
+    for (const auto& branch : branches)
+    {
+        const auto canonical = ee::decode_ee(branch.value);
+        if (!canonical.instruction || canonical.instruction->name != branch.name)
+        {
+            return 21;
+        }
+        for (unsigned offset = 0u; offset < 65536u; ++offset)
+        {
+            const auto word = branch.value | 0x00200000u | offset;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 22;
+            }
+        }
+        for (unsigned rs = 0u; rs < 32u; ++rs)
+        {
+            const auto word = branch.value | (rs << 21u) | 0x8000u;
+            const auto restriction = branch.link ? (rs == 31u ? ee::e_spec_constraint::outside :
+                ee::e_spec_constraint::matches) : ee::e_spec_constraint::no_observation;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches ||
+                ee::specified_branch_link_source(word) != restriction)
+            {
+                return 23;
+            }
+            for (unsigned rt = 0u; rt < 32u; ++rt)
+            {
+                if (branch.two_registers &&
+                    ee::specified_encoding_fields(*canonical.instruction,word | (rt << 16u)) != ee::e_spec_constraint::matches)
+                {
+                    return 24;
+                }
+                if (branch.fixed_zero_rt &&
+                    ee::specified_encoding_fields(*canonical.instruction,word | (rt << 16u)) !=
+                        (rt == 0u ? ee::e_spec_constraint::matches : ee::e_spec_constraint::outside))
+                {
+                    return 25;
+                }
+            }
+        }
+    }
+    if (ee::specified_branch_link_source(0xffffffffu) != ee::e_spec_constraint::no_observation)
+    {
+        return 26;
     }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {
