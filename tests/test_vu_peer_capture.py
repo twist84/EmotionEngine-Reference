@@ -88,7 +88,9 @@ def run(native, peer, out):
         observed = execute(peer, payload, out, "play", len(rows))
         report.update(peer_status="complete", peer_revision=PIN, peer_lineage="play",
                       peer_executable_sha256=digest(peer), peer_rounding="toward_zero",
-                      peer_denormals="upstream FpUtils setting")
+                      peer_denormals="upstream FpUtils setting",
+                      peer_required_termination="MIPS_EXCEPTION_VU_EBIT",
+                      peer_required_end_pc=64)
         for i, (a, b) in enumerate(zip(reference, observed, strict=True)):
             fields = [j for j in range(16) if a[j] != b[j]]
             if fields:

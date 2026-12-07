@@ -43,7 +43,7 @@ int main()
         }
         // E plus its delay pair must reach the exact end; quota exhaustion
         // or an early fault is not a completed observation.
-        if (state.nHasException == 0u || state.nPC != capture::pairs*8u)
+        if (state.nHasException != MIPS_EXCEPTION_VU_EBIT || state.nPC != capture::pairs*8u)
         {
             return false;
         }
