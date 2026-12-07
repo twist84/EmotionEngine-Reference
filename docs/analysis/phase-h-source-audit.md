@@ -54,7 +54,7 @@ Direct PDF endpoints for both GS documents and [alternate supplement PDF](https:
 
 ## Initial H3 Rabbitizer source inspection
 
-See [decoder audit](phase-h-decoders.md). Pinned source contains VIADDI, VSQRT and both interlocked/noninterlocked QMFC2/QMTC2 identities. Do not presume historical issue reports remain reproducible. Actual differential fixture is next; no decoder changes justified from presence alone.
+See [decoder audit](phase-h-decoders.md). Pinned source contains VIADDI, VSQRT and both interlocked/noninterlocked QMFC2/QMTC2 identities. Do not presume historical issue reports remain reproducible. Actual H3.2 differential completed: 387/387 identities, 11981 words, 2648 retained difference rows, pinned peer CI 47857867489 passed. See decoder audit for triage and scope; no decoder changes.
 
 ## H2.1 LLVM source review
 

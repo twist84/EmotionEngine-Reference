@@ -42,7 +42,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | --- | --- | --- |
 | H1 | Additional primary specifications | Active: pinned manual identities; rendered GS manual/supplement review when accessible, compare existing fields and resolve conflicts |
 | H2 | Compiler and assembler consolidation | Active: [H2.1 merged LLVM source review](analysis/phase-h-llvm.md); later R5900 branches, GCC, SN Systems and actual lawful object fixtures pending |
-| H3 | Independent decoder validation | Active: [Rabbitizer initial source screen](analysis/phase-h-decoders.md); actual pinned differential and mutation corpus, separate legality and formatting |
+| H3 | Independent decoder validation | Active: [Rabbitizer initial source screen](analysis/phase-h-decoders.md); actual pinned 11981-word differential complete, 387/387 identities; contextual operand/effect and spelling triage remain |
 | H4 | Advanced static analysis | Pending: bounded relocation-aware matching, overlays, symbol and data-flow evidence; no inferred ownership |
 | H5 | Kernel and MMU | Pending: R5900 Linux/QEMU and open kernel interfaces; distinguish software policy from CPU behavior |
 | H6 | Device and runtime observations | Pending: graphics submission, cache, SIF/IPU and runtime ordering; compare lineage, no inferred physical timing |
