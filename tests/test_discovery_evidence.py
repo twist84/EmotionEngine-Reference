@@ -149,6 +149,80 @@ def main():
         bad = subprocess.run(command + ["--ee-transfers", str(transfers)], capture_output=True)
         assert bad.returncode != 0 and not bad.stdout
 
+        # Independent linked WAX image: object dispatch, installed table,
+        # two different method targets, and writable absolute pointer consumer.
+        runtime_image = bytearray(512)
+        runtime_image[:7] = b"\x7fELF\x01\x01\x01"
+        struct.pack_into("<HHIIIIIHHHHHH", runtime_image, 16, 2, 8, 1, 0x1000, 52, 84,
+                         0x00920000, 52, 32, 1, 40, 2, 0)
+        struct.pack_into("<8I", runtime_image, 52, 1, 256, 0x1000, 0, 128, 132, 7, 4)
+        struct.pack_into("<10I", runtime_image, 124, 0, 1, 7, 0x1000, 256, 128, 0, 0, 4, 0)
+        words = [
+            0x3c080000, 0x35081060, 0xac880000, 0x8c990000,
+            0x8f390004, 0x03200008, 0, 0,
+            0x3c080000, 0x35081070, 0xac880000, 0x03e00008, 0,
+            0x3c080000, 0x8d191080, 0x03200008, 0,
+            0x3c080000, 0x2409102c, 0xad091080, 0,
+            0, 0, 0,
+            0x1000, 0x102c, 0x1008, 0,
+            0x1000, 0x102c, 0x100c, 0,
+        ]
+        struct.pack_into("<32I", runtime_image, 256, *words)
+        runtime_file = Path(temp) / "runtime.elf"
+        runtime_file.write_bytes(runtime_image)
+        runtime_command = [sys.executable, str(script), "--elf-tool", str(tool),
+                           "--elf", str(runtime_file), "--ee-transfers", str(transfers),
+                           "--correlate-ee-transfers"]
+        event = {"source_pc": 0x1014, "source_word": 0x03200008, "source_register": 25,
+                 "target": 0x102c, "receiver": {"register": 4, "value": 0x2000},
+                 "memory_reads": [{"load_pc": 0x100c, "address": 0x2000, "value": 0x1060},
+                                  {"load_pc": 0x1010, "address": 0x1064, "value": 0x102c}]}
+        conflict = copy.deepcopy(event)
+        conflict["memory_reads"][1]["value"] = 0x1008
+        wrong_word = {**event, "source_word": 0x0320f809}
+        absolute = {"source_pc": 0x103c, "source_word": 0x03200008, "source_register": 25,
+                    "target": 0x102c, "memory_reads": [
+                        {"load_pc": 0x1038, "address": 0x1080, "value": 0x102c}]}
+        runtime_input = {"kind": "ee_transfer_observations", "interchange_version": 1,
+                         "elf_sha256": hashlib.sha256(runtime_image).hexdigest(),
+                         "transfers": [event, conflict, wrong_word, absolute, event]}
+        transfers.write_text(json.dumps(runtime_input), encoding="utf-8")
+        correlated = json.loads(subprocess.check_output(runtime_command, timeout=90))
+        runtime_rows = correlated["sources"][-1]["records"][0]["transfers"]
+        assert len(runtime_rows) == 5 and runtime_rows[0]["index"] == 0 and runtime_rows[4]["index"] == 4
+        object_result = runtime_rows[0]["static_correlation"]["object_dispatch"]
+        assert object_result["receiver_register_matches"] and object_result["first_address_matches"]
+        assert object_result["second_address_matches"] and object_result["loaded_target_matches"]
+        assert object_result["compatible_linked_slot"]["linked_target_matches_observed"]
+        assert object_result["compatible_linked_slot"]["family_relations"]["shared"] == 1
+        assert runtime_rows[1]["static_correlation"]["object_dispatch"]["loaded_target_matches"] is False
+        assert runtime_rows[2]["static_correlation"]["status"] == "source_not_matched"
+        slot_result = runtime_rows[3]["static_correlation"]["pointer_slot"]
+        assert slot_result["read_address_matches"] and slot_result["loaded_target_matches"]
+        assert slot_result["observed_target_matches_assignment"]
+        assert slot_result["linked_raw_matches"] is None
+        assert runtime_rows[4]["static_correlation"] == runtime_rows[0]["static_correlation"]
+        validate_bundle(correlated, bytes(runtime_image))
+        altered = copy.deepcopy(correlated)
+        altered["sources"][-1]["records"][0]["transfers"][0]["static_correlation"]["object_dispatch"]["table_base"] = 0
+        try:
+            validate_bundle(altered, bytes(runtime_image))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted altered correlation")
+        for mutation in ("duplicate_read", "bad_register", "bad_identity"):
+            malformed = copy.deepcopy(runtime_input)
+            if mutation == "duplicate_read":
+                malformed["transfers"][0]["memory_reads"].append(event["memory_reads"][0])
+            elif mutation == "bad_register":
+                malformed["transfers"][0]["receiver"]["register"] = True
+            else:
+                malformed["elf_sha256"] = "0" * 64
+            transfers.write_text(json.dumps(malformed), encoding="utf-8")
+            bad = subprocess.run(runtime_command, capture_output=True, check=False, timeout=90)
+            assert bad.returncode != 0 and not bad.stdout
+
         from discovery_evidence import append_shared_body_observations
         graph = {"images": [image_identity(image.read_bytes(), "elf")], "sources": []}
         for i, entry in enumerate((0x1000, 0x1004)):

@@ -328,7 +328,226 @@ def linked_word(image, ranges, address):
             "word": struct.unpack_from("<I", image, location)[0]}
 
 
-def attach_ee_transfers(bundle, image, raw):
+TRANSFER_STATIC_MODES = {
+    "dispatch": ("--object-dispatch-json", "ee_object_dispatch"),
+    "tables": ("--vtable-evidence-json", "ee_vtable_evidence"),
+    "families": ("--vtable-families-json", "ee_vtable_families"),
+    "assignments": ("--pointer-assignments-json", "ee_pointer_assignments"),
+}
+
+
+def transfer_observations(event):
+    """Optional values reported by a caller, not sampled by the adapter."""
+    result = {}
+    if "receiver" in event:
+        receiver = event["receiver"]
+        if not isinstance(receiver, dict) or set(receiver) != {"register", "value"}:
+            raise ValueError("invalid receiver observation")
+        register = uint32(receiver["register"])
+        if register > 31:
+            raise ValueError("invalid receiver register")
+        value = receiver["value"]
+        result["receiver"] = {"register": register, "value": None if value is None else uint32(value)}
+    if "memory_reads" in event:
+        reads = event["memory_reads"]
+        if not isinstance(reads, list) or len(reads) > 16:
+            raise ValueError("invalid transfer memory reads")
+        seen = set()
+        result["memory_reads"] = []
+        for read in reads:
+            if not isinstance(read, dict) or set(read) != {"load_pc", "address", "value"}:
+                raise ValueError("invalid memory read observation")
+            pc, address = uint32(read["load_pc"]), uint32(read["address"])
+            if pc % 4 or address % 4 or pc in seen:
+                raise ValueError("unaligned or duplicate memory read")
+            seen.add(pc)
+            value = read["value"]
+            result["memory_reads"].append({"load_pc": pc, "address": address,
+                                          "value": None if value is None else uint32(value)})
+    return result
+
+
+def transfer_static_reports(tool, image):
+    with tempfile.TemporaryDirectory(prefix="ee-transfer-correlation-") as temp:
+        snapshot = Path(temp) / "image.elf"
+        snapshot.write_bytes(image)
+        budget = [MAX_REPORT]
+        return {key: native_report(tool, snapshot, mode, (), (kind,), budget)[0]
+                for key, (mode, kind) in TRANSFER_STATIC_MODES.items()}
+
+
+def correlate_transfers(events, reports):
+    """Exact linked PC/word and observed address/value joins; no runtime proof."""
+    if not isinstance(reports, dict) or set(reports) != set(TRANSFER_STATIC_MODES):
+        raise ValueError("invalid transfer static report set")
+    for key, (_, kind) in TRANSFER_STATIC_MODES.items():
+        row = reports[key]
+        if (not isinstance(row, dict) or row.get("kind") != kind or
+                type(row.get("interchange_version")) is not int or row["interchange_version"] != 1):
+            raise ValueError("invalid transfer static report")
+    work = 16000000
+
+    def charge(count=1):
+        nonlocal work
+        work -= count
+        if work < 0:
+            raise ValueError("transfer correlation work exceeds limit")
+
+    dispatches = {}
+    for site in reports["dispatch"]["sites"]:
+        charge()
+        pc = uint32(site["jump_pc"])
+        if pc in dispatches:
+            raise ValueError("duplicate dispatch PC")
+        dispatches[pc] = site
+    shapes = {}
+    for index, shape in enumerate(reports["tables"]["shapes"]):
+        for pc in shape["jump_pcs"]:
+            charge()
+            if pc in shapes:
+                raise ValueError("duplicate dispatch shape PC")
+            shapes[pc] = index
+    stores = reports["tables"]["stores"]
+    compatible = {}
+    for slot in reports["tables"]["slots"]:
+        charge()
+        store_index, shape_index = slot["store_index"], slot["shape_index"]
+        if (type(store_index) is not int or not 0 <= store_index < len(stores) or
+                type(shape_index) is not int or not 0 <= shape_index < len(reports["tables"]["shapes"])):
+            raise ValueError("invalid table slot reference")
+        store = stores[store_index]
+        key = (shape_index, store["table_address"], slot["slot_address"])
+        item = compatible.setdefault(key, {"linked_target": slot["linked_target"], "store_count": 0})
+        if item["linked_target"] != slot["linked_target"]:
+            raise ValueError("conflicting linked slot contents")
+        item["store_count"] += 1
+    layouts = reports["families"]["layouts"]
+    family_counts = {}
+    for relation in reports["families"]["relations"]:
+        first, second = relation["first"], relation["second"]
+        if (type(first) is not int or type(second) is not int or
+                not 0 <= first < second < len(layouts)):
+            raise ValueError("invalid family relation reference")
+        for index in (first, second):
+            base = layouts[index]["base"]
+            for kind in ("shared_offsets", "different_offsets"):
+                for offset in relation[kind]:
+                    charge()
+                    counts = family_counts.setdefault((base, offset), {"shared": 0, "different": 0})
+                    counts["shared" if kind == "shared_offsets" else "different"] += 1
+    assignments = {}
+    for slot in reports["assignments"]["slots"]:
+        charge()
+        values = set()
+        for store in slot["stores"]:
+            charge()
+            if store["executable_candidate"] and store["value"] is not None:
+                values.add(uint32(store["value"]["value"]))
+        for consumer in slot["consumers"]:
+            charge()
+            pc = uint32(consumer["jump_pc"])
+            if pc in assignments:
+                raise ValueError("duplicate pointer consumer PC")
+            assignments[pc] = (slot, consumer, values)
+
+    def equal(observed, expected):
+        return None if observed is None or expected is None else observed == expected
+
+    def address(base, offset):
+        return None if base is None else (base + offset) & 0xffffffff
+
+    results = []
+    for event in events:
+        charge()
+        result = {"status": "source_not_matched", "object_dispatch": None, "pointer_slot": None}
+        results.append(result)
+        if event["source_word_matches_elf"] is not True:
+            continue
+        result["status"] = "linked_source_matched"
+        pc, word, register, target = (event[k] for k in
+                                      ("source_pc", "source_word", "source_register", "target"))
+        observations = transfer_observations(event)
+        reads = {read["load_pc"]: read for read in observations.get("memory_reads", [])}
+        receiver = observations.get("receiver")
+        site = dispatches.get(pc)
+        if site is not None and site["jump_word"] == word and site["source_register"] == register:
+            loads = [step for step in site["dependencies"] if step["kind"] == "load32"]
+            if len(loads) != 2:
+                raise ValueError("invalid object dispatch dependencies")
+            first, second = loads
+            first_read, second_read = reads.get(first["pc"]), reads.get(second["pc"])
+            receiver_matches = None if receiver is None else receiver["register"] == site["root_register"]
+            receiver_value = receiver["value"] if receiver_matches else None
+            table_base = first_read["value"] if first_read else None
+            slot_address = address(table_base, second["offset"])
+            first_address_matches = equal(first_read["address"] if first_read else None,
+                                          address(receiver_value, first["offset"]))
+            second_address_matches = equal(second_read["address"] if second_read else None, slot_address)
+            target_matches = equal(second_read["value"] if second_read else None, target)
+            compatible_slot = None
+            if table_base is not None and slot_address is not None and pc in shapes:
+                shape_index = shapes[pc]
+                shape = reports["tables"]["shapes"][shape_index]
+                if (shape["receiver_offset"], shape["table_offset"]) != (first["offset"], second["offset"]):
+                    raise ValueError("dispatch shape mismatch")
+                observed_slot = compatible.get((shape_index, table_base, slot_address))
+                if observed_slot is not None:
+                    compatible_slot = {**observed_slot,
+                        "linked_target_matches_observed": equal(observed_slot["linked_target"], target),
+                        "family_relations": family_counts.get((table_base, second["offset"]),
+                                                              {"shared": 0, "different": 0})}
+            result["object_dispatch"] = {
+                "root_register": site["root_register"], "receiver_offset": first["offset"],
+                "table_offset": second["offset"], "first_load_pc": first["pc"],
+                "second_load_pc": second["pc"], "receiver_register_matches": receiver_matches,
+                "first_address_matches": first_address_matches, "table_base": table_base,
+                "expected_slot_address": slot_address, "second_address_matches": second_address_matches,
+                "loaded_target_matches": target_matches, "compatible_linked_slot": compatible_slot}
+        assignment = assignments.get(pc)
+        if assignment is not None:
+            slot, consumer, values = assignment
+            if consumer["jump_word"] == word and consumer["source_register"] == register:
+                read = reads.get(consumer["load_pc"])
+                result["pointer_slot"] = {
+                    "address": slot["address"], "load_pc": consumer["load_pc"],
+                    "read_address_matches": equal(read["address"] if read else None, slot["address"]),
+                    "loaded_target_matches": equal(read["value"] if read else None, target),
+                    "linked_raw_matches": equal(slot["linked_raw"], target),
+                    "observed_target_matches_assignment": None if target is None else target in values,
+                    "distinct_values": len(slot["distinct_values"]),
+                    "unknown_values": slot["unknown_values"], "store_count": len(slot["stores"])}
+    return results
+
+
+def validate_transfer_events(events, image=None):
+    if not isinstance(events, list) or len(events) > 1000000:
+        raise ValueError("invalid transfer observations")
+    ranges = executable_ranges(image) if image is not None else None
+    if ranges is not None and 2 * len(events) * len(ranges) > 16000000:
+        raise ValueError("transfer mapping work exceeds limit")
+    for index, event in enumerate(events):
+        if not isinstance(event, dict) or type(event["index"]) is not int or event["index"] != index:
+            raise ValueError("invalid transfer index")
+        pc, word, register = (uint32(event[k]) for k in ("source_pc", "source_word", "source_register"))
+        target = event["target"]
+        if target is not None:
+            uint32(target)
+        if (pc % 4 or register > 31 or register != (word >> 21) & 31 or
+                not ((word & 0xfc1fffff) == 8 or (word & 0xfc1f07ff) == 9)):
+            raise ValueError("invalid indirect transfer selector or register")
+        transfer_observations(event)
+        match = event["source_word_matches_elf"]
+        if match is not None and type(match) is not bool:
+            raise ValueError("invalid source match")
+        if ranges is not None:
+            source = linked_word(image, ranges, pc)
+            expected_match = source["word"] == word if source["status"] == "executable_mapping" else None
+            if (event["source_mapping"] != source or match is not expected_match or
+                    event["target_mapping"] != (None if target is None else linked_word(image, ranges, target))):
+                raise ValueError("transfer mapping mismatch")
+
+
+def attach_ee_transfers(bundle, image, raw, tool=None):
     """Import caller-supplied normalized JR/JALR observations, not an execution log parser."""
     if image_identity(image, "elf") != bundle["images"][0]:
         raise ValueError("transfer subject ELF identity mismatch")
@@ -344,6 +563,9 @@ def attach_ee_transfers(bundle, image, raw):
         raise ValueError("transfer mapping work exceeds limit")
     results = []
     for index, event in enumerate(transfers):
+        if not isinstance(event, dict):
+            raise ValueError("invalid transfer event")
+        observations = transfer_observations(event)
         pc = uint32(event["source_pc"])
         word = uint32(event["source_word"])
         register = uint32(event["source_register"])
@@ -358,14 +580,20 @@ def attach_ee_transfers(bundle, image, raw):
         results.append({"index": index, "source_pc": pc, "source_word": word,
                         "source_register": register, "target": target,
                         "source_mapping": source, "source_word_matches_elf": match,
-                        "target_mapping": None if target is None else linked_word(image, ranges, target)})
+                        "target_mapping": None if target is None else linked_word(image, ranges, target),
+                        **observations})
+    record = {"kind": "ee_transfer_evidence", "interchange_version": 1, "transfers": results}
+    if tool is not None:
+        reports = transfer_static_reports(tool, image)
+        record["static_reports"] = reports
+        for event, correlation in zip(results, correlate_transfers(results, reports)):
+            event["static_correlation"] = correlation
     input_id = len(bundle["images"])
     bundle["images"].append(image_identity(raw, "ee_transfer_input"))
     append_source(bundle, "ee_transfers", 0, "ee_linked_virtual_byte",
                   {"declared_elf_sha256": report["elf_sha256"],
                    "runtime_image_identity": "unverified", "order": "input_order"},
-                  [{"kind": "ee_transfer_evidence", "interchange_version": 1,
-                    "transfers": results}], "caller_supplied_unverified", input_id)
+                  [record], "caller_supplied_unverified", input_id)
 
 
 def append_shared_body_observations(bundle):
@@ -482,7 +710,18 @@ def validate_bundle(bundle, elf_bytes=None):
                     "EE flow scope mismatch")
         if kind == "ee_transfers":
             require(scope["declared_elf_sha256"] == images[0]["sha256"] and
-                    scope["runtime_image_identity"] == "unverified", "invalid transfer provenance")
+                    scope["runtime_image_identity"] == "unverified" and scope["order"] == "input_order",
+                    "invalid transfer provenance")
+            events = rows[0]["transfers"]
+            validate_transfer_events(events, elf_bytes)
+            if "static_reports" in rows[0]:
+                correlations = correlate_transfers(events, rows[0]["static_reports"])
+                require(all(event.get("static_correlation") == correlation
+                            for event, correlation in zip(events, correlations)),
+                        "transfer correlation mismatch")
+            else:
+                require(all("static_correlation" not in event for event in events),
+                        "missing transfer static reports")
         if kind == "switch_scan":
             require(rows[-1]["complete"] is True and rows[-1]["sites"] == len(rows) - 1,
                     "incomplete switch summary")
@@ -599,6 +838,7 @@ def main():
     parser.add_argument("--mpg", type=Path)
     parser.add_argument("--vutrace", type=Path)
     parser.add_argument("--ee-transfers", type=Path)
+    parser.add_argument("--correlate-ee-transfers", action="store_true")
     parser.add_argument("--shared-bodies", action="store_true")
     parser.add_argument("--vu-unit", choices=("vu0", "vu1"))
     parser.add_argument("--cycle", nargs=2, type=int)
@@ -625,7 +865,10 @@ def main():
         elif args.hw_tool is not None and args.mpg is None:
             raise ValueError("--hw-tool requires --mpg or --vutrace")
         if args.ee_transfers is not None:
-            attach_ee_transfers(result, image, read_bounded(args.ee_transfers))
+            attach_ee_transfers(result, image, read_bounded(args.ee_transfers),
+                                args.elf_tool if args.correlate_ee_transfers else None)
+        elif args.correlate_ee_transfers:
+            raise ValueError("--correlate-ee-transfers requires --ee-transfers")
         if args.shared_bodies:
             append_shared_body_observations(result)
         validate_bundle(result, image)
