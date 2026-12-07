@@ -55,6 +55,36 @@ def main():
         for data in (b"", good[:63], good[:-1], good+b"\0", b"BAD!"+good[4:]):
             failure = run(tool, path, data)
             assert failure.returncode != 0 and not failure.stdout and failure.stderr
+        # Opt-in neutral record, leaving the default record exactly unchanged.
+        def observe(data):
+            path.write_bytes(data)
+            result = subprocess.run([tool, "--observe-header", str(path)], capture_output=True)
+            assert result.returncode == 0, result.stderr
+            return json.loads(result.stdout)
+
+        neutral = observe(good)
+        assert neutral["kind"] == "mwo_header_observation"
+        assert neutral["interchange_version"] == 1
+        assert neutral["version_raw"] == ord("3")
+        assert neutral["raw_header_hex"] == good[:64].hex()
+        assert neutral["selected_interpretation"] is None
+        assert neutral["candidate_payload_extent"] == "equal"
+        assert neutral["hypotheses"]["decompedia_report"]["numeric_extent"] == 0
+        alternate = bytearray(good[:64])
+        alternate[3] = 0
+        struct.pack_into("<II", alternate, 24, 0x2000, 0x2010)
+        neutral = observe(alternate)
+        assert neutral["version_raw"] == 0
+        assert neutral["candidate_payload_extent"] == "shorter"
+        assert not neutral["hypotheses"]["ps2kit_mwo3"]["version_matches"]
+        assert not neutral["hypotheses"]["ps2kit_mwo3"]["equal_words"]
+        assert neutral["hypotheses"]["decompedia_report"]["numeric_extent"] == 16
+        assert run(tool, path, alternate).returncode != 0
+        struct.pack_into("<II", alternate, 24, 0x2010, 0x2000)
+        assert observe(alternate)["hypotheses"]["decompedia_report"]["numeric_extent"] is None
+        path.write_bytes(b"MWo")
+        failure = subprocess.run([tool, "--observe-header", str(path)], capture_output=True)
+        assert failure.returncode != 0 and not failure.stdout
         path.unlink()
         failure = subprocess.run([tool, str(path)], capture_output=True, check=False)
         assert failure.returncode != 0 and not failure.stdout

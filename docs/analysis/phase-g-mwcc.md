@@ -20,3 +20,14 @@ Decompedia's pinned source attributes its MWo header description to a CodeWarrio
 - Add compiler marker observations as opt-in bounded metadata, not a universal classifier or function-discovery acceptance rule. Regress existing discovery only if shared inspection changes.
 
 No compiler binary acquired or executed. No codegen pattern verified yet. No production modifications or fresh discovery execution.
+
+## G3.1 toolchain configuration comparison and neutral MWo header
+
+Three public reconstruction build configurations inspected (source-configured versions, not proof of the original retail build):
+
+- [SPPS Makefile](https://github.com/Daniel-McCarthy/SPPS/blob/3b483cf95c8c7ff67ee442e8018e82cc6f820531/Makefile#L72-L79), blob f5941c35b8af81f042baac3bb8a02537d4c06207: MWCCPS2-2.4 with MWLD from same directory; -O0,p, symbols on, unsigned char and readonly strings; GNU assembler integration via mwccgap. Lines 233–310 distinguish MWLD link and converted outputs.
+- [Goin' Quackers Makefile](https://github.com/AngheloAlf/goin_quackers/blob/f6bcf4d4115b89d2e45126cd2f51055de7f72191/Makefile#L92-L144), blob 5ad9d4c3d8b5c184a8e7fe57142b1f330b80b557: MWCC 2.3-991202, MWLD path but active GNU link (line 267), enum min and small data threshold zero. Lines 290–295 apply object patch tooling. Do not assume a raw compiler object equals final linked image.
+- [Silent Hill 3 Makefile](https://github.com/dreamingmoths/memory-of-alessa/blob/e98f88c940057bacbc8f16b594e1dff337dcc987/silent-hill-3/Makefile#L45-L64), blob 83e8f3f57aecbcd50739f3a65dfaf8794586bf1b: MWCC 3.0.3, MWLD 2.4; per-file -O0,p versus -O3,p, small data threshold zero, linker overlay group/options. Mixed versions concretely demonstrate why an MWLD marker is not a compiler version key.
+- [Release catalogue repository](https://github.com/Daniel-McCarthy/MW/tree/5fe9f47789d8a81fea5422ced3c178ed9405c24c), docs/index.html blob ba4cfc0edd079237c45626f2cac3e636e7e54c67. Other listed project repositories (Dark Cloud, Code Veronica X, Street Fighter III) did not return usable commit data in this connector inspection; no claims about their configuration.
+
+Added independent `mwo_header.hpp` raw 64-byte header observation and `ee-mwo3 --observe-header <file>` via reusable serializer. Retain arbitrary version byte, both disputed words, exact raw header, candidate size/extent relation and separate source hypotheses. No chosen interpretation; ordered initializer endpoints and numeric difference do not imply valid addresses or a constructor count. This mode accepts truncated/extra candidate payload as evidence if the full header is present, not as a loadable format. Existing default strict MWo3 parser/JSON record unchanged. Tests cover all 256 version byte values, mismatches, overflow, every short header length, CLI exact raw bytes and conflicting endpoints. CI pending. No SDBZ discovery path or compiler binary touched.

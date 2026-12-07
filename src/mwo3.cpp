@@ -1,4 +1,5 @@
 #include <ee_reference/mwo3_json.hpp>
+#include <ee_reference/mwo_header_json.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -10,13 +11,14 @@ namespace elf = ee_reference::elf;
 int main(int argc,char** argv)
 {
     int status = 1;
-    if (argc != 2)
+    const bool neutral = argc == 3 && std::string_view(argv[1]) == "--observe-header";
+    if (argc != 2 && !neutral)
     {
-        std::cerr << "usage: ee-mwo3 <overlay-file>\n";
+        std::cerr << "usage: ee-mwo3 [--observe-header] <overlay-file>\n";
     }
     else
     {
-        std::ifstream stream(argv[1],std::ios::binary | std::ios::ate);
+        std::ifstream stream(argv[neutral ? 2 : 1],std::ios::binary | std::ios::ate);
         const auto end = stream.tellg();
         constexpr std::uint64_t max_file_bytes = 256ULL * 1024ULL * 1024ULL;
         if (!stream || end < std::streampos{0} ||
@@ -33,6 +35,22 @@ int main(int argc,char** argv)
                 static_cast<std::streamsize>(size))))
             {
                 std::cerr << "error: input read failed\n";
+            }
+            else if (neutral)
+            {
+                const auto header = elf::observe_mwo_header(bytes);
+                if (!header)
+                {
+                    std::cerr << "error: invalid or truncated MWo header\n";
+                }
+                else
+                {
+                    std::cout.imbue(std::locale::classic());
+                    if (elf::write_mwo_header_json(std::cout,*header))
+                    {
+                        status = 0;
+                    }
+                }
             }
             else
             {

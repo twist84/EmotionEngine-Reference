@@ -48,3 +48,5 @@ G6.2 exact tracked-source archive 16062873842 inner SHA eddc7e711c495a0d70b8420d
 ## Subsequent conflicting overlay evidence
 
 See [G3 CodeWarrior audit](phase-g-mwcc.md): pinned Decompedia describes the final two header words as static initializer endpoints, not repeated BSS start. Existing raw fields are lossless, but BSS-named observations are ps2kit profile hypotheses only. No evidence chooses between interpretations; future neutral raw-word and alternative-view addition must preserve version-1 output.
+
+G3.1 adds the opt-in raw header view; both source interpretations remain unresolved. Default MWo3 API and exact JSON record unchanged. See [G3 audit](phase-g-mwcc.md).
