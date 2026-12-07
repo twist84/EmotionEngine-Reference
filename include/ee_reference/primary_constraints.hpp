@@ -16,7 +16,10 @@ struct s_spec_encoding
 };
 
 // Selected independently checked complete fixed-field patterns.
-// R5900 rows: EE-ISA. VU rows: EE-VU. All version 6.0.
+// R5900 rows: EE-ISA, except scalar COP2 branch/register/memory
+// forms (EE-VU pp.230-239). VU rows: EE-VU. All version 6.0.
+// Aggregate CACHE, PMFHL and COP0 transfer rows give common fixed bits
+// only, not legality of the operation/format/register subfields.
 // This does not establish exception behavior for unmatched fields.
 inline constexpr s_spec_encoding specified_encodings[] =
 {
@@ -267,6 +270,27 @@ inline constexpr s_spec_encoding specified_encodings[] =
     {e_domain::r5900, "pxor", 0xfc0007ffu, 0x700004c9u, 285},
     {e_domain::r5900, "qfsrv", 0xfc0007ffu, 0x700006e8u, 286},
     {e_domain::r5900, "pmfhl", 0xffff003fu, 0x70000030u, 228},
+    {e_domain::r5900, "cache", 0xfc000000u, 0xbc000000u, 294},
+    {e_domain::r5900, "lwc1", 0xfc000000u, 0xc4000000u, 358},
+    {e_domain::r5900, "swc1", 0xfc000000u, 0xe4000000u, 379},
+    {e_domain::r5900, "mfc0", 0xffe007c0u, 0x40000000u, 318},
+    {e_domain::r5900, "mtc0", 0xffe007c0u, 0x40800000u, 328},
+    {e_domain::r5900, "bc0f", 0xffff0000u, 0x41000000u, 290},
+    {e_domain::r5900, "bc0fl", 0xffff0000u, 0x41020000u, 291},
+    {e_domain::r5900, "bc0t", 0xffff0000u, 0x41010000u, 292},
+    {e_domain::r5900, "tlbp", 0xffffffffu, 0x42000008u, 337},
+    {e_domain::r5900, "tlbwi", 0xffffffffu, 0x42000002u, 339},
+    {e_domain::r5900, "tlbwr", 0xffffffffu, 0x42000006u, 340},
+    {e_domain::r5900, "bc2f", 0xffff0000u, 0x49000000u, 230},
+    {e_domain::r5900, "bc2fl", 0xffff0000u, 0x49020000u, 231},
+    {e_domain::r5900, "bc2t", 0xffff0000u, 0x49010000u, 232},
+    {e_domain::r5900, "bc2tl", 0xffff0000u, 0x49030000u, 233},
+    {e_domain::r5900, "cfc2", 0xffe007feu, 0x48400000u, 234},
+    {e_domain::r5900, "ctc2", 0xffe007feu, 0x48c00000u, 235},
+    {e_domain::r5900, "lqc2", 0xfc000000u, 0xd8000000u, 236},
+    {e_domain::r5900, "qmfc2", 0xffe007feu, 0x48200000u, 237},
+    {e_domain::r5900, "qmtc2", 0xffe007feu, 0x48a00000u, 238},
+    {e_domain::r5900, "sqc2", 0xfc000000u, 0xf8000000u, 239},
     {e_domain::vu_upper, "abs", 0x060007ffu, 0x000001fdu, 66},
     {e_domain::vu_upper, "add", 0x0600003fu, 0x00000028u, 67},
     {e_domain::vu_upper, "addi", 0x061f003fu, 0x00000022u, 68},

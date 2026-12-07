@@ -125,3 +125,5 @@ Source-observed EFU candidate separately matches 208/208 in an independently exp
 - **R1 PDIVBW remainder extension conflict:** EE-ISA v6.0 p.192 describes zero extension of the 16-bit remainder but the operation replicates its sign bit into the upper 16 bits of each HI word. Preserve both observations; no numerical implementation or hardware claim changed.
 
 - **R1 PSUBSH/PSRLW description conflicts:** EE-ISA p.274 PSUBSH description indicates truncation, contrary to the signed saturation operation; p.269 PSRLW introductory description calls the shift arithmetic, contrary to the logical mnemonic and zero-fill operation. Encoding evidence is unaffected; no numerical behavior changed.
+
+- **R1 TLBWR/SWC1 description conflicts:** EE-ISA v6.0 p.340 TLBWR description mentions Index while heading and operation use Random; p.379 SWC1 operation supplies LOAD to address translation despite writing memory. Preserve the observations without changing existing TLB or memory execution semantics.

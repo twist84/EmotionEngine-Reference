@@ -130,6 +130,34 @@ constexpr std::optional<s_ee_memory_address> specified_integer_memory_address(
         (effective & (alignment - 1u)) != 0u};
 }
 
+// EE-ISA pp.358,379; EE-VU pp.236,239. Unlike integer LQ/SQ,
+// coprocessor quadword transfers require alignment, not address masking.
+// This is only a virtual address projection, not a coprocessor access,
+// actual translation, data transfer or exception delivery.
+constexpr std::optional<s_ee_memory_address> specified_coprocessor_memory_address(
+    std::uint32_t word, std::uint32_t base_low32)
+{
+    const auto opcode = word >> 26u;
+    unsigned alignment = 0u;
+    if (opcode == 49u || opcode == 57u)
+    {
+        alignment = 4u;
+    }
+    else if (opcode == 54u || opcode == 62u)
+    {
+        alignment = 16u;
+    }
+    else
+    {
+        return {};
+    }
+    const auto raw_offset = word & 0xffffu;
+    const auto offset = raw_offset | ((raw_offset & 0x8000u) != 0u ? 0xffff0000u : 0u);
+    const auto base = ((word >> 21u) & 31u) == 0u ? 0u : base_low32;
+    const std::uint32_t effective = base + offset;
+    return s_ee_memory_address{effective,effective,(effective & (alignment - 1u)) != 0u};
+}
+
 // EE-ISA pp.264,267 explicitly restrict PSRAH/PSRLH to SA 0..15.
 // PSLLH p.261 describes low-four-bit sampling but does not include
 // the same explicit undefined-result restriction. Do not generalize it.

@@ -92,7 +92,7 @@ int main()
             }
         }
     }
-    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 246u)
+    if (scalar_leaves != 267u || specialized_leaves != 6u || primary_leaves != 267u)
     {
         return 7;
     }
@@ -594,6 +594,109 @@ int main()
                 return 49;
             }
         }
+    }
+    for (const auto selector : {0x41000000u,0x41010000u,0x41020000u,0x41030000u,
+        0x49000000u,0x49010000u,0x49020000u,0x49030000u})
+    {
+        const auto canonical = ee::decode_ee(selector);
+        if (!canonical.instruction)
+        {
+            return 50;
+        }
+        for (unsigned offset = 0u; offset < 65536u; ++offset)
+        {
+            const auto word = selector | offset;
+            if (ee::decode_ee(word).instruction != canonical.instruction ||
+                ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+            {
+                return 51;
+            }
+        }
+    }
+    for (const auto selector : {0x40000000u,0x40800000u})
+    {
+        const auto canonical = ee::decode_ee(selector);
+        if (!canonical.instruction)
+        {
+            return 52;
+        }
+        for (unsigned rd = 0u; rd < 32u; ++rd)
+        {
+            for (unsigned low = 0u; low < 2048u; ++low)
+            {
+                const auto word = selector | (rd << 11u) | low;
+                const bool allowed = rd == 24u ? (low == 0u || (low >= 2u && low <= 7u)) :
+                    rd == 25u ? (low == 0u || low == 1u || low == 3u) : low == 0u;
+                const auto transfer = ee::classify_cop0_transfer(word);
+                if ((transfer.status == ee::e_cop0_transfer_status::recognized) != allowed ||
+                    ee::specified_encoding_fields(*canonical.instruction,word) !=
+                        ((low & 0x7c0u) == 0u ? ee::e_spec_constraint::matches : ee::e_spec_constraint::outside))
+                {
+                    return 53;
+                }
+            }
+        }
+    }
+    for (const auto selector : {0x48200000u,0x48400000u,0x48a00000u,0x48c00000u})
+    {
+        const auto canonical = ee::decode_ee(selector);
+        if (!canonical.instruction)
+        {
+            return 54;
+        }
+        for (unsigned registers = 0u; registers < 1024u; ++registers)
+        {
+            for (unsigned interlock = 0u; interlock < 2u; ++interlock)
+            {
+                const auto word = selector | (registers << 11u) | interlock;
+                if (ee::decode_ee(word).instruction != canonical.instruction ||
+                    ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches)
+                {
+                    return 55;
+                }
+                for (unsigned bit = 1u; bit <= 10u; ++bit)
+                {
+                    if (ee::specified_encoding_fields(*canonical.instruction,word | (1u << bit)) !=
+                        ee::e_spec_constraint::outside)
+                    {
+                        return 56;
+                    }
+                }
+            }
+        }
+    }
+    for (const auto opcode : {49u,57u,54u,62u})
+    {
+        const auto canonical = ee::decode_ee(opcode << 26u);
+        if (!canonical.instruction)
+        {
+            return 57;
+        }
+        const unsigned alignment = opcode == 49u || opcode == 57u ? 4u : 16u;
+        for (unsigned offset = 0u; offset < 65536u; ++offset)
+        {
+            const auto word = (opcode << 26u) | 0x03ff0000u | offset;
+            const auto signed_offset = static_cast<std::int64_t>(offset) - (offset >= 32768u ? 65536 : 0);
+            const auto effective = static_cast<std::uint32_t>(0xfffffff8ll + signed_offset);
+            const auto address = ee::specified_coprocessor_memory_address(word,0xfffffff8u);
+            if (ee::specified_encoding_fields(*canonical.instruction,word) != ee::e_spec_constraint::matches ||
+                !address || address->effective != effective || address->translation_address != effective ||
+                address->alignment_fault != (effective % alignment != 0u) ||
+                ee::specified_integer_memory_address(word,0xfffffff8u))
+            {
+                return 58;
+            }
+        }
+        const auto zero_base = ee::specified_coprocessor_memory_address((opcode << 26u) | 0xffffu,0x10u);
+        if (!zero_base || zero_base->effective != 0xffffffffu || !zero_base->alignment_fault)
+        {
+            return 59;
+        }
+    }
+    if (ee::specified_coprocessor_memory_address(0x78000000u,0u) ||
+        ee::specified_coprocessor_memory_address(0xbc000000u,0u))
+    {
+        return 60;
     }
     for (unsigned layout = 0u; layout < 32u; ++layout)
     {
