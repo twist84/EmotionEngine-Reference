@@ -6,12 +6,14 @@ Every nontrivial architectural claim should identify its domain, encoding or reg
 | --- | --- |
 | Specified | Stated in an identified primary specification |
 | Hardware-observed | Reproduced on physical hardware with recorded setup and raw results |
-| Differential | Agrees with a named implementation/test oracle; not necessarily hardware proof |
+| Historical / reported | Prior console capture, published finding or expected result; identify whether raw output is available and do not claim a new reproduction |
+| Synthetic | Independently constructed input or expected-result projection; tests the stated model, not physical hardware |
+| Differential | Actual comparison with a named implementation/test oracle; not necessarily hardware proof |
 | Source-inspected | Read from identified source code without running it |
 | Hypothesis | Proposed explanation or investigation; not established |
 | Disputed | Sources or tests disagree |
 
-Record these classes separately; a hardware observation need not establish all possible inputs. A decoder accepting an encoding is not proof that the operation is correctly executed. A successful game replay is not proof of ISA completeness.
+Record these classes separately. An expected-result fixture or self-control is not actual peer execution; missing data, crashes and incomplete runs are not matches. A source-inspected prediction is not an independently measured observation; a hardware observation need not establish all possible inputs. A decoder accepting an encoding is not proof that the operation is correctly executed. A successful game replay is not proof of ISA completeness.
 
 ## Suggested record fields
 

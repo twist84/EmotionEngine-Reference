@@ -26,7 +26,7 @@ All 17 repositories below resolved through GitHub to exact commits. Repository-l
 | [ps2dev/ps2gdb](https://github.com/ps2dev/ps2gdb/tree/40b2649137beab13c9d078d6410085527dad63ba) | `40b26491` | Not established | G3 | Debugger register and exception contexts |
 | [PCSX2/HardwareTests](https://github.com/PCSX2/HardwareTests/tree/18db379128d8643285afc774ecf29a2f5eb58fdb) | `18db3791` | MIT | G5/G7 | Hardware experiment source; previously screened for R5 |
 
-## Initial inspected source map
+## Initial inspected source map (historical)
 
 - ps2kit: complete tree 60 entries; `elf.py`, `mdebug.py`, `mwo3.py`, `irx.py`, `ee.py`, `vif.py`, `vu.py`, `recomp/program.py`, `recomp/difftest.py`, `runtime/difftest.cpp`. README reports real game port experience, Ghidra comparison and differential tests; these are project reports, not independently verified game results.
 - vcl: complete tree 88 entries; `internal/vcl/access.go`, `sched.go`, `slots.go`, `isa_table.go`, `pairing_test.go`, `internal/dvpas/elfout/elfout.go`, `internal/vsm/object.go`, `internal/vusim/vusim.go`, `dual_test.go`, `equiv_test.go`. Review scheduler policies separately from primary architectural restrictions. README identifies CC0; individual file provenance still requires review.
@@ -35,51 +35,22 @@ All 17 repositories below resolved through GitHub to exact commits. Repository-l
 - PS2 Fortran: `tests/MATRIX.md` reports real-console results for COP2/scalar mathematics, VU0 backend, ABI integration and timer wrapping. Pass/fail summaries are not raw numeric observations or timing calibration.
 - HardwareTests: already screened during R5; retain original pin, do not count it twice.
 
-G1 pins are complete. Remaining repositories require domain-specific file inspection, not assumed implementation features. In G2–G7 record exact file/blob and locations, compare with existing reference, classify equivalent/differing/unsupported cases and implement independently only where justified. G8 requires validated additions, explicit residuals, cross-platform CI and exact-source/retail parity when shared inspection changes.
+The initial G1 screen established revision identity, not implementation features. The subsequent domain audits below record selected exact file/blob locations, comparisons, independent additions and limitations.
 
-## Domain audits
+## Current domain dispositions
 
-- [G4.1 VCL scheduling and storage overlap](phase-g-vcl.md): native bounded query, both CI platforms passed and exact-source local fixture passed.
+All seventeen G1 repository identities are represented in the scoped domain reviews below. This is selected file-level review, not exhaustive coverage of each repository or every candidate contribution. The Markdown pin table and version-1 JSON inventory were reconciled on 2026-12-07 (17/17 exact repository/revision pairs). Additional supporting source revisions are recorded in their domain audits, not counted as additional G1 projects.
 
-- [G6.1 CodeWarrior MWo3 overlay profile](phase-g-ps2kit.md): independent bounded reader, exact-source local fixture passed; Windows passed, Linux passed.
+| Stage | Reviewed sources and accepted additions | Remaining evidence-dependent scope |
+| --- | --- | --- |
+| G1 | 17 pinned projects, provenance and review map | Per-file reuse rights remain separate; no source import |
+| G2 | [Emulator comparisons](phase-g-emulators.md): Play!, DobieStation, Iris and PCSX2-derived Reliquary; COP1 exceptional arithmetic, GIF boundaries and opt-in primary PRE, DMA terminal and pending-cause comparison | Actual peer runtime/physical exception, interrupt and arbitration evidence; full emulator coverage not claimed |
+| G3 | [CodeWarrior metadata](phase-g-mwcc.md), [PS2 GDB](phase-g-ps2gdb.md), [binutils](phase-g-binutils.md), [CodeDesignerPS2, ICO and PS2 Fortran](phase-g-toolchains.md): bounded debug/toolchain observations, short-loop shape, DVP shadow fill, compiler controls | Exact MWCC compiler/options, actual compiler/assembler/debugger execution, raw Fortran ABI captures, erratum applicability |
+| G4 | [VCL scheduling, object and simulator](phase-g-vcl.md): VU storage overlap, actual pinned object interop and scoped simulator comparison (19 cases; 60/60 vector words; 30 expected flag/Q differences) | Physical scheduling, numerical flags, completion and additional forwarding cases |
+| G5 | [GS captures, storage and ordered dependencies](phase-g-gs.md): libgpu2 reported silicon comparisons; actual pinned paraLLEl-GS swizzle 1,223,680/1,223,680 across 13 formats; bounded storage/copy dependency queries | Physical cache, transfer visibility, rasterization, display/scanout |
+| G6 | [ps2kit overlay/MDEBUG/entry evidence](phase-g-ps2kit.md), [EERecomp and PS2Recomp discovery](phase-g-recompilers.md): independent wide pointer-family observation | Loader/runtime identity, receiver provenance, additional real discovery evidence |
+| G7 | [PS2Native/ps2kit checkpoint methodology and HardwareTests](phase-g-differential.md): native three-way comparator and three-domain reported-expectation projections; five experiments classified | Matched actual execution traces, new console captures; two display reports source-only |
 
-- [G5.1 GS repeated-capture evidence](phase-g-gs.md): bounded raw comparison helper, exact-source local fixture and both CI platforms passed.
+G2–G7 scoped implementation and source-review batches are validated. Latest corrected [Linux library CI 47851132254](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47851132254) passed 102/102 CTest plus interchange, discovery and both consumer modes. Historical Windows results remain in the domain audits and [validation ledger](../validation/index.md); Windows is deferred for current Phase G revisions. G8 final acceptance is still pending.
 
-- G4.2 [VCL object interoperability](phase-g-vcl.md): independent synthetic object and optional pinned actual Go peer build, existing native inspection interfaces; local synthetic and dedicated actual VCL peer CI passed. Standard library CI passed both platforms.
-
-- G6.2 [MDEBUG file-relative associations](phase-g-ps2kit.md): bounded additive native API, exact-source local 2/2 (old/new MDEBUG), structural passed; both library platforms passed.
-
-- G3 [CodeWarrior compiler/linker identification](phase-g-mwcc.md): pinned secondary source, private metadata-only confirmation and conflicting overlay interpretation; compiler version unresolved.
-
-- G3.1/2 [CodeWarrior profile and toolchain metadata](phase-g-mwcc.md): neutral MWo header and standalone ELF toolchain CLI; exact local 5/5 combined, four private metadata-only replays. G3.1 both platforms passed; G3.2 both platforms passed; subsequent G3.3–5 completed below.
-
-- G3.3–5 [DWARF1 and compiler codegen evidence](phase-g-mwcc.md): bounded raw/association metadata, independently authored probe fixtures and optional provenance collector. Exact local DWARF tests and both CI platforms passed (89/89 final DWARF batch); collector synthetic test and six generic MIPS32 Clang control objects passed locally. Actual MWCC comparison not performed.
-
-- G5.2 [GS storage footprint observations](phase-g-gs.md): exact physical word masks and conservative block-mask candidates, exact-source local GS tests 3/3 and both platforms passed.
-
-- G5.2 isolated pinned paraLLEl-GS swizzle comparison workflow and exact-source storage footprint tests 3/3; actual peer workflow 47836471050 passed 1,223,680/1,223,680 exact normalized bit coordinates/widths across 13 formats; standard library CI tracked separately.
-
-- G6.3 [MWo3 entry observations](phase-g-ps2kit.md): bounded independent provisional evidence API/CLI, exact-source local 5/5, both platforms passed.
-
-- G7.1 [Differential checkpoint evidence](phase-g-differential.md): pinned methodology and independent three-way native comparator; exact-source local 1/1, CI 47838192644 both platforms passed.
-
-- G2.1 [COP1 exceptional arithmetic peer comparison](phase-g-emulators.md): all four pinned emulator sources inspected for selected DIV/SQRT/RSQRT paths; source-only differences in saturation, signed zero and flag handling. No model change or new physical evidence.
-
-- G3.6 [PS2 GDB wire payload](phase-g-ps2gdb.md): pinned source inspection and independent bounded native read-only decoder; exact-source local focused 1/1; CI 47840637837 both passed. No live debugger or hardware evidence.
-
-- G3.7 [modern binutils short-loop observations](phase-g-binutils.md): independent bounded shape query, exact-source corrected fixture 1/1, structural CI passed, corrected library CI 47842692230 both passed; source-reported erratum only.
-- G4.3 [VCL simulator](phase-g-vcl.md): source comparison of forwarding, interlocks, MAC, Q and completion scope; scoped actual execution completed below.
-
-- G4.4 isolated pinned actual VCL simulator workflow, original finite and exceptional operand fixtures, exact-field comparison with explicitly retained differences; actual CI 47843772596 passed, 19/19 completed cases and 60/60 vector words; 30 expected flag/Q differences retained; native synthetic control and standard library CI 47843772552 both passed.
-
-- G6.4 [recompiler discovery comparison](phase-g-recompilers.md): EERecomp and PS2Recomp pinned source review, independent optional 36–64 byte pointer-family query; exact-source local 1/1; library CI 47844495981 both passed. No changes to default discovery or ee-elf.
-
-- G3.8 [additional toolchains](phase-g-toolchains.md): CodeDesignerPS2 round-trip scope, ICO historical DVP shadow fill including exact upstream DVP pin, PS2 Fortran reported ABI/hardware scope. Independent shadow-fill observation, exact-source local DVP tests 2/2; Linux CI 47846387318 passed, Windows deferred.
-
-- G2.2 [GIF source comparison](phase-g-emulators.md): four pinned peer implementations, mask admission vs publication and double SIGNAL differences; optional primary PRE projection, exact-source local 2/2, structural CI passed, Linux library CI 47847786701 passed.
-
-- G5.3 [ordered storage dependencies](phase-g-gs.md): pinned peer transfer/cache policy and independent bounded ordered RAW/WAR/WAW query; corrected exact-source local 5/5, structural CI passed, corrected Linux CI 47849137508 passed.
-
-- G2.3 [DMA terminal and IRQ source comparison](phase-g-emulators.md): four pinned peer paths and optional raw D_STAT pending-cause comparison; exact-source local 1/1, Linux CI 47850143855 passed.
-
-- G7.2 [HardwareTests expected-result projection review](phase-g-differential.md): all five reported experiments classified; three-domain native projection fixture, two display reports deferred; corrected exact-source local 2/2, structural CI passed, corrected Linux CI 47851132254 in_progress.
+The chronological pre-review domain index is preserved at [bb3ad09](https://github.com/twist84/EmotionEngine-Reference/blob/bb3ad09630819e084cdb5b5e3cb063387093109a/docs/analysis/phase-g-source-audit.md). Exact source/blob locations, earlier CI and focused tests remain in the live domain audits and validation ledger.

@@ -11,6 +11,8 @@
 | R4 — 6/6 | [Hardware acceptance](r4-hardware-acceptance.md) |
 | R2 — 4/4 | [VU/COP2 acceptance](r2-vu-acceptance.md) |
 | R5 — 3/3 | [Historical numerical acceptance](r5-numerical-audit.md) |
+| Phase G1–G7 — scoped validated | [Domain evidence index](../analysis/phase-g-source-audit.md); corrected [Linux CI 47851132254](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47851132254) 102/102, interchange and both consumer modes |
+| G8 integrated acceptance | Pending final compatibility/source disposition report; Windows deferred by owner |
 
 The following ledger retains chronological reported observations, including historical hardware transcripts, synthetic tests, independent local runs and cross-platform CI. Earlier pending states describe their original observation time; the current acceptance reports and live CI supersede them.
 
@@ -562,3 +564,5 @@ G5.3 corrected Linux CI 47849137508 passed. G2.3 DMA terminal/IRQ source audit a
 G2.3 exact archive 16072898193 inner SHA 217bac4f5c7a9b4ede71fdaffd3c0684b72ea8d1 verified, GCC 14.2/Ninja Release focused CTest 1/1 passed (0.00 s), Linux CI 47850143855 passed. G7.2 five HardwareTests reports reviewed; three-domain projection fixture added, Linux CI/local validation pending. Windows deferred; no newly acquired console results or shared ELF changes.
 
 G7.2 original exact archive 16073161985 verified, strict build exposed fixture field-name and redundant constexpr pointer check; corrected archive 16072792644 inner SHA 2c2d9ffd9476ff6d8affaec2b7be526ef1286df1 verified, GCC 14.2/Ninja Release strict hardware report and DMA comparison tests 2/2 passed (0.01 s). Structural CI 47850902705 passed; original library CI 47850902620 failure (superseded), corrected Linux CI 47851132254 in_progress. Windows deferred. No newly acquired physical results or shared inspection changes.
+
+G7.2 final corrected Linux library CI 47851132254 passed 102/102 CTest, interchange and synthetic discovery checks, installed/relocated and embedded consumers. Exact focused local 2/2 remains valid for implementation 2c2d9ff. All scoped G1–G7 batches validated, G8 final acceptance pending. Documentation review only; no new code, physical runs or private input replay.

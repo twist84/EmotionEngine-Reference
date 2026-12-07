@@ -54,7 +54,7 @@ Include `<ee_reference/reference.hpp>`, or use CMake target
 header-only, with constexpr lookup and extraction. Tests check synthetic selector
 and bit arithmetic invariants, not hardware execution.
 
-Future work: complete formatting, ABI aliases and additional register namespaces. No production recompiler integration is implied.
+See the current [roadmap](roadmap.md) and the later API sections for formatting, ABI, register and analysis coverage. No production recompiler integration is implied. Linux is the active CI gate; Windows validation is temporarily deferred.
 
 ## Additional metadata
 
@@ -610,6 +610,8 @@ Archive-independent consumer review: `python integrations/discovery_review.py --
 For disconnected private local validation, a manually dispatched library CI run or a main-branch workflow-triggering commit containing `[source-archive]` in its message uploads a Linux-only `reference-source-<commit>` artifact with a `git archive` ZIP of exact tracked HEAD. Retention is three days. The archive excludes untracked files, external corpus checkout and build products. Verify its ZIP commit comment and use private input files locally only; never upload retail inputs or address-bearing reports to CI.
 
 
+## Discovery export and relocation observations
+
 ### Graphviz DOT discovery export
 
 No Graphviz installation or Python package is required to generate DOT. Convert an existing version-1 native report using the standard-library adapter:
@@ -635,6 +637,8 @@ ERX caller policy: `<ee_reference/erx_provider_policy.hpp>`, `observe_erx_provid
 
 ERX provider policy CLI: `ee-elf --erx-provider-policy-json REQUEST`; versioned request grammar in [interchange](interchange.md). No JSON parser dependency; output JSON preserves uint64 identities as decimal strings. Caller supplies complete or incomplete record observations explicitly.
 
+## Primary specification projections
+
 ### Scalar encoding audit and inventory
 
 Use `ee_reference/ee_encoding_audit.hpp` for `ee_primary_evidence`, `audit_ee_word_encoding`, `audit_ee_encoding_inventory` and `audit_ee_encoding_context`. JSON writers are in `ee_reference/ee_encoding_audit_json.hpp`.
@@ -656,6 +660,10 @@ R4 primary register inventory: include `ee_reference/primary_hardware_inventory.
 ### Primary VU/COP2 context inventory
 
 Include `ee_reference/primary_vu_inventory.hpp` and call `primary_vu_inventory()` for the finite CCR, memory, observed lifecycle, publication, flag and coincident-write inventory derived from the R2 primary queries. Arbitrary addresses, pair words and operand dependencies remain native contextual queries in `primary_vu_control.hpp`, `primary_vu_placement.hpp` and `primary_vu_dependencies.hpp`. The opt-in `ee-disasm --primary-vu-inventory-json` uses `primary_vu_json.hpp`. Existing encoding and execution inventories are independent.
+
+## Phase G additive reference queries
+
+These independent headers and optional CLI modes preserve existing default behavior and version-1 interchange. See the [domain index](analysis/phase-g-source-audit.md) for source provenance, validation and residuals.
 
 ### VU local storage overlap observations
 

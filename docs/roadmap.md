@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 documentation review. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-07 Phase G documentation review. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -24,15 +24,15 @@ R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and 
 | Stage | Scope | Status |
 | --- | --- | --- |
 | G1 | Additional source pins, provenance and review map | Complete |
-| G2 | Independent emulator comparisons | Active: [G2.1 COP1, G2.2 GIF and G2.3 DMA comparisons](analysis/phase-g-emulators.md); further physical behavior evidence-dependent |
-| G3 | Modern toolchain, ABI and debugger | Active: [CodeWarrior](analysis/phase-g-mwcc.md), [PS2 GDB](analysis/phase-g-ps2gdb.md), [binutils](analysis/phase-g-binutils.md), [additional toolchains](analysis/phase-g-toolchains.md) |
-| G4 | VU scheduling, assembly and simulation | Active: [G4.1–4 storage, object and simulator observations](analysis/phase-g-vcl.md); scoped actual simulator comparison accepted |
-| G5 | GS rendering and hardware reports | Active: [G5.1 captures, G5.2 storage/address, G5.3 ordered dependencies](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |
-| G6 | Executable formats and static discovery | Active: [G6.1–3 MWo3/MDEBUG](analysis/phase-g-ps2kit.md), [G6.4 recompiler discovery](analysis/phase-g-recompilers.md) |
-| G7 | Differential execution and validation methodology | Active: [G7.1 checkpoint comparison and G7.2 expected-result projections](analysis/phase-g-differential.md) |
-| G8 | Integration, discrepancy disposition and acceptance | Pending |
+| G2 | Independent emulator comparisons | Scoped validated: [G2.1 COP1, G2.2 GIF and G2.3 DMA comparisons](analysis/phase-g-emulators.md); further physical behavior evidence-dependent |
+| G3 | Modern toolchain, ABI and debugger | Scoped validated: [CodeWarrior](analysis/phase-g-mwcc.md), [PS2 GDB](analysis/phase-g-ps2gdb.md), [binutils](analysis/phase-g-binutils.md), [additional toolchains](analysis/phase-g-toolchains.md) |
+| G4 | VU scheduling, assembly and simulation | Scoped validated: [G4.1–4 storage, object and simulator observations](analysis/phase-g-vcl.md); scoped actual simulator comparison accepted |
+| G5 | GS rendering and hardware reports | Scoped validated: [G5.1 captures, G5.2 storage/address, G5.3 ordered dependencies](analysis/phase-g-gs.md); scoped peer swizzle comparison complete |
+| G6 | Executable formats and static discovery | Scoped validated: [G6.1–3 MWo3/MDEBUG](analysis/phase-g-ps2kit.md), [G6.4 recompiler discovery](analysis/phase-g-recompilers.md) |
+| G7 | Differential execution and validation methodology | Scoped validated: [G7.1 checkpoint comparison and G7.2 expected-result projections](analysis/phase-g-differential.md) |
+| G8 | Integration, discrepancy disposition and acceptance | Next — Linux integrated suite 102/102 passed; final compatibility, source disposition and acceptance report pending |
 
-Review high-value sources first regardless of stage numbering. Prefer bounded native projections and reproducible tests; do not add an emulator/recompiler or mandatory third-party dependency.
+G1–G7 are scoped review and implementation milestones, not claims of exhaustive source, emulator or hardware coverage. G8 requires a final evidence/residual index, version-1 compatibility and both package consumers, active Linux CI, exact-source validation and private regression or binary parity where shared inspection changes warrant it. Windows is temporarily deferred by owner direction, not passed for current revisions. Reopen earlier batches only with new evidence; do not add an emulator/recompiler or mandatory third-party dependency.
 
 ## R4 — Hardware interface residual work
 
@@ -45,7 +45,7 @@ Review high-value sources first regardless of stage numbering. Prefer bounded na
 | R4.5 | IPU/SIF documented fields and unresolved event boundaries | Accepted (47813550313) |
 | R4.6 | Native inventory/CLI, integrated CI and private regression as applicable | Accepted (47814338148; exact-source local 6/6) |
 
-Acceptance: separate primary documented fields from peer and support masks, report unknowns and conflicting evidence explicitly, preserve raw values and units, validate independent positive/negative/boundary fixtures and actual CLI output, maintain installed/embedded consumers and existing interchange. Verify both CI platforms, exact-source local tests and pinned retail parity where shared inspection behavior could change. Keep primary transcription versus rendered-diagram evidence explicit. Do not convert candidate timing models into hardware facts.
+Acceptance: separate primary documented fields from peer and support masks, report unknowns and conflicting evidence explicitly, preserve raw values and units, validate independent positive/negative/boundary fixtures and actual CLI output, maintain installed/embedded consumers and existing interchange. The original R4 acceptance verified both CI platforms; future work follows the current CI policy in AGENTS.md, exact-source local tests and pinned retail parity where shared inspection behavior could change. Keep primary transcription versus rendered-diagram evidence explicit. Do not convert candidate timing models into hardware facts.
 
 ## Accepted implementation programme
 
@@ -61,7 +61,7 @@ Acceptance: separate primary documented fields from peer and support masks, repo
 | F3 | Formats/device reference completeness | 4/4 |
 | F4 | Historical evidence inventory and independent checks | 4/4 |
 
-See [Phase F acceptance](validation/phase-f-acceptance.md), [discovery acceptance](validation/discovery-acceptance.md), [R3 acceptance](validation/r3-formats-acceptance.md) [R1 acceptance](validation/r1-scalar-acceptance.md) and [R4 acceptance](validation/r4-hardware-acceptance.md) for the controlling scope and evidence. The earlier detailed phase checklists, intermediate CI status and rationale are preserved in the [pre-review roadmap snapshot](https://github.com/twist84/EmotionEngine-Reference/blob/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7/docs/roadmap.md).
+See [Phase F acceptance](validation/phase-f-acceptance.md), [discovery acceptance](validation/discovery-acceptance.md), [R3 acceptance](validation/r3-formats-acceptance.md), [R1 acceptance](validation/r1-scalar-acceptance.md) and [R4 acceptance](validation/r4-hardware-acceptance.md) for the controlling scope and evidence. The earlier detailed phase checklists, intermediate CI status and rationale are preserved in the [pre-review roadmap snapshot](https://github.com/twist84/EmotionEngine-Reference/blob/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7/docs/roadmap.md).
 
 ## Evidence and project boundaries
 
