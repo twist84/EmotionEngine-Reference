@@ -184,6 +184,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     add_executable(ee_vu_staged_micro_probe tests/vu_staged_micro_probe.cpp)
     ee_reference_strict(ee_vu_staged_micro_probe)
 
+    add_executable(ee_vu_peer_capture tests/vu_peer_capture.cpp)
+    ee_reference_strict(ee_vu_peer_capture)
+
     add_executable(ee_vu_exact_micro_probe tests/vu_exact_micro_probe.cpp)
     ee_reference_strict(ee_vu_exact_micro_probe)
 
@@ -256,6 +259,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_staged_micro_oracle.py"
                 $<TARGET_FILE:ee_vu_staged_micro_probe>)
+        add_test(NAME reference_vu_peer_capture
+            COMMAND "${Python3_EXECUTABLE}" -W error
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_peer_capture.py"
+                --native $<TARGET_FILE:ee_vu_peer_capture>)
         add_test(NAME reference_vu_exact_micro_oracle
             COMMAND "${Python3_EXECUTABLE}" -W error
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vu_exact_micro_oracle.py"
