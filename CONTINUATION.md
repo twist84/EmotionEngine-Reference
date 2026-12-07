@@ -12,7 +12,7 @@ Read [AGENTS.md](AGENTS.md) first. This is the current handover, not a chronolog
 
 ## Next action — Phase G extended consolidation
 
-Owner authorised additional project consolidation. G1 complete: 17 exact source pins, repository licence metadata and review map in [Phase G audit](docs/analysis/phase-g-source-audit.md). G4.1 VCL scheduler review and bounded local-memory overlap API/tests implemented; verify integrated CI. Continue VCL object/assembler review (G4), ps2kit formats/discovery (G6), libgpu2 hardware reports (G5), and ps2n differential methodology (G7), then other peer comparisons. Verify file-level provenance and compare with existing native reference before implementing. R1–R5 remain accepted; no required user-side test.
+Owner authorised additional project consolidation. G1 complete: 17 exact source pins, repository licence metadata and review map in [Phase G audit](docs/analysis/phase-g-source-audit.md). G4.1 VCL scheduler review and bounded local-memory overlap API/tests implemented; verify integrated CI. G6.1 MWo3 native reader implemented, CI pending; continue separate opt-in CLI/interchange and synthetic checks. Continue VCL object/assembler review (G4), libgpu2 hardware reports (G5), ps2kit discovery/MDEBUG (G6), ps2n differential methodology (G7), then other peer comparisons. Verify file-level provenance and compare with existing native reference before implementing. R1–R5 remain accepted; no required user-side test.
 
 ## Accepted baselines — do not reopen without new evidence
 

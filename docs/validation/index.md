@@ -480,3 +480,7 @@ Final R5.2 Windows CI verification (2026-12-07): job 146635779663 in run 4782117
 ## G4.1 VCL scheduling comparison (2026-12-07)
 
 Independent local-storage overlap query, 18,432 synthetic known-coordinate/mask/read-write cases plus wrap, aperture, unknown and invalid boundaries. Integrated CI pending. Peer source identities and limitations in [G4 audit](../analysis/phase-g-vcl.md); no physical observations or execution change.
+
+## G6.1 initial MWo3 reader (2026-12-07)
+
+Source-observed independent exact-length profile, raw name/BSS words, widened placement and malformed/boundary synthetic tests. CI pending. [G6.1 audit](../analysis/phase-g-ps2kit.md). No retail bytes, fabricated ELF or existing inspection changes.

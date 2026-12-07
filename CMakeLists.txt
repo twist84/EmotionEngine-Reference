@@ -271,6 +271,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_mdebug_tests)
     add_test(NAME reference_mdebug COMMAND ee_mdebug_tests)
 
+    add_executable(ee_mwo3_tests tests/mwo3.cpp)
+    ee_reference_strict(ee_mwo3_tests)
+    add_test(NAME reference_mwo3 COMMAND ee_mwo3_tests)
+
     add_executable(ee_dvp_tests tests/dvp.cpp)
     ee_reference_strict(ee_dvp_tests)
     add_test(NAME reference_dvp COMMAND ee_dvp_tests)

@@ -660,3 +660,7 @@ Include `ee_reference/primary_vu_inventory.hpp` and call `primary_vu_inventory()
 ### VU local storage overlap observations
 
 Include `ee_reference/vu_memory_overlap.hpp` and call `observe_vu_local_overlap(unit, earlier, later, policy)` with caller-evaluated optional raw qword coordinates, lane masks and read/write direction. The result retains address projections, optional overlapping lanes and RAW/WAR/WAW/read-only/disjoint/unknown classification. Canonical local storage only by default; explicit observed-wrap remains source-observed. Apertures and unknown coordinates stay unresolved. This is not a safe instruction-reordering or forwarding predicate.
+
+### CodeWarrior MWo3 overlays
+
+`ee_reference/mwo3.hpp` provides `ee_reference::elf::read_mwo3` for the source-observed 64-byte header and exact text/data payload profile. `placement()` preserves candidate header-inclusive loaded intervals in widened coordinates with explicit BSS agreement/alignment/nonoverlap/address-space observations. No runtime loader, entry or owner inference. See [G6.1 audit](analysis/phase-g-ps2kit.md).
