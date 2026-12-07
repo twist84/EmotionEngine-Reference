@@ -48,3 +48,5 @@ G1 pins are complete. Remaining repositories require domain-specific file inspec
 - G4.2 [VCL object interoperability](phase-g-vcl.md): independent synthetic object and optional pinned actual Go peer build, existing native inspection interfaces; local synthetic and dedicated actual VCL peer CI passed. Standard library CI passed both platforms.
 
 - G6.2 [MDEBUG file-relative associations](phase-g-ps2kit.md): bounded additive native API, exact-source local 2/2 (old/new MDEBUG), structural passed; Linux passed, Windows in_progress.
+
+- G3 [CodeWarrior compiler/linker identification](phase-g-mwcc.md): pinned secondary source, private metadata-only confirmation and conflicting overlay interpretation; compiler version unresolved.

@@ -674,3 +674,5 @@ The optional installed `ee-mwo3 <overlay-file>` tool emits version-1 JSON throug
 ### MDEBUG file-relative procedure associations
 
 `ee_reference/mdebug_files.hpp` provides `ee_reference::elf::c_mdebug_files::open`, using strict existing absolute table offsets. `descriptor` exposes raw FDR bytes/fields; `file` validates FDR-local string, symbol and procedure intervals; `association(file_index,ordinal)` retains PDR/SYMR indices, raw addresses, bounded name bytes and widened relative-address candidate. High-bit procedure count is a disputed source interpretation, not silently unsigned. Does not infer exclusive ownership or verified executable entry. See [G6.2 audit](analysis/phase-g-ps2kit.md).
+
+**MWo3 interpretation qualification:** the public `bss_start` and `bss_start_repeat` members and derived placement observations describe the ps2kit source profile. A separate Decompedia report identifies these raw words as static initializer bounds. Retain them as raw evidence; neither interpretation is universally established. [G3 audit](analysis/phase-g-mwcc.md).

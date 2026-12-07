@@ -44,3 +44,7 @@ Added independent `mdebug_files.hpp`: `c_mdebug_files::open` reuses existing raw
 G6.1 CLI validation: library CI 47825761075 both platforms passed, Linux full 81/81 CTest. Local exact-source GCC 14.2/Ninja Release 2/2 focused native and CLI tests; ee-elf rebuilt SHA-256 cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52 identical. No shared inspection behaviour change or private retail test.
 
 G6.2 exact tracked-source archive 16062873842 inner SHA eddc7e711c495a0d70b8420dc7a2fead5e0ac169 verified; GCC 14.2/Ninja Release native MDEBUG tests 2/2 passed (0.01 s), structural CI 47827332065 passed; library CI 47827332071 Linux passed, Windows in_progress. No existing ELF or discovery input source changed; no private retail rerun. CLI association export and broader MWo3 discovery are separate follow-ups.
+
+## Subsequent conflicting overlay evidence
+
+See [G3 CodeWarrior audit](phase-g-mwcc.md): pinned Decompedia describes the final two header words as static initializer endpoints, not repeated BSS start. Existing raw fields are lossless, but BSS-named observations are ps2kit profile hypotheses only. No evidence chooses between interpretations; future neutral raw-word and alternative-view addition must preserve version-1 output.
