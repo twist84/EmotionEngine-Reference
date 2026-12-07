@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      CXX: clang++
       ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       # Non-PIE sanitizer executables avoid Linux randomized shadow mapping conflicts.
@@ -34,10 +35,10 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/sanitizer-evidence"
           git rev-parse HEAD > "$RUNNER_TEMP/sanitizer-evidence/reference-revision.txt"
-          { c++ --version; cmake --version; ninja --version; python --version; uname -a; printf '%s\n' "$SANITIZER_FLAGS" "$ASAN_OPTIONS" "$UBSAN_OPTIONS"; } > "$RUNNER_TEMP/sanitizer-evidence/toolchain.txt"
+          { "$CXX" --version; cmake --version; ninja --version; python --version; uname -a; printf '%s\n' "$SANITIZER_FLAGS" "$ASAN_OPTIONS" "$UBSAN_OPTIONS"; } > "$RUNNER_TEMP/sanitizer-evidence/toolchain.txt"
       - name: Configure complete instrumented reference
         run: |
-          cmake -S . -B build-sanitized -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DEE_REFERENCE_BUILD_TESTS=ON -DEE_REFERENCE_BUILD_TOOLS=ON -DCMAKE_CXX_FLAGS="$SANITIZER_FLAGS" -DCMAKE_CXX_FLAGS_DEBUG="-O1 -g1" -DCMAKE_EXE_LINKER_FLAGS="-no-pie" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON 2>&1 | tee "$RUNNER_TEMP/sanitizer-evidence/configure.log"
+          cmake -S . -B build-sanitized -G Ninja -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DEE_REFERENCE_BUILD_TESTS=ON -DEE_REFERENCE_BUILD_TOOLS=ON -DCMAKE_CXX_FLAGS="$SANITIZER_FLAGS" -DCMAKE_CXX_FLAGS_DEBUG="-O1 -g1" -DCMAKE_EXE_LINKER_FLAGS="-no-pie" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON 2>&1 | tee "$RUNNER_TEMP/sanitizer-evidence/configure.log"
           cp build-sanitized/compile_commands.json "$RUNNER_TEMP/sanitizer-evidence/"
       - name: Build every reference tool and test
         run: |
@@ -53,7 +54,7 @@ jobs:
       - name: Execute instrumented installed and embedded consumers
         run: |
           for mode in installed embedded; do
-            cmake -S tests/consumer -B "$mode-sanitized" -G Ninja -DEE_CONSUMER_MODE="$mode" -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/relocated-sanitized" -DEE_REFERENCE_SOURCE="$GITHUB_WORKSPACE" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="$SANITIZER_FLAGS" -DCMAKE_CXX_FLAGS_DEBUG="-O1 -g1" -DCMAKE_EXE_LINKER_FLAGS="-no-pie" 2>&1 | tee "$RUNNER_TEMP/sanitizer-evidence/$mode-configure.log"
+            cmake -S tests/consumer -B "$mode-sanitized" -G Ninja -DEE_CONSUMER_MODE="$mode" -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/relocated-sanitized" -DEE_REFERENCE_SOURCE="$GITHUB_WORKSPACE" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="$SANITIZER_FLAGS" -DCMAKE_CXX_FLAGS_DEBUG="-O1 -g1" -DCMAKE_EXE_LINKER_FLAGS="-no-pie" 2>&1 | tee "$RUNNER_TEMP/sanitizer-evidence/$mode-configure.log"
             cmake --build "$mode-sanitized" -j 2 2>&1 | tee "$RUNNER_TEMP/sanitizer-evidence/$mode-build.log"
             ctest --test-dir "$mode-sanitized" --output-on-failure --no-tests=error --timeout 300 2>&1 | tee "$RUNNER_TEMP/sanitizer-evidence/$mode-ctest.log"
           done
