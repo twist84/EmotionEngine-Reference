@@ -61,8 +61,8 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I2 | Compiler/assembler differentials | I2.1 actual pinned GCC/GAS CI passed 16/16; distinguishing GAS short-loop and signed-low relocation controls accepted; GCC/LLVM distinguishing loops and SN Systems identity residual |
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
-| I5 | Independent instruction execution | I5.1 accepted (124/124 Linux, 43,520 exact comparisons); I5.2 accepted (125/125 Linux; 56,576 mathematical matches); I5.3 accepted (126/126 Linux, 46,080 pairs); I5.4 accepted (127/127 Linux); I5.5 local 73,728/73,728 scalar/MMI retirements matched, Linux CI pending; peer feasibility and scoped acceptance next |
-| I6 | Multi-emulator validation | Matched checkpoint captures with source/lineage identity; no inferred hardware correctness |
+| I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
+| I6 | Multi-emulator validation | [Peer feasibility](analysis/phase-i-peer-execution.md) screened five pinned peers; Play! smoke and matched original captures next, no inferred hardware correctness |
 | I7 | Robustness | Whole-library sanitizer validation and bounded fuzzing; record toolchain and limits |
 | I8 | Physical evidence reconciliation | Actual verified captures where available; defer otherwise |
 | I9 | Integration and acceptance | Version-1 compatibility, Linux gate, both package consumers, legacy parity as applicable, residual ledger |
