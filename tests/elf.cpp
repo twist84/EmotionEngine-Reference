@@ -1,4 +1,5 @@
 #include <ee_reference/elf.hpp>
+#include <ee_reference/mips_relocations.hpp>
 
 #include <array>
 #include <fstream>
@@ -301,6 +302,69 @@ int main(int argc, char** argv)
         if (elf::c_file::open(bytes))
         {
             return 26;
+        }
+    }
+    {
+        // All low halves and representative carry/wrap cases. Rebuild the
+        // relocated address by sign-extending the projected low field.
+        for (const auto high : {0u, 1u, 0x7fffu, 0x8000u, 0xffffu})
+        {
+            for (std::uint32_t low = 0; low < 65536u; ++low)
+            {
+                for (const auto symbol_term : {0u, 1u, 0x7fffu, 0x8000u, 0xffffffffu})
+                {
+                    const auto projection = elf::project_mips_halves(0x3c080000u | high,
+                        0x25080000u | low, symbol_term);
+                    const auto signed_low = static_cast<std::int64_t>(low) -
+                        (low >= 32768u ? 65536 : 0);
+                    const auto expected = static_cast<std::uint32_t>(
+                        static_cast<std::int64_t>(high) * 65536 + signed_low + symbol_term);
+                    const auto relocated_low = projection.lo_word & 0xffffu;
+                    const auto reconstructed = static_cast<std::uint32_t>(
+                        static_cast<std::int64_t>(projection.hi_word & 0xffffu) * 65536 +
+                        relocated_low - (relocated_low >= 32768u ? 65536 : 0));
+                    if (projection.value != expected || reconstructed != expected ||
+                        (projection.hi_word & 0xffff0000u) != 0x3c080000u ||
+                        (projection.lo_word & 0xffff0000u) != 0x25080000u)
+                    {
+                        return 27;
+                    }
+                }
+            }
+        }
+        auto half_image = sections();
+        half_image.resize(384);
+        put(half_image, 16, 1, 2);
+        put(half_image, 172 + 4, 9); put(half_image, 172 + 16, 320);
+        put(half_image, 172 + 20, 40); put(half_image, 172 + 36, 8);
+        put(half_image, 212 + 4, 1); put(half_image, 212 + 16, 288);
+        put(half_image, 212 + 20, 20);
+        put(half_image, 288, 0x3c080001u); put(half_image, 292, 0x2508ffffu);
+        put(half_image, 296, 0x25088000u); put(half_image, 300, 0x3c090002u);
+        put(half_image, 320, 0); put(half_image, 324, 5);
+        put(half_image, 328, 4); put(half_image, 332, 6);
+        put(half_image, 336, 8); put(half_image, 340, 6);
+        put(half_image, 344, 12); put(half_image, 348, 5);
+        put(half_image, 352, 21); put(half_image, 356, 6);
+        const auto half_file = elf::c_file::open(half_image);
+        const auto half_report = half_file ? elf::observe_mips_halves(*half_file) :
+            std::expected<elf::s_mips_half_report, elf::e_half_error>{std::unexpected(elf::e_half_error::malformed)};
+        using association = elf::e_half_association;
+        if (!half_report || half_report->pairs != 1u || half_report->records.size() != 5u ||
+            half_report->records[0].ahl != 0xffffu || half_report->records[1].ahl != 0xffffu ||
+            half_report->records[0].partner_index != 1u || half_report->records[1].partner_index != 0u ||
+            half_report->records[2].association != association::orphan_lo ||
+            half_report->records[3].association != association::unmatched_hi ||
+            half_report->records[4].association != association::invalid_site ||
+            half_report->records[4].word || elf::observe_mips_halves(*half_file, 4u))
+        {
+            return 28;
+        }
+        put(half_image, 332, 0x106);
+        const auto bad_half_file = elf::c_file::open(half_image);
+        if (!bad_half_file || elf::observe_mips_halves(*bad_half_file))
+        {
+            return 29;
         }
     }
     if (argc == 4)

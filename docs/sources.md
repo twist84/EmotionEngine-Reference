@@ -41,3 +41,5 @@ All three supplied Sony manuals were directly accessed on 2026-12-06. Each is Ve
 | EE-VU | [VU User's Manual](https://docs.alexrp.com/mips/ee_vu.pdf) | 368 | VU execution and instruction reference |
 
 Use printed page numbers (PDF page index = printed page minus one for these copies). See [direct audit](isa/primary-manual-audit.md). Earlier project citations not independently checked remain historical evidence. These mirrors do not grant redistribution rights.
+
+- [System V Application Binary Interface — MIPS RISC Processor Supplement](https://refspecs.linuxfoundation.org/elf/mipsabi.pdf), printed pp. 4-17–4-19 (Figure 4-11), rendered pages reviewed for R3 ordinary REL AHL and field projection, 2026-12-07. Specification reference only; no document bytes redistributed. Distinguish ordinary HI16/LO16, orphan convention and special _gp_disp from Sony module relocation.

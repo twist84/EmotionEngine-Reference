@@ -184,3 +184,52 @@ with tempfile.TemporaryDirectory() as directory:
     struct.pack_into("<I", data, 184 + 28, 0xfffffff0)
     path.write_bytes(data)
     run(path, success=False, mode="--mdebug-jsonl", summary="mdebug_summary")
+
+# Ordinary ET_REL halfword association, independent from the Sony fixture.
+with tempfile.TemporaryDirectory() as directory:
+    path = pathlib.Path(directory) / "halves.o"
+    data = bytearray(384)
+    data[:16] = ordinary[:16]
+    struct.pack_into("<HHIIIIIHHHHHH", data, 16, 1, 8, 1, 0, 0, 52, 0,
+                     52, 0, 0, 40, 5, 0)
+    data[252:266] = b"\0foo\0_gp_disp\0"
+    struct.pack_into("<10I", data, 92, 0, 3, 0, 0, 252, 14, 0, 0, 1, 0)
+    struct.pack_into("<10I", data, 132, 0, 2, 0, 0, 272, 32, 1, 0, 4, 16)
+    struct.pack_into("<I", data, 272, 1)
+    struct.pack_into("<I", data, 288, 5)
+    struct.pack_into("<10I", data, 172, 0, 9, 0, 0, 336, 48, 2, 4, 4, 8)
+    struct.pack_into("<10I", data, 212, 0, 1, 6, 0, 304, 24, 0, 0, 4, 0)
+    struct.pack_into("<6I", data, 304, 0x3c080001, 0x2508ffff,
+                     0x25088000, 0x3c090002, 0x3c1c0000, 0x279c0000)
+    struct.pack_into("<12I", data, 336, 0, 5, 4, 6, 8, 6,
+                     12, 5, 16, 0x105, 20, 0x106)
+
+    def halves(image, success=True):
+        path.write_bytes(image)
+        result = subprocess.run([str(exe), "--mips-rel-halves-json", str(path)],
+                                capture_output=True, check=False)
+        assert (result.returncode == 0) == success, result.stderr
+        if not success:
+            assert not result.stdout
+            return None
+        return json.loads(result.stdout)
+
+    result = halves(data)
+    assert result["kind"] == "mips_rel_half_observations" and result["interchange_version"] == 1
+    assert result["address_space"] == "elf_section_relative_byte"
+    assert result["pairs"] == 1 and result["examined"] == 6
+    rows = result["records"]
+    assert [r["association"] for r in rows] == [
+        "adjacent_pair", "adjacent_pair", "orphan_lo", "unmatched_hi",
+        "special_gp_disp", "special_gp_disp"]
+    assert rows[0]["ahl"] == rows[1]["ahl"] == 0xffff
+    assert rows[0]["partner_index"] == 1 and rows[1]["partner_index"] == 0
+    assert rows[0]["file_offset"] == 304 and rows[2]["ahl"] is None
+    struct.pack_into("<I", data, 340, 0x205)
+    halves(data, success=False)
+    struct.pack_into("<I", data, 340, 5)
+    struct.pack_into("<I", data, 344, 3)
+    result = halves(data)
+    assert result["pairs"] == 0 and result["records"][1]["association"] == "invalid_site"
+    halves(ordinary, success=False)
+    halves(sony, success=False)
