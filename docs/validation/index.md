@@ -526,3 +526,5 @@ G3.5 final CI 47834423910 both 90/90 and consumer modes. G5.2 exact archive 1606
 G6.3 bounded MWo3 entry observations, native and actual CLI tests added. PC+4 jump region crossing and raw data provenance retained. CI pending; no existing ee-elf source changes or retail tests.
 
 G6.3 exact source artifact 16067401773 inner SHA 931b4c53ddb52a6edef1165602153ca8083ad5b8 verified; GCC 14.2/Ninja Release focused CTest 5/5 (1.97 s). G7.1 bounded three-way raw checkpoint comparator and directed fixture added; CI pending. No shared inspection or production changes.
+
+Final G5.2 library CI 47836471072 both passed. G6.3 library CI 47837557133 both passed, including actual overlay entry CLI and both package consumers. G7.1 exact source artifact 16068206650 inner SHA c24fee517b7de1d4ab923248029d14c102a294ef verified; GCC 14.2/Ninja Release checkpoint comparison 1/1 (0.01 s). CI 47838192644 Windows in_progress, Linux in_progress. No shared ELF/discovery changes, no new private or physical execution evidence.
