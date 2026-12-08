@@ -93,7 +93,7 @@ Owner authorised 2026-12-08. Preserve [Phase J acceptance](validation/phase-j-ac
 | --- | --- | --- |
 | K1 | Exact hpsx64 archive identity and scoped source evidence | [Archive identity verified; source-content review pending](analysis/phase-k-guest-evidence.md) |
 | K2 | CFG guard, index preservation, alias and captured-image discriminators | [K2.1–K2.5 scoped accepted; 146-test gates passed](analysis/phase-k-guest-evidence.md) |
-| K3 | Guest VU Q/P, VI and branch dependency evidence; bounded compiled loop controls | K3.1 pinned conditional VI handler comparison pending |
+| K3 | Guest VU Q/P, VI and branch dependency evidence; bounded compiled loop controls | K3.1 isolated VI controls passed; K3.2 scalar clock matrix pending |
 | K4 | EE COP0, DMA, VIF and GIF boundary controls | Queued |
 | K5 | Sony relocation and loader-format boundary fixtures | Queued |
 | K6 | Integrated scoped validation and documentation | Queued |

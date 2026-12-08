@@ -120,4 +120,4 @@ I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exac
 
 Permanent [63-file PS2 source inventory](analysis/hpsx64-v0500-ps2-inventory.tsv) retained from verified hpsx64 archive metadata.
 
-K3.1 reuses the existing exact PCSX2 and R5900 runtime pins for conditional VI backup versus current operand visibility; see [guest evidence audit](analysis/phase-k-guest-evidence.md#k31--conditional-vi-visibility-versus-current-vi). Actual isolated comparison pending; no new source pin or physical claim.
+K3.1 reuses the existing exact PCSX2 and R5900 runtime pins for conditional VI backup versus current operand visibility; see [guest evidence audit](analysis/phase-k-guest-evidence.md#k31--conditional-vi-visibility-versus-current-vi). Actual isolated comparison passed 2160 conditional controls and current JR/JALR; no new source pin or physical claim.
