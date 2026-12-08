@@ -139,3 +139,8 @@ Phase M reuses [pinned Zword 13399e636](https://github.com/sai2fast/zword/tree/1
 [M9.1 boot provenance](analysis/phase-m9-boot-provenance.md): pinned Zword ISO/BOOT2 source inspection plus ECMA-119 fifth edition (December 2024) primary-format review; PS2 boot syntax secondary evidence only. No new peer execution or private disc input.
 
 [Final Phase M acceptance](validation/phase-m-acceptance.md): 18 original Zword pins, both ISO/BOOT2 pins, five binutils and two PS2SDK blob identities rechecked; four actual peer artifact IDs/reported digests reconcile with prior verified records. No new primary review or archive byte authentication in the final metadata audit. Source-inspected boot policy is not executed BIOS evidence; actual Rust runs remain limited to the recorded original synthetic decoder, flow and discovery workloads.
+
+
+## Phase N candidate revision review
+
+[N1 initial delta audit](analysis/phase-n-upstream-refresh.md): [ps2-web-recomp candidate 36006f7](https://github.com/snuri00/ps2-web-recomp/tree/36006f7001ed00bfb3db56916ec21c93274874c9), 11 commits ahead of unchanged Phase J executed pin d8a0a452274447b8e1da984bba1a82f7716e3e8f. Scoped source and compare-patch observations only; no new execution, reuse rights or replacement of existing pin. Other Phase N candidates require separate review.

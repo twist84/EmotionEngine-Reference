@@ -54,6 +54,10 @@ Optional --outgoing-observations is diagnostic-only, implies --linear, uses exac
 
 Stop the outgoing-call workstream at scoped acceptance. No additional matching changes or threshold relaxation justified by these results. Further work requires a separately justified investigation; no private bytes, raw coordinates or reports published.
 
+## Phase N — upstream revision refresh (N1.1 complete)
+
+Owner authorised Phase N after 5727d25. [New roadmap and N1 delta audit](docs/analysis/phase-n-upstream-refresh.md). Candidate ps2-web-recomp 36006f7001ed00bfb3db56916ec21c93274874c9 is 11 commits ahead, 20 changed files; historical Phase J executed pin d8a0a452 retained. Source-screened CLIP visibility, ELF fallback, VIF completion/SPR TTE, LoadExecPS2 and VU feedback. Existing F2.15 nominal delayed FCSET differs from peer immediate FCSET; no physical verdict. Next N1.2 exact old/new peer executable discriminator and native raw-pair comparisons, then N1.3 ELF/overlay, N1.4 DMA/VIF, N1.5 launch/feedback. No native changes or new execution yet. Final prior gates 168/168 Linux and sanitizer, 816/816 historical, Windows deferred; preserve prior correspondence baseline.
+
 ## Validation and private inputs
 
 If local Git unavailable, verify exact tracked-source CI archive revision and digest before building. Prefer GCC 14.2/Ninja Release. Recheck legacy parity after shared inspection changes. [Private regression procedure](docs/analysis/sdbz-discovery-regression.md) records existing retail baselines. Never publish proprietary executables, captured code or private address inventories.

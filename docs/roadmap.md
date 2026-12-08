@@ -179,3 +179,21 @@ Maintain this roadmap as a priority and acceptance index; detailed chronological
 ## Cross-build discovered function comparison (owner-requested)
 
 Native `ee-compare-functions` supports exact/normalised signatures, call context, linked text, modified-body similarity, extended walks, iterative anchors, neighbourhood/partial-region observations, structural and bounded linear graph-change matching, and opt-in diagnostic-only outgoing-call observations. [Detailed results and limitations](analysis/cross-build-function-comparison.md). Final validation 9aaa4c8: Linux/sanitizer 168/168, both consumers, historical 816/816; Windows deferred. 8991 provisional complete non-short groups, 680 separate short groups, 405 neighbourhood partial observations; 8529/15601 USA archived complete overlap, zero coordinate conflicts. Structural reverse 2884/2884 and linear reverse 11/11; retain earlier six structural and two neighbourhood subset misses, linear combined subsets 44/44. Outgoing-call investigation scoped accepted: four separate diagnostic candidates, each with only one distinct fixed callee anchor, 4/4 archived, reverse 4/4, subsets 16/16, no extras, six preceding reports byte-identical. Unresolved-slot diagnostic added zero groups. No assignment or promotion, no relaxation of unknown-slot, distance or body criteria. Remaining eligible archived residuals after complete and separate partial observations: 6521. Historical pre-linear bracket triage is not a current matching verdict. Stop this workstream; no arbitrary coverage target or further investigation without independently justified scope.
+
+
+## Phase N — upstream revision refresh
+
+Owner-authorised review of changed pinned sources, retain historical evidence revisions. [Phase N audit](analysis/phase-n-upstream-refresh.md).
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| N1 | ps2-web-recomp VU, ELF/overlay, DMA/VIF, executable transitions and feedback | N1.1 source screen complete; N1.2 CLIP discriminator next |
+| N2 | ps2-fortran VU1 kernels and compiler evidence | Planned |
+| N3 | parallel-ps2 GS rendering and shuffle tests | Planned |
+| N4 | LLVM MIPS and delay-slot changes | Planned |
+| N5 | ps2n 0.10 execution and compilation model | Planned |
+| N6 | BozoEngine R3000A/shared lifting, PS1 scope separated | Planned |
+| N7 | Play! and own projects, ELF handling and other changed sources | Planned |
+| N8 | Reconciliation, regression and justified pin dispositions | Planned |
+
+Acceptance: exact old/new identities, source-versus-execution evidence, original directed controls for relevant deltas; preserve historical pins and contracts. No blanket upgrades or physical claims.
