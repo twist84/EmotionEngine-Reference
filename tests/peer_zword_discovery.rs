@@ -14,9 +14,16 @@ mod ee_reference_discovery_probe {
             .filter(|path| path.is_dir())
             .collect();
         folders.sort();
-        assert_eq!(folders.len(), 16);
+        assert!(matches!(folders.len(), 8 | 16));
         for folder in folders {
-            let image = Image::open(&folder.join("image.elf")).unwrap();
+            let image = match Image::open(&folder.join("image.elf")) {
+                Ok(image) => image,
+                Err(error) => {
+                    let output = fs::File::create(folder.join("peer.json")).unwrap();
+                    serde_json::to_writer_pretty(output, &serde_json::json!({"open_error": format!("{error:#}")})).unwrap();
+                    continue;
+                }
+            };
             let result = discover(&image, DiscoveryLimits {
                 max_candidates: 256,
                 max_instructions: 4096,

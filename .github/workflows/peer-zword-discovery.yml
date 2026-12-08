@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'tests/probe_zword_discovery.py'
+      - 'tests/probe_zword_scope.py'
       - 'tests/probe_bozo_discovery.py'
       - 'tests/peer_zword_discovery.rs'
       - '.github/workflows/peer-zword-discovery.yml'
@@ -34,12 +35,16 @@ jobs:
           python3 -W error tests/probe_zword_discovery.py --root "$RUNNER_TEMP/discovery" --native "$RUNNER_TEMP/ee-elf"
           python3 -W error tests/probe_zword_discovery.py --root "$RUNNER_TEMP/discovery-repeat" --native "$RUNNER_TEMP/ee-elf"
           diff -r "$RUNNER_TEMP/discovery" "$RUNNER_TEMP/discovery-repeat"
+          python3 -W error tests/probe_zword_scope.py --root "$RUNNER_TEMP/discovery-scope" --native "$RUNNER_TEMP/ee-elf"
+          python3 -W error tests/probe_zword_scope.py --root "$RUNNER_TEMP/discovery-scope-repeat" --native "$RUNNER_TEMP/ee-elf"
+          diff -r "$RUNNER_TEMP/discovery-scope" "$RUNNER_TEMP/discovery-scope-repeat"
       - name: Verify exact peer and locked toolchain
         run: |
           test "$(git -C peer-zword rev-parse HEAD)" = 13399e63690f8a15fdede1657a841b2aa420dcf6
           test "$(git -C peer-zword hash-object src/discovery.rs)" = 2d37c74db16fef18312ae29ee3567c59621ef380
           test "$(git -C peer-zword hash-object src/image.rs)" = 3608ddf706bedccedaddfac6f7008473081fdd01
           test "$(git -C peer-zword hash-object src/mips.rs)" = f5e9bf0cf403e99fc415fca14041a217b334ef30
+          test "$(git -C peer-zword hash-object src/image/r5900_unwind.rs)" = 63dcad4e7c8cb0f72e18b873f9879b6067820c2b
           rustup toolchain install 1.98.1 --profile minimal
           rustc +1.98.1 --version --verbose | tee "$RUNNER_TEMP/rust-version.txt"
           cargo +1.98.1 --version | tee -a "$RUNNER_TEMP/rust-version.txt"
@@ -51,16 +56,21 @@ jobs:
           printf '\n' >> peer-zword/src/discovery.rs
           cat tests/peer_zword_discovery.rs >> peer-zword/src/discovery.rs
           (cd peer-zword && cargo +1.98.1 test --locked --lib discovery::ee_reference_discovery_probe::observations -- --exact)
+          export EE_REFERENCE_DISCOVERY_CASES="$RUNNER_TEMP/discovery-scope"
+          (cd peer-zword && cargo +1.98.1 test --locked --lib discovery::ee_reference_discovery_probe::observations -- --exact)
           cp "$RUNNER_TEMP/pinned-discovery.rs" peer-zword/src/discovery.rs
           git -C peer-zword diff --exit-code
       - name: Compare candidate projections
-        run: python3 -W error tests/probe_zword_discovery.py --root "$RUNNER_TEMP/discovery"
+        run: |
+          python3 -W error tests/probe_zword_discovery.py --root "$RUNNER_TEMP/discovery"
+          python3 -W error tests/probe_zword_scope.py --root "$RUNNER_TEMP/discovery-scope"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: zword-discovery-observations
           path: |
             ${{ runner.temp }}/discovery/
+            ${{ runner.temp }}/discovery-scope/
             ${{ runner.temp }}/native-version.txt
             ${{ runner.temp }}/rust-version.txt
             ${{ runner.temp }}/lock-sha256.txt
