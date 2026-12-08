@@ -113,3 +113,7 @@ I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exac
 - [J7 assembly and formats](analysis/phase-j-assembler.md): exact naken_asm and ps2build DVP/SRX output, negative observations and native inspection.
 
 [Integrated Phase J acceptance](validation/phase-j-acceptance.md) records current CI and independently checked artifacts, not a new full-emulator or physical hardware claim. Exact source pins remain unchanged; no peer implementation vendored.
+
+## Phase K additional references
+
+[hpsx64 v0500 source identity](analysis/phase-k-guest-evidence.md): official SourceForge release and published SHA-256 located, independent archive download and inventory pending. GPLv3 project metadata, reference-only. No source execution or architecture finding yet.

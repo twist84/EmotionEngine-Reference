@@ -1,0 +1,39 @@
+name: Optional pinned hpsx64 source inventory
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-hpsx64-inventory.yml'
+      - 'tests/hpsx64_inventory.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact published source archive
+        run: |
+          archive="$RUNNER_TEMP/hpsx64v0500.tar.xz"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 20000000 'https://downloads.sourceforge.net/project/hpsx64/Source/v0500/hpsx64v0500.tar.xz' -o "$archive"
+          printf '%s  %s\n' 580553c0d28cf27c49f5bfbbce43a365d536009455fea244e3e0d2bedb56c8cd "$archive" | sha256sum --check
+      - name: Inventory without extracting or executing upstream files
+        run: |
+          mkdir -p "$RUNNER_TEMP/hpsx64-evidence"
+          python -W error tests/hpsx64_inventory.py "$RUNNER_TEMP/hpsx64v0500.tar.xz" "$RUNNER_TEMP/hpsx64-evidence/inventory.json"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: hpsx64-source-inventory
+          path: ${{ runner.temp }}/hpsx64-evidence
+          retention-days: 7
+          if-no-files-found: error

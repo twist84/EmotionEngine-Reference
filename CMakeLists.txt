@@ -447,6 +447,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_fixed_stride_tests)
     add_test(NAME reference_fixed_stride_transfer COMMAND ee_fixed_stride_tests)
 
+    add_executable(ee_guard_path_tests tests/guard_paths.cpp)
+    ee_reference_strict(ee_guard_path_tests)
+    add_test(NAME reference_guard_paths COMMAND ee_guard_path_tests)
+
     add_executable(ee_execution_feedback_tests tests/execution_feedback.cpp)
     ee_reference_strict(ee_execution_feedback_tests)
     add_test(NAME reference_execution_feedback COMMAND ee_execution_feedback_tests)

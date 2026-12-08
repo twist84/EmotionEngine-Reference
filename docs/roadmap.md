@@ -85,9 +85,18 @@ Owner authorised and accepted within delivered scope 2026-12-08; see [J8/J9 acce
 
 Keep each source revision fixed during a review. New source evidence is not an instruction to copy implementation or modify production projects. Reuse exact compiler/cache policy, record fresh fixture outputs and compare matched contexts. No hardware accuracy inference from compiler or peer agreement.
 
-## Next MIPS/PS2 consolidation priorities
+## Phase K — Guest architectural evidence
 
-Proposed separately scoped work, in order of evidence availability: exact hpsx64 source identity; original CFG guard, memory alias and captured-image discriminators; guest VU Q/P and integer/branch dependency witnesses and further bounded compiler loops; COP0 and EE DMA/VIF/GIF boundary controls; Sony relocation/loader-format negative fixtures. Preserve [Phase I residuals](analysis/phase-i-residual-ledger.md) and [Phase J limitations](validation/phase-j-acceptance.md). No further AArch64 backend research, no required physical console or private executable. Major next programme requires owner direction.
+Owner authorised 2026-12-08. Preserve [Phase J acceptance](validation/phase-j-acceptance.md) and all earlier residuals. No host-specific optimization, physical console or proprietary inputs required.
+
+| Stage | Acceptance boundary | Status |
+| --- | --- | --- |
+| K1 | Exact hpsx64 archive identity and scoped source evidence | [Published digest found, independent archive inventory pending](analysis/phase-k-guest-evidence.md) |
+| K2 | CFG guard, index preservation, alias and captured-image discriminators | [K2.1 bounded supplied-graph helper; CI pending](analysis/phase-k-guest-evidence.md) |
+| K3 | Guest VU Q/P, VI and branch dependency evidence; bounded compiled loop controls | Queued |
+| K4 | EE COP0, DMA, VIF and GIF boundary controls | Queued |
+| K5 | Sony relocation and loader-format boundary fixtures | Queued |
+| K6 | Integrated scoped validation and documentation | Queued |
 
 ## R4 — Hardware interface residual work
 

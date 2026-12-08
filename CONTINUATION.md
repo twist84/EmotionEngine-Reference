@@ -11,9 +11,9 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 - Package 0.1.0; C++ interface, interchange and source schema 1. Original 141 include and seven CLI source blobs unchanged since Phase I; seven additive headers. Last measured legacy ee-elf SHA-256 cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52; no new binary measurement.
 - [Phase J acceptance](docs/validation/phase-j-acceptance.md) links every domain audit, exact source pins, evidence boundaries and artifact identities. Existing AArch64 results retained; further host-specific work deferred.
 
-## Next meaningful MIPS/PS2 consolidation priorities
+## Current work — Phase K (authorised)
 
-Phase J is complete within scope. Use the [roadmap](docs/roadmap.md), [discrepancies](docs/discrepancies.md) and [I residual ledger](docs/analysis/phase-i-residual-ledger.md) to scope the next programme: hpsx64 source identity if available; bounded CFG guard/alias/overlay evidence; guest VU Q/P and integer/branch dependencies plus compiler loop controls; EE COP0 and DMA/VIF/GIF boundaries; additional Sony relocation and loader-format fixtures. Prioritize public evidence and original synthetic discriminators; no speculative physical conclusions. Further major research requires owner direction, not a reopening of accepted gates.
+[Phase K](docs/roadmap.md#phase-k--guest-architectural-evidence) authorised. [K1/K2 audit](docs/analysis/phase-k-guest-evidence.md): hpsx64 v0500 official published digest found; independent archive inventory pending optional workflow. Original guard-path helper and directed/3072 graph-oracle controls added; integrated and sanitizer CI pending. Next verify completed gates and inspect the inventory if available, then connect exact decoded guest guard/branch/delay effects to conservative synthetic fixtures. No host-specific research or changes to shared legacy inspection.
 
 ## Validation and private inputs
 
