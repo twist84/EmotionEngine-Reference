@@ -1,0 +1,73 @@
+name: Optional pinned VCL compiler comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-vcl-compilers.yml'
+      - 'tests/probe_vcl_compilers.py'
+      - '.github/actions/ccache/action.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: glampert/oxide-vcl
+          ref: 94361b28b29f8439fdeafb25d39496d482fe4cbc
+          path: peer-oxide
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ps2dev/openvcl
+          ref: f7ec7a9e8739317e13bf49c1048b79956c542416
+          path: peer-openvcl
+          persist-credentials: false
+      - name: Verify exact sources
+        run: |
+          test "$(git -C peer-oxide rev-parse HEAD)" = 94361b28b29f8439fdeafb25d39496d482fe4cbc
+          test "$(git -C peer-openvcl rev-parse HEAD)" = f7ec7a9e8739317e13bf49c1048b79956c542416
+          test "$(git -C peer-oxide hash-object Cargo.toml)" = a1609a05c471b84467b8d89b142342cddf14e90b
+          test "$(git -C peer-openvcl hash-object CMakeLists.txt)" = ea0d8122d63159091eb726f9394e806d9589ed65
+          git -C peer-oxide diff --exit-code
+          git -C peer-openvcl diff --exit-code
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-openvcl
+      - name: Build isolated OpenVCL
+        run: |
+          cmake -S peer-openvcl -B "$RUNNER_TEMP/openvcl-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build "$RUNNER_TEMP/openvcl-build" --parallel 2
+      - name: Build isolated Oxide VCL
+        working-directory: peer-oxide
+        run: |
+          rustc --version --verbose
+          cargo --version
+          cargo build --locked --release --package oxide-vcl --target-dir "$RUNNER_TEMP/oxide-build"
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run independent bounded assembly comparison
+        run: |
+          python -W error tests/probe_vcl_compilers.py --oxide "$RUNNER_TEMP/oxide-build/release/oxide-vcl" --openvcl peer-openvcl/openvcl --output "$RUNNER_TEMP/vcl-compiler-evidence"
+          git -C peer-oxide diff --exit-code
+          git -C peer-openvcl diff --exit-code
+      - name: Report compiler cache
+        if: always()
+        run: ccache --show-stats
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: vcl-compiler-evidence
+          path: ${{ runner.temp }}/vcl-compiler-evidence
+          retention-days: 7
+          if-no-files-found: warn
