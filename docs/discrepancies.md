@@ -250,3 +250,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### Phase K4 boundaries
 
 [Ordered device observations and acceptance](analysis/phase-k-guest-evidence.md#k42k43-executable-acceptance) keep documented unmasked DMAC bus error distinct from the observed ten-channel pending policy, preserve IRQ eligibility versus actual delivery, and distinguish DIRECT/DIRECTHL acceptance, GIF EOP, VIF retirement and explicit DMA completion. hpsx64 source operator matches do not establish whole-handler semantics; initial unqualified screen returned no matches. No new hardware timing or external report.
+
+### Phase K disposition
+
+[Phase K acceptance](validation/phase-k-acceptance.md) retains all prior architectural residuals. Sony group conflicts are conservative immutable-window refusals, not actual loader ordering or legality findings. Explicit additive placement is a candidate, not discovered runtime placement. No new upstream defect or hardware verdict; no external submission.

@@ -95,8 +95,8 @@ Owner authorised 2026-12-08. Preserve [Phase J acceptance](validation/phase-j-ac
 | K2 | CFG guard, index preservation, alias and captured-image discriminators | [K2.1–K2.5 scoped accepted; 146-test gates passed](analysis/phase-k-guest-evidence.md) |
 | K3 | Guest VU Q/P, VI and branch dependency evidence; bounded compiled loop controls | K3.1–K3.3 scoped accepted; 147-test gates and compiler comparison passed |
 | K4 | EE COP0, DMA, VIF and GIF boundary controls | K4.1–K4.3 scoped accepted; 149-test gates passed |
-| K5 | Sony relocation and loader-format boundary fixtures | K5.1 multi-group conflicts and K5.2 explicit load placement pending CI |
-| K6 | Integrated scoped validation and documentation | Queued |
+| K5 | Sony relocation and loader-format boundary fixtures | K5.1–K5.2 scoped accepted; 151-test gates passed |
+| K6 | Integrated scoped validation and documentation | [Scoped accepted](validation/phase-k-acceptance.md): final gates and artifacts verified |
 
 ## R4 — Hardware interface residual work
 
