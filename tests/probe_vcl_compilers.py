@@ -95,8 +95,13 @@ def main():
         for compiler, executable in (("oxide", args.oxide), ("openvcl", args.openvcl)):
             stem = args.output / (name + "-" + compiler)
             out = stem.with_suffix(".vsm")
-            run = subprocess.run([str(executable.resolve()), str(src.resolve()), "-o",
-                                  str(out.resolve())], capture_output=True, timeout=60, check=False)
+            if compiler == "oxide":
+                command = [str(executable.resolve()), "-o" + str(out.resolve()),
+                           str(src.resolve())]
+            else:
+                command = [str(executable.resolve()), str(src.resolve()), "-o",
+                           str(out.resolve())]
+            run = subprocess.run(command, capture_output=True, timeout=60, check=False)
             stem.with_suffix(".stdout").write_bytes(run.stdout)
             stem.with_suffix(".stderr").write_bytes(run.stderr)
             record = {"fixture": name, "compiler": compiler, "exit": run.returncode,
