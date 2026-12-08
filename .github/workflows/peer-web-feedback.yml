@@ -1,0 +1,62 @@
+name: Optional pinned web-recomp VU feedback comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-web-feedback.yml'
+      - 'tests/web_feedback_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate old and new lookup sources and execute bounded controls
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/feedback-evidence"
+          mkdir -p "$evidence"
+          for mode in old new; do
+            if [ "$mode" = old ]; then
+              revision=d8a0a452274447b8e1da984bba1a82f7716e3e8f
+              blob=c460a8411c7e14f1314853107d2a17808fa4e036
+              last=1059
+            else
+              revision=36006f7001ed00bfb3db56916ec21c93274874c9
+              blob=1942a9a4ba8f69e1bc9d342c4fd93ece23b447e0
+              last=1062
+            fi
+            source="$RUNNER_TEMP/feedback-$mode"
+            mkdir -p "$source"
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/snuri00/ps2-web-recomp/$revision/runtime/src/vu_micro.cpp" -o "$source/vu_micro.cpp"
+            test "$(git hash-object "$source/vu_micro.cpp")" = "$blob"
+            sed -n '732,772p' "$source/vu_micro.cpp" > "$source/candidate.inc"
+            sed -n "1015,${last}p" "$source/vu_micro.cpp" > "$source/lookup.inc"
+            test "$(tail -n 1 "$source/lookup.inc")" = '}'
+            grep -q '^ProgramFn lookup(' "$source/lookup.inc"
+            c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -I"$source" tests/web_feedback_peer/probe.cpp -o "$source/probe"
+            c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -I"$source" tests/web_feedback_peer/probe.cpp -o "$source/probe-sanitized"
+            for sink in callback file disabled; do
+              "$source/probe" "$mode" "$sink" "$source/files-$sink" > "$evidence/$mode-$sink.tsv"
+              "$source/probe-sanitized" "$mode" "$sink" "$source/sanitized-files-$sink" > "$evidence/$mode-$sink-sanitized.tsv"
+              test "$(wc -l < "$evidence/$mode-$sink.tsv")" -eq 24
+              cmp "$evidence/$mode-$sink.tsv" "$evidence/$mode-$sink-sanitized.tsv"
+              cat "$evidence/$mode-$sink.tsv"
+            done
+            cmp "$evidence/$mode-callback.tsv" "$evidence/$mode-file.tsv"
+            sha256sum "$source/vu_micro.cpp" "$source/candidate.inc" "$source/lookup.inc" "$source/probe" "$source/probe-sanitized" >> "$evidence/identities.sha256"
+          done
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web-vu-feedback-evidence
+          path: ${{ runner.temp }}/feedback-evidence
+          retention-days: 7
+          if-no-files-found: error
