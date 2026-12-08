@@ -563,6 +563,14 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         set_tests_properties(elf_cli_missing PROPERTIES WILL_FAIL TRUE)
         find_package(Python3 COMPONENTS Interpreter QUIET)
         if(Python3_Interpreter_FOUND)
+            if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND EXISTS "/dev/full")
+                add_test(NAME cli_output_completion
+                    COMMAND "${Python3_EXECUTABLE}" -W error
+                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli_output.py"
+                        $<TARGET_FILE:ee-elf> $<TARGET_FILE:ee-disasm> $<TARGET_FILE:ee-hw>
+                        $<TARGET_FILE:ee-mwo3> $<TARGET_FILE:ee-toolchain>
+                        $<TARGET_FILE:ee-fingerprint> $<TARGET_FILE:ee-data-flow>)
+            endif()
             add_test(NAME vcl_object_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vcl_object.py"

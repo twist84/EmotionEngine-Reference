@@ -8,7 +8,7 @@ Local GitHub DNS failed. Downloaded historical source artifact 16112732033, oute
 
 Local Debian GCC 14.2.0-19 C++23 -Wall -Wextra -Wpedantic -Werror: 136/136 independent header translation units pass -fsyntax-only. Strict ee-elf standalone CLI build passes -O0 and -O3 -DNDEBUG. -O1 fails with -Wmaybe-uninitialized; see CA-001. CLI observations repeated on Release binary. New optional [audit helper](../../tests/audit_reference_code.py) regenerates bounded original fixtures and compiles standalone headers; no expectation that defective behavior should persist. Exact-current-source archive requested for next stage.
 
-## Findings ledger (open; no production changes)
+## Findings ledger (initial observations; current dispositions below)
 
 | ID | Priority | Classification | Finding |
 | --- | --- | --- | --- |
@@ -141,3 +141,9 @@ The first pair write replaces four bytes of the second payload before it is read
 ### CA3 source-review scope and residuals
 
 Reviewed GS transfer plan creation, payload locations and staged host transfers; IPU fixed-command append/step/drain; SIF RPC record and reply candidate validation; DMA flat chain and publication, GIF path cursor/batch projection, VIF transport/retirement, VU local/control/pair clock and finite/modulo schedule arithmetic, COP0 Count/Compare and selected breakpoint/transfer gates, and scalar/packed integer and COP1 local dispatch. Distinguish trusted projections (e.g. project_vif1_chain_publication explicitly requires a previously validated plan; project_gif_acceptance requires a caller-provided prior plan, not independent validation) from APIs that promise malformed-input refusal. VIF receipts are stream-local: matching offset/raw/length is not a cross-stream identity token; do not change this documented assumption without a specific consumer requirement. Existing decoded register fields bound integer/COP1 array indices, while raw accessors require valid indices. No further confirmed arithmetic or device execution defect established by this scoped source pass; not a claim of exhaustive correctness. CA-007/008/009 remain open for remediation. Next finish CA3 directed controls, then CA4. No physical inputs required.
+
+## CA5 — first targeted correctness corrections
+
+Prioritize the two independently reproduced compiler/output issues before the remaining CA3/CA4 review. CA-001: replace optional prior-symbol storage with an initialized raw symbol and separate presence flag, preserving symbol-zero identity, reset points, contiguous run rules and output. CA-002: private CLI completion helper explicitly flushes stdout on success and returns the existing tool-specific output failure status if delivery fails. All seven main entry points route successful results through it; existing failures, serializers, and public interfaces remain unchanged. New Linux-only CTest uses /dev/full and existing original synthetic fixtures; covers ten successful-output and failed-stream pairs across all seven tools. Windows registration deliberately omitted for this Linux-specific sink.
+
+Local GCC 14.2.0-19 strict C++23 -O1 builds of all seven modified CLI translation units passed. All ten new CLI test pairs passed; existing reference ELF and ELF inspection interchange tests passed with the same compiler and modified header. Local compilation used the independently verified unchanged native source from artifact 16171686271 plus these edits. Integrated CI and compatibility checks pending. CA-001/002 corrected locally; CA-003–005 and CA-007–009 remain open. No change to architectural semantics or related production repositories.

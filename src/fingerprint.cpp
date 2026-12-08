@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/function_fingerprint_json.hpp>
 #include <ee_reference/symbol_ranges_json.hpp>
 #include <ee_reference/symbol_coverage_json.hpp>
@@ -71,7 +73,7 @@ int match_objects(const char* left,const char* right)
     return ee::analysis::write_function_matches_json(std::cout,*report)?0:5;
 }
 
-int main(int argc,char** argv)
+static int run_cli(int argc, char** argv)
 {
     if (argc==4 && std::string_view(argv[1])=="--match")
     {
@@ -155,4 +157,9 @@ int main(int argc,char** argv)
     }
     std::cout.imbue(std::locale::classic());
     return ee::analysis::write_function_fingerprint_json(std::cout,*fingerprint) ? 0 : 5;
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv), 5);
 }

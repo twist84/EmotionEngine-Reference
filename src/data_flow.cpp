@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/indirect_provenance_json.hpp>
 
 #include <charconv>
@@ -24,7 +26,7 @@ std::optional<std::uint32_t> parse_number(std::string_view s)
     return value;
 }
 
-int main(int argc, char** argv)
+static int run_cli(int argc, char** argv)
 {
     const bool indirect = argc > 1 && std::string_view(argv[1]) == "--indirect";
     const bool dependencies = argc > 1 && std::string_view(argv[1]) == "--dependencies";
@@ -146,4 +148,9 @@ int main(int argc, char** argv)
     }
     std::cout.imbue(std::locale::classic());
     return ee::analysis::write_ee_linked_data_flow_json(std::cout, *result) ? 0 : 5;
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv), 5);
 }

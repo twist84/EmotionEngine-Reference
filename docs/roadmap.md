@@ -138,9 +138,9 @@ Acceptance: separate primary documented fields from peer and support masks, repo
 
 See [Phase F acceptance](validation/phase-f-acceptance.md), [discovery acceptance](validation/discovery-acceptance.md), [R3 acceptance](validation/r3-formats-acceptance.md), [R1 acceptance](validation/r1-scalar-acceptance.md) and [R4 acceptance](validation/r4-hardware-acceptance.md) for the controlling scope and evidence. The earlier detailed phase checklists, intermediate CI status and rationale are preserved in the [pre-review roadmap snapshot](https://github.com/twist84/EmotionEngine-Reference/blob/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7/docs/roadmap.md).
 
-## Code audit — post-Phase L
+## C++23 correctness and maintainability review — post-Phase L
 
-Owner-authorised code audit, separate from architectural research. See [audit ledger](analysis/code-audit.md).
+Owner-authorised engineering review, separate from architectural research. See [audit ledger](analysis/code-audit.md).
 
 | Batch | Scope | Status |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ Owner-authorised code audit, separate from architectural research. See [audit le
 | CA2 | ELF/debug and discovery bounds, provenance and work budgets | Scoped audit complete; CA-006 coverage addressed, CA-005 open |
 | CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | In progress: CA-007/008 VU snapshot/selector findings, CA-009 MPG overlap contract |
 | CA4 | Interchange, peer evidence harnesses, build and dependency hygiene | Queued |
-| CA5 | Findings triage, directed regression fixes, integrated acceptance | Queued |
+| CA5 | Findings triage, directed regression fixes, integrated acceptance | Early corrections CA-001/002 locally validated; integrated pending |
 
 Retain existing public contracts or justify/version changes; distinguish defects, policy inconsistencies, contract gaps and unresolved architectural observations. No physical prerequisite.
 

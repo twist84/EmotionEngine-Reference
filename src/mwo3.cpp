@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/mwo3_json.hpp>
 #include <ee_reference/mwo_header_json.hpp>
 #include <ee_reference/mwo3_entries_json.hpp>
@@ -52,7 +54,7 @@ int inspect_overlays(int argc,char** argv)
     return ee_reference::analysis::write_overlay_inventory_json(std::cout,*report)?0:4;
 }
 
-int main(int argc,char** argv)
+static int run_cli(int argc, char** argv)
 {
     if (argc >= 2 && std::string_view(argv[1]) == "--overlays")
     {
@@ -143,4 +145,9 @@ int main(int argc,char** argv)
         }
     }
     return status;
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv), argc >= 2 && std::string_view(argv[1]) == "--overlays" ? 4 : 1);
 }

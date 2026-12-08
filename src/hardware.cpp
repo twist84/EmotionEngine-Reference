@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/primary_hardware_json.hpp>
 #include <ee_reference/vu_capture_json.hpp>
 #include <ee_reference/vu_uploads.hpp>
@@ -505,7 +507,7 @@ int inspect_mmio(std::uint32_t address)
 }
 }
 
-int main(int argc, char** argv)
+static int run_cli(int argc, char** argv)
 {
     if (argc < 2)
     {
@@ -841,4 +843,9 @@ int main(int argc, char** argv)
         return inspect_mmio(word);
     }
     return usage();
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv));
 }

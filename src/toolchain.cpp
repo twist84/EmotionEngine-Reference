@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/toolchain_json.hpp>
 #include <ee_reference/dwarf1_json.hpp>
 #include <ee_reference/dwarf1_associations_json.hpp>
@@ -9,7 +11,7 @@
 
 namespace elf = ee_reference::elf;
 
-int main(int argc,char** argv)
+static int run_cli(int argc, char** argv)
 {
     int status = 1;
     const bool associations=argc==3 && std::string_view(argv[1])=="--dwarf1-associations";
@@ -83,4 +85,9 @@ int main(int argc,char** argv)
         }
     }
     return status;
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv));
 }

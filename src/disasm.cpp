@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/ee_encoding_audit_json.hpp>
 #include <ee_reference/primary_vu_json.hpp>
@@ -142,7 +144,7 @@ int usage()
 }
 }
 
-int main(int argc, char** argv)
+static int run_cli(int argc, char** argv)
 {
     if (argc > 1 && std::string_view(argv[1]) == "--primary-vu-inventory-json")
     {
@@ -293,4 +295,9 @@ int main(int argc, char** argv)
         print_line(lower_line);
     }
     return 0;
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv));
 }

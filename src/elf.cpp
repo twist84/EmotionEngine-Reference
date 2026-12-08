@@ -1,3 +1,5 @@
+#include "cli_output.hpp"
+
 #include <ee_reference/sony_json.hpp>
 #include <ee_reference/debug_json.hpp>
 #include <ee_reference/jump_table_json.hpp>
@@ -2238,7 +2240,7 @@ bool inspect(const elf::c_file& file, bool chains)
 }
 }
 
-int main(int argc, char** argv)
+static int run_cli(int argc, char** argv)
 {
     if (argc == 10 && std::string_view(argv[1]) == "--mips-field-json")
     {
@@ -2561,4 +2563,9 @@ int main(int argc, char** argv)
         return inspect_entries(*file, calls, patterns) ? 0 : 1;
     }
     return inspect(*file, chains) && (!scan || scan_irx(*file)) && (!dvp || inspect_dvp(*file)) && (!mdebug || inspect_mdebug(*file, bytes)) ? 0 : 1;
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv));
 }
