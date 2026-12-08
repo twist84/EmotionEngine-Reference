@@ -4,6 +4,7 @@
 #include <ee_reference/analysis.hpp>
 
 #include <map>
+#include <set>
 #include <utility>
 
 namespace ee_reference::analysis
@@ -366,6 +367,122 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_elf_flow(
             node.indirect_executable_mapping =
                 map_executable(file, *node.indirect_candidate, 4).has_value();
         }
+    }
+    return result;
+}
+
+// PS2SDK startup convention, not architectural SYSCALL semantics. These
+// observations never add a traversed edge or establish a successful return.
+struct s_ee_startup_syscall_observation
+{
+    std::uint32_t setup_pc, syscall_pc, number, continuation_pc;
+    std::optional<bool> continuation_executable_mapping;
+};
+
+constexpr std::optional<std::uint32_t> ee_startup_syscall_number(
+    std::uint32_t setup, std::uint32_t syscall)
+{
+    if (syscall != 0x0000000cu)
+    {
+        return {};
+    }
+    switch (setup)
+    {
+        case 0x2403003cu: return 60u;
+        case 0x2403003du: return 61u;
+        case 0x24030064u: return 100u;
+        default: return {};
+    }
+}
+
+// Inspect a graph returned by inspect_ee_flow, not arbitrary adjacent bytes.
+// Count even nontraversed incoming call targets and reject known slot contexts.
+// The uniqueness assertion is local to this bounded graph, not the program.
+inline std::vector<s_ee_startup_syscall_observation> observe_ee_startup_syscalls(
+    const s_ee_flow& flow)
+{
+    struct s_incoming
+    {
+        const s_ee_flow_node* source = nullptr;
+        bool unique_linear = false;
+    };
+    std::map<std::uint32_t, s_incoming> incoming;
+    std::set<std::uint32_t> slots;
+    for (const auto& node : flow.nodes)
+    {
+        if (node.delay_pc)
+        {
+            slots.insert(*node.delay_pc);
+        }
+        for (const auto& edge : node.successors)
+        {
+            const auto [it, inserted] = incoming.try_emplace(edge.target,
+                s_incoming{&node, edge.kind == e_ee_edge::linear && !edge.executes_delay});
+            if (!inserted)
+            {
+                it->second.unique_linear = false;
+            }
+        }
+    }
+    std::vector<s_ee_startup_syscall_observation> result;
+    for (const auto& node : flow.nodes)
+    {
+        if (node.pc == flow.entry || node.pc < 4u || node.pc > 0xfffffffbu ||
+            node.pc % 4u != 0u || node.word != 0x0000000cu ||
+            node.boundary != e_ee_boundary::stop || !node.successors.empty() ||
+            slots.contains(node.pc))
+        {
+            continue;
+        }
+        const auto it = incoming.find(node.pc);
+        if (it == incoming.end() || !it->second.unique_linear)
+        {
+            continue;
+        }
+        const auto& previous = *it->second.source;
+        if (previous.pc != node.pc - 4u || !previous.word ||
+            previous.boundary != e_ee_boundary::linear || slots.contains(previous.pc))
+        {
+            continue;
+        }
+        const auto number = ee_startup_syscall_number(*previous.word, *node.word);
+        if (number)
+        {
+            result.push_back({previous.pc, node.pc, *number, node.pc + 4u, {}});
+        }
+    }
+    return result;
+}
+
+// Recheck the observed pair against the file and separately qualify the
+// continuation's unique file-backed executable mapping. No read is traversed.
+inline std::expected<std::vector<s_ee_startup_syscall_observation>, e_ee_flow_error>
+observe_ee_elf_startup_syscalls(const elf::c_file& file, const s_ee_flow& flow,
+    std::size_t max_mapping_work = 16000000)
+{
+    if (file.header().kind() != elf::e_file_kind::executable)
+    {
+        return std::unexpected(e_ee_flow_error::unsupported_file);
+    }
+    std::vector<s_ee_startup_syscall_observation> result;
+    const auto cost = std::size_t{file.header().phnum};
+    for (auto observation : observe_ee_startup_syscalls(flow))
+    {
+        if (cost > max_mapping_work / 3u)
+        {
+            return std::unexpected(e_ee_flow_error::mapping_limit);
+        }
+        max_mapping_work -= cost * 3u;
+        const auto setup = map_executable(file, observation.setup_pc, 4);
+        const auto syscall = map_executable(file, observation.syscall_pc, 4);
+        if (!setup || !syscall || ee_startup_syscall_number(elf::detail::u32(setup->bytes, 0),
+            elf::detail::u32(syscall->bytes, 0)) != observation.number)
+        {
+            continue;
+        }
+        observation.continuation_executable_mapping =
+            map_executable(file, observation.continuation_pc, 4).has_value();
+        result.push_back(observation);
     }
     return result;
 }

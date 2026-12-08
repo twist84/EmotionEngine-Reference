@@ -195,5 +195,132 @@ int main()
     {
         return 15;
     }
+    // Startup observations remain nontraversed and are graph-local.
+    for (const auto number : {60u, 61u, 100u, 4u})
+    {
+        const auto startup_read = [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+        {
+            return pc == 0x1000u ? std::optional{0x24030000u | number} :
+                pc == 0x1004u ? std::optional{0x0000000cu} : std::nullopt;
+        };
+        const auto startup = a::inspect_ee_flow(0x1000u, startup_read);
+        if (!startup || startup->nodes.size() != 2u || !startup->nodes.back().successors.empty())
+        {
+            return 16;
+        }
+        const auto observations = a::observe_ee_startup_syscalls(*startup);
+        if (number == 4u ? !observations.empty() : observations.size() != 1u ||
+            observations[0].setup_pc != 0x1000u || observations[0].syscall_pc != 0x1004u ||
+            observations[0].number != number || observations[0].continuation_pc != 0x1008u ||
+            observations[0].continuation_executable_mapping.has_value())
+        {
+            return 17;
+        }
+        const auto direct = a::inspect_ee_flow(0x1004u, startup_read);
+        if (!direct || !a::observe_ee_startup_syscalls(*direct).empty())
+        {
+            return 18;
+        }
+    }
+    // A competing edge to the syscall disqualifies a sequential observation,
+    // even when the edge is a nontraversed call target.
+    for (const auto branch : {0x10220002u, 0x0c000403u})
+    {
+        const std::array startup_words{branch, 0u, 0x2403003cu, 0x0000000cu};
+        const auto joined = a::inspect_ee_flow(0x1000u, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+        {
+            return pc >= 0x1000u && pc <= 0x100cu ?
+                std::optional{startup_words[(pc - 0x1000u) / 4u]} : std::nullopt;
+        }, {}, 4u, policy::intraprocedural_candidates);
+        if (!joined || !a::observe_ee_startup_syscalls(*joined).empty())
+        {
+            return 19;
+        }
+    }
+    for (const auto setup_word : {0x2402003cu, 0x3403003cu, 0x24030004u})
+    {
+        if (a::ee_startup_syscall_number(setup_word, 0x0000000cu))
+        {
+            return 20;
+        }
+    }
+    if (a::ee_startup_syscall_number(0x2403003cu, 0x0000004cu))
+    {
+        return 21;
+    }
+    const auto slot_entry = a::inspect_ee_flow(0x1000u, [](std::uint32_t pc) -> std::optional<std::uint32_t>
+    {
+        constexpr std::array slot_words{0x08000401u, 0x2403003cu, 0x0000000cu};
+        return pc >= 0x1000u && pc <= 0x1008u ?
+            std::optional{slot_words[(pc - 0x1000u) / 4u]} : std::nullopt;
+    });
+    const auto wrapping = a::inspect_ee_flow(0xfffffff8u, [](std::uint32_t pc) -> std::optional<std::uint32_t>
+    {
+        return pc == 0xfffffff8u ? std::optional{0x2403003cu} :
+            pc == 0xfffffffcu ? std::optional{0x0000000cu} : std::nullopt;
+    });
+    if (!slot_entry || !wrapping || !a::observe_ee_startup_syscalls(*slot_entry).empty() ||
+        !a::observe_ee_startup_syscalls(*wrapping).empty())
+    {
+        return 22;
+    }
+    // Original minimal ELF with a file-backed continuation, then a BSS-only
+    // continuation. Validate exact pair bytes, mapping budget and stale graph.
+    std::array<std::uint8_t, 160> image{};
+    const auto put = [&](std::size_t offset, std::uint32_t value, unsigned size = 4u)
+    {
+        for (unsigned i = 0; i < size; ++i)
+        {
+            image[offset + i] = static_cast<std::uint8_t>(value >> (i * 8u));
+        }
+    };
+    image[0] = 0x7fu; image[1] = 'E'; image[2] = 'L'; image[3] = 'F';
+    image[4] = 1u; image[5] = 1u; image[6] = 1u;
+    put(16, 2, 2); put(18, 8, 2); put(20, 1); put(24, 0x1000);
+    put(28, 52); put(40, 52, 2); put(42, 32, 2); put(44, 1, 2);
+    put(52, 1); put(56, 128); put(60, 0x1000); put(68, 12);
+    put(72, 12); put(76, 5); put(80, 4);
+    put(128, 0x2403003cu); put(132, 0x0000000cu);
+    const auto file = ee_reference::elf::c_file::open(image);
+    if (!file)
+    {
+        return 23;
+    }
+    const auto mapped = a::inspect_ee_elf_flow(*file, 0x1000u);
+    if (!mapped)
+    {
+        return 24;
+    }
+    const auto mapped_observations = a::observe_ee_elf_startup_syscalls(*file, *mapped, 3u);
+    const auto limited_mapping = a::observe_ee_elf_startup_syscalls(*file, *mapped, 2u);
+    if (!mapped_observations || mapped_observations->size() != 1u ||
+        mapped_observations->front().continuation_executable_mapping != true || limited_mapping ||
+        limited_mapping.error() != a::e_ee_flow_error::mapping_limit)
+    {
+        return 25;
+    }
+    put(68, 8);
+    const auto bss = ee_reference::elf::c_file::open(image);
+    if (!bss)
+    {
+        return 26;
+    }
+    const auto bss_observations = a::observe_ee_elf_startup_syscalls(*bss, *mapped);
+    if (!bss_observations || bss_observations->size() != 1u ||
+        bss_observations->front().continuation_executable_mapping != false)
+    {
+        return 27;
+    }
+    put(128, 0x2403003du);
+    const auto stale = ee_reference::elf::c_file::open(image);
+    if (!stale)
+    {
+        return 28;
+    }
+    const auto stale_observations = a::observe_ee_elf_startup_syscalls(*stale, *mapped);
+    if (!stale_observations || !stale_observations->empty())
+    {
+        return 29;
+    }
     return 0;
 }
