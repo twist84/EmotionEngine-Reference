@@ -77,3 +77,7 @@ Corrected [48029764844](https://github.com/twist84/EmotionEngine-Reference/actio
 | Q | OpenVCL | 6 | 2 | DIV row 0; WAITQ/MULQ same row 1, unresolved |
 
 All listings contain an E delay row; OpenVCL has two extra NOP-only rows after it. The independent evaluator samples source operands before writes and mathematically uses the previous DIV result; it does not simulate Q availability. The same-pair wait classification is explicitly not a timing pass even though the bounded arithmetic/listing gate passed. Do not infer hardware legality or a peer defect from this agreement. General finite transformed loops and P readiness remain open. Integrated 48029765036 passed, no new native code change.
+
+### J3.5 — Scalar P value-flow control
+
+Add an original ESUM/MFP fixture to the existing exact-value evaluator. Three small integer vectors, four output lanes each, both pinned compilers. Separate producer, WAITP and MFP rows are reported; missing prior-wait witness remains unresolved rather than inferred from output arithmetic. No physical EFU rounding, publication cycle or implicit stall claim. CI pending.
