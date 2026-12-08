@@ -427,6 +427,14 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_symbol_range_tests)
     add_test(NAME reference_symbol_ranges COMMAND ee_symbol_range_tests)
 
+    add_executable(ee_vu_schedule_tests tests/vu_schedule.cpp)
+    ee_reference_strict(ee_vu_schedule_tests)
+    add_test(NAME reference_vu_schedule COMMAND ee_vu_schedule_tests)
+
+    add_executable(ee_discovery_score_tests tests/discovery_score.cpp)
+    ee_reference_strict(ee_discovery_score_tests)
+    add_test(NAME reference_discovery_score COMMAND ee_discovery_score_tests)
+
     add_executable(ee_function_match_tests tests/function_matching.cpp)
     ee_reference_strict(ee_function_match_tests)
     add_test(NAME reference_function_matching COMMAND ee_function_match_tests)

@@ -18,3 +18,7 @@
 5. Run accessible compiler outputs on original synthetic inputs; separately validate emitted schedules and preserve raw output and tool identities. Never use proprietary compiler executables, infer hardware timing from schedule length, or treat an optimization failure as architectural illegality.
 
 No native implementation changes or fresh J3 executable findings in this checkpoint.
+
+## J3.2 — Bounded schedule contract
+
+Added `include/ee_reference/vu_schedule.hpp` and original `tests/vu_schedule.cpp`. The caller supplies source-order operations, component/resource IDs, issue slot, row, actual cycle, reservation duration and availability. The checker separates RAW availability, WAR ordering, conservative WAW publication order, slot/unit collisions and fences. Same-cycle old-value reads are permitted; same-cycle RAW is not. Hard caps: 256 operations and 32 accesses of each kind per operation. No inferred aliasing, opcode legality, implicit resources, automatic stalls, loop scheduling or hardware timing guarantee. Model inputs must supply complete relevant effects; Q/P availability and throughput are parameters, not new primary facts. Tests include killed definitions, independent lanes, forwarded versus loaded values, timing/row disagreement and malformed inputs. Integrated Linux validation pending.
