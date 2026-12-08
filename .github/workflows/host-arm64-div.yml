@@ -1,0 +1,50 @@
+name: Optional AArch64 division lowering experiment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/host-arm64-div.yml'
+      - 'tests/arm64_host/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  division:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install public cross compiler and user-mode execution tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-aarch64-linux-gnu qemu-user
+      - name: Build original host experiment and retain exact tool identities
+        run: |
+          mkdir -p "$RUNNER_TEMP/arm64-div-evidence"
+          {
+            aarch64-linux-gnu-g++ --version
+            aarch64-linux-gnu-as --version
+            qemu-aarch64 --version
+            dpkg-query -W 'g++*aarch64*' 'binutils*aarch64*' qemu-user
+            sha256sum "$(command -v aarch64-linux-gnu-g++)" "$(command -v qemu-aarch64)"
+          } > "$RUNNER_TEMP/arm64-div-evidence/tools.txt"
+          aarch64-linux-gnu-g++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -static tests/arm64_host/div_probe.cpp tests/arm64_host/div_words.S -o "$RUNNER_TEMP/arm64-div"
+          sha256sum "$RUNNER_TEMP/arm64-div" > "$RUNNER_TEMP/arm64-div-evidence/executable.sha256"
+          aarch64-linux-gnu-objdump -d --disassemble=ee_div_words "$RUNNER_TEMP/arm64-div" > "$RUNNER_TEMP/arm64-div-evidence/general.txt"
+          aarch64-linux-gnu-objdump -d --disassemble=ee_div_pow2 "$RUNNER_TEMP/arm64-div" > "$RUNNER_TEMP/arm64-div-evidence/pow2.txt"
+      - name: Execute original AArch64 instructions under user-mode emulation
+        run: |
+          qemu-aarch64 "$RUNNER_TEMP/arm64-div" > "$RUNNER_TEMP/arm64-div-evidence/report.jsonl"
+          tail -1 "$RUNNER_TEMP/arm64-div-evidence/report.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: arm64-div-evidence
+          path: ${{ runner.temp }}/arm64-div-evidence
+          retention-days: 7
+          if-no-files-found: warn
