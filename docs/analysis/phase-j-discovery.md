@@ -76,8 +76,22 @@ All seven match independently specified expectations; four name-library observat
 
 ## J2.5 — Fixed-stride direct code-address projection
 
-The existing indexed-switch and loaded-transfer APIs model memory-loaded targets, not the direct computed-address form in the BozoEngine control. Added a separate narrow lexical query: contiguous LUI, ADDIU/ORI, SLL, ADDU, JR, NOP; registers must preserve the index and base, and canonical fields are checked. Reject clobbered index, unrelated source, non-NOP delay and ambiguous source mapping. With no externally supplied count the query reports the shape and no targets; nearby comparisons and mapped extent are deliberately not used as bounds. Optional explicit count projects each first word through the all-PT_LOAD unique executable mapping check, retaining overflow, ambiguous and missing mappings independently. Never infer reachability, dominance, complete range, exclusive ownership or function starts. Original tests include bounds, overflow and ambiguity; integrated validation pending.
+The existing indexed-switch and loaded-transfer APIs model memory-loaded targets, not the direct computed-address form in the BozoEngine control. Added a separate narrow lexical query: contiguous LUI, ADDIU/ORI, SLL, ADDU, JR, NOP; registers must preserve the index and base, and canonical fields are checked. Reject clobbered index, unrelated source, non-NOP delay and ambiguous source mapping. With no externally supplied count the query reports the shape and no targets; nearby comparisons and mapped extent are deliberately not used as bounds. Optional explicit count projects each first word through the all-PT_LOAD unique executable mapping check, retaining overflow, ambiguous and missing mappings independently. Never infer reachability, dominance, complete range, exclusive ownership or function starts. Original tests include bounds, overflow and ambiguity; Linux and sanitizer 138/138 passed at c095368.
 
 ## J2.6 — Isolated web-recomp image and feedback controls
 
-Pinned analysis/ELF/R5900 sources are compiled separately with an original adapter. Synthetic raw images share a virtual base but differ in executable bytes; a strong initial seed, additional strong/weak seeds, invalid opcode, and split non-executable header/data distinguish entry declarations from reached code. Each invocation retains input words, supplied seeds, function/entry/rejected sets and exact code PCs. The adapter checks that weak candidates are filtered per image, including at reused VAs; an explicit strong seed can declare a function/entry even without decodable code, which is not confirmation. This is direct execution of the peer analyzer only, not actual guest runtime dispatch, feedback logging or overlay residency verification. Fresh comparison pending.
+Pinned analysis/ELF/R5900 sources are compiled separately with an original adapter. Synthetic raw images share a virtual base but differ in executable bytes; a strong initial seed, additional strong/weak seeds, invalid opcode, and split non-executable header/data distinguish entry declarations from reached code. Each invocation retains input words, supplied seeds, function/entry/rejected sets and exact code PCs. The adapter checks that weak candidates are filtered per image, including at reused VAs; an explicit strong seed can declare a function/entry even without decodable code, which is not confirmation. This is direct execution of the peer analyzer only, not actual guest runtime dispatch, feedback logging or overlay residency verification. Fresh comparison verified below.
+
+### J2.6 bounded acceptance
+
+[48026451036](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48026451036) at a917513 passed. Artifact 16152736177, 643 bytes, SHA-256 `8897935f05fb41346fcd0b8f91cf05bae9981bd62ffc5891c3562dd27d429aac`; published digest and ZIP CRC checked, all five input/output JSONL records inspected for distinct word arrays, alignment, seed and decoded-PC relationships. Reported binary SHA-256 `2ff860e63aa941d4f19882e2f6c56451bff37f5ef4da2a7eb452b791259dc855` (binary not in archive). The raw image base is 0x00100000.
+
+| Control | Actual bounded observation |
+| --- | --- |
+| Initial | 1 entry, 2 code PCs |
+| Weak feedback | 2 entries, 5 code PCs; invalid 0x0010001C rejected |
+| Same VA, changed bytes | 1 entry, 2 code PCs; 0x00100010 and 0x0010001C rejected |
+| Strong invalid seed | 2 declared functions/entries, 2 code PCs; invalid seed is not code |
+| Split nonexecutable regions | 1 function/entry, 3 code PCs; header/data seeds excluded |
+
+Image-aware validation and separate declared-versus-decoded status remain mandatory. This is an actual isolated analyzer execution, not a guest-runtime feedback capture or proof of overlay residency; preserve those residuals. No private game code or production changes.
