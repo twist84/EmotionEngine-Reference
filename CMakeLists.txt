@@ -435,6 +435,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_vu_schedule_tests)
     add_test(NAME reference_vu_schedule COMMAND ee_vu_schedule_tests)
 
+    add_executable(ee_fixed_stride_tests tests/fixed_stride_transfer.cpp)
+    ee_reference_strict(ee_fixed_stride_tests)
+    add_test(NAME reference_fixed_stride_transfer COMMAND ee_fixed_stride_tests)
+
     add_executable(ee_discovery_score_tests tests/discovery_score.cpp)
     ee_reference_strict(ee_discovery_score_tests)
     add_test(NAME reference_discovery_score COMMAND ee_discovery_score_tests)
