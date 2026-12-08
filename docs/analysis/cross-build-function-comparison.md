@@ -66,3 +66,47 @@ At 1024 eligible per image 19154/19124/19076/19050, node-limited 102/89/85/95, i
 ## Iterative anchor refinement — 2026-12-08
 
 Opt-in `--iterate` enables context/address/similarity reports and runs up to eight synchronous rounds of exact same-shape incoming/outgoing anchor-context partitioning. Only full-image, unique, non-short, non-pointer-only groups can promote. Reserve complete unique base, address, similarity and first-round context coordinates; partition all members before reservation checks, not only unassigned members. First-round matches are seeds, later rounds disjoint new provisional correspondences. 32M observation work cap; exhaustion refuses before JSON. No same-round feedback or semantic-proof claim; initial incorrect anchors may propagate and assignments are not revoked by later evidence. Strict local GCC 14.2 build and standalone header compile passed on the reconstructed dependency tree. Complete synthetic CLI suite passed, including swapped two-level duplicate chains, collapsed incoming context negative, deterministic output and unchanged earlier sections. Four original ELFs at 1024 nodes: 4020 initial anchors, rounds 254/45/9/5/4/0 promotions, converged in six, work 2649320. Round-one 254 are existing context groups; 63 new groups are disjoint from the previous 5716 non-short groups and short groups, with zero reused member coordinates. Combined 5779 groups, 5110 USA entries in archived inventory (54 of 63 new). All previous report fields exactly equal after removing iteration. Wall time 6.67 s; peak RSS 201452 KiB. No full current-tree local build, private raw data or addresses published. Integrated gates pending.
+
+
+## Correspondence quality and residual audit — 2026-12-08
+
+Local aggregate audit of the 1024-node iteration report, SHA-256 36e5e1989b38c3be42cb912a41a160707d3bac71aff8b03ed24cce42bb92469e; comparison executable SHA-256 c3773df41a7779076f0515ea7726a6befc922091af61f762b7804e3dcd8c818d. Rechecked all five matcher source/header Git blob identities against the published 69ad73d implementation. Source-equivalent local dependency build, not full current repository build. Original four ELF and archived USA export hashes rechecked; archive SHA-256 2f7864e3be4a919db38135169809e83396614ce8bda5e63b8292378b2c1a0714, 15601 distinct entries. No private coordinates, text or executable bytes published.
+
+Validated the eligible partition, disjoint node-limited/incomplete sets, report-local group membership, nonempty context evidence, initial anchors, strictly earlier-round evidence references, promotion uniqueness and zero reused coordinates in the non-short union. Fresh actual comparison with reversed input order reproduced all groups in each evidence category, including 680 short groups. Four fresh three-image runs, omitting each image in turn, independently reproduced all 5779 projected non-short correspondences (23116/23116 projection comparisons); each projected member had exactly the expected full-three non-short assignment and no competing assignment in that run. This measures robustness to input order and image subset under the same matcher, not independent correctness or semantic identity.
+
+| Evidence | Full four-image groups | USA archived members | Any pointer-only member |
+| --- | ---: | ---: | ---: |
+| Exact unique non-short | 1393 | 1234 | 145 |
+| Transfer-normalised unique non-short | 3071 | 2602 | 299 |
+| Initial duplicate context non-short | 254 | 222 | 0 |
+| Linked text | 1 | 1 | 0 |
+| Modified-body similarity | 997 | 997 | 0 |
+| Additional iteration | 63 | 54 | 0 |
+| Non-short union | 5779 | 5110 | 444 |
+| Short base/context (separate) | 680 | 631 | 258 |
+
+Similarity minimum-score bands 80–84: 95, 85–89: 158, 90–94: 369, 95–100: 375. Context/iteration include 44/20 raw-equal groups respectively; do not equate raw-word equality with callee identity. All 444 pointer-only-containing non-short groups are original shape groups; retain advisory distinction. Archive membership corroborates entry discovery, not regional correspondence. No archive used to create matches.
+
+| USA archived entry disposition | Count |
+| --- | ---: |
+| Non-short correspondence | 5110 |
+| Separate short correspondence | 631 |
+| Eligible unassigned after both | 9600 |
+| Node-limited | 10 |
+| Incomplete walk | 219 |
+| Outside retained | 31 |
+| Total | 15601 |
+
+Among the 9600 eligible unassigned archived entries, original signature support is one image: 6977, two: 213, three: 313, four: 2097. Of these 9600, 1729 are pointer-only (overlaps the support categories). Across all eligible residuals after both short/non-short assignments:
+
+| Signature support | USA | Europe | Beta | Japan |
+| --- | ---: | ---: | ---: | ---: |
+| One image | 9255 | 9433 | 9552 | 9520 |
+| Two images | 536 | 430 | 383 | 226 |
+| Three images | 357 | 264 | 148 | 309 |
+| Four images | 2547 | 2538 | 2534 | 2536 |
+| Total | 12695 | 12665 | 12617 | 12591 |
+
+Prioritize shared-signature residuals with corroborating context or bounded structural neighbourhood evidence, then modified bodies lacking exact original signatures; use separately labelled partial-image observations for regional coverage. Do not interpret one-image signature support as region-exclusive function identity, use archive membership as matching truth, force one-to-one assignments or simply lower the similarity threshold. The remaining node-limited/incomplete walks are separate coverage work. No matcher changes in this audit.
+
+Extended-walk integrated Linux/Windows 48091445977 and sanitizer 48091445943 passed. Iteration integrated Linux 48092741606 passed; Windows active at audit. Prior similarity Windows completed successfully. Final iteration platform acceptance still pending at inspection.
