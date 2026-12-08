@@ -1,0 +1,54 @@
+name: Optional pinned web-recomp ELF section comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-web-elf.yml'
+      - 'tests/web_elf_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sections:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Compare exact pinned ELF readers and native section observations
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/elf-evidence"
+          for mode in old new; do
+            if [ "$mode" = old ]; then
+              revision=d8a0a452274447b8e1da984bba1a82f7716e3e8f
+              cpp_blob=d6721a760b82454409d533e87d36711f0e3b04ca
+            else
+              revision=36006f7001ed00bfb3db56916ec21c93274874c9
+              cpp_blob=64a4b5ab2825b2a5152d1921a7ee52146ba45f52
+            fi
+            source="$RUNNER_TEMP/$mode"
+            mkdir -p "$source"
+            for file in elf.cpp elf.hpp; do
+              curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/snuri00/ps2-web-recomp/$revision/recomp/$file" -o "$source/$file"
+            done
+            test "$(git hash-object "$source/elf.cpp")" = "$cpp_blob"
+            test "$(git hash-object "$source/elf.hpp")" = 5d85d077faaa12d403f26d1f776d3e51f277184b
+            c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude -I"$source" tests/web_elf_peer/probe.cpp "$source/elf.cpp" -o "$source/probe"
+            python -W error tests/web_elf_peer/verify.py "$mode" "$source/probe" --source "$source" > "$RUNNER_TEMP/elf-evidence/$mode.tsv"
+            sha256sum "$source/elf.cpp" "$source/elf.hpp" "$source/probe" >> "$RUNNER_TEMP/elf-evidence/identities.sha256"
+            cat "$RUNNER_TEMP/elf-evidence/$mode.tsv"
+          done
+          git rev-parse HEAD > "$RUNNER_TEMP/elf-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/elf-evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web-elf-section-evidence
+          path: ${{ runner.temp }}/elf-evidence
+          retention-days: 7
+          if-no-files-found: error

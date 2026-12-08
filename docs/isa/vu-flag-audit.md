@@ -26,3 +26,8 @@ Use real raw pairs, record console revision/unit and exact initial MAC/STATUS/CL
 | Flag visibility through stalls | FSAND/FMAND/FCGET immediately before and at nominal S, with and without independent VF operand stalls; repeat through WAITQ, record first read and subsequent reads. |
 
 Unresolved same-pair writes must not be made executable solely to satisfy coverage. Hardware-probe absence does not authorize changing an expected result or silently choosing a competing model.
+
+
+## Phase N1.2 follow-up — 2026-12-08
+
+Direct rendered primary recheck (EE-VU v6.0 printed pp.40,45,75,150) supports nominal S-stage four-cycle FCSET and CLIP publication and same-pair lower flag-set precedence. Pinned old/new web-recomp isolated history comparison (110 samples, 21 old/new differences, native/old 25, native/new 36) is actual implementation evidence, not a physical timing verdict. Retain native nominal model and historical 28/28. [Phase N audit](../analysis/phase-n-upstream-refresh.md#n12--scoped-acceptance-and-primary-reconciliation) records verified remote/local report parity and adapter limits.
