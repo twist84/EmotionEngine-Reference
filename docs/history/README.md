@@ -41,3 +41,7 @@ Review at 19b6b56: 80 tracked Markdown files, 567 inline relative file/directory
 ## Phase L integrated acceptance
 
 [Pre-L4 checkpoint at 93939b3](https://github.com/twist84/EmotionEngine-Reference/tree/93939b3b41a4618b0a0e4392e0c19b034308ca88) preserves the rolling handover and final evidence implementation. [L1–L4 acceptance](../validation/phase-l-acceptance.md) consolidates peer results, final integrated gates and residuals. Complete tree review found all 157 existing include blobs and seven CLI sources unchanged. Earlier pending statements in the chronological audit remain historical.
+
+## Phase M integrated acceptance
+
+[Pre-M9.4 checkpoint b1d8df8c](https://github.com/twist84/EmotionEngine-Reference/tree/b1d8df8c9b5df5cff9042f69f5c95a41f95c1a55) preserves the full rolling handover and final test implementation. [Final M1–M9 acceptance](../validation/phase-m-acceptance.md) consolidates evidence, explicit intentional compatibility corrections, native source identity and residuals. Earlier pending statements in chronological domain records are historical.
