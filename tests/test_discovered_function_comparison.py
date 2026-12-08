@@ -113,6 +113,28 @@ def neighbourhood_image(base, values):
     return data
 
 
+def structural_image(base, change=0, duplicate=False, unrelated=False, extra_node=False):
+    data = image(base)
+
+    def anchor(value):
+        return [0x27bdfff0, 0xafbf000c, 0x24820000 | value, 0x8fbf000c,
+                0x27bd0010, 0x03e00008, 0, 0]
+
+    body = [0x27bdfff0, 0xafbf000c]
+    body.extend((0x34840000 if unrelated else 0x24420000) | (i + 1 + (change if i == 3 else 0))
+                for i in range(10))
+    if extra_node:
+        body.append(0x24420001)
+    body.extend((0x8fbf000c, 0x27bd0010, 0x03e00008, 0))
+    words = anchor(101) + body + (body if duplicate else []) + anchor(102)
+    size = len(words) * 4
+    data.extend(bytes(max(0, 336 + size - len(data))))
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into(f"<{len(words)}I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -248,6 +270,31 @@ def main():
         paths[2].write_bytes(neighbourhood_image(0x3000, (1, 4, 4, 2, 4, 3, 9)))
         ambiguous = json.loads(subprocess.check_output(neighbourhood_cmd, timeout=30))["neighbourhood"]
         assert [coordinates(g) for g in ambiguous["complete"]] == [{(0, 0x1060), (1, 0x2060), (2, 0x3080)}]
+        for i in range(3):
+            paths[i].write_bytes(structural_image((i + 1) * 0x1000, i * 20))
+        structural_cmd = [tool, "--structural", *triple]
+        structural_raw = subprocess.check_output(structural_cmd, timeout=30)
+        assert structural_raw == subprocess.check_output(structural_cmd, timeout=30)
+        result = json.loads(structural_raw)
+        structural = result.pop("structural")
+        assert result == json.loads(subprocess.check_output(neighbourhood_cmd, timeout=30))
+        assert structural["compared"] == 1 and structural["cells"] == 675
+        assert len(structural["matches"]) == 1
+        match = structural["matches"][0]
+        assert coordinates(match) == {(0, 0x1020), (1, 0x2020), (2, 0x3020)}
+        assert match["minimum_percent"] == 93
+        assert all(m["before"] == 32 and m["after"] == 64 and m["words"] == 15 for m in match["members"])
+        for variant in ({"duplicate": True}, {"unrelated": True}, {"extra_node": True}):
+            paths[2].write_bytes(structural_image(0x3000, 40, **variant))
+            rejected = json.loads(subprocess.check_output(structural_cmd, timeout=30))["structural"]
+            assert not rejected["matches"]
+        for i in range(3):
+            paths[i].write_bytes(structural_image((i + 1) * 0x1000, i * 20))
+        reverse = json.loads(subprocess.check_output([tool, "--structural", *reversed(triple)], timeout=30))
+        assert [{(2 - m["image"], m["entry"]) for m in g["members"]}
+                for g in reverse["structural"]["matches"]] == [coordinates(match)]
+        failed = subprocess.run([tool, "--structural", "--structural", *triple], capture_output=True, timeout=30)
+        assert failed.returncode != 0 and not failed.stdout
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout

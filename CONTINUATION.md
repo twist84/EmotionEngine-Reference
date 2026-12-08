@@ -29,11 +29,13 @@ M1–M8 acceptance details are linked from final report. M7 actual peer 24 origi
 
 Phase M stopped and accepted at 1180dcdf. Owner subsequently authorised the independent cross-build residual workstream.
 
-## Cross-build residual refinement — structural projection
+## Cross-build residual refinement — structural matching
 
-Initial private baseline remains 6096 complete non-short four-image groups, 680 separate short groups and 405 partial observations, with two leave-one-out non-reproductions retained. [Residual audit](docs/analysis/cross-build-function-comparison.md) records prior measurements; no new private comparison yet.
+Private baseline 6096 complete non-short four-image groups, 680 separate short groups and 405 partial observations, with two earlier subset non-reproductions retained. Structural projection implementation 61db9b8; its focused local strict/sanitizer fixture passed. Integrated sanitizer 48153141918 completed successfully; Linux 48153141859 was still running at first inspection in this batch.
 
-First batch adds an internal structural-key projection and original directed test, without using it to create matches or changing the CLI. Local GCC 14.2 strict C++23 and Clang 17 ASan/UBSan focused fixture passed. Integrated gate pending. Next: optional fixed-anchor bracket and exact topology partition for modified-body candidates, partition before excluding reservations/pointer-only/short/far observations, require one member per image and different original shape groups, existing minimum eight common non-NOP words and all-pairs 80% longer-body similarity, separate work caps, no promotion or prior assignments altered. Validate actual CLI fixture and unchanged prior sections before a private aggregate/reverse/subset comparison. No mandatory dependencies, production changes or global similarity relaxation.
+New opt-in --structural combines exact projected topology and fixed-anchor brackets (4096 bytes), full-image uniqueness before reservations, no pointer-only member, different original shape groups and existing eight-word/80% all-pairs body evidence. Reserve complete earlier assignments and both neighbourhood categories; no promotion. Strict local GCC 14.2 CLI build and full synthetic CLI suite passed using authenticated exact b1d8df8c archive and verified unchanged matcher dependencies plus exact 61db9b8 projection. Private four original inputs authenticated against prior archive pin; previous report byte-identical to recorded neighbourhood digest. At 1024 nodes, 2884 new disjoint provisional groups, cumulative 8980 non-short; reverse 2884/2884, combined subset reproduction 11530/11536 (structural-only 11514/11536), zero competing assignments, preserve six combined misses and earlier two. Separate work budgets: 76404 observations, 21363036 projected key words, 3426 compared partitions, 230740107 DP cells. No proprietary data published.
+
+Integrated gates for the new implementation pending. Next: verify gates, add focused direct controls for reservation/ambiguity and work exhaustion, review subset non-reproductions as aggregate evidence and separate low-confidence/context cases without forced matches. See [residual audit](docs/analysis/cross-build-function-comparison.md). No mandatory dependency or production modification.
 
 ## Validation and private inputs
 

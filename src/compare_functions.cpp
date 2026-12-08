@@ -4,6 +4,7 @@
 #include "function_comparison_similarity.hpp"
 #include "function_comparison_iteration.hpp"
 #include "function_comparison_neighbourhood.hpp"
+#include "function_comparison_structural.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -180,7 +181,8 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     const comparison_addresses::t_groups* addresses, std::size_t strings,
     const comparison_similarity::s_report* similarity, std::size_t max_nodes,
     const comparison_iteration::s_report* iteration,
-    const comparison_neighbourhood::s_report* neighbourhood)
+    const comparison_neighbourhood::s_report* neighbourhood,
+    const comparison_structural::s_report* structural)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -242,12 +244,16 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     {
         comparison_neighbourhood::write(std::cout, *neighbourhood);
     }
+    if (structural)
+    {
+        comparison_structural::write(std::cout, *structural);
+    }
     std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
-    bool context = false, addresses = false, similar = false, iterate = false, neighbourhood = false;
+    bool context = false, addresses = false, similar = false, iterate = false, neighbourhood = false, structural = false;
     std::size_t max_nodes = default_max_nodes;
     bool nodes_selected = false;
     int first_image = 1;
@@ -274,6 +280,10 @@ int run_cli(int argc, char** argv)
         {
             neighbourhood = true;
         }
+        else if (flag == "--structural" && !structural)
+        {
+            structural = true;
+        }
         else if (flag.starts_with("--max-nodes="))
         {
             if (nodes_selected || (flag != "--max-nodes=256" && flag != "--max-nodes=512" &&
@@ -291,6 +301,10 @@ int run_cli(int argc, char** argv)
             break;
         }
     }
+    if (structural)
+    {
+        neighbourhood = true;
+    }
     if (neighbourhood)
     {
         iterate = true;
@@ -302,7 +316,7 @@ int run_cli(int argc, char** argv)
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--neighbourhood] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--neighbourhood] [--structural] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
@@ -369,10 +383,21 @@ int run_cli(int argc, char** argv)
             return 3;
         }
     }
+    std::optional<comparison_structural::s_report> structural_report;
+    if (structural)
+    {
+        structural_report = comparison_structural::observe(groups, images.size(), *iteration, *neighbourhood_report,
+            max_nodes == default_max_nodes ? comparison_similarity::max_cells : 4u * comparison_similarity::max_cells);
+        if (!structural_report)
+        {
+            std::cerr << "error: structural projection or work limit exceeded\n";
+            return 3;
+        }
+    }
     std::cout.imbue(std::locale::classic());
     write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size(),
         similarity ? &*similarity : nullptr, max_nodes, iteration ? &*iteration : nullptr,
-        neighbourhood_report ? &*neighbourhood_report : nullptr);
+        neighbourhood_report ? &*neighbourhood_report : nullptr, structural_report ? &*structural_report : nullptr);
     return 0;
 }
 }
