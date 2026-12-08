@@ -246,6 +246,50 @@ jobs:
       - name: Test embedded consumer
         run: ctest --test-dir embedded-build -C Release --output-on-failure
 
+      - name: Prepare exact review acceptance evidence
+        if: ${{ runner.os == 'Linux' && github.event_name == 'push' && contains(github.event.head_commit.message, '[review-acceptance]') }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/review-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/review-evidence/revision.txt"
+          g++ --version > "$RUNNER_TEMP/review-evidence/compiler.txt"
+      - name: Compile independent public headers
+        if: ${{ runner.os == 'Linux' && github.event_name == 'push' && contains(github.event.head_commit.message, '[review-acceptance]') }}
+        run: python -W error tests/audit_reference_code.py --compiler g++ --workers 2 --output "$RUNNER_TEMP/review-evidence/headers.json"
+      - name: Check strict optimisation-level compatibility
+        if: ${{ runner.os == 'Linux' && github.event_name == 'push' && contains(github.event.head_commit.message, '[review-acceptance]') }}
+        shell: bash
+        run: |
+          for source in disasm elf hardware mwo3 toolchain fingerprint data_flow; do
+            ccache g++ -std=c++23 -O1 -Wall -Wextra -Wpedantic -Werror -Iinclude -c "src/$source.cpp" -o "$RUNNER_TEMP/review-$source.o"
+            echo "$source -O1 passed"
+          done
+          for level in 0 3; do
+            ccache g++ -std=c++23 "-O$level" -Wall -Wextra -Wpedantic -Werror -Iinclude -c src/elf.cpp -o "$RUNNER_TEMP/review-elf-O$level.o"
+            echo "elf -O$level passed"
+          done
+      - name: Checkout exact pre-accounting reference for parity
+        if: ${{ runner.os == 'Linux' && github.event_name == 'push' && contains(github.event.head_commit.message, '[review-acceptance]') }}
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: 6103bcf1da3e8ef7e56c220f6f796139bdf01944
+          path: review-baseline
+          persist-credentials: false
+      - name: Compare ordinary synthetic CLI bytes
+        if: ${{ runner.os == 'Linux' && github.event_name == 'push' && contains(github.event.head_commit.message, '[review-acceptance]') }}
+        shell: bash
+        run: |
+          git -C review-baseline rev-parse HEAD > "$RUNNER_TEMP/review-evidence/baseline.txt"
+          g++ -std=c++23 -O1 -Wall -Wextra -Wpedantic -Werror -Ireview-baseline/include review-baseline/src/elf.cpp -o "$RUNNER_TEMP/review-baseline-elf"
+          python -W error tests/test_review_cli_parity.py "$RUNNER_TEMP/review-baseline-elf" build/ee-elf build "$RUNNER_TEMP/review-evidence/cli-parity.json"
+      - name: Preserve review acceptance evidence
+        if: ${{ always() && runner.os == 'Linux' && github.event_name == 'push' && contains(github.event.head_commit.message, '[review-acceptance]') }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: reference-review-acceptance
+          path: ${{ runner.temp }}/review-evidence
+          retention-days: 3
+          if-no-files-found: error
+
       - name: Report native compilation cache statistics
         if: always() && runner.os == 'Linux'
         shell: bash
