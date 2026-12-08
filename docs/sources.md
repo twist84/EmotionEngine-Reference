@@ -127,3 +127,5 @@ Phase K1/K4 [hpsx64 v0500 content screen](analysis/phase-k-guest-evidence.md#qua
 Phase L reuses the exact hpsx64 v0500 archive and INTC file pin for an optional isolated-expression comparison; see [Phase L audit](analysis/phase-l-peer-evidence.md). No new source pin or whole-handler claim.
 
 Phase L1 executable hpsx64 INTC evidence: five exact raw-mask statements and exact line-327 pending condition, isolated adapter and independent result recomputation; no full handler, physical result or upstream code redistribution. See [L1 audit](analysis/phase-l-peer-evidence.md).
+
+Phase L2 reuses pinned QEMU, Play! and PCSX2; exact new COP0.cpp/R5900.h blob identities and executable witness coordinates are recorded in [Phase L audit](analysis/phase-l-peer-evidence.md#l2-executable-results). No pin advanced, no upstream code vendored.

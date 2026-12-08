@@ -254,3 +254,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### Phase K disposition
 
 [Phase K acceptance](validation/phase-k-acceptance.md) retains all prior architectural residuals. Sony group conflicts are conservative immutable-window refusals, not actual loader ordering or legality findings. Explicit additive placement is a candidate, not discovered runtime placement. No new upstream defect or hardware verdict; no external submission.
+
+### Phase L2 targeted witnesses
+
+[Exact executable witness audit](analysis/phase-l-peer-evidence.md#l2-executable-results): I6-D2 ADDU extended to symmetric encoded-zero and aliased writable destinations; additional pinned QEMU SUBU rt=0 low-word sign-extension differences, 10/110, with DADDU 110/110 controls. I6-D1 Play! exact 108 original programs reproduce and conversion/multiply boundaries add 180 differing programs; physical saturation and flags unresolved. New isolated PCSX2 TLBP observation: 1764/4032 ordinary comparisons differ, explained by pinned probe-local versus stored bitfield coordinates in exact source adapter; all 24 scratchpad observations unjudged. Not full CPU dispatch or current-release evidence. Retain primary constraints and no upstream submission.

@@ -31,3 +31,46 @@ Reuse unchanged pinned Play! adapter and ten-pair flag capture. Preserve all 108
 ## L2.3 — Exact PCSX2 TLBP and register-layout comparison
 
 Source inspection: pinned PCSX2 ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880 [COP0.cpp lines 457–486](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/COP0.cpp#L457-L486), blob d68512beeccb8c3d6423a0ec85ca13938c82cdad, and [R5900.h lines 167–229](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/R5900.h#L167-L229), blob b3aa90d2da04254d8760fba96e85d94354eef38c. The probe-local bitfield declaration and stored EntryHi bitfield declaration have different ordering in this exact source; VPN2 helper returns shifted coordinates. Do not infer runtime behavior from that screen alone. Isolate the exact source body AND exact upstream types together; verify host layout, initialize full 48-entry table and execute original body against independent ordinary-probe reference. 4032 ordinary controls (seven masks, three bases, three slots, four G pairs, two permission shapes, two ASIDs, four query offsets, including repeated normalized queries); 24 scratchpad observations with no primary probe expectation. Compare known Index bits only. No actual full emulator dispatch, COP0 usability, TLB storage write, timing or architectural verdict. No source redistributed. Optional gate pending.
+
+## L2 executable results
+
+### L2.1 — Exact scalar witnesses and additional SUBU coordinates
+
+[04ab989](https://github.com/twist84/EmotionEngine-Reference/commit/04ab98950bb1cf17b0e91aca626308e01118e711), [48056185203](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48056185203), both execution and multi-oracle comparison passed. Verified warm exact executable cache, binary SHA-256 e5648b27fc56e1f50b86584a0a6e9b94d5a5a10fe37d61bb282b80e02c602f2b. Downloaded artifact 16166275624, ZIP SHA-256 `73ed77159c6f138b3a93af6d7263312bd8b4d7386763c8f53adcc51bd15b5618`; report SHA-256 `cf54b00637a62314ee62549fb0c504953abeee12ae96f70c27835bcab99d783c`. Verified CRC, both embedded revisions, ELF and stdout digests, actual encoded instruction and loaded operands for each case; independently recalculated the low64 mathematical expectation and match flags for all 332 rows per mode. Auto and explicit raw streams byte-identical, SHA-256 ca35f3b6b9a17f2d3d4744455fdfd9382e03a73aab2d79863badaacda2076235.
+
+| Operation | Cases per mode | Different |
+| --- | ---: | ---: |
+| ADDU | 112 | 22 |
+| SUBU | 110 | 10 |
+| DADDU | 110 | 0 |
+
+Both original ADDU witnesses reproduce; 20 additional differences across both zero-source orientations and distinct/aliased writable destination. All ten SUBU differences use encoded zero on the right, five per distinct/aliased writable destination. Value-zero nonzero-register, discarded-destination and both-zero controls agree. New witness ordinal 125: SUBU word 00401823, R1=0000000000000000, R2=0000000080000000, R3=abcdef1234567890, expected ffffffff80000000, peer 0000000080000000. Pinned [translate.c lines 4169–4182](https://github.com/frno7/qemu/blob/5f48e76da75409ac7aa23716c8a626d8f40539ef/target/mips/translate.c#L4169-L4182) (existing blob 25b595a17ddcd250e7be3f758c42b2dcfda691bb) confirms move shortcut on encoded rt=0 without the extension used for subtraction and negation. Same lineage/mode evidence, no full128 or physical result.
+
+### L2.2 — Exact VU witness and threshold observations
+
+[48056185272](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48056185272) at 04ab989 passed upstream smoke and all capture gates. Artifact 16165971799 ZIP SHA-256 `f62fd37ddd7b3af9dff0d059c66a1b75906746334b02cb018b37a82fad9ca911`, targeted report SHA-256 `398b93eba482851aa4df3958de356370cb21ae9be4c3a03dfc0996cd6f5b8318`. Verified CRC/digest, exact reference/peer revisions, fixture hash, all 492 input rows and 19-word output rows in each stream, independently recomputed difference field indices. All 108 retained cases match exact original ordinal/input and both raw ten-pair flag outputs in the rerun corpus. Targeted native stdout SHA-256 a0307936189e1a7e81409bf23b74f7ae0302bad12d52b605be47a9a8d32d89f6; peer 0c957bf48af9af72804e98a04b3b0b2837f4fbf09ef7e1645e73129aaab4f463. Native exact-rational VF gate passed in workflow; local archive check is not independent execution.
+
+| Group | Programs | Differing programs | VF word differences | Raw flag differences |
+| --- | ---: | ---: | ---: | ---: |
+| Original FTOI (four widths) | 96 | 96 | 96 | 0 |
+| Original MUL | 12 | 12 | 16 | 24 |
+| New FTOI (each width) | 60 | 18 | 42 | 0 |
+| New MUL | 144 | 108 | 252 | 72 |
+| Total (all four new FTOI widths) | 492 | 288 | 532 | 96 |
+
+FTOI positive threshold and two adjacent greater raw words differ for every width and mask/layout combination; tested negative thresholds and below-threshold positives agree. Example FTOI0 4effffff -> 7fffff80 in both, 4f000000 -> reference 7fffffff, peer 80000000, cf000000 -> 80000000 in both. New MUL witness ordinal 456, upper 010208ea, VF1 lanes 7fffffff, VF2 lanes 40000000, VF3 initial 3f123456/bf234567/12345678/87654321: VF3.x reference 7fffffff, peer 7f7fffff; FMAND 8000 vs 0, FSAND 0208 vs 0, other fields equal. Flag overflow differences remain outside prior supported Z/S projection. This does not resolve physical saturation or precision.
+
+### L2.3 — Isolated TLBP executable result
+
+[f568d9a](https://github.com/twist84/EmotionEngine-Reference/commit/f568d9a77cf85d889fbcfa29f2ed320d22277fde), [48056583661](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48056583661) passed source hash, exact extraction, strict compile and upstream type-layout controls. Artifact 16165057956 ZIP SHA-256 `67af52fc359c771bd6af3a2854b7dd68a85b4ef72fb78160ea81d2221aa3ebef`, results JSONL SHA-256 `6a3d1a4d1a792e036bdf6728ec2496e050fd057779b1f4b58e822bb44e66cece`. Verified CRC/digest and exact reference revision. GCC 15.2 little-endian host, exact upstream type definitions and body; adapter supplies CP0 register storage and full TLB array. Recorded executable SHA-256 a20c2644e06ca0abeea7a95ddb9820dc886fe3dc64ff45e06af86814da711dd2. Independently recomputed all ordinary reference hit/miss known bits and actual peer field-expression results from raw inputs; no report inconsistency.
+
+| Entry base | Ordinary cases | Reference hits | Missed hits | False hits |
+| --- | ---: | ---: | ---: | ---: |
+| 00000000 | 1344 | 600 | 516 | 48 |
+| 02000000 | 1344 | 600 | 600 | 0 |
+| 40000000 | 1344 | 600 | 600 | 0 |
+| Total | 4032 | 1800 | 1716 | 48 |
+
+2268/4032 agree in the tested host adapter; 1764 differences. The exact pinned probe's local VPN2 reads low 19 raw bits and local ASID reads upper 8, while stored EntryHi and shifted VPN2 helper use different coordinate representations. Case 0: slot 0, mask 0, EntryHi/query 00000012, Lo0/Lo1=18, reference hit 0, peer miss 80000000. Case 1779: slot 0, MASK=63, EntryHi=00000012, Lo0/Lo1=19, query 00080012, reference miss, peer hit 0. These are raw field/isolated handler observations, not full emulator CPU dispatch evidence; no general statement about current PCSX2, recompilers, or other compiler bitfield layout. All 24 scratchpad observations return miss; no primary expected scratchpad probe result, so do not count those as matches or differences. No native semantics change or external issue.
+
+Integrated gates [48056185201](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48056185201) and [48056583697](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48056583697) passed 151/151, 816/816 historical, both package consumers. No new native library code, Windows or physical execution. L2 scoped accepted as targeted comparison evidence, not closure of the architectural discrepancies.
