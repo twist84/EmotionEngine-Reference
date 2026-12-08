@@ -1,6 +1,7 @@
 #include "cli_output.hpp"
 #include "function_comparison_context.hpp"
 #include "function_comparison_addresses.hpp"
+#include "function_comparison_similarity.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -174,7 +175,8 @@ void write_addresses(const std::vector<std::uint32_t>& entries)
 }
 
 void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context,
-    const comparison_addresses::t_groups* addresses, std::size_t strings)
+    const comparison_addresses::t_groups* addresses, std::size_t strings,
+    const comparison_similarity::s_report* similarity)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -224,12 +226,16 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     {
         comparison_addresses::write(std::cout, *addresses, strings);
     }
+    if (similarity)
+    {
+        comparison_similarity::write(std::cout, *similarity);
+    }
     std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
-    bool context = false, addresses = false;
+    bool context = false, addresses = false, similar = false;
     int first_image = 1;
     for (; first_image < argc; ++first_image)
     {
@@ -242,6 +248,10 @@ int run_cli(int argc, char** argv)
         {
             addresses = true;
         }
+        else if (flag == "--similar" && !similar)
+        {
+            similar = true;
+        }
         else
         {
             break;
@@ -250,7 +260,7 @@ int run_cli(int argc, char** argv)
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] [--addresses] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
@@ -279,15 +289,26 @@ int run_cli(int argc, char** argv)
         }
         const auto file = elf::c_file::open(bytes);
         if (!file || file->header().kind() != elf::e_file_kind::executable ||
-            !collect(*file, i, images[i], groups, key_budget, context,
+            !collect(*file, i, images[i], groups, key_budget, context || similar,
                 addresses ? &address_groups : nullptr, strings))
         {
             std::cerr << "error: unsupported, malformed or excessive discovery input\n";
             return 3;
         }
     }
+    std::optional<comparison_similarity::s_report> similarity;
+    if (similar)
+    {
+        similarity = comparison_similarity::observe(groups, images.size());
+        if (!similarity)
+        {
+            std::cerr << "error: similarity work limit exceeded\n";
+            return 3;
+        }
+    }
     std::cout.imbue(std::locale::classic());
-    write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size());
+    write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size(),
+        similarity ? &*similarity : nullptr);
     return 0;
 }
 }

@@ -56,6 +56,20 @@ def address_image(base, text, mapped=True, ori=False):
     return data
 
 
+def similar_image(base, change=0, unrelated=False):
+    data = image(base)
+    words = [0x27bdfff0, 0xafbf000c, 0x0c000000 | ((base + 32) >> 2), 0,
+             0x8fbf000c, 0x27bd0010, 0x03e00008, 0]
+    words.extend((0x34840000 if unrelated else 0x24420000) | (i + 1 + (change if i == 3 else 0))
+                 for i in range(10))
+    words.extend((0x03e00008, 0))
+    size = len(words) * 4
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into(f"<{len(words)}I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -122,6 +136,21 @@ def main():
             assert any(g["unique"] and g["pairs"] == 1 and
                        {(m["image"], m["entry"]) for m in g["members"]} ==
                        {(0, 0x1000), (1, 0x18000)} for g in groups)
+        paths[0].write_bytes(similar_image(0x1000))
+        paths[1].write_bytes(similar_image(0x2000, 20))
+        similar_cmd = [tool, "--context", "--similar", str(paths[0]), str(paths[1])]
+        similar_raw = subprocess.check_output(similar_cmd, timeout=30)
+        assert similar_raw == subprocess.check_output(similar_cmd, timeout=30)
+        result = json.loads(similar_raw)
+        similar = result.pop("similarity")
+        ordinary = json.loads(subprocess.check_output([tool, "--context", str(paths[0]), str(paths[1])], timeout=30))
+        assert result == ordinary
+        assert any(p["minimum_percent"] == 90 and
+                   {(m["image"], m["entry"]) for m in p["members"]} ==
+                   {(0, 0x1020), (1, 0x2020)} for p in similar["partitions"])
+        paths[1].write_bytes(similar_image(0x2000, unrelated=True))
+        negative = json.loads(subprocess.check_output(similar_cmd, timeout=30))
+        assert not negative["similarity"]["partitions"]
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout

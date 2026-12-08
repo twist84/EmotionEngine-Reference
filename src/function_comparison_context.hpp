@@ -19,11 +19,19 @@ struct s_context
     auto operator<=>(const s_context&) const = default;
 };
 
+struct s_anchors
+{
+    std::map<t_coordinate, std::size_t> groups;
+    std::map<t_coordinate, std::vector<t_observation>> incoming;
+    std::size_t count = 0u;
+};
+
 template<typename t_groups>
-void write(std::ostream& out, const t_groups& groups, std::size_t image_count)
+s_anchors observe_anchors(const t_groups& groups, std::size_t image_count)
 {
     using t_member = typename t_groups::mapped_type::t_member;
-    std::map<t_coordinate, std::size_t> anchors;
+    s_anchors result;
+    auto& anchors = result.groups;
     std::vector<const t_member*> anchor_members;
     std::size_t group_index = 0u, anchor_count = 0u;
     for (const auto& [shape, group] : groups)
@@ -59,7 +67,7 @@ void write(std::ostream& out, const t_groups& groups, std::size_t image_count)
         }
         ++group_index;
     }
-    std::map<t_coordinate, std::vector<t_observation>> incoming;
+    auto& incoming = result.incoming;
     for (const auto* member : anchor_members)
     {
         const auto id = anchors.at({member->image, member->entry});
@@ -68,9 +76,21 @@ void write(std::ostream& out, const t_groups& groups, std::size_t image_count)
             incoming[{member->image, member->calls[i]}].emplace_back(id, i);
         }
     }
+    result.count = anchor_count;
+    return result;
+}
+
+template<typename t_groups>
+void write(std::ostream& out, const t_groups& groups, std::size_t image_count)
+{
+    using t_member = typename t_groups::mapped_type::t_member;
+    const auto observations = observe_anchors(groups, image_count);
+    const auto& anchors = observations.groups;
+    const auto& incoming = observations.incoming;
+    const auto anchor_count = observations.count;
+    std::size_t group_index = 0u;
     out << ",\"context\":{\"anchor_groups\":" << anchor_count << ",\"partitions\":[";
     bool first = true;
-    group_index = 0u;
     for (const auto& [shape, group] : groups)
     {
         (void)shape;

@@ -165,3 +165,5 @@ Initial native matcher implemented and locally tested; compare full bounded inst
 Context refinement implemented locally: fixed anchors and same-shape incoming/outgoing context partitions, 387 additional unique all-four duplicate partitions (249 non-short, 138 short). No default report change; integrated gates pending. Address-materialisation and modified-body matching remain next evidence work.
 
 Linked-text address refinement implemented and locally tested: one new unique four-image correspondence; no general immediate masking. Modified-body similarity and expanded bounded walks remain next.
+
+Modified-body similarity implemented and locally tested: exact incoming anchor context plus bounded all-member pairwise LCS, 855 new unique all-four groups; combined 5517 non-short correspondences (provisional). Larger bounded walks and evidence consolidation remain next; integrated gates pending.
