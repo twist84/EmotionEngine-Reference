@@ -103,3 +103,5 @@ The scalar audit now has independent primary pattern evidence for all 267 curren
 [Phase L — Executable peer discriminators](docs/validation/phase-l-acceptance.md) is accepted within scope: isolated hpsx64 INTC, targeted QEMU/Play!/PCSX2 witnesses, SRXGEN/ERX relocation policies and PCSX2 DMAC/GIF/VIF boundaries. Final Linux 151/151, historical 816/816 and both consumers; production headers, CLI and contracts unchanged since Phase K. Differences and physical/runtime residuals remain explicit.
 
 [Post-Phase L correctness and maintainability review](docs/validation/code-review-acceptance.md): all nine review findings addressed; final native Linux and ASan/UBSan suites passed 155/155, both consumer modes and 816/816 historical comparisons. Expanded bounded fuzzing passed. Accepted: 152/152 standalone headers, 9/9 strict CLI optimisation builds and 10/10 synthetic CLI byte-parity comparisons; architectural evidence boundaries remain unchanged.
+
+Current ordinary CI runs on Linux and Windows; Windows was reinstated on 2026-12-08 after the code review. Fresh Windows validation is pending; the review acceptance above records the original tested scope.

@@ -76,7 +76,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          # - windows-latest # Temporarily deferred by owner, 2026-12-08.
+          - windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
