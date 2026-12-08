@@ -1,0 +1,54 @@
+name: Optional pinned SRX conversion comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-srxfixup.yml'
+      - 'tests/probe_srxfixup.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conversion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m py_compile tests/probe_srxfixup.py
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ps2build/tools
+          ref: db8a599daf1d6e0af908bc1c1a42ab3fbc59306c
+          path: peer-tools
+          persist-credentials: false
+      - name: Verify source identities
+        run: |
+          test "$(git -C peer-tools rev-parse HEAD)" = db8a599daf1d6e0af908bc1c1a42ab3fbc59306c
+          test "$(git -C peer-tools hash-object internal/srxfixup/convert/convert.go)" = 2c7a058d3ea30e9f94bd69ef4751220169ddb3ea
+          test "$(git -C peer-tools hash-object internal/srxfixup/elf/read.go)" = 68d1a7bbf3d2885aebb038406b0a6a314b63cc43
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: peer-tools/go.mod
+          cache: true
+          cache-dependency-path: peer-tools/go.sum
+      - name: Build exact SRX tool
+        working-directory: peer-tools
+        run: go build -mod=readonly -o "$RUNNER_TEMP/srxfixup" ./cmd/srxfixup
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-srx
+      - name: Build native ELF tool
+        run: |
+          cmake -S . -B build -G Ninja -DEE_REFERENCE_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --target ee-elf --parallel 2
+      - name: Execute original fixtures
+        run: python3 -W error tests/probe_srxfixup.py --tool "$RUNNER_TEMP/srxfixup" --elf-tool build/ee-elf --output "$RUNNER_TEMP/srx-evidence"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: srx-evidence
+          path: ${{ runner.temp }}/srx-evidence
+          retention-days: 7
+          if-no-files-found: warn
