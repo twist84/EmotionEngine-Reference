@@ -23,6 +23,8 @@ Windows reinstatement accepted at the test-only rename caa619d. Private four-bui
 
 ## Phase M — Zword consolidation (M1 scoped inventory complete)
 
+Windows matrix temporarily deferred again by owner on 2026-12-08. Linux remains active; Windows build/test/cache steps retained. Latest prior Windows pass: 48095729261 at 172df6d (155/155); later implementation changes require fresh Windows validation after reinstatement.
+
 Owner authorised [M1–M9 roadmap](docs/roadmap.md#phase-m--zword-ps2-specific-consolidation). [M1 source inventory](docs/analysis/phase-m-zword-source-audit.md): owner ZIP comment and CRC verified, 18/18 scoped blob identities match upstream; Apache-2.0 root and package declaration verified, dependency and corpus rights residuals explicit. Source-inspection only; no Zword build or execution. **Next:** M2 executable classification comparison and M3 primary-format review/independent bounded unwind-range observation implementation. Original synthetic fixtures first. Preserve current mapping policy, accepted CLI defaults and separate neighbourhood residual work. No mandatory Rust dependency or production changes.
 
 ## Validation and private inputs
