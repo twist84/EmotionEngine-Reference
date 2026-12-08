@@ -1,4 +1,8 @@
 #include <ee_reference/vif_gif_boundary.hpp>
+#include <ee_reference/dma_execution.hpp>
+#include <ee_reference/device_irq_sequence.hpp>
+
+#include <algorithm>
 
 namespace d=ee_reference::devices;
 using disposition=d::e_vif_external_disposition;
@@ -101,9 +105,12 @@ int main()
     }
     d::c_vif_transport wrong_unit(d::e_vif_unit::vif0);
     d::c_vif_transport irq(d::e_vif_unit::vif1);
+    if (!wrong_unit.append(std::span(bytes).first(20u)))
+    {
+        return 10;
+    }
     bytes[3]=0xd0u;
-    if (!wrong_unit.append(std::span(bytes).first(20u)) ||
-        !irq.append(std::span(bytes).first(20u)))
+    if (!irq.append(std::span(bytes).first(20u)))
     {
         return 10;
     }
@@ -116,6 +123,70 @@ int main()
         unchanged!=d::s_gif_context{} || irq.stream_offset()!=0u)
     {
         return 11;
+    }
+    // Original complete flat source chain: END tag and three payload
+    // qwords. The explicit completion receipt is still independent of
+    // GIF EOP and retirement of all local VIF commands.
+    bytes[3]=0x50u;
+    std::array<std::uint8_t,64> capture{};
+    put(capture,0u,0x70000003u,8u);
+    std::copy(bytes.begin(),bytes.end(),capture.begin()+16u);
+    const d::s_vif1_chain_state channel{0x105u,0u,0u,0x1000u,{}};
+    const auto chain=d::plan_vif1_chain(capture,0x1000u,channel,d::e_vif1_tte_policy::disabled);
+    if (!chain || chain->bytes.size()!=48u || chain->tags.size()!=1u)
+    {
+        return 12;
+    }
+    d::c_vif_transport stream(d::e_vif_unit::vif1);
+    d::s_gif_context cursor{};
+    auto context=vif;
+    if (!stream.append(chain->bytes))
+    {
+        return 13;
+    }
+    for (unsigned n=0u;n<2u;++n)
+    {
+        const auto receipt=stream.front(context);
+        if (!receipt)
+        {
+            return 14;
+        }
+        const auto settled=d::settle_vif_direct(stream,context,*receipt,cursor,disposition::accepted);
+        if (!settled || !settled->published)
+        {
+            return 15;
+        }
+    }
+    std::array<d::t_vif_vector,1024> data{};
+    std::array<d::t_vif_micro_pair,2048> micro{};
+    if (cursor.paths[1].packet_open ||
+        !stream.retire_local(context,data,micro) ||
+        !stream.retire_local(context,data,micro) || !stream.pending_bytes().empty())
+    {
+        return 16;
+    }
+    constexpr std::uint32_t dstat=0x20000u;
+    using completion=d::e_deferred_dma_result;
+    for (auto outcome:{completion::pending,completion::rejected,completion::cancelled})
+    {
+        const auto projected=d::project_vif1_chain_publication(*chain,channel,dstat,outcome);
+        if (!projected || projected->channel!=channel || projected->dstat!=dstat)
+        {
+            return 17;
+        }
+    }
+    const auto complete=d::project_vif1_chain_publication(*chain,channel,dstat,completion::completed);
+    if (!complete || (complete->channel.chcr&0x100u)!=0u || complete->dstat!=0x20002u ||
+        d::project_vif1_chain_publication(*chain,complete->channel,dstat,completion::completed))
+    {
+        return 18;
+    }
+    const d::s_device_irq_snapshot irq_state{0x10801u,0u,0u,0u,{0u,0u},complete->dstat};
+    const auto line=d::observe_device_irq_event(irq_state,d::e_device_irq_event::status_snapshot,
+        irq_state.status,d::e_device_irq_policy::documented_dmac);
+    if (!line || line->eligible!=0x800u)
+    {
+        return 19;
     }
     return 0;
 }

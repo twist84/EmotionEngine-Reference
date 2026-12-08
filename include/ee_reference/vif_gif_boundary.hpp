@@ -5,7 +5,7 @@
 
 namespace ee_reference::devices
 {
-enum class e_vif_direct_error { stale_frame, unsupported_command, invalid_disposition, gif_rejected };
+enum class e_vif_direct_error { stale_frame, unsupported_command, invalid_disposition };
 struct s_vif_direct_observation
 {
     unsigned command;

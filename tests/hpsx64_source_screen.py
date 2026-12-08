@@ -23,12 +23,36 @@ TARGETS = {
 }
 
 
+# Recognize only specific operator shapes in the pinned INTC source.
+# No control-flow, build configuration or operand equivalence inference.
+INTC_PATTERNS = {
+    "status_clear_compound": r"\bI_STAT_Reg\s*&=\s*~",
+    "status_clear_assignment": r"\bI_STAT_Reg\s*=\s*I_STAT_Reg\s*&\s*~",
+    "mask_toggle_compound": r"\bI_MASK_Reg\s*\^=",
+    "mask_toggle_assignment": r"\bI_MASK_Reg\s*=\s*I_MASK_Reg\s*\^",
+    "pending_status_mask": r"\bI_STAT_Reg\s*&\s*I_MASK_Reg\b|\bI_MASK_Reg\s*&\s*I_STAT_Reg\b",
+    "raise_status_compound": r"\bI_STAT_Reg\s*\|=",
+}
+
+
+def intc_operator_screen(raw):
+    # Preserve line coordinates when removing comments. Only report
+    # exact lexical matches; absence is not a negative semantic result.
+    source = raw.decode("latin-1")
+    source = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: "\n" * m.group().count("\n"),
+                    source, flags=re.DOTALL)
+    return {key: [source.count("\n", 0, match.start()) + 1
+                  for match in re.finditer(pattern, source, re.IGNORECASE)]
+            for key, pattern in INTC_PATTERNS.items()}
+
+
 def screen(archive, inventory):
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != PIN:
             raise ValueError("archive digest mismatch")
     expected = {row["path"]: row for row in inventory["source_files"]}
     records = []
+    intc_operators = {}
     with tarfile.open(archive, "r|xz") as stream:
         for member in stream:
             if not member.name.startswith(ROOT):
@@ -43,6 +67,8 @@ def screen(archive, inventory):
             digest = hashlib.sha256(raw).hexdigest()
             if digest != expected[member.name]["sha256"]:
                 raise ValueError("source identity mismatch")
+            if relative == "intc/src/PS2_Intc.cpp":
+                intc_operators = intc_operator_screen(raw)
             lines = raw.decode("latin-1").splitlines()
             hits = {}
             for pattern in TARGETS[relative]:
@@ -58,7 +84,8 @@ def screen(archive, inventory):
         raise ValueError("missing selected sources")
     return {"schema_version": 1, "archive_sha256": PIN,
             "evidence": "lexical source screen, not semantic or executable evidence",
-            "records": sorted(records, key=lambda row: row["path"])}
+            "records": sorted(records, key=lambda row: row["path"]),
+            "intc_operator_observations": intc_operators}
 
 
 if __name__ == "__main__":
