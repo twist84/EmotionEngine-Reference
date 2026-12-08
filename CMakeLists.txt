@@ -92,6 +92,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_function_comparison_structural_tests)
     add_test(NAME reference_function_comparison_structural COMMAND ee_function_comparison_structural_tests)
 
+    add_executable(ee_function_comparison_linear_tests tests/function_comparison_linear.cpp)
+    ee_reference_strict(ee_function_comparison_linear_tests)
+    add_test(NAME reference_function_comparison_linear COMMAND ee_function_comparison_linear_tests)
+
     add_executable(ee_encoding_observation_tests tests/encoding_observations.cpp)
     ee_reference_strict(ee_encoding_observation_tests)
     add_test(NAME reference_encoding_observations COMMAND ee_encoding_observation_tests)
