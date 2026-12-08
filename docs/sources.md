@@ -24,7 +24,7 @@ Primary manuals and published ABI specifications are the starting point for arch
 
 | [UFE3 recompilation project](https://github.com/idiazraz/ufe3-recomp/tree/88d0e29cf0272bffe5d0e849a9c6937e44d40c68) | Scoped ERX prelinker record observations and reported single-title results | GPL-3.0; reference only, no implementation, binary or manifest imported |
 
-| [Zword](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6) | Planned Phase M: R5900 decoder, ELF/EE/VU classification, unwind ranges, static flow/discovery, IR effects and PS2 boot resolution | Apache-2.0 root and package declaration verified; reference only; [M1 scoped inventory](analysis/phase-m-zword-source-audit.md) verifies archive and 18 blobs, with lineage/dependency/corpus rights residuals; no implementation imported or tool execution |
+| [Zword](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6) | Phase M: R5900 decoder, ELF/EE/VU classification, unwind ranges, static flow/discovery, IR effects and PS2 boot resolution | Apache-2.0 root and package declaration verified; reference only; [M1 scoped inventory](analysis/phase-m-zword-source-audit.md) verifies archive and 18 blobs, with lineage/dependency/corpus rights residuals; no implementation imported; later scoped peer runs recorded in Phase M acceptance |
 
 This initial index is not an exhaustive literature review. Primary Sony manual titles, revisions, section/page references and rights must be recorded individually when used. The PS2Tek entry is community documentation, not an official Sony publication. No manual or third-party source is vendored.
 
@@ -135,3 +135,5 @@ Phase L2 reuses pinned QEMU, Play! and PCSX2; exact new COP0.cpp/R5900.h blob id
 Phase L3 reuses existing exact PS2SDK, title-specific ERX prelinker and PCSX2 pins; exact body, helper, header and source identities are recorded in [Phase L audit](analysis/phase-l-peer-evidence.md). Original source isolated temporarily at CI execution, no upstream code retained in the repository or evidence artifacts. [Phase L acceptance](validation/phase-l-acceptance.md) records final scope and limitations.
 
 Phase M reuses [pinned Zword 13399e636](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6). [M1 exact source inventory and rights screen](analysis/phase-m-zword-source-audit.md); [M4 actual decoder evidence](analysis/phase-m4-zword-decoder.md) records exact source blobs, locked Rust toolchain, original artifact digests, corrected native corpus and offline operand report. M4.4 reuses the original actual peer stream; no new peer execution or source pin.
+
+[M9.1 boot provenance](analysis/phase-m9-boot-provenance.md): pinned Zword ISO/BOOT2 source inspection plus ECMA-119 fifth edition (December 2024) primary-format review; PS2 boot syntax secondary evidence only. No new peer execution or private disc input.
