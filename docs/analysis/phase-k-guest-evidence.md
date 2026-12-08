@@ -106,3 +106,7 @@ Compose existing [COP0 gates and Count/Compare](../isa/cop0.md) (EE-CORE v6.0 pp
 ## K1/K4 — hpsx64 device source screen
 
 Extend the existing verified archive workflow to inspect six exact PS2 sources (R5900 execute/core, DMA, INTC, VU, GPU) for named COP0, IRQ and transport coordinates. Each selected member rehashed against its inventory; emit only identifier and line-number metadata, not upstream code or executed behavior. This is a lexical navigation screen, not a semantic audit. CI pending; source content conclusions remain separate.
+
+## K4.2 — Explicit VIF DIRECT/DIRECTHL to GIF PATH2 acceptance
+
+Compose the existing bounded transport and GIF batch candidates without adding arbitration. Exact current receipt, raw payload, frame length and current GIF context required; fresh candidate generated before publication. Both commands retain identity but use PATH2; DIRECTHL timing/priorities are not inferred. A single packet can span separate VIF frames. Pending/rejected/cancelled dispositions, active foreign path conflict and stale/IRQ/unit-invalid receipts preserve cursors. Original two-frame PACKED/EOP fixture at all 45 transport split points, NOP suffix, PATH3 mask and active path conflict. No DMA completion or GS effect publication inferred. Integrated/sanitizer pending.
