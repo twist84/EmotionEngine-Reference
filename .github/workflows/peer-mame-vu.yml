@@ -1,0 +1,47 @@
+name: Optional pinned MAME VU model comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-mame-vu.yml'
+      - 'tests/mame_peer/**'
+      - 'include/ee_reference/primary_vu_dependencies.hpp'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact isolated MAME headers
+        run: |
+          mkdir -p "$RUNNER_TEMP/mame-peer"
+          root='https://raw.githubusercontent.com/mamedev/mame/75cbe08489627920981d86c329fec75040c26a9b/src/devices/cpu/mips'
+          for file in ps2vupipeline.h ps2vufloat.h; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "$root/$file" -o "$RUNNER_TEMP/mame-peer/$file"
+          done
+          test "$(git hash-object "$RUNNER_TEMP/mame-peer/ps2vupipeline.h")" = 978fe3cbca3a077d02f93018df17e7669646c7d5
+          test "$(git hash-object "$RUNNER_TEMP/mame-peer/ps2vufloat.h")" = dac9f81aca08da93b9a9992f0c790ead902024f4
+      - name: Compile original isolated adapter
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude -isystem "$RUNNER_TEMP/mame-peer" tests/mame_peer/vu_probe.cpp -o "$RUNNER_TEMP/mame-vu"
+      - name: Execute original controls
+        run: |
+          mkdir -p "$RUNNER_TEMP/mame-vu-evidence"
+          sha256sum "$RUNNER_TEMP/mame-vu" > "$RUNNER_TEMP/mame-vu-evidence/executable.sha256"
+          "$RUNNER_TEMP/mame-vu" > "$RUNNER_TEMP/mame-vu-evidence/report.jsonl"
+          tail -1 "$RUNNER_TEMP/mame-vu-evidence/report.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mame-vu-evidence
+          path: ${{ runner.temp }}/mame-vu-evidence
+          retention-days: 7
+          if-no-files-found: warn
