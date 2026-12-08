@@ -187,7 +187,7 @@ Owner-authorised review of changed pinned sources, retain historical evidence re
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| N1 | ps2-web-recomp VU, ELF/overlay, DMA/VIF, executable transitions and feedback | N1.2 accepted (110/110 modeled observations, 21 old/new differences, primary timing retained); N1.3 accepted (16 peer ELF runs and six native overlay controls); N1.4 accepted (156 peer cases, 160/160 independently verified rows); N1.5.1 isolated loader probe queued (ten original lifecycle cases), feedback controls next |
+| N1 | ps2-web-recomp VU, ELF/overlay, DMA/VIF, executable transitions and feedback | N1.2 accepted (110/110 modeled observations, 21 old/new differences, primary timing retained); N1.3 accepted (16 peer ELF runs and six native overlay controls); N1.4 accepted (156 peer cases, 160/160 independently verified rows); N1.5.1 actual isolated loader 10/10, Release/sanitizer parity and authenticated report; ordinary Linux pending at inspection, N1.5.2 feedback controls next |
 | N2 | ps2-fortran VU1 kernels and compiler evidence | Planned |
 | N3 | parallel-ps2 GS rendering and shuffle tests | Planned |
 | N4 | LLVM MIPS and delay-slot changes | Planned |
