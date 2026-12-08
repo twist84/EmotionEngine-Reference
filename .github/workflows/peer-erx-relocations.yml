@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/peer-erx-relocations.yml'
       - 'tests/probe_erx_relocations.py'
+      - 'tests/probe_srxgen_relocations.py'
+      - 'tests/srxgen_probe.c'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +33,17 @@ jobs:
         run: |
           python -W error -m py_compile tests/probe_erx_relocations.py
           python -W error tests/probe_erx_relocations.py --peer peer-erx --output "$RUNNER_TEMP/erx-relocation-evidence"
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ps2dev/ps2sdk
+          ref: 50896537637a35f7df44585803bbbc5026e65b23
+          path: peer-sdk
+          persist-credentials: false
+          sparse-checkout: tools/srxfixup/src
+      - name: Execute exact SRXGEN body and LO16 ordering controls
+        run: |
+          python -W error -m py_compile tests/probe_srxgen_relocations.py
+          python -W error tests/probe_srxgen_relocations.py --sdk peer-sdk --peer peer-erx --temp "$RUNNER_TEMP/srxgen-isolation" --output "$RUNNER_TEMP/erx-relocation-evidence/srxgen"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
