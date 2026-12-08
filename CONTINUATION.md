@@ -27,7 +27,13 @@ Windows reinstatement accepted at the test-only rename caa619d. Private four-bui
 
 M1–M8 acceptance details are linked from final report. M7 actual peer 24 original synthetic observations; M8 private native 28/28 legacy digest parity, four EABI64 missing_section, no private Zword or new production run. M9 additive cooked ISO primary-tree BOOT2 provenance observer and all five resource budgets accepted within path-local scope; no BIOS/whole-disc validation, raw/XA mapping, ELF identity or new CLI. Package 0.1.0 and interface/interchange/source schema 1 unchanged, intentional M4 operand-order correction retained. Earlier rolling checkpoint preserved at b1d8df8c in [documentation history](docs/history/README.md).
 
-**Stop at final acceptance.** Next justified independent direction, only upon owner authorisation: revisit [cross-build correspondence residuals](docs/analysis/cross-build-function-comparison.md#correspondence-quality-and-residual-audit--2026-12-08) using bounded structural context, retain the two subset non-reproductions, preserve provisional anchors and report compatibility. Architectural precision, broader unwind and boot layout residuals remain separately justified optional research; no physical hardware or new proprietary input required for Phase M closure.
+Phase M stopped and accepted at 1180dcdf. Owner subsequently authorised the independent cross-build residual workstream.
+
+## Cross-build residual refinement — structural projection
+
+Initial private baseline remains 6096 complete non-short four-image groups, 680 separate short groups and 405 partial observations, with two leave-one-out non-reproductions retained. [Residual audit](docs/analysis/cross-build-function-comparison.md) records prior measurements; no new private comparison yet.
+
+First batch adds an internal structural-key projection and original directed test, without using it to create matches or changing the CLI. Local GCC 14.2 strict C++23 and Clang 17 ASan/UBSan focused fixture passed. Integrated gate pending. Next: optional fixed-anchor bracket and exact topology partition for modified-body candidates, partition before excluding reservations/pointer-only/short/far observations, require one member per image and different original shape groups, existing minimum eight common non-NOP words and all-pairs 80% longer-body similarity, separate work caps, no promotion or prior assignments altered. Validate actual CLI fixture and unchanged prior sections before a private aggregate/reverse/subset comparison. No mandatory dependencies, production changes or global similarity relaxation.
 
 ## Validation and private inputs
 
