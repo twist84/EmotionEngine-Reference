@@ -111,6 +111,54 @@ def corpus():
     return rows
 
 
+def zero_source_cases():
+    # Exact earlier witnesses first, preserving all three initial low64s.
+    original = corpus()
+    rows = [original[37], original[39]]
+    assert all(row[1] == 0x00021821 for row in rows)
+    values = (0, 1, 0x7fffffff, 0x80000000, 0xffffffff,
+              0xffffffff80000000, 0x8000000000000000,
+              0x1234567880000000, 0x1234567800000001, M64)
+    # Encoded zero on either side, zero-valued nonzero source, aliasing,
+    # and discarded destination. Keep the full instruction word.
+    layouts = ((0, 2, 3), (2, 0, 3), (1, 2, 3), (2, 1, 3),
+               (0, 2, 2), (2, 0, 2), (1, 2, 2), (2, 1, 2),
+               (0, 2, 0), (2, 0, 0), (0, 0, 3))
+    for op in ("addu", "subu", "daddu"):
+        for layout in layouts:
+            for value in values:
+                rows.append(case(op, layout, (0, value, 0xabcdef1234567890)))
+    return rows
+
+
+def zero_source_run(qemu, output):
+    output.mkdir(parents=True, exist_ok=True)
+    rows = zero_source_cases()
+    fixture, expected = scalar_fixture(rows)
+    results = []
+    for mode in ("auto", "explicit"):
+        execution = execute(qemu, output, "zero-source-" + mode, fixture, mode, expected)
+        assert execution["status"] == "complete"
+        actual = struct.unpack("<" + "Q" * len(rows), bytes.fromhex(execution["actual_hex"]))
+        observations = []
+        for ordinal, ((op, word, regs, want), observed) in enumerate(zip(rows, actual, strict=True)):
+            rs, rt, rd = (word >> 21) & 31, (word >> 16) & 31, (word >> 11) & 31
+            observations.append({"ordinal": ordinal, "operation": op, "word": f"{word:08x}",
+                "rs": rs, "rt": rt, "rd": rd, "inputs_low64": [f"{v & M64:016x}" for v in regs],
+                "expected": f"{want & M64:016x}", "actual": f"{observed:016x}",
+                "match": observed == (want & M64)})
+        results.append({"mode": mode, "fixture_sha256": execution["sha256"],
+            "stdout_sha256": digest(bytes.fromhex(execution["actual_hex"])),
+            "returncode": execution["returncode"], "observations": observations})
+    report = {"schema": "r5900-zero-source-witness-v1", "peer_revision": PIN,
+        "binary_sha256": digest(qemu.read_bytes()), "cases_per_mode": len(rows),
+        "original_ordinals": [37, 39], "results": results}
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    for result in results:
+        print("zero-source", result["mode"], len(rows),
+              "differences", sum(not x["match"] for x in result["observations"]))
+
+
 def self_test():
     rows = corpus()
     blob, want = scalar_fixture(rows)
@@ -123,6 +171,12 @@ def self_test():
     assert struct.unpack_from("<I", fixture, 0x1000+6*4)[0] == 0x70221b89
     assert expected.hex() == "1032547698badcfeefcdab8967452301"
     assert all((word >> 26) == 0x1c for word in PACKED.values())
+    targeted = zero_source_cases()
+    assert len(targeted) == 332
+    targeted_image, targeted_expected = scalar_fixture(targeted)
+    assert len(targeted_expected) == 332 * 8
+    assert targeted_image[:7] == blob[:7]
+    assert struct.unpack_from("<QQ", targeted_expected) == (0xffffffff80000000, 0)
     print("ELF64 fixture layout, selector and extent controls passed")
 
 
@@ -172,6 +226,7 @@ def main():
     if args.qemu:
         assert args.output
         run(args.qemu.resolve(), args.output.resolve())
+        zero_source_run(args.qemu.resolve(), args.output.resolve() / "zero-source")
 
 
 if __name__ == "__main__":
