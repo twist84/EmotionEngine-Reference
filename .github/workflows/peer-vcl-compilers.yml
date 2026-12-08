@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Check original Python adapters before peer builds
+        run: python3 -W error -m py_compile tests/probe_vcl_compilers.py tests/probe_vcl_extended.py
       - uses: actions/checkout@v7.0.1
         with:
           repository: glampert/oxide-vcl

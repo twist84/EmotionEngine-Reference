@@ -171,7 +171,9 @@ def main():
                         checks.append({"a": a, "b": b, "expected": expected,
                                        "observed": evaluate(rows[:record["end_rows"][0] + 2], a, b, wanted) if record["end_ok"] else []})
                     record["comparisons"] = checks
-                    # A recognized same-pair wait is an observation, not an accepted\n                    # timing result. This gate checks arithmetic and listing structure.\n                    record["passed"] = record["end_ok"] and record["q_order_status"] != "invalid" and all(
+                    # A recognized same-pair wait is an observation, not an accepted
+                    # timing result. This gate checks arithmetic and listing structure.
+                    record["passed"] = record["end_ok"] and record["q_order_status"] != "invalid" and all(
                         row["expected"] == row["observed"] for row in checks)
                 except (ValueError, KeyError, IndexError, TypeError, ZeroDivisionError) as exc:
                     record["unsupported"] = str(exc)
