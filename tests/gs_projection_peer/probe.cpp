@@ -15,6 +15,7 @@
 using u32 = std::uint32_t;
 using gs_rectf = struct s_rectf { float x, y, z, w; };
 struct s_int2 { int x, y; };
+using gs_int2 = s_int2;
 struct s_psm { s_int2 pgs; unsigned fmt; };
 s_psm gs_psm[64]{};
 enum { ATST_NEVER, ATST_ALWAYS, ATST_LESS, ATST_LEQUAL,
