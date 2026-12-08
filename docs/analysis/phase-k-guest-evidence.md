@@ -80,3 +80,21 @@ Previously audited EE-VU v6.0 pp.46–49,194–195, see [primary audit](../isa/p
 ## K3.3 — Dynamic branch producer-distance evidence in compiled loops
 
 Extend the existing [J3.6 compiled loop probe](phase-j-vu-scheduling.md#j36--actual-compiler-finite-loop-comparison) at the exact unchanged Oxide/OpenVCL pins. For each executed conditional branch, record the actual listing row, issued-pair index, immediate-value-flow decision and each source VI's current word, most recent modeled producer row and dynamic pair distance (including traversed delay pairs and loop backedges). No inferred physical cycles, backup forwarding or stall simulation. Retain the previous strict read observations and pass criteria. Separate trip counts 1–3 are explicitly below the declared --LoopCS 4,0 minimum; record successful value flow or bounded refusal without changing the accepted gate or inferring a compiler defect. Zero trips are outside this do-while fixture and not claimed. Optional compiler workflow pending.
+
+## K3.2/K3.3 executable acceptance
+
+[c3e6dc5](https://github.com/twist84/EmotionEngine-Reference/commit/c3e6dc5a4b7fb5502ac02c4384f921d2883896e0): integrated [48049064583](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48049064583) and sanitizer [48049064689](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48049064689) passed 147/147 and both consumers. Linux historical 816/816. New scalar visibility test passed 105000 independently modeled clock snapshots; job logs inspected. No physical timing evidence or same-pair WAITQ/MULQ resolution.
+
+[07f42ae](https://github.com/twist84/EmotionEngine-Reference/commit/07f42aeedeecc00a1bc6e1b7d030c52945d031cf): integrated [48049358596](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48049358596) passed 147/147 and historical 816/816; [compiler 48049358582](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48049358582), job 147418738164, passed. Artifact 16163320506 (26189 bytes), ZIP SHA-256 `be22aeb76879550d9f718235a5c6575f0640c57e2697a66171d26e8435705036`; CRC and published digest verified; loop report SHA-256 `fc964df1054d977b665d3ba5420486b72452417e9fd355a929a65b5f1675637c`. All five listing hashes and source digest checked. Independent listing-based VI/control evaluator reproduced every branch observation, row count and read/store address in all 20 in-contract and 14 successfully completed below-minimum cases; all 34 full memory arrays independently checked against arithmetic. One below-minimum case stopped at an address outside the fixture memory, independently reproduced. No actual physical execution or compiler defect inferred.
+
+| Compiler mode | Dynamic conditional branches (4,5,7,12 trips) | Minimum producer-to-branch pair distance | Below-minimum 1–3 trip outcomes |
+| --- | ---: | ---: | --- |
+| Oxide default | 24 | 3 | 1 refused (outside fixture memory), 2 and 3 match |
+| Oxide -L | 28 | 2 | 3 match |
+| OpenVCL default | 28 | 5 | 3 match with extra prefetch |
+| OpenVCL -L | 28 | 5 | 3 match with extra prefetch |
+| OpenVCL generic pipeline disabled | 28 | 10 | 3 match |
+
+All 136 in-contract conditional branches have at least one intervening issued pair between the modeled VI producer and consumer, with zero adjacent-producer observations. Distances are dynamic listing pairs, not elapsed physical cycles. Padded-memory value-flow 20/20; strict read windows retain 12/20 passes and 8 additional-read observations. The Oxide one-trip case is outside the declared minimum four, not a failed acceptance case. The shorter cases do not establish a new minimum contract. Existing compiler/primary and peer/physical distinctions retained.
+
+K3 accepted within its delivered scope (isolated VI handler observations, common-T Q/P model matrix, bounded compiled-loop branch-gap and below-minimum controls). Keep actual adjacent-producer hardware visibility, large-stall peer equivalence, arbitrary compiler transforms and same-pair scalar timing unresolved. Continue K4 guest COP0 and devices, including hpsx64 source-content review where useful. No change to the native timing implementation or legacy CLI.

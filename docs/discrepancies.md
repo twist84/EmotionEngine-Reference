@@ -242,3 +242,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### Phase J disposition
 
 [Integrated scoped acceptance](validation/phase-j-acceptance.md) retains all preceding observations, including same-pair WAITQ/MULQ timing, strict extra-read windows, malformed capture/SRX/assembler policy, replay kind and completeness policies, orbum adapter limitations and actual overlay residency/CFG guard proof. No architectural discrepancy is closed by peer or compiler agreement. Phase I residuals and EE-019 withdrawal remain controlling. No further host-specific research or external report authorised.
+
+### Phase K3 residuals
+
+[Guest VU evidence audit](analysis/phase-k-guest-evidence.md#k32k33-executable-acceptance): 168 of 2160 isolated PCSX2 conditional branch controls discriminate the backed-up VI policy from a current-value-only model. This does not settle hardware behavior outside the documented conditional producer gap or arbitrary large-stall handling. Native common-T Q/P regression remains a modeled timing contract; same-pair WAITQ/MULQ hardware timing unresolved. Compiled-loop branches satisfy the scoped dynamic pair-gap observation; the single Oxide one-trip refusal is outside the declared minimum, not a compiler correctness defect. No upstream submission.
