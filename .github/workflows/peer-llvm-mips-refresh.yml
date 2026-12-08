@@ -1,0 +1,120 @@
+name: Optional pinned LLVM MIPS refresh
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-llvm-mips-refresh.yml'
+      - 'tests/llvm_mips_refresh/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mips-refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: historical
+            revision: 35809df27db6549d657b67e8c84a4df88cae6cf5
+            delay: 19e9755f42bbe5ee0902e8242b43f3967794d6e3
+            instr: 1e1249a0b7c9f70d17faf6bdd5de94493ed18c4f
+            backend: 9718f9cf8ba8ed987873fc1b16c1776ff45a1483
+          - name: candidate
+            revision: 00510f03a57c9b917d34dcc97796c224e829cea4
+            delay: 2f175ea0ebcf7a5377222e4ebda5a20f459d386a
+            instr: 863a79d815df39a25d10fc0659a682d0d5d1290e
+            backend: 58ac142eb72f15b0d91c081f4d47ef069aa3ddf8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build native object inspector
+        run: c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude tests/llvm_r5900_object.cpp -o "$RUNNER_TEMP/r5900-object"
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: llvm/llvm-project
+          ref: ${{ matrix.revision }}
+          path: peer-llvm
+          persist-credentials: false
+          sparse-checkout: |
+            llvm
+            cmake
+            third-party
+            libc
+      - name: Authenticate exact revision and relevant source
+        env:
+          REVISION: ${{ matrix.revision }}
+          DELAY: ${{ matrix.delay }}
+          INSTR: ${{ matrix.instr }}
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          set -eu
+          test "$(git -C peer-llvm rev-parse HEAD)" = "$REVISION"
+          test "$(git -C peer-llvm hash-object llvm/lib/Target/Mips/MipsDelaySlotFiller.cpp)" = "$DELAY"
+          test "$(git -C peer-llvm hash-object llvm/lib/Target/Mips/MipsInstrInfo.cpp)" = "$INSTR"
+          test "$(git -C peer-llvm hash-object llvm/lib/Target/Mips/MCTargetDesc/MipsAsmBackend.cpp)" = "$BACKEND"
+          test "$(git -C peer-llvm hash-object llvm/lib/Target/Mips/Mips.td)" = 6178f18cc83684e302a6192083ee02944f54c3ff
+          test "$(git -C peer-llvm hash-object llvm/lib/Target/Mips/MipsInstrFPU.td)" = 7bf36ca84edb2099ac6b265dbe526322aeefd4fd
+          mkdir -p "$RUNNER_TEMP/peer-tests"
+          for test in mips1-delay-slot-fence-target mips1-lwl-lwr-load-delay; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/llvm/llvm-project/00510f03a57c9b917d34dcc97796c224e829cea4/llvm/test/CodeGen/Mips/$test.ll" -o "$RUNNER_TEMP/peer-tests/$test.ll"
+          done
+          test "$(git hash-object "$RUNNER_TEMP/peer-tests/mips1-delay-slot-fence-target.ll")" = 873688f002a0f7f0f86a0894102a4e48f095fdff
+          test "$(git hash-object "$RUNNER_TEMP/peer-tests/mips1-lwl-lwr-load-delay.ll")" = f4cb2b65785bc14f171d05a5bcbd4fe416381033
+      - name: Identify host build environment
+        id: host
+        run: |
+          key=$(python3 -W error tools/ci_toolchain_cache.py host)
+          test -n "$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Restore exact llvm installation
+        id: llvm
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/llvm-tools
+          key: llvm-mips-refresh-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.revision }}-${{ steps.host.outputs.key }}-${{ hashFiles('.github/workflows/peer-llvm-mips-refresh.yml', 'tools/ci_toolchain_cache.py') }}
+      - name: Build only MIPS llc, MC and FileCheck
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          cmake -S peer-llvm/llvm -B "$RUNNER_TEMP/llvm-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            '-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG' '-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG' \
+            -DLLVM_TARGETS_TO_BUILD=Mips -DLLVM_INCLUDE_TESTS=OFF \
+            -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF \
+            -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF \
+            -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_ASSERTIONS=OFF
+          cmake --build "$RUNNER_TEMP/llvm-build" --target llc llvm-mc FileCheck --parallel 4
+          git -C peer-llvm diff --exit-code
+          mkdir -p "$RUNNER_TEMP/llvm-tools/bin"
+          for tool in llc llvm-mc FileCheck; do
+            cp -L "$RUNNER_TEMP/llvm-build/bin/$tool" "$RUNNER_TEMP/llvm-tools/bin/"
+          done
+      - name: Seal llvm installation
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: python3 -W error tools/ci_toolchain_cache.py seal --root "$RUNNER_TEMP/llvm-tools" --key "${{ steps.llvm.outputs.cache-primary-key }}"
+      - name: Save llvm installation
+        if: steps.llvm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/llvm-tools
+          key: ${{ steps.llvm.outputs.cache-primary-key }}
+      - name: Verify llvm installation before fixtures
+        run: python3 -W error tools/ci_toolchain_cache.py verify --root "$RUNNER_TEMP/llvm-tools" --key "${{ steps.llvm.outputs.cache-primary-key }}"
+      - name: Execute scheduling and object observations
+        env:
+          REVISION: ${{ matrix.revision }}
+        run: |
+          python3 -W error tests/llvm_mips_refresh/probe.py \
+            --revision "$REVISION" --tools "$RUNNER_TEMP/llvm-tools/bin" \
+            --inspector "$RUNNER_TEMP/r5900-object" --peer-tests "$RUNNER_TEMP/peer-tests" \
+            --output "$RUNNER_TEMP/mips-refresh-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/mips-refresh-evidence/reference-revision.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: llvm-mips-refresh-${{ matrix.name }}
+          path: ${{ runner.temp }}/mips-refresh-evidence
+          retention-days: 7
+          if-no-files-found: warn
