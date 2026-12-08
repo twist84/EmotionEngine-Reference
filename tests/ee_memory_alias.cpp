@@ -1,9 +1,119 @@
 #include <ee_reference/ee_memory_alias.hpp>
+#include <ee_reference/ee_memory_effect.hpp>
 
 namespace a = ee_reference::analysis;
 namespace ee = ee_reference;
 using k = a::e_ee_alias_kind;
 using s = a::e_ee_alias_storage;
+
+// Independent byte-coordinate oracle, not a memory or exception simulator.
+static bool test_memory_effects()
+{
+    struct s_case
+    {
+        unsigned opcode, width;
+        bool store, sign;
+        int merge; // -1 left, +1 right, 0 ordinary
+    };
+    constexpr s_case cases[]{
+        {32,1,false,true,0},{36,1,false,false,0},{33,2,false,true,0},{37,2,false,false,0},
+        {35,4,false,true,0},{39,4,false,false,0},{55,8,false,false,0},{30,16,false,false,0},
+        {34,4,false,true,-1},{38,4,false,true,1},{26,8,false,false,-1},{27,8,false,false,1},
+        {40,1,true,false,0},{41,2,true,false,0},{43,4,true,false,0},{63,8,true,false,0},
+        {31,16,true,false,0},{42,4,true,false,-1},{46,4,true,false,1},
+        {44,8,true,false,-1},{45,8,true,false,1}};
+    for (const auto& c : cases)
+    {
+        for (unsigned offset = 0u; offset < 16u; ++offset)
+        {
+            for (unsigned reg : {0u, 2u})
+            {
+                for (unsigned sample = 0u; sample < 4u; ++sample)
+                {
+                    const auto word = (c.opcode << 26u) | (1u << 21u) | (reg << 16u) | 0xfff0u;
+                    const auto base = 0x20u + offset;
+                    std::array<std::uint8_t,16> mem{}, old{}, expected{}, store{};
+                    ee::s_integer_gpr input{};
+                    for (unsigned i = 0u; i < 16u; ++i)
+                    {
+                        mem[i] = static_cast<std::uint8_t>(i * 7u + sample * 64u);
+                        old[i] = static_cast<std::uint8_t>(255u - i * 11u - sample);
+                        input[i / 8u] |= std::uint64_t{old[i]} << ((i % 8u) * 8u);
+                    }
+                    const auto result = ee::specified_integer_memory_effect(word, base, input, mem);
+                    if (c.merge == 0 && c.width != 16u && offset % c.width != 0u)
+                    {
+                        if (result || result.error() != ee::e_integer_memory_error::alignment)
+                        {
+                            return false;
+                        }
+                        continue;
+                    }
+                    const unsigned at = c.width == 16u ? 0u : offset;
+                    if (!result || result->address.effective != 0x10u + offset ||
+                        result->address.translation_address != 0x10u + at || result->window_base != 0x10u ||
+                        result->store != c.store || result->destination.has_value() != (!c.store && reg != 0u))
+                    {
+                        return false;
+                    }
+                    expected = old;
+                    unsigned memory_mask = 0u, register_mask = 0u;
+                    for (unsigned i = 0u; i < c.width; ++i)
+                    {
+                        const int m = static_cast<int>(at + i) -
+                            (c.merge == -1 ? static_cast<int>(c.width - 1u) : 0);
+                        if (m < 0 || m >= 16 || static_cast<unsigned>(m) / c.width != at / c.width)
+                        {
+                            continue;
+                        }
+                        const auto index = static_cast<unsigned>(m);
+                        memory_mask |= 1u << index;
+                        register_mask |= 1u << i;
+                        if (c.store)
+                        {
+                            store[index] = reg == 0u ? 0u : old[i];
+                        }
+                        else
+                        {
+                            expected[i] = mem[index];
+                        }
+                    }
+                    if (!c.store && c.width < 8u &&
+                        (c.merge == 0 || (register_mask & (1u << (c.width - 1u))) != 0u))
+                    {
+                        const auto fill = c.sign && expected[c.width - 1u] >= 128u ? 255u : 0u;
+                        for (unsigned i = c.width; i < 8u; ++i)
+                        {
+                            expected[i] = static_cast<std::uint8_t>(fill);
+                            register_mask |= 1u << i;
+                        }
+                    }
+                    ee::s_integer_gpr value{};
+                    for (unsigned i = 0u; i < 16u; ++i)
+                    {
+                        value[i / 8u] |= std::uint64_t{expected[i]} << ((i % 8u) * 8u);
+                    }
+                    if (result->memory_mask != memory_mask || result->store_bytes != store ||
+                        result->gpr_write_mask != (!c.store && reg != 0u ? register_mask : 0u) ||
+                        result->gpr_store_source_mask != (c.store && reg != 0u ? register_mask : 0u) ||
+                        (result->destination && *result->destination != value))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    // Poison the base snapshot for GPR0, and preserve wrapping address semantics.
+    const std::array<std::uint8_t,16> bytes{};
+    const auto wrap = ee::specified_integer_memory_effect(0x9002ffffu, 123u, {}, bytes);
+    const auto quad = ee::specified_integer_memory_effect(0x7802ffffu, 123u, {}, bytes);
+    return wrap && wrap->address.effective == 0xffffffffu && wrap->window_base == 0xfffffff0u &&
+        wrap->memory_mask == 0x8000u && quad && quad->address.translation_address == 0xfffffff0u &&
+        quad->memory_mask == 0xffffu &&
+        !ee::specified_integer_memory_effect(0xcc000000u, 0u, {}, bytes) &&
+        !ee::specified_integer_memory_effect(0xc4000000u, 0u, {}, bytes);
+}
 
 int main()
 {
@@ -117,5 +227,5 @@ int main()
             }
         }
     }
-    return 0;
+    return test_memory_effects() ? 0 : 8;
 }

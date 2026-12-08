@@ -289,3 +289,7 @@ Direct rendered EE-ISA v6.0 April 2002 printed pp.148,151–153,286 reviewed: MF
 ### M6.4 scalar HI/LO numerical review (2026-12-08)
 
 Direct rendered EE-ISA v6.0 April 2002 pp.51,53,138,140,142–145,154–157: scalar multiply/accumulate and divide bank effects, sign-extended word restrictions even for unsigned inputs, low64 optional product destination, division without GPR destination, signed minimum/-1 and undefined zero divisor. MADD1 p.143 prose bank mismatch retained; MULTU p.156 introductory signed wording conflicts with unsigned operation and description. Pure result query leaves other bank unchanged, rejects undefined operands; no asynchronous retirement, pipeline or physical accuracy claim. [M6.4](../analysis/phase-m6-zword-effects.md).
+
+### M6.5 integer memory-byte effects (2026-12-08)
+
+Rechecked rendered EE-ISA v6.0 April 2002 printed pp.72,74,80,82,97,99,117,119,141,287 alongside existing R1.2 address review. LWR sign extension applies when sign byte is loaded (word offset zero), not the impossible byte=4 condition in pseudocode. SWR p.119 diagram label and shift expression interpreted according to the stated right-store byte selection. Integer quadword transfers mask low four virtual bits before translation. New pure little-endian projection preserves unaffected GPR bytes and emits selective store masks; no actual memory access, fault ordering or bus model. [M6 audit](../analysis/phase-m6-zword-effects.md).
