@@ -378,9 +378,10 @@ bool inspect_mdebug(const elf::c_file& file, std::span<const std::uint8_t> bytes
 {
     std::size_t remaining = max_entries;
     std::size_t sections = 0, procedures = 0, locals = 0, externals = 0;
+    elf::c_name_lookup names;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
-        const auto name = file.section_name(i);
+        const auto name = file.section_name_with_lookup(i, names);
         if (!name)
         {
             return report_error(name.error());
@@ -471,9 +472,10 @@ bool inspect_dvp(const elf::c_file& file, bool json = false)
 {
     std::optional<std::size_t> strings_index;
     bool ambiguous_strings = false;
+    elf::c_name_lookup names;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
-        const auto name = file.section_name(i);
+        const auto name = file.section_name_with_lookup(i, names);
         if (!name)
         {
             return report_error(name.error());
@@ -501,7 +503,7 @@ bool inspect_dvp(const elf::c_file& file, bool json = false)
     }
     std::size_t remaining = max_entries;
     std::size_t tables = 0, mapped = 0;
-    std::size_t name_budget = 16u * 1024u * 1024u;
+    std::size_t name_budget = elf::detail::inspection_max_name_bytes;
     std::uint64_t mapping_budget = 1000000;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
@@ -559,18 +561,19 @@ bool inspect_dvp(const elf::c_file& file, bool json = false)
                     }
                     else
                     {
-                        const auto resolved = elf::resolve_dvp_name(record, file.section(*strings_index)->addr, *strings);
+                        const auto resolved = elf::resolve_dvp_name_with_lookup(record,
+                            file.section(*strings_index)->addr, *strings, names);
+                        if (!resolved && resolved.error().code == elf::e_error::name_work_limit)
+                        {
+                            return report_error(resolved.error());
+                        }
                         if (resolved)
                         {
                             name = *resolved;
-                            if (json && name->size() > name_budget)
+                            if (!elf::detail::consume_inspection_budget(name_budget, name->size()))
                             {
                                 std::cerr << "error: DVP name budget exceeded\n";
                                 return false;
-                            }
-                            if (json)
-                            {
-                                name_budget -= name->size();
                             }
                             const auto work = std::uint64_t{file.header().shnum} + file.header().phnum;
                             if (work > mapping_budget)
@@ -579,7 +582,11 @@ bool inspect_dvp(const elf::c_file& file, bool json = false)
                                 return false;
                             }
                             mapping_budget -= work;
-                            const auto result = elf::map_dvp_payload(file, record, *name);
+                            const auto result = elf::map_dvp_payload_with_lookup(file, record, *name, names);
+                            if (!result && result.error() == elf::e_dvp_mapping_error::name_work_limit)
+                            {
+                                return report_error({elf::e_error::name_work_limit, index});
+                            }
                             if (result)
                             {
                                 payload = *result;

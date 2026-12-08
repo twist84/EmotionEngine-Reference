@@ -362,7 +362,9 @@ missing or invalid string evidence is explicit; ambiguous or
 non-file-backed mappings are not guessed. The summary counts tables,
 records, mapped and unresolved. No VMA interpretation or VU placement
 is inferred. Existing record/mapping work bounds apply with an
-additional 16 MiB name budget. Malformed tables and exceeded limits
+additional 16 MiB raw name output budget in text and JSONL, and shared
+256 MiB logical name scan/comparison work accounting. Exhaustion returns
+nonzero rather than misclassifying a candidate. Malformed tables and exceeded limits
 fail without a summary. The existing explicit-placement DVP VU/flow
 JSON commands and human-readable modes remain available.
 

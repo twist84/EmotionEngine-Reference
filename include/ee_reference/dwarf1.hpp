@@ -185,15 +185,17 @@ struct s_dwarf1_elf_section
 inline std::expected<std::vector<s_dwarf1_elf_section>,s_dwarf1_error> observe_dwarf1(const c_file& file)
 {
     std::vector<s_dwarf1_elf_section> result;
+    c_name_lookup names;
     std::size_t bytes_left=dwarf1_max_bytes, records_left=dwarf1_max_records,
         attributes_left=dwarf1_max_attributes;
     for (unsigned i=0u;i<file.header().shnum;++i)
     {
-        const auto name=file.section_name(i);
+        const auto name=file.section_name_with_lookup(i,names);
         const auto section=*file.section(i);
         if (!name)
         {
-            return std::unexpected(s_dwarf1_error{e_dwarf1_error::bad_section,section.offset});
+            return std::unexpected(s_dwarf1_error{name.error().code==e_error::name_work_limit?
+                e_dwarf1_error::byte_limit:e_dwarf1_error::bad_section,section.offset});
         }
         if (*name != ".debug")
         {

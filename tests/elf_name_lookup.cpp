@@ -1,4 +1,6 @@
 #include <ee_reference/gp.hpp>
+#include <ee_reference/dwarf1.hpp>
+#include <ee_reference/erx.hpp>
 #include <ee_reference/symbol_ranges.hpp>
 
 namespace elf = ee_reference::elf;
@@ -124,6 +126,22 @@ int main()
         refused.error().code != elf::e_error::name_work_limit)
     {
         return 8;
+    }
+    const auto debug = elf::observe_dwarf1(*file);
+    elf::c_name_lookup erx_names(4);
+    const auto erx_limited = elf::observe_erx_range_with_lookup(*file, ".none", 4, 4, erx_names);
+    if (!debug || !debug->empty() || erx_limited ||
+        erx_limited.error().code != elf::e_error::name_work_limit)
+    {
+        return 9;
+    }
+    auto invalid_section = fixture();
+    put(invalid_section,92,6);
+    const auto bad_section = elf::c_file::open(invalid_section);
+    if (!bad_section || elf::observe_dwarf1(*bad_section) ||
+        elf::observe_erx_range(*bad_section, ".none", 4, 4))
+    {
+        return 10;
     }
     return 0;
 }

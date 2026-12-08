@@ -56,6 +56,7 @@ std::uint32_t word(t_bytes bytes)
 void fuzz_elf_table(const e::c_file& file,std::size_t i,const e::s_section& s)
 {
     const bool symbols=s.type==e::sht_symtab || s.type==e::sht_dynsym;
+    e::c_name_lookup lookup;
     const auto count=symbols?file.symbol_count(i):file.relocation_count(i);
     if (!count)
     {
@@ -100,7 +101,21 @@ void fuzz_elf_table(const e::c_file& file,std::size_t i,const e::s_section& s)
             const bool valid=offset<names->size() && shndx!=0xffffu &&
                 (shndx==0u || shndx>=0xff00u || shndx<file.header().shnum);
             const auto sym=file.symbol(i,j);
+            const auto bounded=file.symbol_with_lookup(i,j,lookup);
             require(sym.has_value()==valid,"ELF symbol validity");
+            if (bounded || bounded.error().code!=e::e_error::name_work_limit)
+            {
+                require(bounded.has_value()==sym.has_value(),"ELF bounded symbol validity");
+                if (bounded && sym)
+                {
+                    require(bounded->name==sym->name && bounded->name.data()==sym->name.data(),
+                        "ELF bounded borrowed name identity");
+                }
+                else if (!bounded && !sym)
+                {
+                    require(bounded.error().code==sym.error().code,"ELF bounded symbol error");
+                }
+            }
             if (sym)
             {
                 const auto name=t_bytes(reinterpret_cast<const std::uint8_t*>(sym->name.data()),

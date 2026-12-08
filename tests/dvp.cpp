@@ -80,6 +80,17 @@ int main()
     {
         return 2;
     }
+    elf::c_name_lookup string_lookup(4);
+    const auto bounded = elf::resolve_dvp_name_with_lookup(*first, 0x102000u, strings, string_lookup);
+    const auto repeated = elf::resolve_dvp_name_with_lookup(*first, 0x102000u, strings, string_lookup);
+    const auto refused = elf::resolve_dvp_name_with_lookup(*second, 0x102000u, strings, string_lookup);
+    const auto empty = elf::resolve_dvp_name_with_lookup({0x102003u,0,0}, 0x102000u, strings, string_lookup);
+    if (!bounded || *bounded != "abc" || !repeated || repeated->data() != bounded->data() ||
+        string_lookup.remaining() != 0 || refused || refused.error().code != elf::e_error::name_work_limit ||
+        empty || empty.error().code != elf::e_error::bad_name)
+    {
+        return 10;
+    }
     auto image = mapping_fixture();
     auto file = elf::c_file::open(image);
     if (!file)
@@ -98,6 +109,19 @@ int main()
         elf::map_dvp_payload(*file, {0, 0x1008, 0}, "missing"))
     {
         return 5;
+    }
+    {
+        elf::c_name_lookup lookup(7);
+        const auto bounded_mapping = elf::map_dvp_payload_with_lookup(*file, {0,0x1008,0}, "ovl", lookup);
+        const auto exhausted_mapping = elf::map_dvp_payload_with_lookup(*file, {0,0x1008,0}, "ovl", lookup);
+        const auto borrowed_name = file->section_name(2);
+        if (!bounded_mapping || bounded_mapping->file_offset != mapped->file_offset ||
+            lookup.remaining() != 0 || exhausted_mapping ||
+            exhausted_mapping.error() != elf::e_dvp_mapping_error::name_work_limit ||
+            !borrowed_name || !elf::map_dvp_payload_with_lookup(*file, {0,0x1008,0}, *borrowed_name, lookup))
+        {
+            return 11;
+        }
     }
     put(image, 236, 1);
     put(image, 240, elf::sht_dvp_overlay);

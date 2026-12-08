@@ -60,27 +60,46 @@ constexpr t_result<s_dvp_overlay> read_dvp_overlay(
 // Linked-address interpretation used by the inspected Ghidra importer.
 // Do not call on unrelocated references in ET_REL. No guest address is
 // dereferenced; the string must lie entirely inside the supplied table.
-inline t_result<std::string_view> resolve_dvp_name(s_dvp_overlay record,
-    std::uint32_t strings_address, std::span<const std::uint8_t> strings)
+namespace detail
+{
+inline t_result<std::string_view> resolve_dvp_name_impl(s_dvp_overlay record,
+    std::uint32_t strings_address, std::span<const std::uint8_t> strings, c_name_lookup* lookup)
 {
     if (strings.size() > 0x100000000ULL - strings_address ||
         record.name_reference < strings_address)
     {
         return std::unexpected(s_error{e_error::bad_name});
     }
-    const auto name = detail::string_at(strings, record.name_reference - strings_address);
-    if (!name || name->empty())
+    const auto name = inspection_name(strings, record.name_reference - strings_address, 0, lookup);
+    if (!name)
+    {
+        return std::unexpected(name.error());
+    }
+    if (name->empty())
     {
         return std::unexpected(s_error{e_error::bad_name});
     }
     return *name;
+}
+}
+
+inline t_result<std::string_view> resolve_dvp_name(s_dvp_overlay record,
+    std::uint32_t strings_address, std::span<const std::uint8_t> strings)
+{
+    return detail::resolve_dvp_name_impl(record, strings_address, strings, nullptr);
+}
+
+inline t_result<std::string_view> resolve_dvp_name_with_lookup(s_dvp_overlay record,
+    std::uint32_t strings_address, std::span<const std::uint8_t> strings, c_name_lookup& names)
+{
+    return detail::resolve_dvp_name_impl(record, strings_address, strings, &names);
 }
 
 enum class e_dvp_mapping_error
 {
     not_linked_executable, missing_shadow, ambiguous_shadow, invalid_shadow,
     bad_range, ambiguous_segment, not_file_backed,
-    invalid_record, invalid_strings, ambiguous_strings
+    invalid_record, invalid_strings, ambiguous_strings, name_work_limit
 };
 
 constexpr std::string_view dvp_mapping_error_name(e_dvp_mapping_error error)
@@ -97,6 +116,7 @@ constexpr std::string_view dvp_mapping_error_name(e_dvp_mapping_error error)
     case e_dvp_mapping_error::invalid_record: return "invalid_record";
     case e_dvp_mapping_error::invalid_strings: return "invalid_strings";
     case e_dvp_mapping_error::ambiguous_strings: return "ambiguous_strings";
+    case e_dvp_mapping_error::name_work_limit: return "name_work_limit";
     }
     return "unknown";
 }
@@ -110,8 +130,8 @@ struct s_dvp_payload
 
 // Scoped linked-address interpretation of the historical emitter.
 // Never read the shadow's own bytes, use p_paddr, or interpret VU VMA.
-inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload(
-    const c_file& file, s_dvp_overlay record, std::string_view name)
+inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload_with_lookup(
+    const c_file& file, s_dvp_overlay record, std::string_view name, c_name_lookup& names)
 {
     if (file.header().kind() != e_file_kind::executable)
     {
@@ -124,12 +144,18 @@ inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload(
     std::optional<std::size_t> shadow;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
-        const auto current_name = file.section_name(i);
+        const auto current_name = file.section_name_with_lookup(i, names);
         if (!current_name)
         {
-            return std::unexpected(e_dvp_mapping_error::invalid_shadow);
+            return std::unexpected(current_name.error().code == e_error::name_work_limit ?
+                e_dvp_mapping_error::name_work_limit : e_dvp_mapping_error::invalid_shadow);
         }
-        if (*current_name == name)
+        const auto equal = names.equal(*current_name, name);
+        if (!equal)
+        {
+            return std::unexpected(e_dvp_mapping_error::name_work_limit);
+        }
+        if (*equal)
         {
             if (shadow)
             {
@@ -196,6 +222,13 @@ inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload(
         bytes->subspan(delta, section.size)};
 }
 
+inline std::expected<s_dvp_payload, e_dvp_mapping_error> map_dvp_payload(
+    const c_file& file, s_dvp_overlay record, std::string_view name)
+{
+    c_name_lookup names;
+    return map_dvp_payload_with_lookup(file, record, name, names);
+}
+
 struct s_dvp_selection
 {
     s_dvp_overlay record;
@@ -222,13 +255,15 @@ inline std::expected<s_dvp_selection, e_dvp_mapping_error> select_dvp_payload(
     {
         return std::unexpected(e_dvp_mapping_error::invalid_record);
     }
+    c_name_lookup names;
     std::optional<std::size_t> strings;
     for (unsigned i = 0; i < file.header().shnum; ++i)
     {
-        const auto name = file.section_name(i);
+        const auto name = file.section_name_with_lookup(i, names);
         if (!name)
         {
-            return std::unexpected(e_dvp_mapping_error::invalid_strings);
+            return std::unexpected(name.error().code == e_error::name_work_limit ?
+                e_dvp_mapping_error::name_work_limit : e_dvp_mapping_error::invalid_strings);
         }
         if (*name == dvp_overlay_strings_name)
         {
@@ -248,12 +283,13 @@ inline std::expected<s_dvp_selection, e_dvp_mapping_error> select_dvp_payload(
     {
         return std::unexpected(e_dvp_mapping_error::invalid_strings);
     }
-    const auto name = resolve_dvp_name(*record, file.section(*strings)->addr, *text);
+    const auto name = resolve_dvp_name_with_lookup(*record, file.section(*strings)->addr, *text, names);
     if (!name)
     {
-        return std::unexpected(e_dvp_mapping_error::invalid_strings);
+        return std::unexpected(name.error().code == e_error::name_work_limit ?
+            e_dvp_mapping_error::name_work_limit : e_dvp_mapping_error::invalid_strings);
     }
-    const auto payload = map_dvp_payload(file, *record, *name);
+    const auto payload = map_dvp_payload_with_lookup(file, *record, *name, names);
     if (!payload)
     {
         return std::unexpected(payload.error());

@@ -40,8 +40,8 @@ struct s_erx_range
 
 // Match the generator's named section address/size fields, not a
 // runtime load address or an interpretation of library records.
-inline t_result<s_erx_range> observe_erx_range(const c_file& file,
-    std::string_view name, std::uint32_t address, std::uint32_t size)
+inline t_result<s_erx_range> observe_erx_range_with_lookup(const c_file& file,
+    std::string_view name, std::uint32_t address, std::uint32_t size, c_name_lookup& names)
 {
     s_erx_range result{address, size, e_erx_range_status::no_named_section, {}, {}};
     if (address == 0xffffffffu)
@@ -61,12 +61,17 @@ inline t_result<s_erx_range> observe_erx_range(const c_file& file,
     }
     for (std::size_t i = 1; i < file.header().shnum; ++i)
     {
-        const auto section_name = file.section_name(i);
+        const auto section_name = file.section_name_with_lookup(i, names);
         if (!section_name)
         {
             return std::unexpected(section_name.error());
         }
-        if (*section_name != name)
+        const auto equal = names.equal(*section_name, name);
+        if (!equal)
+        {
+            return std::unexpected(s_error{equal.error().code, i});
+        }
+        if (!*equal)
         {
             continue;
         }
@@ -98,6 +103,13 @@ inline t_result<s_erx_range> observe_erx_range(const c_file& file,
     return result;
 }
 
+inline t_result<s_erx_range> observe_erx_range(const c_file& file,
+    std::string_view name, std::uint32_t address, std::uint32_t size)
+{
+    c_name_lookup names;
+    return observe_erx_range_with_lookup(file, name, address, size, names);
+}
+
 struct s_erx_ranges
 {
     s_erx_range library, stub;
@@ -127,12 +139,15 @@ inline t_result<s_erx_ranges> inspect_erx_ranges(const c_file& file, bool progra
     {
         return std::unexpected(module.error());
     }
-    const auto library = observe_erx_range(file, ".erx.lib", module->erx_lib_addr, module->erx_lib_size);
+    c_name_lookup names;
+    const auto library = observe_erx_range_with_lookup(file, ".erx.lib", module->erx_lib_addr,
+        module->erx_lib_size, names);
     if (!library)
     {
         return std::unexpected(library.error());
     }
-    const auto stub = observe_erx_range(file, ".erx.stub", module->erx_stub_addr, module->erx_stub_size);
+    const auto stub = observe_erx_range_with_lookup(file, ".erx.stub", module->erx_stub_addr,
+        module->erx_stub_size, names);
     if (!stub)
     {
         return std::unexpected(stub.error());
