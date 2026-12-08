@@ -726,3 +726,7 @@ I2 [scoped acceptance](phase-i2-acceptance.md), 2026-12-08: modern GCC/GAS 40/40
 Final I9 [Phase I integrated acceptance](phase-i-acceptance.md), 2026-12-08: final de31088 Linux/Windows 48017990271 both 134/134, 816/816 historical observations and both consumers; historical report ZIPs independently verified and four partitions identical. Verified latest sanitizer and fuzz archives; additional 150000 bounded executions without observed findings (500000 cumulative executions, not unique cases). Source parity 148/148 include/src blobs vs I6.12, all four version contracts unchanged. [Residual ledger](../analysis/phase-i-residual-ledger.md); [CI cache policy](ci-cache-policy.md). Phase I accepted within scope.
 
 Phase J authorised 2026-12-08: [ten additional source pins](../analysis/phase-j-source-audit.md), [J2.1 BozoEngine source screen](../analysis/phase-j-discovery.md). No new executable result yet; accepted Phase I unchanged.
+
+## Phase J initial executable evidence — 2026-12-08
+
+[J2.2 BozoEngine](../analysis/phase-j-discovery.md#j22--actual-bounded-discovery-comparison): eight original synthetic cases, 13 intended starts, 24 raw JSON results and input/archive digest checks; optional CI 48021480826 passed at 920bc3c. Both integrated jobs in 48021133251 and 48021480831 passed. Owner temporarily deferred Windows matrix after these runs at [7945032](https://github.com/twist84/EmotionEngine-Reference/commit/7945032545e8b367dabe63b455203d3bb240cf44); Linux-only 48022572461 active at checkpoint. No new Windows evidence implied by future Linux results.
