@@ -111,11 +111,11 @@ Owner authorised continuation 2026-12-08. Preserve all scoped A–K acceptance a
 
 ## Phase M — Zword PS2-specific consolidation
 
-Owner authorised roadmap addition 2026-12-08. Source pin: [sai2fast/zword](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6), revision 13399e63690f8a15fdede1657a841b2aa420dcf6. Preliminary source review only; no Zword build, differential execution or implementation accepted yet. Prioritise independently declared unwind ranges and executable classification; preserve existing discovery and comparison evidence. The following stages are planned, not completed.
+Owner authorised roadmap addition 2026-12-08. Source pin: [sai2fast/zword](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6), revision 13399e63690f8a15fdede1657a841b2aa420dcf6. Preliminary source review only; no Zword build, differential execution or implementation accepted yet. Prioritise independently declared unwind ranges and executable classification; preserve existing discovery and comparison evidence. M1 scoped inventory is recorded in the [source audit](analysis/phase-m-zword-source-audit.md); remaining stages are planned.
 
 | Stage | Work and acceptance boundary | Status |
 | --- | --- | --- |
-| M1 | Verify archive/revision and exact relevant blobs; source inventory, lineage, licence and corpus rights; distinguish published benchmarks from executed results | Planned |
+| M1 | Verify archive/revision and exact relevant blobs; source inventory, lineage, licence and corpus rights; distinguish published benchmarks from executed results | Scoped inventory complete; 18/18 blobs verified; dependency and corpus rights residuals recorded |
 | M2 | R5900 ELF classification, executable sections and EE versus VU classification; compare existing mapping policy with original positive/negative fixtures | Planned |
 | M3 | Independent bounded C++23 .eh_frame CIE/FDE range inspection; validate supported encoding/relocation forms against primary format specifications and directed malformed/boundary cases; additive evidence only, no inferred ownership or automatic discovery promotion | Planned |
 | M4 | Independent decoder and operand comparison for scalar, MMI, COP0/COP1/COP2; retain unknown/unsupported forms and discrepancies | Planned |
