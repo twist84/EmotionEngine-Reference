@@ -459,6 +459,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_linked_guard_tests)
     add_test(NAME reference_ee_linked_guard COMMAND ee_linked_guard_tests)
 
+    add_executable(ee_memory_alias_tests tests/ee_memory_alias.cpp)
+    ee_reference_strict(ee_memory_alias_tests)
+    add_test(NAME reference_ee_memory_alias COMMAND ee_memory_alias_tests)
+
     add_executable(ee_execution_feedback_tests tests/execution_feedback.cpp)
     ee_reference_strict(ee_execution_feedback_tests)
     add_test(NAME reference_execution_feedback COMMAND ee_execution_feedback_tests)
