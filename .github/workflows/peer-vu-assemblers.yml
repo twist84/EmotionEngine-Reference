@@ -58,9 +58,13 @@ jobs:
       - name: Build pinned ps2build assembler
         working-directory: peer-tools
         run: go build -mod=readonly -o "$RUNNER_TEMP/dvp-as" ./cmd/dvp-as
+      - name: Build native inspection tools
+        run: |
+          cmake -S . -B build -G Ninja -DEE_REFERENCE_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --target ee-elf ee-disasm --parallel 2
       - name: Compare original raw VU instruction pairs
         run: |
-          python3 -W error tests/probe_vu_assemblers.py --naken peer-naken/naken_asm --dvp "$RUNNER_TEMP/dvp-as" --output "$RUNNER_TEMP/vu-assembler-evidence"
+          python3 -W error tests/probe_vu_assemblers.py --naken peer-naken/naken_asm --dvp "$RUNNER_TEMP/dvp-as" --output "$RUNNER_TEMP/vu-assembler-evidence" --elf-tool build/ee-elf --disasm-tool build/ee-disasm
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

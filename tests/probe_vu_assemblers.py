@@ -62,6 +62,8 @@ def main():
     parser.add_argument("--naken",type=Path,required=True)
     parser.add_argument("--dvp",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--elf-tool",type=Path,required=True)
+    parser.add_argument("--disasm-tool",type=Path,required=True)
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     records=[]
@@ -87,11 +89,49 @@ def main():
                     raw=out.read_bytes()
                     payload,metadata=(raw,{}) if tool=="naken" else section_payload(raw)
                     record.update({"output_sha256":sha(raw),"payload_hex":payload.hex(),"metadata":metadata})
-                    record["passed"]=payload==expected
-                except (ValueError,struct.error) as exc:
+                    binary=stem.with_suffix(".payload")
+                    binary.write_bytes(payload)
+                    decoded=subprocess.run([str(args.disasm_tool.resolve()),"--jsonl","--pc","0","vu1","--file",str(binary.resolve())],capture_output=True,timeout=30,check=True)
+                    stem.with_suffix(".disasm.jsonl").write_bytes(decoded.stdout)
+                    pairs=[json.loads(line) for line in decoded.stdout.splitlines()]
+                    words=[(p["lower"]["raw"],p["upper"]["raw"]) for p in pairs]
+                    expected_words=[(lo,hi) for _,_,lo,hi in rows]
+                    native_ok=words==expected_words and [p["pc"] for p in pairs]==list(range(0,len(payload),8)) and all(p["interchange_version"]==1 for p in pairs)
+                    if tool=="dvp":
+                        inspected=subprocess.run([str(args.elf_tool.resolve()),"--jsonl",str(out.resolve())],capture_output=True,timeout=30,check=True)
+                        stem.with_suffix(".elf.jsonl").write_bytes(inspected.stdout)
+                        records_elf=[json.loads(line) for line in inspected.stdout.splitlines()]
+                        header=records_elf[0]
+                        code=[p for p in records_elf if p["kind"]=="elf_section_header" and p["name_hex"]==".vutext".encode().hex()]
+                        native_ok=native_ok and all(p["interchange_version"]==1 for p in records_elf) and header["type"]==metadata["type"] and header["machine"]==metadata["machine"] and header["flags"]==metadata["flags"] and len(code)==1 and code[0]["offset"]==metadata["offset"] and code[0]["size"]==metadata["size"] and code[0]["addralign"]==metadata["alignment"]
+                    record["native_ok"]=native_ok
+                    record["passed"]=payload==expected and native_ok
+                except (ValueError,struct.error,KeyError,subprocess.CalledProcessError) as exc:
                     record["error"]=str(exc)
             records.append(record)
-    report={"schema_version":1,"passed":all(x["passed"] for x in records),"records":records,"executables":{name:sha(exe.read_bytes()) for name,exe in (("naken",args.naken),("dvp",args.dvp))}}
+    # Observe rejection separately from valid-word comparisons. No assumption
+    # that every assembler enforces the same target-unit or operand policy.
+    controls=[]
+    invalid={"bad_vf":"add.xy vf32, vf01, vf02    nop",
+             "bad_vi":"nop    iaddiu vi16, vi00, 1",
+             "missing_operand":"add.xy vf01, vf02    nop",
+             "undefined_label":"nop    b absent",
+             "unknown_mnemonic":"not_an_opcode    nop"}
+    for name,body in invalid.items():
+        for tool,exe in (("naken",args.naken),("dvp",args.dvp)):
+            stem=args.output/(name+"-"+tool)
+            src=stem.with_suffix(".asm" if tool=="naken" else ".vsm")
+            out=stem.with_suffix(".bin" if tool=="naken" else ".o")
+            src.write_text((".ps2_ee_vu1\n.org 0\n" if tool=="naken" else ".vu\n")+body+"\n",encoding="ascii")
+            command=[str(exe.resolve()),"-type","bin","-o",str(out.resolve()),str(src.resolve())] if tool=="naken" else [str(exe.resolve()),str(src.resolve()),"-o",str(out.resolve())]
+            run=subprocess.run(command,capture_output=True,timeout=30,check=False)
+            stem.with_suffix(".stdout").write_bytes(run.stdout)
+            stem.with_suffix(".stderr").write_bytes(run.stderr)
+            controls.append({"fixture":name,"tool":tool,"exit":run.returncode,
+                             "input_sha256":sha(src.read_bytes()),"output_exists":out.exists(),
+                             "output_size":out.stat().st_size if out.exists() else 0,
+                             "rejected":run.returncode!=0})
+    report={"schema_version":1,"passed":all(x["passed"] for x in records),"records":records,"malformed_observations":controls,"executables":{name:sha(exe.read_bytes()) for name,exe in (("naken",args.naken),("dvp",args.dvp))}}
     (args.output/"report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))
     return 0 if report["passed"] else 1
