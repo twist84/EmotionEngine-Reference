@@ -153,4 +153,75 @@ Original direct fixture adds reduced observation/key budgets as internal default
 | Beta | 4128 | 2 | 0 |
 | Japan | 4062 | 8 | 4 |
 
-All six combined misses are distinct original full groups. Reconstructed each subset's fixed-anchor positions from complete unique non-short, non-pointer-only base groups; all six have differing nearest-anchor pairs among remaining members. None has competing complete assignment. Score bands for these six: one 80–84, two 85–89, two 90–94, one 95–100. Sixteen other structural-only non-reproductions have exact projected membership under incoming similarity. This accounts for 22 structural-only misses, six combined misses, without asserting actual function identity. Retain the earlier two neighbourhood misses separately. No fallback that forces a bracket, anchors promoted from these groups, or relaxed threshold. New integrated validation pending.
+All six combined misses are distinct original full groups. Reconstructed each subset's fixed-anchor positions from complete unique non-short, non-pointer-only base groups; all six have differing nearest-anchor pairs among remaining members. None has competing complete assignment. Score bands for these six: one 80–84, two 85–89, two 90–94, one 95–100. Sixteen other structural-only non-reproductions have exact projected membership under incoming similarity. This accounts for 22 structural-only misses, six combined misses, without asserting actual function identity. Retain the earlier two neighbourhood misses separately. No fallback that forces a bracket, anchors promoted from these groups, or relaxed threshold. Subsequent integrated validation and archive audit follow below.
+
+
+## Authenticated archive membership and residual triage — 2026-12-08
+
+Final matcher [d83fccd](https://github.com/twist84/EmotionEngine-Reference/commit/d83fccd7289a3b7398bd87d5246ef53d2aecafa1), [Linux 48155632499](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48155632499) job 147794075004 and [ASan/UBSan 48155632377](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48155632377) job 147794075455: actual logs confirm 164/164 each, new reference_function_comparison_structural and actual discovered_function_comparison_cli tests passed, both consumers, Linux historical 816/816. Windows owner-deferred. Exact tracked-source artifact 16212189266 independently authenticated: outer SHA-256 8fd9703e64265710697bd28e4c04b22207e4acf0bb517537ba1f67bf415cb585, both ZIP CRC checks and inner Git archive comment equal full d83fccd revision. Strict GCC 14.2 C++23 O2 warnings-as-errors target build, full existing synthetic CLI script with Python -W error passed. Fresh --structural --max-nodes=1024 on original USA/Europe/beta/Japan inputs took 6.96 s, peak RSS 229324 KiB; report SHA-256 b063c7bf782eb0da82b33af5684ef550f03050e7207309376b20bdee706b4a7f exactly equals earlier report. Tool SHA-256 f726298848e9ddbda3c551a998d81b1adaca56ee2dde097a014f7850f72de623. No full local suite or fresh private subset runs claimed.
+
+Both owner inputs independently reauthenticated: four-ELF ZIP SHA-256 cac25790dfc8f25314b2b391f93213643e9dbc57ba88712f7fef340e3d5219e3, ZIP CRC clean, four member SHA-256 values equal previously recorded identities. Original historical USA export ee_functions(4).json SHA-256 2f7864e3be4a919db38135169809e83396614ce8bda5e63b8292378b2c1a0714, 15601 distinct discovered_entries. Archive was not passed to the matcher. Local aggregate audit constructs coordinate-set groups from full-image unique base signatures, unique duplicate context, linked text, similarity, iteration, neighbourhood and structural sections, deduplicating in that order; short groups separate. Checks 35920 distinct non-short coordinates, 2720 separate short coordinates with zero overlap, and no overlap with the 405 neighbourhood partial groups. No game-derived address, word or string list published.
+
+| Complete evidence category | Groups | USA archive members | Any pointer-only member |
+| --- | ---: | ---: | ---: |
+| Exact | 1393 | 1234 | 145 |
+| Transfer-normalised | 3071 | 2602 | 299 |
+| Context | 254 | 222 | 0 |
+| Linked text | 1 | 1 | 0 |
+| Incoming similarity | 997 | 997 | 0 |
+| Additional iteration | 63 | 54 | 0 |
+| Neighbourhood | 317 | 287 | 0 |
+| Structural | 2884 | 2490 | 0 |
+| Non-short union | 8980 | 7887 | 444 |
+| Separate short union | 680 | 631 | 258 |
+
+8518 of 15601 archived entries occur in complete non-short or short assignments (54.60%, previously 6028/15601 = 38.64%). 2490/2884 structural USA members occur in archive (86.34%). All 2884 have one-image original signature support in USA; 2882 groups have one-image original signature support for every member. This does not establish unique function bodies, correctness of correspondence, semantic identity, or accuracy of the archive. Keep 394 structural USA entries absent from archive as provisional, not automatic false positives.
+
+| Structural minimum pairwise score | Groups | USA archived | Equal bracket distances in every image |
+| --- | ---: | ---: | ---: |
+| 80–84 | 367 | 332 | 336 |
+| 85–89 | 462 | 409 | 427 |
+| 90–94 | 899 | 790 | 834 |
+| 95–100 | 1156 | 959 | 1060 |
+
+Equal distances are corroborating layout observations only. Archive overlap is not monotonic in the similarity bands (highest band 959/1156); do not calibrate semantic confidence or discard entries from these percentages. Retain six structural combined subset non-reproductions and two earlier neighbourhood misses, without changing any assignment.
+
+| USA archived entry disposition | Count |
+| --- | ---: |
+| Complete non-short | 7887 |
+| Separate complete short | 631 |
+| Eligible without complete correspondence | 6823 |
+| Node-limited | 10 |
+| Incomplete | 219 |
+| Outside retained | 31 |
+| Total | 15601 |
+
+Among 6823 eligible unassigned, original signature support: one image 4487, two 213, three 313, four 1810. Pointer-only 1729 (overlaps support counts). Before structural matching but after neighbourhood, eligible unassigned archive count was 9313 (6977/213/313/1810 support counts); all 2490 newly matched archived entries came from the one-image category. Separate neighbourhood partials have 291 archived USA entries and no reused complete or short coordinates; counting these as observations leaves 6532 eligible archived entries without those complete/partial observations, not 6532 missing functions.
+
+| Original signature support after complete non-short/short assignments | USA | Europe | Beta | Japan |
+| --- | ---: | ---: | ---: | ---: |
+| One image | 6371 | 6549 | 6669 | 6637 |
+| Two images | 536 | 430 | 382 | 225 |
+| Three images | 357 | 264 | 148 | 309 |
+| Four images | 2230 | 2221 | 2217 | 2219 |
+| Total | 9494 | 9464 | 9416 | 9390 |
+
+### Bounded residual bracket screen (not a matching pass)
+
+Reconstruct 4020 original fixed anchor groups from the base report (unique full-image, non-short, nonpointer members). For every eligible coordinate, compute nearest preceding/following initial anchor IDs and actual byte distances as in the native matcher, prior to filtering. Separately select still-unassigned observations after removing all complete short/non-short and neighbourhood partial coordinates. The following mutually exclusive aggregate categories use pointer-only first, raw word count (<8) second, missing bracket third, >4096 distance fourth, otherwise count distinct images with residual candidates in the same bracket satisfying the first four filters. Use raw word count as a necessary but insufficient proxy for non-NOP length. Apply the archive crosswalk only to aggregate results; no archive used for candidate generation.
+
+| Remaining archived USA eligible disposition after partials | Count |
+| --- | ---: |
+| Pointer-only | 1729 |
+| Fewer than eight raw words | 1069 |
+| No two-sided bracket | 49 |
+| Outside 4096-byte distance | 2021 |
+| Bounded bracket with residuals in all four images | 1549 |
+| Bounded bracket with residuals in three images | 100 |
+| Bounded bracket with residuals in two images | 14 |
+| Bounded bracket with residuals in one image | 1 |
+| Total | 6532 |
+
+Among the 1549 four-image bracket cases: USA original signature support one image 1451, four images 98. Of these, 181 and six respectively (187 total) have exactly one residual candidate per supplied image after the screen; the remaining 1362 have broad bracket multiplicity. This post-reservation/length/pointer/distance screen intentionally does not establish uniqueness before filtering or equal topology/body similarity; reserved and weak competitors may still invalidate a future partition. The JSON report does not expose complete projected topology for unmatched groups; no topology equivalence or graph edit distances inferred from raw word count.
+
+Next investigate bounded structural differences such as ordinary linear-node insertion/deletion, preserving observed transfer, delay and call evidence. First use original synthetic controls, independent work limits, all-pairs body evidence and conservative partitions before reservation filters. Start with the smaller residual bracket population, not global all-pairs or lower thresholds. Treat broad bracket uniqueness as triage only. Other residuals (pointer-only, short, remote, incomplete, and duplicated shapes) require separately justified evidence. No new implementation, new matches, production changes or private artifact publication in this audit.
