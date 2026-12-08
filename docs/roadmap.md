@@ -92,7 +92,7 @@ Owner authorised 2026-12-08. Preserve [Phase J acceptance](validation/phase-j-ac
 | Stage | Acceptance boundary | Status |
 | --- | --- | --- |
 | K1 | Exact hpsx64 archive identity and scoped source evidence | [Published digest found, independent archive inventory pending](analysis/phase-k-guest-evidence.md) |
-| K2 | CFG guard, index preservation, alias and captured-image discriminators | [K2.1 bounded supplied-graph helper; CI pending](analysis/phase-k-guest-evidence.md) |
+| K2 | CFG guard, index preservation, alias and captured-image discriminators | [K2.1 supplied-graph helper and K2.2 lexical R5900 guard projection; CI pending](analysis/phase-k-guest-evidence.md) |
 | K3 | Guest VU Q/P, VI and branch dependency evidence; bounded compiled loop controls | Queued |
 | K4 | EE COP0, DMA, VIF and GIF boundary controls | Queued |
 | K5 | Sony relocation and loader-format boundary fixtures | Queued |

@@ -13,7 +13,7 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 
 ## Current work — Phase K (authorised)
 
-[Phase K](docs/roadmap.md#phase-k--guest-architectural-evidence) authorised. [K1/K2 audit](docs/analysis/phase-k-guest-evidence.md): hpsx64 v0500 official published digest found; independent archive inventory pending optional workflow. Original guard-path helper and directed/3072 graph-oracle controls added; integrated and sanitizer CI pending. Next verify completed gates and inspect the inventory if available, then connect exact decoded guest guard/branch/delay effects to conservative synthetic fixtures. No host-specific research or changes to shared legacy inspection.
+[Phase K](docs/roadmap.md#phase-k--guest-architectural-evidence) authorised. [K1/K2 audit](docs/analysis/phase-k-guest-evidence.md): hpsx64 v0500 official published digest found; independent archive inventory pending optional workflow. Original guard-path helper and directed/3072 graph-oracle controls added at 45f2c8c; integrated 48044052015, sanitizer 48044052098 and archive 48044052072 queued at inspection. K2.2 lexical SLTIU/branch/annulment projection adds 96 positive combinations and boundary controls; new integrated/sanitizer pending. Next verify gates and inventory, then bind exact mapped words and guard reaching-definition to conservative graph fixtures. No host-specific research or changes to shared legacy inspection.
 
 ## Validation and private inputs
 
