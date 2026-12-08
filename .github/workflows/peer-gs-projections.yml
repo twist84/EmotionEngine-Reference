@@ -1,0 +1,49 @@
+name: Optional pinned GS projection comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-gs-projections.yml'
+      - 'tests/gs_projection_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  projections:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate exact peer helper bodies and exercise projections
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/gs-projections"
+          evidence="$RUNNER_TEMP/gs-projection-evidence"
+          mkdir -p "$source" "$evidence"
+          revision=d980c633b4860accb197d48e193c04250eba8756
+          for name in GSHWShuffle GSHWEmulate; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/libretro/parallel-ps2/$revision/pcsx2/GS/Renderers/HW/$name.c" -o "$source/$name.c"
+          done
+          test "$(git hash-object "$source/GSHWShuffle.c")" = 3999835d711a43708c7763bf46029a97d64ce594
+          test "$(git hash-object "$source/GSHWEmulate.c")" = be5f9fd84d13fe84e87694a02394e730e39ab600
+          sed -n '37,44p;59,79p;254,274p;336,339p;348,355p' "$source/GSHWShuffle.c" > "$source/pure.inc"
+          sed -n '7,105p' "$source/GSHWEmulate.c" > "$source/emulate.inc"
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude -I"$source" tests/gs_projection_peer/probe.cpp -o "$source/probe"
+          "$source/probe" > "$evidence/release.tsv"
+          test "$(wc -l < "$evidence/release.tsv")" -eq 5
+          c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -Iinclude -I"$source" tests/gs_projection_peer/probe.cpp -o "$source/probe-sanitized"
+          "$source/probe-sanitized" > "$evidence/sanitized.tsv"
+          cmp "$evidence/release.tsv" "$evidence/sanitized.tsv"
+          cat "$evidence/release.tsv"
+          sha256sum "$source/GSHWShuffle.c" "$source/GSHWEmulate.c" "$source/pure.inc" "$source/emulate.inc" "$source/probe" "$source/probe-sanitized" > "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gs-projection-evidence
+          path: ${{ runner.temp }}/gs-projection-evidence
+          retention-days: 7
+          if-no-files-found: error
