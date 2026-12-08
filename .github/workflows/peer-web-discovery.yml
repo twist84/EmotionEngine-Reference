@@ -1,0 +1,60 @@
+name: Optional pinned web-recomp discovery comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-web-discovery.yml'
+      - 'tests/web_peer/**'
+      - '.github/actions/ccache/action.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: snuri00/ps2-web-recomp
+          ref: d8a0a452274447b8e1da984bba1a82f7716e3e8f
+          path: peer-web
+          persist-credentials: false
+      - name: Verify source identities
+        run: |
+          test "$(git -C peer-web rev-parse HEAD)" = d8a0a452274447b8e1da984bba1a82f7716e3e8f
+          test "$(git -C peer-web hash-object recomp/analysis.cpp)" = 3ae7bbeeece310f708970aa45d6a95c13a30f1d6
+          test "$(git -C peer-web hash-object recomp/analysis.hpp)" = 14f9ea11dd633935d3bca1d9c7d595853631f3a8
+          test "$(git -C peer-web hash-object recomp/elf.cpp)" = d6721a760b82454409d533e87d36711f0e3b04ca
+          test "$(git -C peer-web hash-object recomp/r5900.cpp)" = 6978e6dd1f8cb6a7cf35f6036d4ba477d6ade877
+          git -C peer-web diff --exit-code
+      - uses: ./.github/actions/ccache
+        with:
+          scope: web-discovery
+      - name: Build isolated analyzer
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Ipeer-web/recomp -c tests/web_peer/discovery_probe.cpp -o "$RUNNER_TEMP/web-probe.o"
+          for src in analysis elf r5900; do
+            ccache c++ -std=c++23 -O2 -Ipeer-web/recomp -c "peer-web/recomp/$src.cpp" -o "$RUNNER_TEMP/web-$src.o"
+          done
+          c++ "$RUNNER_TEMP/web-probe.o" "$RUNNER_TEMP/web-analysis.o" "$RUNNER_TEMP/web-elf.o" "$RUNNER_TEMP/web-r5900.o" -o "$RUNNER_TEMP/web-discovery"
+      - name: Execute original image and seed controls
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-discovery-evidence"
+          sha256sum "$RUNNER_TEMP/web-discovery" > "$RUNNER_TEMP/web-discovery-evidence/executable.sha256"
+          "$RUNNER_TEMP/web-discovery" > "$RUNNER_TEMP/web-discovery-evidence/report.jsonl"
+          cat "$RUNNER_TEMP/web-discovery-evidence/report.jsonl"
+          git -C peer-web diff --exit-code
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web-discovery-evidence
+          path: ${{ runner.temp }}/web-discovery-evidence
+          retention-days: 7
+          if-no-files-found: warn
