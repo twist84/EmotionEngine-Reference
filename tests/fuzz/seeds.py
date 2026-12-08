@@ -73,6 +73,47 @@ def seeds():
     md[:2] = b"\x09\x70"
     struct.pack_into("<II", md, 24, 1, 96)
     yield "mdebug", 2, words(0, 96) + md
+    # Original FDR/PDR/SYMR linked fixture. Two local names and a
+    # nonzero file-relative procedure address; raw tables are absolute.
+    full = bytearray(256)
+    struct.pack_into("<I", full, 0, 0x7009)
+    for off, val in ((24, 1), (28, 96), (32, 1), (36, 148),
+                     (56, 16), (60, 160), (72, 1), (76, 176),
+                     (96, 0x20), (100, 0), (148, 5), (152, 0x1020),
+                     (156, 6), (176, 0x1000), (188, 16), (196, 1)):
+        struct.pack_into("<I", full, off, val)
+    struct.pack_into("<H", full, 218, 1)
+    full[160:169] = b"file\0fun\0"
+    yield "mdebug-association", 2, words(0, 96) + full
+    for label, off, val, fmt in (
+            ("name-offset", 180, 0xffffffff, "<I"),
+            ("string-range", 184, 0xffffffff, "<I"),
+            ("symbol-range", 192, 1, "<I"),
+            ("procedure-count", 218, 0x8000, "<H"),
+            ("procedure-base", 216, 1, "<H"),
+            ("procedure-symbol", 100, 0xffffffff, "<I"),
+            ("symbol-name", 148, 16, "<I")):
+        image = bytearray(full)
+        struct.pack_into(fmt, image, off, val)
+        yield "mdebug-" + label, 2, words(0, 96) + image
+    # DWARF references to entry, interior, padding, short record,
+    # zero tail and outside; distinct raw attributes with known forms.
+    for target in (0, 1, 24, 32, 36, 39, 0xffffffff):
+        body = struct.pack("<H", 0x11) + struct.pack("<HI", 0x12, target)
+        body += struct.pack("<HIHI", 0x111, 0x1000, 0x121, 0x1004)
+        yield f"dwarf-reference-{target}", 1, words(4+len(body)) + body + words(8, 0, 4) + bytes(3)
+    # Linked executable with non-executable overlapping BSS.
+    linked = bytearray(148)
+    linked[:7] = b"\x7fELF\x01\x01\x01"
+    struct.pack_into("<HHIIIIIHHHHHH", linked, 16, 2, 8, 1, 0x1000, 52, 0,
+                     0, 52, 32, 2, 0, 0, 0)
+    struct.pack_into("<8I", linked, 52, 1, 116, 0x1000, 0, 16, 16, 5, 4)
+    struct.pack_into("<8I", linked, 84, 1, 132, 0x1004, 0, 0, 8, 2, 4)
+    yield "elf-mapped-overlap", 0, linked
+    struct.pack_into("<I", linked, 92, 0x1010)
+    yield "elf-mapped-adjacent", 0, linked
+    struct.pack_into("<II", linked, 60, 0xfffffffc, 0)
+    yield "elf-mapped-overflow", 0, linked
     yield "vif", 3, words(0x01000201, 0x6c030000, 1, 2, 3, 4, 5, 6, 7, 8, 0)
     yield "vif-mpg", 3, words(0x4a0207ff, 1, 2, 3, 4, 0)
     yield "gif", 4, words(0x8003, 0x34000000, 0, 0) + bytes(80)

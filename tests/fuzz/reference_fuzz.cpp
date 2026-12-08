@@ -1,8 +1,11 @@
 // Optional libFuzzer harness; synthetic inputs only, no peer or retail data.
 #include <ee_reference/device_streams.hpp>
 #include <ee_reference/dwarf1.hpp>
+#include <ee_reference/dwarf1_associations.hpp>
+#include <ee_reference/discovery.hpp>
 #include <ee_reference/elf.hpp>
 #include <ee_reference/mdebug.hpp>
+#include <ee_reference/mdebug_files.hpp>
 #include <ee_reference/ps2gdb_payload.hpp>
 #include <ee_reference/vutrace.hpp>
 
@@ -142,6 +145,56 @@ void fuzz_elf_table(const e::c_file& file,std::size_t i,const e::s_section& s)
     }
 }
 
+// Sample at most 32 candidate coordinates. Independently count all
+// memory intersections, not just executable/file-backed intersections.
+void fuzz_mapping(const e::c_file& file,std::uint32_t address,std::uint32_t size)
+{
+    const auto begin=std::uint64_t{address},end=begin+size;
+    unsigned intersections=0u;
+    bool overflow=false;
+    std::optional<std::size_t> selected;
+    for (unsigned i=0u;i<file.header().phnum;++i)
+    {
+        const auto p=*file.program(i);
+        if (p.type!=e::pt_load || p.memsz==0u)
+        {
+            continue;
+        }
+        const auto stop=std::uint64_t{p.vaddr}+p.memsz;
+        overflow=overflow || stop>0x100000000ULL;
+        if (p.vaddr<end && begin<stop)
+        {
+            ++intersections;
+            selected=i;
+        }
+    }
+    for (bool executable:{false,true})
+    {
+        const auto result=executable?a::map_executable(file,address,size):
+            a::map_file_backed_words(file,address,size);
+        bool expected=false;
+        if (file.header().kind()==e::e_file_kind::executable && size!=0u &&
+            address%4u==0u && size%4u==0u && end<=0x100000000ULL &&
+            !overflow && intersections==1u)
+        {
+            const auto p=*file.program(*selected);
+            expected=begin>=p.vaddr && end<=std::uint64_t{p.vaddr}+p.filesz &&
+                (!executable || (p.flags&1u)!=0u);
+        }
+        require(result.has_value()==expected,"ELF unique linked mapping");
+        if (result)
+        {
+            const auto p=*file.program(*selected);
+            const auto delta=address-p.vaddr;
+            const auto raw=*file.program_bytes(*selected);
+            require(result->program_index==*selected &&
+                result->file_offset==std::uint64_t{p.offset}+delta &&
+                result->bytes.size()==size && within(raw,result->bytes) &&
+                result->bytes.data()==raw.data()+delta,"ELF mapped bytes identity");
+        }
+    }
+}
+
 void fuzz_elf(t_bytes bytes)
 {
     const auto file=e::c_file::open(bytes);
@@ -157,6 +210,14 @@ void fuzz_elf(t_bytes bytes)
         require(p && data && within(bytes,*data),"ELF program bounds");
         require(p->offset<=bytes.size() && data->size()==p->filesz &&
             data->data()==bytes.data()+p->offset,"ELF program identity");
+    }
+    fuzz_mapping(*file,h.entry,4u);
+    for (unsigned i=0u;i<h.phnum && i<8u;++i)
+    {
+        const auto p=*file->program(i);
+        fuzz_mapping(*file,p.vaddr,4u);
+        fuzz_mapping(*file,p.vaddr,p.filesz);
+        fuzz_mapping(*file,static_cast<std::uint32_t>(std::uint64_t{p.vaddr}+p.filesz),4u);
     }
     unsigned table_budget=64u;
     for (std::size_t i=0u;i<h.shnum;++i)
@@ -217,6 +278,89 @@ void fuzz_dwarf(t_bytes bytes)
         offset+=record.raw.size();
     }
     require(offset==bytes.size() && attribute==result->attributes.size(),"DWARF full extent");
+    // Use an independent linear exact-start lookup, not the association
+    // helper's binary search. Only validated parsed sections are passed.
+    const auto associations=e::observe_dwarf1_associations(*result);
+    std::size_t references=0u,metadata=0u;
+    for (const auto& record:result->records)
+    {
+        if (record.kind!=e::e_dwarf1_record_kind::entry)
+        {
+            continue;
+        }
+        const auto tag=*record.tag;
+        const bool wanted=tag==0x11u || tag==3u || tag==6u || tag==0x14u || tag==0x1du;
+        std::vector<std::uint32_t> low,high;
+        std::size_t names=0u,producers=0u;
+        for (const auto& field:std::span(result->attributes).subspan(
+            record.attribute_begin,record.attribute_count))
+        {
+            if (field.form()==2u && field.scalar)
+            {
+                require(references<associations.references.size(),"DWARF reference count");
+                const auto& ref=associations.references[references++];
+                const auto target=word(field.payload);
+                auto expected=target>=bytes.size()?e::e_dwarf1_target::outside:e::e_dwarf1_target::interior;
+                for (const auto& item:result->records)
+                {
+                    if (item.offset==target)
+                    {
+                        switch (item.kind)
+                        {
+                        case e::e_dwarf1_record_kind::entry: expected=e::e_dwarf1_target::entry; break;
+                        case e::e_dwarf1_record_kind::padding: expected=e::e_dwarf1_target::padding; break;
+                        case e::e_dwarf1_record_kind::short_record: expected=e::e_dwarf1_target::short_record; break;
+                        case e::e_dwarf1_record_kind::zero_tail: expected=e::e_dwarf1_target::zero_tail; break;
+                        }
+                    }
+                }
+                require(ref.source_offset==record.offset && ref.attribute_offset==field.offset &&
+                    ref.identifier==field.identifier && ref.target==target && ref.target_kind==expected &&
+                    ref.forward==(target>record.offset) &&
+                    ref.compilation_unit_end_candidate==(tag==0x11u && field.identifier==0x12u &&
+                        target>=bytes.size()),"DWARF exact reference classification");
+            }
+            names+=field.identifier==0x38u;
+            producers+=field.identifier==0x258u;
+            if (field.identifier==0x111u && field.scalar)
+            {
+                low.push_back(word(field.payload));
+            }
+            if (field.identifier==0x121u && field.scalar)
+            {
+                high.push_back(word(field.payload));
+            }
+        }
+        if (wanted)
+        {
+            require(metadata<associations.metadata.size(),"DWARF metadata count");
+            const auto& entry=associations.metadata[metadata++];
+            auto range=e::e_dwarf1_range::missing;
+            if (low.size()>1u || high.size()>1u)
+            {
+                range=e::e_dwarf1_range::duplicate;
+            }
+            else if (low.size()==1u && high.size()==1u)
+            {
+                range=low[0]<high[0]?e::e_dwarf1_range::ordered:
+                    low[0]==high[0]?e::e_dwarf1_range::empty:e::e_dwarf1_range::reversed;
+            }
+            require(entry.offset==record.offset && entry.tag==tag && entry.names.size()==names &&
+                entry.producers.size()==producers && entry.low_pc==low && entry.high_pc==high &&
+                entry.range==range,"DWARF metadata projection");
+            for (const auto name:entry.names)
+            {
+                require(within(record.raw,name),"DWARF metadata name");
+            }
+            for (const auto producer:entry.producers)
+            {
+                require(within(record.raw,producer),"DWARF metadata producer");
+            }
+        }
+    }
+    require(references==associations.references.size() && metadata==associations.metadata.size(),
+        "DWARF association extent");
+
 }
 
 void fuzz_mdebug(t_bytes bytes)
@@ -262,6 +406,94 @@ void fuzz_mdebug(t_bytes bytes)
             const auto tail=result->symbol_bytes(external,n-1u);
             require(tail && within(bytes,*tail) && result->symbol(external,n-1u).has_value(),
                 "MDEBUG symbol tail");
+        }
+    }
+    const auto files=e::c_mdebug_files::open(bytes,offset,length);
+    require(files.has_value(),"MDEBUG file view agrees with raw open");
+    const auto& fdr=tables[static_cast<unsigned>(e::e_mdebug_table::files)];
+    const auto& strings=tables[static_cast<unsigned>(e::e_mdebug_table::local_strings)];
+    const auto& locals=tables[static_cast<unsigned>(e::e_mdebug_table::locals)];
+    require(!files->descriptor(fdr.count) && !files->file(fdr.count) &&
+        !files->association(fdr.count,0u),"MDEBUG file end");
+    // Only independently sampled FDRs and PDR ordinals; input sizes
+    // and per-file repeated names do not multiply the sampling budget.
+    if (fdr.count!=0u)
+    {
+        for (const std::size_t i:{std::size_t{0},std::size_t{fdr.count/2u},std::size_t{fdr.count-1u}})
+        {
+            const auto raw=bytes.subspan(std::size_t{fdr.offset}+i*72u,72u);
+            const auto desc=files->descriptor(i);
+            require(desc && within(bytes,desc->raw) && desc->raw.data()==raw.data() &&
+                desc->raw.size()==72u && desc->address_raw==word(raw) &&
+                desc->name_offset_raw==word(raw.subspan(4u)) &&
+                desc->strings_base==word(raw.subspan(8u)) && desc->strings_size==word(raw.subspan(12u)) &&
+                desc->symbols_base==word(raw.subspan(16u)) && desc->symbols_count==word(raw.subspan(20u)) &&
+                desc->procedures_base_raw==word(raw.subspan(40u,2u)) &&
+                desc->procedures_count_raw==word(raw.subspan(42u,2u)),"MDEBUG raw FDR");
+            const auto context=files->file(i);
+            require(!files->association(i,std::numeric_limits<std::size_t>::max()),"MDEBUG ordinal end");
+            if (!context)
+            {
+                require(!files->association(i,0u),"MDEBUG invalid file association");
+                continue;
+            }
+            require(std::uint64_t{desc->strings_base}+desc->strings_size<=strings.count &&
+                std::uint64_t{desc->symbols_base}+desc->symbols_count<=locals.count &&
+                desc->procedures_count_raw<0x8000u &&
+                std::uint32_t{desc->procedures_base_raw}+desc->procedures_count_raw<=count,
+                "MDEBUG FDR ranges");
+            const auto names=context->strings;
+            require(names.size()==desc->strings_size &&
+                (strings.count==0u || (within(bytes,names) &&
+                names.data()==bytes.data()+strings.offset+desc->strings_base)),"MDEBUG FDR strings");
+            const auto check_name=[&](t_bytes name,std::uint32_t start)
+            {
+                require(start<names.size() && within(names,name) &&
+                    name.data()==names.data()+start && name.size()<names.size()-start &&
+                    names[start+name.size()]==0u,"MDEBUG association name extent");
+                for (auto c:name)
+                {
+                    require(c!=0u,"MDEBUG association first terminator");
+                }
+            };
+            require(context->name.has_value()==(desc->name_offset_raw!=0xffffffffu),
+                "MDEBUG file name presence");
+            if (context->name)
+            {
+                check_name(*context->name,desc->name_offset_raw);
+            }
+            require(!files->association(i,desc->procedures_count_raw),"MDEBUG procedure ordinal end");
+            if (desc->procedures_count_raw!=0u)
+            {
+                for (const std::size_t ordinal:{std::size_t{0},
+                    std::size_t{desc->procedures_count_raw/2u},
+                    std::size_t{desc->procedures_count_raw-1u}})
+                {
+                    const auto assoc=files->association(i,ordinal);
+                    const auto pi=std::size_t{desc->procedures_base_raw}+ordinal;
+                    const auto p=*result->procedure(pi);
+                    bool expected=false;
+                    if (p.symbol_index<desc->symbols_count)
+                    {
+                        const auto sym=*result->symbol(false,std::size_t{desc->symbols_base}+p.symbol_index);
+                        expected=sym.string_offset<names.size() &&
+                            std::find(names.begin()+sym.string_offset,names.end(),0u)!=names.end();
+                        if (assoc)
+                        {
+                            require(assoc->file_index==i && assoc->procedure_index==pi &&
+                                assoc->symbol_index==std::size_t{desc->symbols_base}+p.symbol_index &&
+                                assoc->symbol.value==sym.value && assoc->symbol.bits==sym.bits &&
+                                assoc->procedure.address==p.address &&
+                                assoc->file_relative_address_candidate==std::uint64_t{desc->address_raw}+p.address &&
+                                assoc->candidate_matches_symbol_value==(assoc->file_relative_address_candidate==sym.value) &&
+                                assoc->procedure_symbol_type==(sym.type()==6u || sym.type()==14u),
+                                "MDEBUG association identity");
+                            check_name(assoc->symbol_name,sym.string_offset);
+                        }
+                    }
+                    require(assoc.has_value()==expected,"MDEBUG association validity");
+                }
+            }
         }
     }
 }
