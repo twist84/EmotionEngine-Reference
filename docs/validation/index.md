@@ -925,3 +925,5 @@ N3.1 optional 48183521540 passed 120000 upstream C/C++ draw comparisons, exact t
 N3 final reference validation 48184978271 passed. N4.1 exact MIPS source screen at candidate 00510f0; optional historical/candidate LLVM MIPS-only tool builds and four upstream scheduling plus nine original object controls per revision queued. [Audit](../analysis/phase-n-upstream-refresh.md#n42--optional-actual-compilerobject-qualification-queued).
 
 N4 optional 48185932897 historical/candidate jobs active at inspection, no compiler output claimed. Linux 48185932913 passed actual 168/168 CTest, historical 816/816 and both consumers. N5.1 exact source screen begun, upstream v0.10 test/benchmark claims remain reported, not independently executed. [Audit](../analysis/phase-n-upstream-refresh.md#n51--initial-ps2n-010-delta-screen).
+
+N5.2 optional authenticated complete ps2n menu coordinator queued: 32 terminal combinations and ten boundary controls per build. Supplied child/filesystem/runner effects only, no actual guest or module loader. [Audit](../analysis/phase-n-upstream-refresh.md#n52--bounded-menu-coordinator-controls).

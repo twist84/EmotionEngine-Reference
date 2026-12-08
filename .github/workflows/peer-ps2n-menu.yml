@@ -1,0 +1,53 @@
+name: Optional pinned ps2n menu compilation lifecycle
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-ps2n-menu.yml'
+      - 'tests/ps2n_menu_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  menu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate and exercise full coordinator with bounded adapters
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/ps2n-menu"
+          evidence="$RUNNER_TEMP/ps2n-menu-evidence"
+          mkdir -p "$source/common" "$evidence"
+          revision=bd2857e7a4c355b48a5e64c7f11861757cfd0da0
+          for name in compile_at_menu.cpp compile_at_menu.h child_process.h; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/luisbraganca/ps2n/$revision/host/$name" -o "$source/$name"
+          done
+          test "$(git hash-object "$source/compile_at_menu.cpp")" = d4991a1338426e926826170f7c39df67886e5dd0
+          test "$(git hash-object "$source/compile_at_menu.h")" = 4985bf00113d9fa78d234a43f7bb7f526b6e04df
+          test "$(git hash-object "$source/child_process.h")" = 40791a5e807aa7aa097b37e8c5a018f6e8882a19
+          # Common headers are empty only because the original adapter supplies
+          # all called Path/FileSystem functions before including the source.
+          touch "$source/common/FileSystem.h" "$source/common/Path.h"
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -I"$source" tests/ps2n_menu_peer/probe.cpp -o "$source/probe"
+          c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -I"$source" tests/ps2n_menu_peer/probe.cpp -o "$source/probe-sanitized"
+          for index in $(seq 0 41); do
+            "$source/probe" "$index" >> "$evidence/release.tsv"
+            "$source/probe-sanitized" "$index" >> "$evidence/sanitized.tsv"
+          done
+          test "$(wc -l < "$evidence/release.tsv")" -eq 42
+          cmp "$evidence/release.tsv" "$evidence/sanitized.tsv"
+          cat "$evidence/release.tsv"
+          sha256sum "$source/compile_at_menu.cpp" "$source/compile_at_menu.h" "$source/child_process.h" "$source/probe" "$source/probe-sanitized" > "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ps2n-menu-evidence
+          path: ${{ runner.temp }}/ps2n-menu-evidence
+          retention-days: 7
+          if-no-files-found: error
