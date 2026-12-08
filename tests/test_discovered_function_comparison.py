@@ -42,6 +42,20 @@ def duplicate_image(base, swap=False):
     return data
 
 
+def address_image(base, text, mapped=True, ori=False):
+    data = image(base)
+    target = base + 48 if mapped else base + 0x4000
+    high = (target if ori else target + 0x8000) >> 16
+    words = (0x3c040000 | high, (0x34840000 if ori else 0x24840000) | (target & 0xffff),
+             0x03e00008, 0)
+    struct.pack_into("<II", data, 68, 176, 176)
+    struct.pack_into("<I", data, 184, 16)
+    struct.pack_into("<4I", data, 336, *words)
+    data[352:] = bytes(len(data) - 352)
+    data[384:384 + len(text)] = text
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -90,6 +104,24 @@ def main():
         pairs = [{(m["image"], m["entry"]) for m in p["members"]} for p in resolved]
         assert {(0, 0x1040), (1, 0x2050)} in pairs
         assert {(0, 0x1050), (1, 0x2040)} in pairs
+        # Signed ADDIU low half crosses 0x8000; ORI remains a distinct opcode.
+        for ori in (False, True):
+            variants = (address_image(0x1000, b"original text", ori=ori),
+                        address_image(0x18000, b"original text", ori=ori),
+                        address_image(0x3000, b"modified text", ori=ori),
+                        address_image(0x4000, b"original text", mapped=False, ori=ori))
+            for path, data in zip(paths, variants):
+                path.write_bytes(data)
+            ordinary = json.loads(subprocess.check_output(command, timeout=30))
+            address_cmd = [tool, "--addresses", *map(str, paths)]
+            address_raw = subprocess.check_output(address_cmd, timeout=30)
+            assert address_raw == subprocess.check_output(address_cmd, timeout=30)
+            result = json.loads(address_raw)
+            groups = result.pop("addresses")["groups"]
+            assert result == ordinary
+            assert any(g["unique"] and g["pairs"] == 1 and
+                       {(m["image"], m["entry"]) for m in g["members"]} ==
+                       {(0, 0x1000), (1, 0x18000)} for g in groups)
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout

@@ -1,5 +1,6 @@
 #include "cli_output.hpp"
 #include "function_comparison_context.hpp"
+#include "function_comparison_addresses.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -40,7 +41,8 @@ struct s_image
 using t_groups = std::map<t_key, s_group>;
 
 bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
-    t_groups& groups, std::size_t& key_budget, bool context)
+    t_groups& groups, std::size_t& key_budget, bool context, comparison_addresses::t_groups* addresses,
+    comparison_addresses::t_strings& strings)
 {
     const auto audit = a::audit_entry_candidates(file, {}, a::e_pointer_scan_policy::include_mixed_wax);
     if (!audit)
@@ -51,6 +53,7 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
     image.withheld = audit->withheld;
     image.conflicts = audit->conflicts;
     auto mapping_budget = max_mapping_work;
+    comparison_addresses::t_cache text_cache;
     const auto cost = std::size_t{file.header().phnum};
     for (const auto& entry : audit->records)
     {
@@ -94,6 +97,7 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
             indices.emplace(flow->nodes[i].pc, static_cast<std::uint32_t>(i));
         }
         t_key shape, raw, calls;
+        std::vector<std::size_t> offsets;
         for (const auto& node : flow->nodes)
         {
             if (!node.word)
@@ -104,6 +108,10 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
             const auto op = word >> 26u;
             // Only absolute direct-transfer fields are masked. Internal targets
             // are represented by traversed graph ordinals; call targets are not.
+            if (addresses)
+            {
+                offsets.push_back(shape.size());
+            }
             shape.push_back((op == 2u || op == 3u) ? word & 0xfc000000u : word);
             raw.push_back(word);
             shape.push_back(static_cast<std::uint32_t>(node.boundary));
@@ -142,6 +150,11 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
             return false;
         }
         key_budget -= shape.size() + raw.size();
+        if (addresses && !comparison_addresses::collect(file, *flow, indices, shape, offsets,
+            image_index, strings, text_cache, mapping_budget, key_budget, *addresses))
+        {
+            return false;
+        }
         auto& group = groups[std::move(shape)];
         group.words = raw.size();
         group.exact[std::move(raw)].push_back({image_index, entry.address, entry.pointer_only, std::move(calls)});
@@ -160,7 +173,8 @@ void write_addresses(const std::vector<std::uint32_t>& entries)
     std::cout << ']';
 }
 
-void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context)
+void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context,
+    const comparison_addresses::t_groups* addresses, std::size_t strings)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -206,21 +220,43 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     {
         comparison_context::write(std::cout, groups, images.size());
     }
+    if (addresses)
+    {
+        comparison_addresses::write(std::cout, *addresses, strings);
+    }
     std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
-    const bool context = argc > 1 && std::string_view(argv[1]) == "--context";
-    const auto first_image = context ? 2 : 1;
+    bool context = false, addresses = false;
+    int first_image = 1;
+    for (; first_image < argc; ++first_image)
+    {
+        const std::string_view flag(argv[first_image]);
+        if (flag == "--context" && !context)
+        {
+            context = true;
+        }
+        else if (flag == "--addresses" && !addresses)
+        {
+            addresses = true;
+        }
+        else
+        {
+            break;
+        }
+    }
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
     t_groups groups;
+    comparison_addresses::t_groups address_groups;
+    comparison_addresses::t_strings strings;
     auto input_budget = max_input;
     auto key_budget = max_key_words;
     for (std::size_t i = 0u; i < images.size(); ++i)
@@ -243,14 +279,15 @@ int run_cli(int argc, char** argv)
         }
         const auto file = elf::c_file::open(bytes);
         if (!file || file->header().kind() != elf::e_file_kind::executable ||
-            !collect(*file, i, images[i], groups, key_budget, context))
+            !collect(*file, i, images[i], groups, key_budget, context,
+                addresses ? &address_groups : nullptr, strings))
         {
             std::cerr << "error: unsupported, malformed or excessive discovery input\n";
             return 3;
         }
     }
     std::cout.imbue(std::locale::classic());
-    write_report(images, groups, context);
+    write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size());
     return 0;
 }
 }
