@@ -161,3 +161,5 @@ Maintain this roadmap as a priority and acceptance index; detailed chronological
 ## Cross-build discovered function comparison (owner-requested)
 
 Initial native matcher implemented and locally tested; compare full bounded instruction/edge signatures, exact words and transfer-normalised groups across 2–8 linked ELFs. [Results and limits](analysis/cross-build-function-comparison.md). Integrated Linux/Windows validation pending. Future improvements: context-aware duplicate resolution, paired address-materialisation evidence and independently justified larger-walk coverage; no automatic match promotion or pruning.
+
+Context refinement implemented locally: fixed anchors and same-shape incoming/outgoing context partitions, 387 additional unique all-four duplicate partitions (249 non-short, 138 short). No default report change; integrated gates pending. Address-materialisation and modified-body matching remain next evidence work.

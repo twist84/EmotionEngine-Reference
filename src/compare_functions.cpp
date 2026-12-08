@@ -1,4 +1,5 @@
 #include "cli_output.hpp"
+#include "function_comparison_context.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -23,9 +24,11 @@ struct s_member
     std::size_t image;
     std::uint32_t entry;
     bool pointer_only;
+    std::vector<std::uint32_t> calls;
 };
 struct s_group
 {
+    using t_member = s_member;
     std::size_t words = 0u;
     std::map<t_key, std::vector<s_member>> exact;
 };
@@ -37,7 +40,7 @@ struct s_image
 using t_groups = std::map<t_key, s_group>;
 
 bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
-    t_groups& groups, std::size_t& key_budget)
+    t_groups& groups, std::size_t& key_budget, bool context)
 {
     const auto audit = a::audit_entry_candidates(file, {}, a::e_pointer_scan_policy::include_mixed_wax);
     if (!audit)
@@ -90,7 +93,7 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
         {
             indices.emplace(flow->nodes[i].pc, static_cast<std::uint32_t>(i));
         }
-        t_key shape, raw;
+        t_key shape, raw, calls;
         for (const auto& node : flow->nodes)
         {
             if (!node.word)
@@ -118,6 +121,10 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
                 if (edge.kind == a::e_ee_edge::call_target)
                 {
                     shape.push_back(0xffffffffu);
+                    if (context)
+                    {
+                        calls.push_back(edge.target);
+                    }
                 }
                 else
                 {
@@ -137,7 +144,7 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
         key_budget -= shape.size() + raw.size();
         auto& group = groups[std::move(shape)];
         group.words = raw.size();
-        group.exact[std::move(raw)].push_back({image_index, entry.address, entry.pointer_only});
+        group.exact[std::move(raw)].push_back({image_index, entry.address, entry.pointer_only, std::move(calls)});
         ++image.eligible;
     }
     return image.retained == image.eligible + image.limited.size() + image.incomplete.size();
@@ -153,7 +160,7 @@ void write_addresses(const std::vector<std::uint32_t>& entries)
     std::cout << ']';
 }
 
-void write_report(const std::vector<s_image>& images, const t_groups& groups)
+void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -194,23 +201,31 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups)
         }
         std::cout << "]}";
     }
-    std::cout << "]}\n";
+    std::cout << ']';
+    if (context)
+    {
+        comparison_context::write(std::cout, groups, images.size());
+    }
+    std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
-    if (argc < 3 || argc > static_cast<int>(max_images + 1u))
+    const bool context = argc > 1 && std::string_view(argv[1]) == "--context";
+    const auto first_image = context ? 2 : 1;
+    const auto count = argc - first_image;
+    if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
-    std::vector<s_image> images(static_cast<std::size_t>(argc - 1));
+    std::vector<s_image> images(static_cast<std::size_t>(count));
     t_groups groups;
     auto input_budget = max_input;
     auto key_budget = max_key_words;
     for (std::size_t i = 0u; i < images.size(); ++i)
     {
-        std::ifstream stream(argv[i + 1u], std::ios::binary | std::ios::ate);
+        std::ifstream stream(argv[i + static_cast<std::size_t>(first_image)], std::ios::binary | std::ios::ate);
         const auto length = stream.tellg();
         if (!stream || length < std::streampos{0} ||
             static_cast<std::uint64_t>(static_cast<std::streamoff>(length)) > input_budget)
@@ -228,14 +243,14 @@ int run_cli(int argc, char** argv)
         }
         const auto file = elf::c_file::open(bytes);
         if (!file || file->header().kind() != elf::e_file_kind::executable ||
-            !collect(*file, i, images[i], groups, key_budget))
+            !collect(*file, i, images[i], groups, key_budget, context))
         {
             std::cerr << "error: unsupported, malformed or excessive discovery input\n";
             return 3;
         }
     }
     std::cout.imbue(std::locale::classic());
-    write_report(images, groups);
+    write_report(images, groups, context);
     return 0;
 }
 }

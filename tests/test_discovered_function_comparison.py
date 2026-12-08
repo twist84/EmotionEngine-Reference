@@ -25,6 +25,23 @@ def image(base, immediate=1, delay=0):
     return data
 
 
+def duplicate_image(base, swap=False):
+    data = image(base)
+    # Two unique callers, two identical leaf bodies. Swap the linked targets
+    # in the second image, so address order cannot resolve the duplicates.
+    targets = (base + 80, base + 64) if swap else (base + 64, base + 80)
+    words = []
+    for i, target in enumerate(targets):
+        words.extend((0x27bdfff0, 0xafbf000c, 0x0c000000 | (target >> 2),
+                      0x24840001 + i, 0x8fbf000c, 0x27bd0010, 0x03e00008, 0))
+    words.extend((0x24820001, 0x24420001, 0x03e00008, 0) * 2)
+    size = len(words) * 4
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into("<24I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -60,6 +77,19 @@ def main():
         for info in report["images"]:
             assert info["eligible"] == sum(i == info["image"] for i, _ in seen)
             assert info["retained"] == info["eligible"] + len(info["node_limited"]) + len(info["incomplete"])
+        context = json.loads(subprocess.check_output([tool, "--context", *map(str, paths)], timeout=30))
+        assert context.pop("context")["anchor_groups"] == 0
+        assert context == report
+        paths[0].write_bytes(duplicate_image(0x1000))
+        paths[1].write_bytes(duplicate_image(0x2000, True))
+        context_cmd = [tool, "--context", str(paths[0]), str(paths[1])]
+        context_raw = subprocess.check_output(context_cmd, timeout=30)
+        assert context_raw == subprocess.check_output(context_cmd, timeout=30)
+        context = json.loads(context_raw)["context"]
+        resolved = [p for p in context["partitions"] if p["base_duplicate"] and p["unique"]]
+        pairs = [{(m["image"], m["entry"]) for m in p["members"]} for p in resolved]
+        assert {(0, 0x1040), (1, 0x2050)} in pairs
+        assert {(0, 0x1050), (1, 0x2040)} in pairs
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout
