@@ -1,0 +1,58 @@
+name: Optional pinned ps2-fortran VU1 kernel comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-fortran-kernels.yml'
+      - 'tests/fortran_kernel_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate kernel modules and execute native reference
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/fortran-kernels"
+          evidence="$RUNNER_TEMP/fortran-evidence"
+          mkdir -p "$source" "$evidence"
+          revision=8ad877fb783d15f76a481ec9acdb3514fccc7d4b
+          for kernel in copy add mul scale dot; do
+            case "$kernel" in
+              copy) suffix=; blob=62195ba1b7cbbb51c754657ffff953b85c4a8d32; pairs=18 ;;
+              add) suffix=_add; blob=bc24387fa624bd40a37417999af9c620970dfe09; pairs=24 ;;
+              mul) suffix=_mul; blob=090a40179f679f78e63f7f6b8d07701cdf932839; pairs=24 ;;
+              scale) suffix=_scale; blob=690fa90a033f35fc32e378501a62d6b4f1f92448; pairs=22 ;;
+              dot) suffix=_dot; blob=0e8180db85d08c960e40f6b1c930b4816e0e1cb9; pairs=42 ;;
+            esac
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/cabra-lat/ps2-fortran/$revision/ps2sdk-fortran/src/ps2sdk_vu1_ucode$suffix.f90" -o "$source/$kernel.f90"
+            test "$(git hash-object "$source/$kernel.f90")" = "$blob"
+            grep -oE "int\(z'[0-9A-F]{16}'" "$source/$kernel.f90" | cut -c7-22 > "$source/$kernel.hex"
+            test "$(wc -l < "$source/$kernel.hex")" -eq "$pairs"
+            sha256sum "$source/$kernel.f90" "$source/$kernel.hex" >> "$evidence/identities.sha256"
+          done
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude tests/fortran_kernel_peer/probe.cpp -o "$source/probe"
+          "$source/probe" "$source" > "$evidence/kernels.tsv"
+          test "$(grep -c '^inventory ' "$evidence/kernels.tsv")" -eq 5
+          test "$(grep -c '^layout ' "$evidence/kernels.tsv")" -eq 75
+          test "$(grep -c '^execute ' "$evidence/kernels.tsv")" -eq 48
+          cat "$evidence/kernels.tsv"
+          c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -Iinclude tests/fortran_kernel_peer/probe.cpp -o "$source/probe-sanitized"
+          "$source/probe-sanitized" "$source" > "$evidence/sanitized.tsv"
+          cmp "$evidence/kernels.tsv" "$evidence/sanitized.tsv"
+          sha256sum "$source/probe" "$source/probe-sanitized" >> "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: fortran-vu1-kernel-evidence
+          path: ${{ runner.temp }}/fortran-evidence
+          retention-days: 7
+          if-no-files-found: error
