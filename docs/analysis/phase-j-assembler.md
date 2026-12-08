@@ -38,4 +38,19 @@ Pinned ps2build/tool source observations only, actual conversion still pending:
 
 Original ELF32/MIPS relocatable input contains two text symbols, a data word with R_MIPS_32 against the second symbol plus nonzero addend, unchanged surrounding data and NOBITS. Both EE and IOP flags are tested in relocatable, stripped and fixed-location output modes. Compare the raw pointer against the output text address plus 12; require preserved code/data, expected type, entry and module section, retained relocation in relocatable outputs, removal in fixed output, and existing native ELF JSONL header agreement. Four tiny malformed files record exit and panic separately. Raw inputs, outputs, diagnostics and native JSONL retained. CI pending; no actual module loading.
 
-Initial [48034407158](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48034407158) built both tools, but all six positive invocations hit the converter's deliberate zero-text symbol guard, not a relocation failure. Original fixture intentionally has start at section offset zero and no export table; retry with documented --allow-zero-text option, leaving object bytes and expectations unchanged. Artifact 16156461516, SHA-256 `1fd993f4331a3f7cef22bed7b34667e6b26fae20cf875658658293a10f33f876`, downloaded digest/ZIP CRC verified. Three malformed files caused Go runtime panics (bad section-table offset, symbol-table link, relocation info); wrong machine rejected normally. No output files emitted. Positive comparison pending retry.
+Initial [48034407158](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48034407158) built both tools, but all six positive invocations hit the converter's deliberate zero-text symbol guard, not a relocation failure. Original fixture intentionally has start at section offset zero and no export table; retry with documented --allow-zero-text option, leaving object bytes and expectations unchanged. Artifact 16156461516, SHA-256 `1fd993f4331a3f7cef22bed7b34667e6b26fae20cf875658658293a10f33f876`, downloaded digest/ZIP CRC verified. Three malformed files caused Go runtime panics (bad section-table offset, symbol-table link, relocation info); wrong machine rejected normally. No output files emitted. Positive comparison passed on corrected retry; see below.
+
+### J7.3 bounded SRX acceptance
+
+Corrected [48034801552](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48034801552) at 449c2a8 passed six conversions. Artifact 16155704397 (17712 bytes), SHA-256 `97283affb6f5873732aaaafc6e031196f7a2e0228c099bbbb43fd994cb83ca01`; downloaded digest and CRC verified. All six input/output SHA-256 values checked; independent ELF section table walk verified emitted text bytes and unaffected data against original object, pointer=output text address+12, entry and relocation-section presence/removal, and native JSONL type/entry/version. Reported executable SHA-256 `a81721a80e570f2644b55df9b5fd52349e76ae57d5e0e8c01f6b8df6c850f743` (binary not archived).
+
+| Target/output | e_type | Entry | Data VA | Relocated pointer | Bytes |
+| --- | --- | --- | --- | --- | --- | ---: |
+| IOP relocatable | 0xFF80 | 0 | 0x10 | 0xC | 905 |
+| IOP stripped | 0xFF80 | 0 | 0x10 | 0xC | 625 |
+| IOP fixed | 2 | 0x10000 | 0x10010 | 0x1000C | 845 |
+| EE relocatable | 0xFF91 | 0 | 0x30 | 0xC | 1049 |
+| EE stripped | 0xFF91 | 0 | 0x30 | 0xC | 769 |
+| EE fixed | 2 | 0x10000 | 0x10030 | 0x1000C | 989 |
+
+All four relocatable/stripped files retain an 8-byte .rel.data record; both fixed files have no SHT_REL sections. Four malformed inputs again produce three runtime panics and one clean rejection, no output. Original fixture and expectations unchanged from initial guard rejection. This is one R_MIPS_32 relocation with a nonzero addend per target and three output modes, not complete SRX format coverage, runtime loadability or Sony chain correctness. Next extend paired HI/LO, MHI16/ADDEND chains and unit-specific VU assembler controls.

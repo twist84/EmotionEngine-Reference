@@ -114,4 +114,6 @@ Newly resolved J7 source: [mikeakohn/naken_asm](https://github.com/mikeakohn/nak
 
 Phase J additional scoped execution: [Chonky timer and orbum scalar method adapters](analysis/phase-j-emulator-arm64.md) and [actual naken_asm/ps2build DVP outputs](analysis/phase-j-assembler.md), exact previously pinned revisions and explicit dependency shim limitations. No peer code vendored or full emulator claimed.
 
-[J6 replay source screen and native consistency contract](analysis/phase-j-replay.md) and [J7 native assembler object inspection/malformed controls and SRX source screen](analysis/phase-j-assembler.md) use the same exact Phase J pins. No peer runtime replay or SRX executable conversion established yet.
+[J6 replay source screen and native consistency contract](analysis/phase-j-replay.md) and [J7 native assembler object inspection/malformed controls and SRX source screen](analysis/phase-j-assembler.md) use the same exact Phase J pins. No peer runtime replay established yet.
+
+[J6.2 Bozo capture reader](analysis/phase-j-replay.md) and [J7.3 ps2build SRX converter](analysis/phase-j-assembler.md) now have actual isolated executable evidence at unchanged source pins. Original bounded fixtures only; no complete replay or module loading established.
