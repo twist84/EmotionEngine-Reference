@@ -17,7 +17,7 @@ Phase I accepted; [Phase J](docs/roadmap.md#phase-j--extended-consolidation) aut
 
 Latest native library revision aecd0a2: [Linux 48027877327](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48027877327) 139/139 CTest, 816/816 historical scalar/MMI rows, consumers; [sanitizer 48027877364](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48027877364) 139/139 and consumers; reference data [48027877383](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48027877383) passed. Later integrated 48028098359 and 48028979493 passed with 106/106 compilation cache hits. Optional [MAME 48028098558](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48028098558) and [ARM64 48028979599](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48028979599) passed with independently checked artifacts. Windows intentionally deferred.
 
-Next: expand P/loop compiler schedules and arbitrary finite-loop transformations, J4 scoped Chonky/orbum execution where buildable, J5 memory/alias/allocator and upstream lineage, J6/J7 independently. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md); no proprietary compiler, hardware, private inputs or production changes.
+Next: expand P/loop compiler schedules and arbitrary finite-loop transformations, J4 Chonky isolated timer controls and J7 pinned assembler comparisons added; inspect fresh CI evidence, then orbum scoped execution where buildable, J5 memory/alias/allocator and upstream lineage, J6/J7 independently. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md); no proprietary compiler, hardware, private inputs or production changes.
 
 ## Validation and private inputs
 

@@ -37,3 +37,7 @@ Separate optional Linux workflow cross-assembles original AArch64 general signed
 | Total | 9765/9765 |
 
 No native ARM hardware measured, no ARMSX2 JIT executed, no claim of physical EE divide-by-zero, register allocation, selected HI/LO destination publication, exception timing or fastmem correctness. Source and host execution are distinct evidence categories. Actual host instruction experiment is independently authored and does not add an emulator architectural vote.
+
+## J4.2 — Isolated Chonky timer controls
+
+Exact pinned `timers.cpp` and `timers.h` are fetched independently and blob-checked. A narrow build-only common-header shim supplies the integer aliases, concepts and a terminating unused IOP panic helper; no timer logic is replaced or copied. Directed original inputs test disabled count, divider boundary, compare with/without tick and enable, zero-return, apparent overflow following clear, actual wrap, sticky IRQ and timer IDs 0–3. Expected states are explicitly supplied implementation observations, not primary hardware expectations. Raw input/output JSONL retained. CI pending.

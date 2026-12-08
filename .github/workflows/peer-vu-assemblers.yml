@@ -1,0 +1,70 @@
+name: Optional pinned VU assembler comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-vu-assemblers.yml'
+      - 'tests/probe_vu_assemblers.py'
+      - '.github/actions/ccache/action.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemblers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check adapter syntax
+        run: python3 -W error -m py_compile tests/probe_vu_assemblers.py
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: mikeakohn/naken_asm
+          ref: 247c23706909f09bac77c587780b8a826bbda27c
+          path: peer-naken
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ps2build/tools
+          ref: db8a599daf1d6e0af908bc1c1a42ab3fbc59306c
+          path: peer-tools
+          persist-credentials: false
+      - name: Verify peer identities
+        run: |
+          test "$(git -C peer-naken rev-parse HEAD)" = 247c23706909f09bac77c587780b8a826bbda27c
+          test "$(git -C peer-naken hash-object asm/ps2_ee_vu.cpp)" = b3f5ec70f0f2df261f2840bff03842ab57c65ac4
+          test "$(git -C peer-naken hash-object table/ps2_ee_vu.cpp)" = 39015846a9202fcf411cbcf84b833c647f0e9e75
+          test "$(git -C peer-tools rev-parse HEAD)" = db8a599daf1d6e0af908bc1c1a42ab3fbc59306c
+          test "$(git -C peer-tools hash-object internal/dvpas/encode/vu.go)" = 57cff8e2104661021feef50df7c64c81a609cdb7
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-naken
+      - name: Build pinned naken assembler
+        working-directory: peer-naken
+        run: |
+          ./configure
+          make -j2 CXX='ccache g++' CC='ccache gcc'
+          test -x naken_asm
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: peer-tools/go.mod
+          cache: true
+          cache-dependency-path: peer-tools/go.sum
+      - name: Build pinned ps2build assembler
+        working-directory: peer-tools
+        run: go build -mod=readonly -o "$RUNNER_TEMP/dvp-as" ./cmd/dvp-as
+      - name: Compare original raw VU instruction pairs
+        run: |
+          python3 -W error tests/probe_vu_assemblers.py --naken peer-naken/naken_asm --dvp "$RUNNER_TEMP/dvp-as" --output "$RUNNER_TEMP/vu-assembler-evidence"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: vu-assembler-evidence
+          path: ${{ runner.temp }}/vu-assembler-evidence
+          retention-days: 7
+          if-no-files-found: warn

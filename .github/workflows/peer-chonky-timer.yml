@@ -1,0 +1,48 @@
+name: Optional pinned ChonkyStation2 timer comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-chonky-timer.yml'
+      - 'tests/chonky_peer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  timer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact timer files
+        run: |
+          mkdir -p "$RUNNER_TEMP/chonky/EE"
+          root='https://raw.githubusercontent.com/liuk7071/ChonkyStation2/309fd50b78655f1bd233fb8e78b3894904cfee7d/ChonkyStation2/Source/EE'
+          for file in timers.cpp timers.h; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "$root/$file" -o "$RUNNER_TEMP/chonky/EE/$file"
+          done
+          test "$(git hash-object "$RUNNER_TEMP/chonky/EE/timers.cpp")" = 51d12b801f9a5464bc1eeb6304038dfd1c1593c3
+          test "$(git hash-object "$RUNNER_TEMP/chonky/EE/timers.h")" = 7b976295e27562360feca994dd0238230c9edf32
+          cp tests/chonky_peer/common_shim.h "$RUNNER_TEMP/chonky/common.h"
+      - name: Build isolated EE timer and original adapter
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -I"$RUNNER_TEMP/chonky/EE" tests/chonky_peer/timer_probe.cpp "$RUNNER_TEMP/chonky/EE/timers.cpp" -o "$RUNNER_TEMP/chonky-timer"
+      - name: Execute directed timer controls
+        run: |
+          mkdir -p "$RUNNER_TEMP/chonky-evidence"
+          sha256sum "$RUNNER_TEMP/chonky-timer" > "$RUNNER_TEMP/chonky-evidence/executable.sha256"
+          sha256sum tests/chonky_peer/common_shim.h > "$RUNNER_TEMP/chonky-evidence/shim.sha256"
+          "$RUNNER_TEMP/chonky-timer" > "$RUNNER_TEMP/chonky-evidence/report.jsonl"
+          tail -1 "$RUNNER_TEMP/chonky-evidence/report.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: chonky-timer-evidence
+          path: ${{ runner.temp }}/chonky-evidence
+          retention-days: 7
+          if-no-files-found: warn
