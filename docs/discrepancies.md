@@ -230,3 +230,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### Phase J capture and SRX reader observations
 
 [J6.2](analysis/phase-j-replay.md): exact Bozo capture reader recovers a valid prefix without END by design; five malformed observation-only controls demonstrate acceptance of excess/reserved context mask bits, unknown external-call kind, unconsumed declared exit bytes and mismatched uncompressed size. These do not establish complete replay-driver acceptance. [J7.3](analysis/phase-j-assembler.md): exact SRX converter panics on three original tiny bad section/link/index fixtures; wrong machine rejects cleanly, no output emitted. No hardware claim or external submission.
+
+### J7.5 explicit VU unit policy
+
+[Unit comparison](analysis/phase-j-assembler.md): exact naken_asm VU0 mode rejects documented common XITOP and accepts documented VU1-only MFP and WAITP. Four VU0 rejections and three acceptances total; all 17 accepted instruction pairs match field expectations across unit modes. DVP unspecified-unit results do not establish VU0 legality. No physical execution or upstream submission.

@@ -119,3 +119,5 @@ Phase J additional scoped execution: [Chonky timer and orbum scalar method adapt
 [J6.2 Bozo capture reader](analysis/phase-j-replay.md) and [J7.3 ps2build SRX converter](analysis/phase-j-assembler.md) now have actual isolated executable evidence at unchanged source pins. Original bounded fixtures only; no complete replay or module loading established.
 
 J6.3 actual generated guest replay and J7.4 paired/chain SRX conversion evidence recorded at the same pinned source revisions in the [replay](analysis/phase-j-replay.md) and [assembler](analysis/phase-j-assembler.md) audits; original fixtures only.
+
+[J6.4 logged external calls and entry memory chaining](analysis/phase-j-replay.md), [J7.5 explicit unit-policy comparisons](analysis/phase-j-assembler.md) at unchanged source pins. Evidence is scoped to original synthetic inputs, no hardware or full-emulator claims.

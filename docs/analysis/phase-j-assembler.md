@@ -63,4 +63,18 @@ Twelve additional conversions exercise single HI16/LO16, two consecutive HI16 re
 
 ### J7.5 — VU unit-specific assembly controls
 
-Seven original lower words (XGKICK, XTOP, XITOP, WAITP, MFP, ESUM, NOP) compared across explicit naken VU0/VU1 modes and unit-unspecified ps2build DVP. Native primary audit independently classifies availability in both units and E-delay restriction for XGKICK/XTOP/XITOP. Accepted bytes must match expected field values; VU0 acceptance/rejection is an explicit observation, never proof of architectural legality. DVP mode has no explicit unit selection in this test. CI pending.
+Seven original lower words (XGKICK, XTOP, XITOP, WAITP, MFP, ESUM, NOP) compared across explicit naken VU0/VU1 modes and unit-unspecified ps2build DVP. Native primary audit independently classifies availability in both units and E-delay restriction for XGKICK/XTOP/XITOP. Accepted bytes must match expected field values; VU0 acceptance/rejection is an explicit observation, never proof of architectural legality. DVP mode has no explicit unit selection in this test. CI passed.
+
+[48037490415](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48037490415) at d2b6f69 passed. Artifact 16155964964 (43024 bytes), SHA-256 `979771780ff01c12bb3efb3ffbfe9bfb764d907016cb60cf41399b00c9919325`; downloaded, digest/CRC checked. All 21 source hashes, 17 accepted output hashes, actual 34 words (raw binary or independently extracted ELF .vutext), and 14 native primary rows independently verified. Four explicit VU0 invocations reject. Existing baseline assembler controls also passed.
+
+| Lower mnemonic | Primary VU0 available | naken VU0 | naken VU1 | DVP unspecified unit |
+| --- | --- | --- | --- | --- |
+| XGKICK | No | Reject | Accept | Accept |
+| XTOP | No | Reject | Accept | Accept |
+| XITOP | Yes | Reject | Accept | Accept |
+| WAITP | No | Accept | Accept | Accept |
+| MFP | No | Accept | Accept | Accept |
+| ESUM | No | Reject | Accept | Accept |
+| NOP | Yes | Accept | Accept | Accept |
+
+Primary availability per [VU encoding audit](../isa/vu-encoding-audit.md), EE-VU pp.20,37–38,197; XGKICK/XTOP/XITOP prohibited in E-delay per p.54. Native audit preserves separate unit and E-delay constraints. Pinned naken [table/ps2_ee_vu.cpp](https://github.com/mikeakohn/naken_asm/blob/247c23706909f09bac77c587780b8a826bbda27c/table/ps2_ee_vu.cpp), blob `39015846a9202fcf411cbcf84b833c647f0e9e75`, flags XITOP VU1-only, while MFP and WAITP lack that flag. These three explicit-unit input-policy differences are scoped source and executable observations, not physical trapping or runtime legality findings. The DVP invocations have no specified VU unit, so their acceptance is not a VU0 policy discrepancy.
