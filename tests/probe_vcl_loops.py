@@ -49,7 +49,7 @@ def reg(text,prefix,limit):
 def integer(text):
     return int(text,0)
 
-def evaluate(rows,labels,count):
+def evaluate(rows,labels,count,strict_reads=False):
     # Separate source snapshots for both halves. No inferred physical stalls.
     vi={0:0,1:8,2:count}
     vf={0:[0,0,0,1],2:[2,3,4,5]}
@@ -60,6 +60,7 @@ def evaluate(rows,labels,count):
     end_pending=False
     executed=0
     writes=[]
+    reads=[]
     while executed<4096:
         if not 0<=pc<len(rows):
             raise ValueError("fell outside listing")
@@ -114,6 +115,10 @@ def evaluate(rows,labels,count):
                     if base:
                         vi_writes[base]=(vi[base]+1)&0xffff
                 if op in ("lq","lqi"):
+                    reads.append(address)
+                    if strict_reads and not 8<=address<8+count:
+                        return {"rows_executed":executed,"reads":reads,"writes":writes,
+                                "outside_read":address,"passed":False}
                     value=list(vf.get(d,[None]*4))
                     for i,field in enumerate("xyzw"):
                         if field in (dm or mask):
@@ -146,7 +151,7 @@ def evaluate(rows,labels,count):
         executed+=1
         if end_pending:
             expected={i:([x*y for x,y in zip(v,vf[2])] if 8<=i<8+count else v) for i,v in before.items()}
-            return {"rows_executed":executed,"writes":writes,"memory":[memory[i] for i in range(64)],
+            return {"rows_executed":executed,"reads":reads,"writes":writes,"memory":[memory[i] for i in range(64)],
                     "passed":memory==expected and sorted(writes)==list(range(8,8+count))}
         end_pending=pair[0][3]
         pc=branch if branch is not None else pc+1
@@ -169,10 +174,10 @@ def main():
         "ibne count, vi00, loop","--exit","--endexit",""]),encoding="ascii")
     records=[]
     for name,exe in (("oxide",args.oxide),("openvcl",args.openvcl)):
-        for mode in ("default","no_pipeline"):
+        for mode in ("default","no_pipeline") if name=="oxide" else ("default","no_pipeline","generic_disabled"):
             stem=out/(name+"-"+mode)
             target=stem.with_suffix(".vsm")
-            flags=["-L"] if mode=="no_pipeline" else []
+            flags=["-L"] if mode=="no_pipeline" else ["--disable-generic-software-pipelining"] if mode=="generic_disabled" else []
             command=([str(exe.resolve()),"--fix=end",*flags,"-o"+str(target),str(source)] if name=="oxide"
                      else [str(exe.resolve()),*flags,str(source),"-o",str(target)])
             run=subprocess.run(command,capture_output=True,timeout=60,check=False)
@@ -183,7 +188,8 @@ def main():
                 try:
                     rows,labels=parse(target.read_text(encoding="utf-8"))
                     checks=[{"count":n,**evaluate(rows,labels,n)} for n in (4,5,7,12)]
-                    row.update({"output_sha256":sha(target),"listing_rows":len(rows),"labels":labels,"checks":checks,
+                    strict=[{"count":n,**evaluate(rows,labels,n,True)} for n in (4,5,7,12)]
+                    row.update({"output_sha256":sha(target),"listing_rows":len(rows),"labels":labels,"checks":checks,"strict_read_observations":strict,
                                 "passed":all(c["passed"] for c in checks)})
                 except (ValueError,KeyError,IndexError,TypeError) as exc:
                     row["unsupported"]=str(exc)
