@@ -1,6 +1,7 @@
 #include <ee_reference/metadata.hpp>
 #include <ee_reference/integer_candidate.hpp>
 #include <ee_reference/ee_sa.hpp>
+#include <ee_reference/ee_hilo.hpp>
 
 namespace ee = ee_reference;
 
@@ -273,6 +274,124 @@ int main()
         {
             return 24;
         }
+    }
+    // Scalar bank selection, word restrictions and destination effects.
+    // Independent unsigned low-word product plus sign correction and
+    // two-word carry; signed division uses unsigned magnitudes.
+    constexpr std::array<std::uint32_t, 12> hilo_selectors{
+        0x18u, 0x19u, 0x1au, 0x1bu, 0x70000018u, 0x70000019u,
+        0x7000001au, 0x7000001bu, 0x70000000u, 0x70000001u, 0x70000020u, 0x70000021u};
+    constexpr std::array<std::uint32_t, 8> values{0u, 1u, 2u, 0x7fffffffu,
+        0x80000000u, 0xffffffffu, 0xfffffffeu, 0x12345678u};
+    constexpr std::array<ee::s_integer_gpr, 4> bank_patterns{{
+        {0x12345678ffffffffULL, 0xfedcba9876543210ULL},
+        {0xffffffffffffffffULL, 0x800000007fffffffULL},
+        {0x1234567880000000ULL, 0xabcdef0000000000ULL}, {0, 0}}};
+    const auto extend = [](std::uint32_t value)
+    {
+        return static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int32_t>(value)));
+    };
+    for (std::size_t i = 0; i < hilo_selectors.size(); ++i)
+    {
+        const auto selector = hilo_selectors[i];
+        const bool division = i == 2u || i == 3u || i == 6u || i == 7u;
+        const bool accumulation = i >= 8u;
+        const bool unsigned_inputs = i % 2u != 0u;
+        const unsigned bank = (i >= 4u && i < 8u) || i >= 10u ? 1u : 0u;
+        for (const auto a : values)
+        {
+            for (const auto b : values)
+            {
+                for (const auto& hi : bank_patterns)
+                {
+                    for (const auto& lo : bank_patterns)
+                    {
+                        for (const auto rd : {0u, 1u, 2u, 31u})
+                        {
+                            const auto word = selector | 0x00220000u | (division ? 0u : rd << 11u);
+                            const auto result = ee::specified_scalar_hilo(word, extend(a), extend(b), hi, lo);
+                            if (division && b == 0u)
+                            {
+                                if (result || result.error() != ee::e_scalar_hilo_error::zero_divisor)
+                                {
+                                    return 25;
+                                }
+                                continue;
+                            }
+                            std::uint32_t low = 0, high = 0;
+                            if (division)
+                            {
+                                const bool neg_a = !unsigned_inputs && (a >> 31u) != 0u;
+                                const bool neg_b = !unsigned_inputs && (b >> 31u) != 0u;
+                                const auto x = neg_a ? 0u - a : a;
+                                const auto y = neg_b ? 0u - b : b;
+                                low = x / y;
+                                high = x % y;
+                                if (neg_a != neg_b)
+                                {
+                                    low = 0u - low;
+                                }
+                                if (neg_a)
+                                {
+                                    high = 0u - high;
+                                }
+                            }
+                            else
+                            {
+                                const auto product = std::uint64_t{a} * b;
+                                low = static_cast<std::uint32_t>(product);
+                                high = static_cast<std::uint32_t>(product >> 32u);
+                                if (!unsigned_inputs)
+                                {
+                                    high -= (a >> 31u) != 0u ? b : 0u;
+                                    high -= (b >> 31u) != 0u ? a : 0u;
+                                }
+                                if (accumulation)
+                                {
+                                    const auto old = low;
+                                    low += static_cast<std::uint32_t>(lo[bank]);
+                                    high += static_cast<std::uint32_t>(hi[bank]) + (low < old ? 1u : 0u);
+                                }
+                            }
+                            auto expected_hi = hi, expected_lo = lo;
+                            expected_hi[bank] = extend(high);
+                            expected_lo[bank] = extend(low);
+                            if (!result || result->hi != expected_hi || result->lo != expected_lo ||
+                                result->destination != (!division && rd != 0u ? std::optional{rd} : std::nullopt) ||
+                                result->destination_low != (!division && rd != 0u ? std::optional{extend(low)} : std::nullopt))
+                            {
+                                return 26;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (const auto bad : {0x0000000080000000ULL, 0xffffffff00000001ULL})
+        {
+            const auto result = ee::specified_scalar_hilo(selector | 0x00220000u, bad, 1u, {}, {});
+            if (result || result.error() != ee::e_scalar_hilo_error::non_word_input)
+            {
+                return 27;
+            }
+        }
+        const auto reserved = ee::specified_scalar_hilo(selector | 0x00220040u, 1u, 1u, {}, {});
+        if (reserved || reserved.error() != ee::e_scalar_hilo_error::invalid_fields)
+        {
+            return 28;
+        }
+        const auto zero_source = ee::specified_scalar_hilo(selector | 0x00020000u, ~std::uint64_t{0}, 1u, {}, {});
+        if (!zero_source || zero_source->hi[bank] != 0u || zero_source->lo[bank] != 0u)
+        {
+            return 29;
+        }
+    }
+    const auto unsupported_hilo = ee::specified_scalar_hilo(0x21u, 1u, 1u, {}, {});
+    const auto div_reserved = ee::specified_scalar_hilo(0x0022081au, 1u, 1u, {}, {});
+    if (unsupported_hilo || unsupported_hilo.error() != ee::e_scalar_hilo_error::unsupported ||
+        div_reserved || div_reserved.error() != ee::e_scalar_hilo_error::invalid_fields)
+    {
+        return 30;
     }
     return 0;
 }

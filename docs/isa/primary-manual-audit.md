@@ -285,3 +285,7 @@ Direct rendered EE-ISA v6.0 printed pp.31 BEQL, 34 BGEZALL, 35 BGEZL, 37 BGTZL, 
 ### M6.3 SA effect review (2026-12-08)
 
 Direct rendered EE-ISA v6.0 April 2002 printed pp.148,151–153,286 reviewed: MFSA low-64-bit destination and MTSA low-64-bit restore are distinct from semantic setup count; MTSAB/MTSAH use low four/three bits and byte/halfword units respectively, QFSRV full-128-bit result. MTSA requires a previously saved representation, and the nearby-access restrictions are not modelled by the new pure numerical queries. MTSAH restriction sentence repeats MTSAB and last example says byte instead of halfword; retain uncertainty for timing, no raw encoding or new legality claim. [M6.3](../analysis/phase-m6-zword-effects.md).
+
+### M6.4 scalar HI/LO numerical review (2026-12-08)
+
+Direct rendered EE-ISA v6.0 April 2002 pp.51,53,138,140,142–145,154–157: scalar multiply/accumulate and divide bank effects, sign-extended word restrictions even for unsigned inputs, low64 optional product destination, division without GPR destination, signed minimum/-1 and undefined zero divisor. MADD1 p.143 prose bank mismatch retained; MULTU p.156 introductory signed wording conflicts with unsigned operation and description. Pure result query leaves other bank unchanged, rejects undefined operands; no asynchronous retirement, pipeline or physical accuracy claim. [M6.4](../analysis/phase-m6-zword-effects.md).
