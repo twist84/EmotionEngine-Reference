@@ -1,0 +1,54 @@
+name: Optional pinned Bozo generated guest replay
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-bozo-replay.yml'
+      - 'tests/bozo_replay_peer/**'
+      - 'tests/probe_bozo_replay*.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m py_compile tests/probe_bozo_replay.py tests/probe_bozo_replay_validate.py
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: TheBozos/BozoEngine
+          ref: cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d
+          path: peer-bozo
+          persist-credentials: false
+      - name: Verify peer identity
+        run: |
+          test "$(git -C peer-bozo rev-parse HEAD)" = cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d
+          test "$(git -C peer-bozo hash-object tools/replay/replay.cpp)" = 865eebae4d35201a57e89bf91a73588e33fb318e
+          test "$(git -C peer-bozo hash-object tools/replay/capture.cpp)" = b07e7e2624edc4e2f27cc188047352cede069c6c
+      - uses: ./.github/actions/ccache
+        with:
+          scope: peer-bozo-replay
+      - name: Generate original inputs
+        run: python3 -W error tests/probe_bozo_replay.py --output "$RUNNER_TEMP/bozo-replay-evidence"
+      - name: Build isolated pinned recompiler and runtime
+        run: |
+          cmake -S peer-bozo -B "$RUNNER_TEMP/bozo-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBOZO_APP=OFF -DBOZO_BUILD_TOOLS=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build "$RUNNER_TEMP/bozo-build" --target bozo-recomp bozo_runtime_core bozo_capture --parallel 2
+      - name: Generate and compile actual guest function
+        run: |
+          "$RUNNER_TEMP/bozo-build/recompiler/bozo-recomp" "$RUNNER_TEMP/bozo-replay-evidence/leaf.elf" "$RUNNER_TEMP/bozo-replay-evidence/generated" --prefix original --files 1
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -isystem peer-bozo/runtime/include -isystem peer-bozo/tools/replay -isystem "$RUNNER_TEMP/bozo-replay-evidence/generated" -c tests/bozo_replay_peer/replay_probe.cpp -o "$RUNNER_TEMP/replay-probe.o"
+          c++ -std=c++23 -O2 -Ipeer-bozo/runtime/include -Ipeer-bozo/tools/replay -I"$RUNNER_TEMP/bozo-replay-evidence/generated" "$RUNNER_TEMP/replay-probe.o" peer-bozo/tools/replay/replay.cpp "$RUNNER_TEMP/bozo-replay-evidence/generated/original_000.cpp" "$RUNNER_TEMP/bozo-replay-evidence/generated/original_table.cpp" "$RUNNER_TEMP/bozo-build/tools/replay/libbozo_capture.a" "$RUNNER_TEMP/bozo-build/runtime/libbozo_runtime_core.a" -lz -pthread -o "$RUNNER_TEMP/replay-probe"
+      - name: Execute original positive and negative replay cases
+        run: python3 -W error tests/probe_bozo_replay_validate.py --tool "$RUNNER_TEMP/replay-probe" --output "$RUNNER_TEMP/bozo-replay-evidence"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: bozo-replay-evidence
+          path: ${{ runner.temp }}/bozo-replay-evidence
+          retention-days: 7
+          if-no-files-found: warn
