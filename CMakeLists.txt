@@ -567,6 +567,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_disassembly_tests)
     add_test(NAME reference_disassembly COMMAND ee_disassembly_tests)
 
+    add_executable(ee_zword_decoder_screen_tests tests/zword_decoder_screen.cpp)
+    ee_reference_strict(ee_zword_decoder_screen_tests)
+    add_test(NAME reference_zword_decoder_screen COMMAND ee_zword_decoder_screen_tests)
+
     if(EE_REFERENCE_BUILD_TOOLS)
         add_test(NAME elf_cli_inspect COMMAND ee-elf "${CMAKE_CURRENT_BINARY_DIR}/synthetic.elf")
         set_tests_properties(elf_cli_inspect PROPERTIES FIXTURES_REQUIRED elf_fixture
