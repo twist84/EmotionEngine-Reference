@@ -29,6 +29,7 @@
 #include <ee_reference/mips_got_relocations.hpp>
 #include <ee_reference/erx_provider_policy.hpp>
 #include <ee_reference/elf_json.hpp>
+#include <ee_reference/linked_eh_frame_json.hpp>
 
 #include <charconv>
 #include <fstream>
@@ -2312,10 +2313,11 @@ static int run_cli(int argc, char** argv)
     const bool irx_json = argc == 3 && std::string_view(argv[1]) == "--irx-libraries-jsonl";
     const bool chains_json = argc == 3 && std::string_view(argv[1]) == "--sony-chains-jsonl";
     const bool inspection_json = argc == 3 && std::string_view(argv[1]) == "--jsonl";
+    const bool eh_frame_json = argc == 3 && std::string_view(argv[1]) == "--eh-frame-json";
     const bool gp_json = argc == 3 && std::string_view(argv[1]) == "--gp-json";
-    if (argc != 2 && !erx_policy && !local_got && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
+    if (argc != 2 && !eh_frame_json && !erx_policy && !local_got && !gp_disp && !mips_halves && !erx && !scan && !chains && !dvp && !mdebug && !entries && !calls && !patterns && !pointers && !audit && !relationships && !pointer_assignments && !vtable_families && !vtable_evidence && !object_dispatch && !indirect_evidence && !indirect_target_audit && !dvp_vu && !dvp_flow && !ee_flow && !gp_json && !inspection_json && !irx_json && !chains_json && !mdebug_json && !dvp_json && !jump_table && !indexed_switch && !scan_switches)
     {
-        std::cerr << "Usage: ee-elf [--mips-rel-halves-json|--mips-rel-extended-halves-json|--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json] FILE\n";
+        std::cerr << "Usage: ee-elf [--mips-rel-halves-json|--mips-rel-extended-halves-json|--jsonl|--mdebug-jsonl|--dvp-jsonl|--irx-libraries-jsonl|--sony-chains-jsonl|--irx-libraries|--sony-chains|--dvp|--mdebug|--entries-json|--calls-json|--entry-patterns-json|--pointer-entries-json|--mixed-pointer-entries-json|--entry-audit-json|--mixed-entry-audit-json|--entry-relationships-json|--pointer-assignments-json|--vtable-families-json|--vtable-evidence-json|--object-dispatch-json|--indirect-evidence-json|--indirect-target-audit-json|--gp-json|--eh-frame-json] FILE\n";
         std::cerr << "       ee-elf --erx-provider-policy-json REQUEST\n"
                   << "       ee-elf --mips-local-got-json FILE REL_SECTION INDEX DEST GP SLOT SLOT_VALUE\n"
                   << "       ee-elf --mips-field-json TYPE RAW S P EA G L local|external|pc16-scaled|pc16-unscaled\n"
@@ -2330,7 +2332,7 @@ static int run_cli(int argc, char** argv)
                   << "       ee-elf --erx-ranges-json FILE section|program INDEX\n";
         return 2;
     }
-    std::ifstream stream(argv[erx_policy || local_got || gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
+    std::ifstream stream(argv[eh_frame_json || erx_policy || local_got || gp_disp || mips_halves || erx || scan || chains || dvp || mdebug || entries || calls || patterns || pointers || audit || relationships || pointer_assignments || vtable_families || vtable_evidence || object_dispatch || indirect_evidence || indirect_target_audit || dvp_vu || dvp_flow || ee_flow || gp_json || inspection_json || irx_json || chains_json || mdebug_json || dvp_json || jump_table || indexed_switch || scan_switches ? 2 : 1], std::ios::binary | std::ios::ate);
     if (!stream)
     {
         std::cerr << "error: cannot open file\n";
@@ -2365,6 +2367,16 @@ static int run_cli(int argc, char** argv)
     {
         report_error(file.error());
         return 1;
+    }
+    if (eh_frame_json)
+    {
+        const auto report = elf::observe_linked_eh_frame(*file);
+        if (!report)
+        {
+            elf::write_linked_eh_frame_diagnostic(std::cerr, report.error());
+            return 1;
+        }
+        return elf::write_linked_eh_frame_json(std::cout, *report) ? 0 : 1;
     }
     if (local_got)
     {

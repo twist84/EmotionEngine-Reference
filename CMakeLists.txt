@@ -591,6 +591,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
                         $<TARGET_FILE:ee-mwo3> $<TARGET_FILE:ee-toolchain>
                         $<TARGET_FILE:ee-fingerprint> $<TARGET_FILE:ee-data-flow>)
             endif()
+            add_test(NAME linked_eh_frame_cli_interchange
+                COMMAND "${Python3_EXECUTABLE}" -W error
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_linked_eh_frame_interchange.py" $<TARGET_FILE:ee-elf>)
             add_test(NAME vcl_object_interchange
                 COMMAND "${Python3_EXECUTABLE}" -W error
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_vcl_object.py"

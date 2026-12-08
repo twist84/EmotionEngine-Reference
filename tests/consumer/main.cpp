@@ -1,3 +1,4 @@
+#include <ee_reference/linked_eh_frame_json.hpp>
 #include <ee_reference/linked_eh_frame.hpp>
 #include <ee_reference/eh_frame.hpp>
 #include <ee_reference/r5900_elf_profile.hpp>
