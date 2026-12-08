@@ -1,0 +1,53 @@
+# Code audit — post-Phase L
+
+Owner authorised 2026-12-08. Initial audit baseline [d6aa3b19](https://github.com/twist84/EmotionEngine-Reference/commit/d6aa3b19e862654b92820049d404ba818e265b27), accepted Phase L. This is an engineering audit, not a reopening of accepted architectural scopes.
+
+## CA1 — initial local execution and provenance
+
+Local GitHub DNS failed. Downloaded historical source artifact 16112732033, outer ZIP SHA-256 55ccfc0e50819c4e7cbb733d1e04cbac46f8441135adb11902a6d25aa2215f79; outer/inner CRC checks passed, inner archive Git revision 76c0bc7000086a78f2f499fc46802e0d5e00d4bf. Complete non-truncated recursive tree comparison with current baseline confirmed all 141 existing include blobs (136 .hpp plus five generated tables) and all seven CLI source blobs identical. Sixteen headers were added later; older archive is not evidence for those. No assertion of a current full-tree build from this older archive.
+
+Local Debian GCC 14.2.0-19 C++23 -Wall -Wextra -Wpedantic -Werror: 136/136 independent header translation units pass -fsyntax-only. Strict ee-elf standalone CLI build passes -O0 and -O3 -DNDEBUG. -O1 fails with -Wmaybe-uninitialized; see CA-001. CLI observations repeated on Release binary. New optional [audit helper](../../tests/audit_reference_code.py) regenerates bounded original fixtures and compiles standalone headers; no expectation that defective behavior should persist. Exact-current-source archive requested for next stage.
+
+## Findings ledger (open; no production changes)
+
+| ID | Priority | Classification | Finding |
+| --- | --- | --- | --- |
+| CA-001 | Medium | Build compatibility | GCC 14.2 -O1 warnings-as-errors fails in extended HI/LO inspection; O0/O3 pass |
+| CA-002 | Medium | CLI correctness | Small buffered output can fail at final flush but CLI exits successfully |
+| CA-003 | Medium | Resource policy | Text ELF inspection bypasses JSON's aggregate name budget |
+| CA-004 | Medium | Resource policy | Text IRX scan bypasses JSON's aggregate entry budget |
+| CA-005 | Medium | Work amplification | Entry discovery resolves repeated symbol names before discarding non-functions |
+
+### CA-001 — compiler diagnostic
+
+[include/ee_reference/mips_relocations.hpp lines 232,337](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/include/ee_reference/mips_relocations.hpp#L232-L337): -O1 direct compilation of src/elf.cpp produces GCC diagnostic that prior_symbol's optional storage may be uninitialized in observe_extended_mips_halves. Short-circuit condition checks engagement; no demonstrated actual invalid read. Do not disable warnings. Prefer explicit prior-state representation or narrow control-flow refactor and test all relevant optimisation levels with existing relocation fixtures.
+
+### CA-002 — output failure reporting
+
+[Human inspection](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/src/elf.cpp#L2118-L2243) returns success without checking stream. JSON path checks stream state during emission but buffered small output need not reach the sink until after the return decision. Original minimal ELF with two symbols, valid 16-byte name, stdout redirected to Linux /dev/full: both normal and --jsonl exit 0, no stderr, under O0 and O3. Expected CLI failure when output cannot be delivered. Audit remaining CLI entry points; explicit flush and error check at successful CLI boundaries, do not change serialized success output. No data loss claim beyond this reproduced sink failure.
+
+### CA-003 — textual output name budget
+
+[Text inspection](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/src/elf.cpp#L2142-L2206) has entry/chain limits but no aggregate raw name budget; [JSON inspection](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/include/ee_reference/elf_json.hpp#L125-L289) has 16 MiB default name budget. Original 70,510-byte ELF with 299 non-null symbols sharing a 65,536-byte name (19,595,264 repeated raw name bytes): normal exit 0, --jsonl exit 1 with inspection name budget exceeded. Stdout discarded, no oversized artifacts. Common bounded resource policy recommended; preserve ordinary legacy output and explicitly document rejection for excessive input. No unbounded allocation or memory corruption demonstrated.
+
+### CA-004 — textual IRX aggregate entry budget
+
+[src/elf.cpp lines 178–220](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/src/elf.cpp#L178-L220): only JSON branch charges remaining_entries. Original 4,020,092-byte IRX with 245 valid export candidate records, each 4096 entries and zero terminator (1,003,520 entries): --irx-libraries exit 0; --irx-libraries-jsonl exit 1, IRX aggregate entry limit exceeded. Both stdout streams discarded. Common per-run budget before choosing serializer; keep existing per-candidate limits. Bounded output amplification, not arbitrary memory access.
+
+### CA-005 — repeated symbol name work
+
+[elf.hpp string_at and symbol](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/include/ee_reference/elf.hpp#L506-L536) linearly scan the name to NUL. [discover_entries](https://github.com/twist84/EmotionEngine-Reference/blob/d6aa3b19e862654b92820049d404ba818e265b27/include/ee_reference/discovery.hpp#L188-L203) calls symbol before testing STT_FUNC; count/mapping budgets do not count name bytes scanned. Original valid ELF with null symbol followed by non-function symbols sharing a 262,144-byte name:
+
+| Symbols (including null) | File bytes | Repeated raw name bytes | Local O3 elapsed ms | Exit |
+| ---: | ---: | ---: | ---: | ---: |
+| 129 | 264382 | 33554432 | 12 | 0 |
+| 513 | 270526 | 134217728 | 43 | 0 |
+| 1025 | 278718 | 268435456 | 80 | 0 |
+
+All results are tiny discovery reports (176–177 bytes). O0 observations 172/755/1501 ms. Single-run local timings are illustrative, not a benchmark gate. Existing record count and file limits do bound the theoretical work, but amplification is not charged in the stated work budget. Audit related symbol/table and debug consumers; prefer bounded raw metadata validation/name resolution with shared scan budget or bounded cached terminator indexing. Preserve malformed-name rejection even for discarded symbol classes unless explicitly changing contract.
+
+## CA2–CA5
+
+Continue exact source audit: parser and discovery arithmetic/range/aggregate budgets; public register indices, pure candidates and device state/receipt preconditions; interchange output and CLI duplication; peer adapter independence, artifact identity, optional workflow paths and cache policies. Public raw register accessors presently assume a valid encoded index; investigate caller-facing contract and checked wrappers separately, not yet a confirmed untrusted-input defect. Existing Phase L SRXGEN flags metadata omission remains an identified test-report limitation, not a native result discrepancy.
+
+Findings require targeted regression tests and integrated acceptance after fixes. No production code changed in this batch; no claim of complete audit, Windows build, physical hardware run or new architectural discrepancy.

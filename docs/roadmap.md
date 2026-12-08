@@ -138,6 +138,20 @@ Acceptance: separate primary documented fields from peer and support masks, repo
 
 See [Phase F acceptance](validation/phase-f-acceptance.md), [discovery acceptance](validation/discovery-acceptance.md), [R3 acceptance](validation/r3-formats-acceptance.md), [R1 acceptance](validation/r1-scalar-acceptance.md) and [R4 acceptance](validation/r4-hardware-acceptance.md) for the controlling scope and evidence. The earlier detailed phase checklists, intermediate CI status and rationale are preserved in the [pre-review roadmap snapshot](https://github.com/twist84/EmotionEngine-Reference/blob/5c5440577d74da9d4f84d4e1a9e5f46e064f37a7/docs/roadmap.md).
 
+## Code audit — post-Phase L
+
+Owner-authorised code audit, separate from architectural research. See [audit ledger](analysis/code-audit.md).
+
+| Batch | Scope | Status |
+| --- | --- | --- |
+| CA1 | Exact source, standalone public headers, compiler and CLI resource/error handling | First findings reproduced; full exact-source checks pending |
+| CA2 | ELF/debug and discovery bounds, provenance and work budgets | Queued |
+| CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | Queued |
+| CA4 | Interchange, peer evidence harnesses, build and dependency hygiene | Queued |
+| CA5 | Findings triage, directed regression fixes, integrated acceptance | Queued |
+
+Retain existing public contracts or justify/version changes; distinguish defects, policy inconsistencies, contract gaps and unresolved architectural observations. No physical prerequisite.
+
 ## Evidence and project boundaries
 
 Follow [AGENTS.md](../AGENTS.md), [source catalogue](sources.md), [evidence policy](evidence.md) and [discrepancies](discrepancies.md). Synthetic cases and repeated platform runs are not new hardware observations. Source agreement is corroboration, not hardware proof. Do not select a licence, submit upstream reports, modify production repositories, redistribute proprietary data or introduce a mandatory consumer dependency. Do not equate a decoder match, physical legality and execution support.
