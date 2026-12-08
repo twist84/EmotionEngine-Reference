@@ -399,6 +399,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_mwo_header_tests)
     add_test(NAME reference_mwo_header COMMAND ee_mwo_header_tests)
 
+    add_executable(ee_replay_contract_tests tests/replay_contract.cpp)
+    ee_reference_strict(ee_replay_contract_tests)
+    add_test(NAME reference_replay_contract COMMAND ee_replay_contract_tests)
+
     add_executable(ee_checkpoint_comparison_tests tests/checkpoint_comparison.cpp)
     ee_reference_strict(ee_checkpoint_comparison_tests)
     add_test(NAME reference_checkpoint_comparison COMMAND ee_checkpoint_comparison_tests)
