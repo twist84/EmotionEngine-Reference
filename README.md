@@ -110,4 +110,4 @@ Current ordinary CI runs on Linux; Windows was reinstated and then deferred agai
 
 [Phase M5 scoped flow acceptance](docs/validation/phase-m5-acceptance.md) is complete: actual pinned peer graphs, opt-in reviewed scalar annulled continuations, graph-local nontraversed startup syscall evidence and tail provenance controls. Default discovery and CLI contracts unchanged. [M6 effects screen](docs/analysis/phase-m6-zword-effects.md) underway.
 
-[Phase M6 scoped effects acceptance](docs/validation/phase-m6-acceptance.md) is complete. [M7 original synthetic discovery differential](docs/analysis/phase-m7-zword-discovery.md) is underway.
+[Phase M6 scoped effects acceptance](docs/validation/phase-m6-acceptance.md) is complete. [M7 scoped discovery acceptance](docs/validation/phase-m7-acceptance.md) covers 24 original synthetic images. [M8 private native parity acceptance](docs/validation/phase-m8-acceptance.md) covers four authenticated builds and 28/28 reproduced legacy output digests. M9 boot provenance and final consolidation acceptance remain.

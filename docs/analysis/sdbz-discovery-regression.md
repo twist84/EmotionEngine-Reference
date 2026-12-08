@@ -227,3 +227,18 @@ Owner-requested local rerun on four Library ELF variants. Exact tracked-source b
 | Node-limited walks | 805 | 799 | 786 | 784 |
 
 USA retained matches 15570/15601 (99.80% archived recovery; 64.15% agreement), 8703 unmatched, 31 missing, withheld matches zero, all aggregate metrics unchanged from prior acceptance. All four builds have seven static loads, eight absolute switch tables, 215 mapped slots, seven invalid slots, 81 unique targets already present and zero additional targets. No matching archived inventories supplied for non-USA variants; no cross-region accuracy claim. Byte parity validates the effect of the reviewed name-lookup/CLI changes on these four inputs, not exhaustive correctness. No retail bytes, raw reports, private address inventories or production changes published.
+
+## Phase M8 — Private four-build native parity and declared-frame review (2026-12-08)
+
+Recovered the owner Library archive All PS2 SDBZ ELF files.zip; SHA-256 cac25790dfc8f25314b2b391f93213643e9dbc57ba88712f7fef340e3d5219e3, CRC clean. All four ELF SHA-256 pins match the prior private parity record. Exact final M6 native source archive 16200719319 SHA-256 4affb253c09bb111e82b81ad88c6b866712b7d5b746eddfa1db9cff72b42e813, outer/inner CRC and embedded 9db6e0b962568df8218188b7146e14ac3b475b20 revision verified. Local existing strict GCC 14.2 C++23 -O1 ee-elf binary used for M7 native generation (SHA-256 5ee1165e290c1d523d1d41d3d4023d8af974c833a6fe0c48b52e2871ad3cd34e); all archive include entries and src/elf.cpp rechecked against local source (169 archive entries, including directories). GitHub comparison confirms only docs, tests and peer workflow changes between final M6 and 4ee8736f. No fresh full repository build claimed.
+
+Fresh local execution of all seven modes (--calls-json, --entry-patterns-json, --mixed-pointer-entries-json, --mixed-entry-audit-json, --entry-relationships-json, --indirect-evidence-json, --indirect-target-audit-json) on each exact original input; all 28 reports parse as version 1, output SHA-256 identical to previous private 07fab9de91a22f7f4aada70156bc1aa7269c6c1d parity record. No report-content changes detected. New --eh-frame-json queries ran independently on all four, each EABI64 profile raw flags 0x20924000 and missing_section, no declared FDE inventory. Fresh aggregate audit counts:
+
+| Metric | USA | Europe | Europe beta | Japan |
+| --- | ---: | ---: | ---: | ---: |
+| Retained | 24273 | 24294 | 24107 | 24638 |
+| Withheld | 823 | 983 | 798 | 163 |
+| Conflicts | 0 | 0 | 0 | 0 |
+| Legacy output digest matches | 7/7 | 7/7 | 7/7 | 7/7 |
+
+All earlier per-mode counts and residual observations preserved by exact output digest parity; no new production scan or re-run of the prior archived production crosswalk. The private aggregate-only M8 report retains input/output/tool digests and historical crosswalk counts clearly labelled (SHA-256 182fb7ac6026ab4726db8b01f3fd457b61ff87dace43ad6dbb1b85ec8770830a). No raw addresses or game data published. Rust unavailable locally; no private retail input sent to GitHub CI or external service; no actual Zword retail discovery comparison claimed. M7 synthetic result remains distinct. Existing private cross-build candidate reconciliation and fingerprint observations are not new accuracy evidence. [M8 scoped acceptance](../validation/phase-m8-acceptance.md) covers native parity and declared-frame scope only.
