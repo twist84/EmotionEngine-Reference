@@ -295,6 +295,36 @@ def main():
                 for g in reverse["structural"]["matches"]] == [coordinates(match)]
         failed = subprocess.run([tool, "--structural", "--structural", *triple], capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout
+        # A graph-change match must be additional to every preceding section.
+        paths[2].write_bytes(structural_image(0x3000, 40, extra_node=True))
+        linear_cmd = [tool, "--linear", *triple]
+        linear_raw = subprocess.check_output(linear_cmd, timeout=30)
+        assert linear_raw == subprocess.check_output(linear_cmd, timeout=30)
+        assert linear_raw == subprocess.check_output([tool, "--structural", "--linear", *triple], timeout=30)
+        result = json.loads(linear_raw)
+        linear = result.pop("linear")
+        assert result == json.loads(subprocess.check_output(structural_cmd, timeout=30))
+        assert not result["structural"]["matches"]
+        assert linear["observations"] == 9 and linear["key_words"] == 57
+        assert linear["partitions"] == 1 and linear["compared"] == 1 and linear["cells"] == 705
+        assert len(linear["matches"]) == 1
+        match = linear["matches"][0]
+        assert coordinates(match) == {(0, 0x1020), (1, 0x2020), (2, 0x3020)}
+        assert match["minimum_percent"] == 87
+        assert match["maximum_chain_difference"] == match["maximum_total_difference"] == 1
+        reverse = json.loads(subprocess.check_output([tool, "--linear", *reversed(triple)], timeout=30))
+        assert [{(2 - m["image"], m["entry"]) for m in g["members"]}
+                for g in reverse["linear"]["matches"]] == [coordinates(match)]
+        for variant, refusal in (({"duplicate": True}, "ambiguous"), ({"unrelated": True}, "similarity_rejected")):
+            paths[2].write_bytes(structural_image(0x3000, 40, extra_node=True, **variant))
+            rejected = json.loads(subprocess.check_output(linear_cmd, timeout=30))["linear"]
+            assert not rejected["matches"] and rejected[refusal] == 1
+        paths[2].write_bytes(structural_image(0x3000, 40))
+        reserved = json.loads(subprocess.check_output(linear_cmd, timeout=30))
+        assert len(reserved["structural"]["matches"]) == 1
+        assert not reserved["linear"]["matches"] and reserved["linear"]["filtered"] == 1
+        failed = subprocess.run([tool, "--linear", "--linear", *triple], capture_output=True, timeout=30)
+        assert failed.returncode != 0 and not failed.stdout
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout
