@@ -523,6 +523,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_r5900_elf_profile_tests)
     add_test(NAME reference_r5900_elf_profile COMMAND ee_r5900_elf_profile_tests)
 
+    add_executable(ee_eh_frame_tests tests/eh_frame.cpp)
+    ee_reference_strict(ee_eh_frame_tests)
+    add_test(NAME reference_eh_frame COMMAND ee_eh_frame_tests)
+
     add_executable(ee_gif_primary_pre_tests tests/gif_primary_pre.cpp)
     ee_reference_strict(ee_gif_primary_pre_tests)
     add_test(NAME reference_gif_primary_pre COMMAND ee_gif_primary_pre_tests)
