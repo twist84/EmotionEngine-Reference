@@ -2,6 +2,7 @@
 #include "function_comparison_context.hpp"
 #include "function_comparison_addresses.hpp"
 #include "function_comparison_similarity.hpp"
+#include "function_comparison_iteration.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -176,7 +177,8 @@ void write_addresses(const std::vector<std::uint32_t>& entries)
 
 void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context,
     const comparison_addresses::t_groups* addresses, std::size_t strings,
-    const comparison_similarity::s_report* similarity, std::size_t max_nodes)
+    const comparison_similarity::s_report* similarity, std::size_t max_nodes,
+    const comparison_iteration::s_report* iteration)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -230,12 +232,16 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     {
         comparison_similarity::write(std::cout, *similarity);
     }
+    if (iteration)
+    {
+        comparison_iteration::write(std::cout, *iteration);
+    }
     std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
-    bool context = false, addresses = false, similar = false;
+    bool context = false, addresses = false, similar = false, iterate = false;
     std::size_t max_nodes = default_max_nodes;
     bool nodes_selected = false;
     int first_image = 1;
@@ -254,6 +260,10 @@ int run_cli(int argc, char** argv)
         {
             similar = true;
         }
+        else if (flag == "--iterate" && !iterate)
+        {
+            iterate = true;
+        }
         else if (flag.starts_with("--max-nodes="))
         {
             if (nodes_selected || (flag != "--max-nodes=256" && flag != "--max-nodes=512" &&
@@ -271,10 +281,14 @@ int run_cli(int argc, char** argv)
             break;
         }
     }
+    if (iterate)
+    {
+        context = addresses = similar = true;
+    }
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
@@ -321,9 +335,19 @@ int run_cli(int argc, char** argv)
             return 3;
         }
     }
+    std::optional<comparison_iteration::s_report> iteration;
+    if (iterate)
+    {
+        iteration = comparison_iteration::observe(groups, images.size(), address_groups, *similarity);
+        if (!iteration)
+        {
+            std::cerr << "error: iteration work limit exceeded\n";
+            return 3;
+        }
+    }
     std::cout.imbue(std::locale::classic());
     write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size(),
-        similarity ? &*similarity : nullptr, max_nodes);
+        similarity ? &*similarity : nullptr, max_nodes, iteration ? &*iteration : nullptr);
     return 0;
 }
 }

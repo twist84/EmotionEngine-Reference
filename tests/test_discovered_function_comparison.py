@@ -81,6 +81,24 @@ def long_image(base, count):
     return data
 
 
+def chained_image(base, swap=False, collapse=False):
+    data = image(base)
+    words = []
+    for i in range(2):
+        target = 0 if collapse else (1 - i if swap else i)
+        words.extend((0x27bdfff0, 0xafbf000c, 0x0c000000 | ((base + 64 + 32 * target) >> 2),
+                      0x24840001 + i, 0x8fbf000c, 0x27bd0010, 0x03e00008, 0))
+    for i in range(2):
+        words.extend((0x27bdfff0, 0xafbf000c, 0x0c000000 | ((base + 128 + 16 * i) >> 2),
+                      0x24840003, 0x8fbf000c, 0x27bd0010, 0x03e00008, 0))
+    words.extend((0x24820001, 0x24420001, 0x03e00008, 0) * 2)
+    size = len(words) * 4
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into(f"<{len(words)}I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -180,6 +198,25 @@ def main():
         for flags in (("--max-nodes=0",), ("--max-nodes=2048",), ("--max-nodes=512", "--max-nodes=1024")):
             failed = subprocess.run([tool, *flags, *pair], capture_output=True, timeout=30)
             assert failed.returncode != 0 and not failed.stdout
+        paths[0].write_bytes(chained_image(0x1000))
+        paths[1].write_bytes(chained_image(0x2000, swap=True))
+        pair = [str(paths[0]), str(paths[1])]
+        iteration_cmd = [tool, "--iterate", *pair]
+        iteration_raw = subprocess.check_output(iteration_cmd, timeout=30)
+        assert iteration_raw == subprocess.check_output(iteration_cmd, timeout=30)
+        result = json.loads(iteration_raw)
+        iteration = result.pop("iteration")
+        ordinary = json.loads(subprocess.check_output([tool, "--context", "--addresses", "--similar", *pair], timeout=30))
+        assert result == ordinary and iteration["converged"]
+        rounds = {r: [{(m["image"], m["entry"]) for m in match["members"]}
+                      for match in iteration["matches"] if match["round"] == r] for r in (1, 2)}
+        assert {(0, 0x1040), (1, 0x2060)} in rounds[1]
+        assert {(0, 0x1060), (1, 0x2040)} in rounds[1]
+        assert {(0, 0x1080), (1, 0x2090)} in rounds[2]
+        assert {(0, 0x1090), (1, 0x2080)} in rounds[2]
+        paths[1].write_bytes(chained_image(0x2000, collapse=True))
+        negative = json.loads(subprocess.check_output(iteration_cmd, timeout=30))
+        assert not negative["iteration"]["matches"]
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout

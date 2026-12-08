@@ -169,3 +169,5 @@ Linked-text address refinement implemented and locally tested: one new unique fo
 Modified-body similarity implemented and locally tested: exact incoming anchor context plus bounded all-member pairwise LCS, 855 new unique all-four groups; combined 5517 non-short correspondences (provisional). Larger bounded walks and evidence consolidation remain next; integrated gates pending.
 
 Extended walk comparison locally validated: opt-in 512/1024 nodes, 5716 non-short all-four groups at 1024 (199 new disjoint groups vs 256), default unchanged; integrated gates pending. Iterative anchor evidence remains next.
+
+Iterative anchor refinement locally validated: 4020 initial anchors, six passes to convergence, 63 additional disjoint full-image groups, 5779 combined non-short. Integrated gates pending; review evidence and remaining candidates before widening matching policy.
