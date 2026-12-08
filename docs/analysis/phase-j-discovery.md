@@ -95,3 +95,7 @@ Pinned analysis/ELF/R5900 sources are compiled separately with an original adapt
 | Split nonexecutable regions | 1 function/entry, 3 code PCs; header/data seeds excluded |
 
 Image-aware validation and separate declared-versus-decoded status remain mandatory. This is an actual isolated analyzer execution, not a guest-runtime feedback capture or proof of overlay residency; preserve those residuals. No private game code or production changes.
+
+## J2.7 — Exact captured execution window and generation binding
+
+Original C++23 helper checks a caller-supplied image/generation binding, exact captured byte window and observed PC. Reuses all-PT_LOAD overlap checks and requires complete executable file backing for the window. Rejects stale generations, ambiguous bindings, unknown keys, different bytes even where the observed instruction is identical, BSS-only and overlapping mappings, malformed coordinates and bounded input overflow. A positive result is a matched window, not proof of residency or function ownership; no runtime event logging is introduced. Directed synthetic same-address/different-byte controls, CI pending.
