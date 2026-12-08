@@ -74,7 +74,7 @@ The library also supports local installation and `find_package(EmotionEngineRefe
 
 Original Phases A–F, discovery stages 0–7 (including DOT), R1–R5, [Phase G](docs/validation/phase-g-acceptance.md) and [Phase H8](docs/validation/phase-h-acceptance.md) are accepted within their documented scopes.
 
-Phase I has completed scoped work through I8; I1 primary review is accepted after the revisit, and I2 public compiler comparisons are accepted before final integration (I9).
+[Phase I (I1–I9) is accepted within its delivered scope](docs/validation/phase-i-acceptance.md). Remaining questions are recorded in the [residual research ledger](docs/analysis/phase-i-residual-ledger.md).
 
 | Phase I milestone | Result |
 | --- | --- |
@@ -82,11 +82,11 @@ Phase I has completed scoped work through I8; I1 primary review is accepted afte
 | I4: advanced static analysis | [Accepted](docs/validation/phase-i4-acceptance.md) |
 | I5: independent mathematical/native execution | [Accepted](docs/validation/phase-i5-acceptance.md); 249,472 cases |
 | I6: multi-emulator comparison | [Accepted](docs/validation/phase-i6-acceptance.md); five pinned projects actually executed, differences retained |
-| I7: robustness | [Accepted](docs/validation/phase-i7-acceptance.md); 134-test sanitizer baseline, 350,000 bounded fuzz executions without observed findings |
+| I7: robustness | [Accepted](docs/validation/phase-i7-acceptance.md); 134-test sanitizer baseline, 350,000 original plus 150,000 regression fuzz executions without observed findings |
 | I8: historical evidence reconciliation | [Accepted](docs/validation/phase-i8-acceptance.md); 816/816 additional historical integer comparisons on each platform |
-| I9: integrated acceptance | Final platform review |
+| I9: integrated acceptance | [Accepted](docs/validation/phase-i-acceptance.md) |
 
-[Linux and Windows CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/47946292740) passed 134/134 CTest each and both package consumer modes. Package 0.1.0, C++ interface, interchange and source schema version 1 remain unchanged; last verified local legacy ee-elf binary matches the accepted private baseline. New physical measurements are not required for Phase I acceptance; unavailable matched observations remain explicit residuals. These counts represent scoped comparisons and executions, not a hardware-accuracy percentage.
+[Linux and Windows CI](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48017990271) passed 134/134 CTest each and both package consumer modes. Package 0.1.0, C++ interface, interchange and source schema version 1 remain unchanged; last verified local legacy ee-elf binary matches the accepted private baseline. New physical measurements are not required for Phase I acceptance; unavailable matched observations remain explicit residuals. These counts represent scoped comparisons and executions, not a hardware-accuracy percentage.
 
 [Current roadmap](docs/roadmap.md) · [Validation ledger](docs/validation/index.md) · [Discrepancies](docs/discrepancies.md) · [Documentation history](docs/history/README.md).
 

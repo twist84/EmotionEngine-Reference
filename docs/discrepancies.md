@@ -214,3 +214,7 @@ I8.1 historical integer review: broader pinned ps2autotests scalar/packed transc
 I8.2 [evidence reconciliation](analysis/phase-i-physical-evidence.md): retain I6-D1 conversion/overflow and I6-D2 exact ADDU witnesses, historical RSQRT and TriAce differences, raw excluded flags and unknown packed capability. No directly matched physical observation for the I6 discrepancies established; broader primary/historical/peer agreement cannot resolve their exact physical behavior. No new model change, and new physical measurement is explicitly nonblocking for Phase I acceptance.
 
 - **I1.2 GS rendered corroboration:** [scoped acceptance](validation/phase-i1-acceptance.md) reproduces the FINISH conflicts above from actual diagrams/prose. TRXPOS p.133 buffer-width wrap wording and p.75 modulo-2048 coordinates are retained as distinct addressing concerns; do not infer physical stride wrapping. No implementation change or physical result.
+
+## Phase I disposition
+
+[Integrated scoped acceptance](validation/phase-i-acceptance.md) does not resolve the disputed architectural observations above. [Current residual ledger](analysis/phase-i-residual-ledger.md) records reopening criteria and evidence limitations. Retain the EE-019 withdrawal, I6-D1/I6-D2, FINISH conflict and H6-D1/H7-D1 source-only precondition findings. No new physical observation, external submission or architecture change inferred.

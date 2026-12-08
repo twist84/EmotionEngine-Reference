@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-08 Phase I2 acceptance checkpoint. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-08 Phase I integrated acceptance. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -49,7 +49,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H7 | Validation infrastructure | Accepted within bounded scope: [mutation corpora, scoped sanitizers and multi-oracle grouping](analysis/phase-h-validation.md), [21-pin evidence inventory](analysis/phase-h-evidence-coverage.md); integrated Linux 118/118 passed; actual emulator/hardware captures and broader sanitizer coverage remain open |
 | H8 | Integrated acceptance | [Accepted within delivered scope](validation/phase-h-acceptance.md): CI and local Release 118/118, both consumers, 14 independent headers, version-1 contracts and exact legacy binary parity; Windows deferred |
 
-Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux and Windows are active CI gates following the owner's 2026-12-07 reinstatement. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.md); H8 remains an accepted historical baseline. Further major research requires owner direction; see the [current residual ledger](analysis/phase-i-residual-ledger.md). Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux and Windows are active CI gates following the owner's 2026-12-07 reinstatement. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
 
 ## Phase I — Independent verification and residual research
 
@@ -61,11 +61,11 @@ Phase I is now owner-authorised; H8 remains the accepted baseline. Preserve earl
 | I2 | Compiler/assembler differentials | [Scoped accepted](validation/phase-i2-acceptance.md): actual modern GCC/GAS, contributor/upstream LLVM and historical GCC; commercial identity, modern GCC distinguishing loops and physical residuals retained |
 | I3 | Remaining pinned sources | I3.1–2 scoped complete: seven additional projects, 20 exact blobs; all 21 pins classified beyond candidate identity |
 | I4 | Advanced static analysis | [Accepted within scope](validation/phase-i4-acceptance.md), 123/123 Linux; interval coverage, candidate dependencies, linked indirect provenance and optional interchange; runtime identity and completeness residual |
-| I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision and external executions remain open |
+| I5 | Independent instruction execution | [Accepted within scope](validation/phase-i5-acceptance.md), 249,472 cases, 128/128 Linux; physical precision remains open; scoped external executions accepted separately in I6 |
 | I6 | Multi-emulator validation | [Scoped acceptance](validation/phase-i6-acceptance.md): five actual peers, joint grouping validated, final Linux 132/132 and both consumers; no hardware inference |
-| I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 fuzz executions without observed findings, final integrated Linux gate passed |
+| I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 original plus 150000 regression fuzz executions without observed findings, final integrated Linux gate passed |
 | I8 | Physical evidence reconciliation | [Accepted within scope](validation/phase-i8-acceptance.md): 816/816 historical integer results on both platforms; discrepancies retained; no new physical measurement required |
-| I9 | Integration and acceptance | Final review: version-1 compatibility, Linux and Windows gates, both package consumers, sanitizer/fuzz evidence, legacy parity and residual ledger |
+| I9 | Integration and acceptance | [Scoped accepted](validation/phase-i-acceptance.md): both platform gates and consumers, version-1 contracts, historical source/binary parity evidence, refreshed sanitizer/fuzz evidence, residual ledger |
 
 ## R4 — Hardware interface residual work
 

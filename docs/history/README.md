@@ -25,3 +25,7 @@ Phase G documentation review: enumerated all 62 Markdown files at bb3ad09, check
 | Previous README and library policy | [README.md](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/README.md) · [library](https://github.com/twist84/EmotionEngine-Reference/blob/19b6b5694b284113189ce5172120e792947e9900/docs/library.md) |
 
 Review at 19b6b56: 80 tracked Markdown files, 567 inline relative file/directory links, zero missing targets. Checked 72 unchanged documents using the verified 76c0bc7 source archive (355 links) and eight changed/new documents against the current tree (212 links); recursive tree comparison confirms no removed paths. This checks file/directory existence, not Markdown fragments, external reachability or comprehensive technical correctness. Current navigation, platform policy and acceptance status refreshed; chronological audits retained without rewriting their historical checkpoint outcomes. Final I8 acceptance records both completed platform gates and verified comparison artifacts.
+
+## Phase I integrated acceptance
+
+[Pre-I9 continuation and roadmap at 8cb0189](https://github.com/twist84/EmotionEngine-Reference/tree/8cb0189a028320932d575696ed0b969e4949b287) preserve the compiler-revisit checkpoint. Final [I9 acceptance](../validation/phase-i-acceptance.md) and [current residual ledger](../analysis/phase-i-residual-ledger.md) replace pending next-action statements; earlier validation reports retain their original scopes and historical platform status.
