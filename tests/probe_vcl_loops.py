@@ -61,6 +61,8 @@ def evaluate(rows,labels,count,strict_reads=False):
     executed=0
     writes=[]
     reads=[]
+    branch_observations=[]
+    vi_last_write={}
     while executed<4096:
         if not 0<=pc<len(rows):
             raise ValueError("fell outside listing")
@@ -118,7 +120,8 @@ def evaluate(rows,labels,count,strict_reads=False):
                     reads.append(address)
                     if strict_reads and not 8<=address<8+count:
                         return {"rows_executed":executed,"reads":reads,"writes":writes,
-                                "outside_read":address,"passed":False}
+                                "outside_read":address,"passed":False,
+                                "branch_observations":branch_observations}
                     value=list(vf.get(d,[None]*4))
                     for i,field in enumerate("xyzw"):
                         if field in (dm or mask):
@@ -142,8 +145,22 @@ def evaluate(rows,labels,count,strict_reads=False):
                     b-=0x10000
                 taken={"b":True,"ibeq":a==b,"ibne":a!=b,"ibgtz":a>0,"ibgez":a>=0,"ibltz":a<0,"iblez":a<=0}[op]
                 next_branch=labels[args[-1]] if taken else pc+2
+                if op!="b":
+                    sources=[reg(args[0],"vi",16)[0]]
+                    if op in ("ibeq","ibne"):
+                        sources.append(reg(args[1],"vi",16)[0])
+                    operands=[]
+                    for source in sources:
+                        previous=vi_last_write.get(source)
+                        operands.append({"register":source,"value":vi[source],
+                            "producer_pc":previous[0] if previous else None,
+                            "pair_distance":executed-previous[1] if previous else None})
+                    branch_observations.append({"pc":pc,"issued_pair":executed,
+                        "op":op,"taken":taken,"target":next_branch,"operands":operands})
             else:
                 raise ValueError("unsupported opcode")
+        for dest in vi_writes:
+            vi_last_write[dest]=(pc,executed)
         vi.update(vi_writes)
         vf.update(vf_writes)
         memory.update(mem_writes)
@@ -152,6 +169,7 @@ def evaluate(rows,labels,count,strict_reads=False):
         if end_pending:
             expected={i:([x*y for x,y in zip(v,vf[2])] if 8<=i<8+count else v) for i,v in before.items()}
             return {"rows_executed":executed,"reads":reads,"writes":writes,"memory":[memory[i] for i in range(64)],
+                    "branch_observations":branch_observations,
                     "passed":memory==expected and sorted(writes)==list(range(8,8+count))}
         end_pending=pair[0][3]
         pc=branch if branch is not None else pc+1
@@ -189,6 +207,21 @@ def main():
                     rows,labels=parse(target.read_text(encoding="utf-8"))
                     checks=[{"count":n,**evaluate(rows,labels,n)} for n in (4,5,7,12)]
                     strict=[{"count":n,**evaluate(rows,labels,n,True)} for n in (4,5,7,12)]
+                    # Below the declared minimum --LoopCS 4,0, record
+                    # outcomes separately; these are not acceptance cases.
+                    short=[]
+                    for n in (1,2,3):
+                        try:
+                            short.append({"count":n,**evaluate(rows,labels,n)})
+                        except (ValueError,KeyError,IndexError,TypeError) as exc:
+                            short.append({"count":n,"passed":False,"unsupported":str(exc)})
+                    branches=[b for check in checks for b in check["branch_observations"]]
+                    distances=[o["pair_distance"] for b in branches for o in b["operands"]
+                               if o["pair_distance"] is not None]
+                    row.update({"branch_gap_summary":{"branches":len(branches),
+                        "minimum_pair_distance":min(distances) if distances else None,
+                        "adjacent_operand_observations":sum(d==1 for d in distances)},
+                        "below_minimum_observations":short})
                     row.update({"output_sha256":sha(target),"listing_rows":len(rows),"labels":labels,"checks":checks,"strict_read_observations":strict,
                                 "passed":all(c["passed"] for c in checks)})
                 except (ValueError,KeyError,IndexError,TypeError) as exc:
@@ -196,7 +229,7 @@ def main():
             records.append(row)
     report={"schema_version":1,"passed":all(r["passed"] for r in records),"records":records}
     (out/"report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps({"passed":report["passed"],"records":[{k:v for k,v in r.items() if k!="checks"} for r in records]},indent=2))
+    print(json.dumps({"passed":report["passed"],"records":[{k:v for k,v in r.items() if k not in ("checks","strict_read_observations","below_minimum_observations")} for r in records]},indent=2))
     return 0 if report["passed"] else 1
 
 if __name__=="__main__":
