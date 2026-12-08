@@ -339,6 +339,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_sony_group_conflict_tests)
     add_test(NAME reference_sony_group_conflicts COMMAND ee_sony_group_conflict_tests)
 
+    add_executable(ee_sony_load_placement_tests tests/sony_load_placement.cpp)
+    ee_reference_strict(ee_sony_load_placement_tests)
+    add_test(NAME reference_sony_load_placement COMMAND ee_sony_load_placement_tests)
+
     add_executable(ee_device_tests tests/devices.cpp)
     ee_reference_strict(ee_device_tests)
     add_test(NAME reference_devices COMMAND ee_device_tests)
