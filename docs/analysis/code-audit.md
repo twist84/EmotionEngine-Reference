@@ -81,3 +81,40 @@ Follow-up adds independently counted all-PT_LOAD memory intersections (including
 [70f36b7](https://github.com/twist84/EmotionEngine-Reference/commit/70f36b73558a7d498e937afdd1aae2ea15a19d84), [fuzz 48071286508](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48071286508) completed successfully. Downloaded artifact 16172866825, ZIP SHA-256 404cb4fec9a634aca45f5160ecaebdc9587506848b9217dc1a803c52f8a549a4; CRC and exact embedded reference revision independently checked. Clang 21.1.8. All 53 parser and 32 structured-analysis seed payload hashes independently verified. Parser log SHA-256 97fa62697580bf69d6a0341334998a53523386a6ac8946e83b59dba68aad221c records 50000 completed runs; analysis log SHA-256 71736adf7bc19f7e115b6f8047d02ed664ac1bb6b529e2afeecec2a2ed463edd records 100000 completed runs. No ASan/UBSan/libFuzzer or reference invariant diagnostics found in either log; no failure files. Independent archive inspection is not local fuzz re-execution. Integrated 48071286517 pending at inspection.
 
 Two CA2 batches total 100000 parser and 200000 analysis executions (repeated seeds and related coverage, not unique input counts); no observed new parser memory-safety defect. CA-006 addressed within the newly added bounded ELF table coverage. CA-005 remains open, including the source-inspected DVP name-to-shadow scan (map_dvp_payload scans every section name per record); no independent performance measurement of that DVP path. MDEBUG association file/range/index and borrowed-name sampling, DWARF exact target and metadata classification, and unique linked byte mapping supplement existing directed tests, but do not establish exhaustive safety or full format/architectural correctness. CA2 scoped audit complete; CA3 next. No native source changes or public contract changes.
+
+## CA3 — public VU snapshot validation
+
+At baseline [758f476](https://github.com/twist84/EmotionEngine-Reference/commit/758f476b1718424e8195d2ef38c5e654503ced3e), prior integrated 48071286517 passed. Reverified source artifact 16171686271 outer digest/CRC and inner exact 4c88278 Git revision; complete non-truncated recursive tree comparison to 758f476 confirms all 157 include blobs identical. Local GCC 14.2.0-19 C++23 -O0 -g -Wall -Wextra -Wpedantic -Werror. The [isolated witness](../../tests/audit_vu_snapshot.cpp) uses only caller-constructed synthetic state, one mode per process; not a default CTest or a passing invariant test. Commands from repository root:
+
+```sh
+g++ -std=c++23 -O0 -g -Wall -Wextra -Wpedantic -Werror -D_GLIBCXX_ASSERTIONS -Iinclude tests/audit_vu_snapshot.cpp -o /tmp/audit-vu-bounds
+g++ -std=c++23 -O0 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -Iinclude tests/audit_vu_snapshot.cpp -o /tmp/audit-vu-san
+/tmp/audit-vu-bounds valid
+/tmp/audit-vu-bounds unit
+/tmp/audit-vu-bounds vf-boundary
+/tmp/audit-vu-bounds vi-boundary
+/tmp/audit-vu-bounds issue-vf
+/tmp/audit-vu-san vf
+```
+
+### CA-007 — malformed pending register writeback (high, confirmed caller-state robustness)
+
+[vu_micro_execution.hpp lines 39–120, 143–158](https://github.com/twist84/EmotionEngine-Reference/blob/758f476b1718424e8195d2ef38c5e654503ced3e/include/ee_reference/vu_micro_execution.hpp#L39-L120) checks public control and store queue before retirement; no corresponding validation of the public timed pending register batches. [vu_local_execution.hpp lines 805–849, 877–889, 920–1000](https://github.com/twist84/EmotionEngine-Reference/blob/758f476b1718424e8195d2ef38c5e654503ced3e/include/ee_reference/vu_local_execution.hpp#L805-L849) indexes register arrays using caller-supplied pending VF/VI indices. New issue values are checked by vu_value_matches and VI index checks, but existing queued values are not. Memory retirement in advance_vu_micro_memory precedes register retirement; validation must precede both if rejection is transactional.
+
+| Local process | Input | Observed |
+| --- | --- | --- |
+| Bounds assertion control | Valid VU0 NOP | advance=1 issue=1 pc=8, exit 0 |
+| Bounds assertion | pending upper VF 32 | control=1 stores=1, SIGABRT in 32-element VF array |
+| Bounds assertion | pending VI 16 | control=1 stores=1, SIGABRT in 16-element physical VI array |
+| Bounds assertion | pending upper VF 65535, issue NOP | control=1 stores=1, SIGABRT in VF array |
+| ASan/UBSan | pending upper VF 65535, advance one cycle | control=1 stores=1, ASan SEGV read in read_vf line 19, through advance_vu_value_writebacks line 811 and advance_vu_micro_memory line 120, exit 1 |
+
+The ASan issue-vf mode did not reproduce a crash on this host; bounds assertion demonstrates the invalid index independently (undefined behaviour need not reliably crash). This is a malformed caller-constructed aggregate, not demonstrated reachable through a valid decoded guest instruction, security exploit or physical VU discrepancy. Public raw accessors read_vf/read_vi/write_vi and integer read also assume valid indices; explicitly define trusted low-level preconditions versus checked boundaries rather than silently alias or drop invalid registers. Proposed CA5 remediation: common timed snapshot validation before transactional issue/advance, cover both pending VF halves, VI, masks, zero-register policy and all queue slots; define checked advancement contract without breaking the existing void API. Test invalid index at exact boundary and high values, with valid pending memory stores, stalls, and unchanged state/memory on refusal. Audit direct retirement helpers and COP2 interactions before choosing compatibility treatment.
+
+### CA-008 — invalid VU unit selector (medium, confirmed input validation)
+
+Same valid VU0-sized memory and NOP (lower 8000033c, upper 000002ff), unit static_cast<e_vu_unit>(2): both advance and issue return true, PC advances to 8, identical to valid VU0. The bool vu1 conversion and store queue size test implicitly interpret any non-VU1 value as VU0; specified_vu_unit does not reject invalid unit for every ordinary micro instruction. Contrast explicitly checked VIF unit and observe_vu_memory_overlap. Recommend rejecting unknown enum values at checked public entry points before publication, reviewing other unit/policy projections and documenting valid enum preconditions. No raw encoded guest word can supply this invalid C++ enum by itself. No native change in this audit batch.
+
+### CA3 next
+
+Review public state/plan boundaries of DMA, VIF, GIF, GS, IPU, SIF, COP0/1 and integer helpers; distinguish documented trusted validated-plan projections from checked state APIs. Recheck arithmetic range and enum handling with exact directed controls. CA-001–005 remain open, CA-006 bounded coverage addressed. CA-007/008 open. Do not mark current audit complete or modify native semantics before the remediation batch.
