@@ -234,3 +234,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### J7.5 explicit VU unit policy
 
 [Unit comparison](analysis/phase-j-assembler.md): exact naken_asm VU0 mode rejects documented common XITOP and accepts documented VU1-only MFP and WAITP. Four VU0 rejections and three acceptances total; all 17 accepted instruction pairs match field expectations across unit modes. DVP unspecified-unit results do not establish VU0 legality. No physical execution or upstream submission.
+
+### J3.6 — Loop read-window observation
+
+[Compiled loop audit](analysis/phase-j-vu-scheduling.md): exact OpenVCL default and -L emit identical code with one extra prefetch beyond the processed elements in all four tested trip counts. Explicit generic-disable option removes the extra read. All modes match padded-memory value flow; strict read windows expose eight additional-read observations. This does not establish physical fault behaviour, timing or general compiler correctness.
