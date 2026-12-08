@@ -117,3 +117,5 @@ Phase J additional scoped execution: [Chonky timer and orbum scalar method adapt
 [J6 replay source screen and native consistency contract](analysis/phase-j-replay.md) and [J7 native assembler object inspection/malformed controls and SRX source screen](analysis/phase-j-assembler.md) use the same exact Phase J pins. No peer runtime replay established yet.
 
 [J6.2 Bozo capture reader](analysis/phase-j-replay.md) and [J7.3 ps2build SRX converter](analysis/phase-j-assembler.md) now have actual isolated executable evidence at unchanged source pins. Original bounded fixtures only; no complete replay or module loading established.
+
+J6.3 actual generated guest replay and J7.4 paired/chain SRX conversion evidence recorded at the same pinned source revisions in the [replay](analysis/phase-j-replay.md) and [assembler](analysis/phase-j-assembler.md) audits; original fixtures only.
