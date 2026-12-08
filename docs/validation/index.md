@@ -730,3 +730,7 @@ Phase J authorised 2026-12-08: [ten additional source pins](../analysis/phase-j-
 ## Phase J initial executable evidence — 2026-12-08
 
 [J2.2 BozoEngine](../analysis/phase-j-discovery.md#j22--actual-bounded-discovery-comparison): eight original synthetic cases, 13 intended starts, 24 raw JSON results and input/archive digest checks; optional CI 48021480826 passed at 920bc3c. Both integrated jobs in 48021133251 and 48021480831 passed. Owner temporarily deferred Windows matrix after these runs at [7945032](https://github.com/twist84/EmotionEngine-Reference/commit/7945032545e8b367dabe63b455203d3bb240cf44); Linux-only [48022572461](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48022572461) passed at 7945032: 134/134 CTest, 816/816 historical rows, both consumers and 101/101 ccache hits. No new Windows evidence implied by future Linux results.
+
+### Phase J initial native analysis batch
+
+[8c5148e](https://github.com/twist84/EmotionEngine-Reference/commit/8c5148e7d513781b5474baf9e0537aa13be31418): [Linux 48023714489](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48023714489) 136/136 CTest, 816/816 historical integer rows, both package consumers, 101/103 cache hits; [sanitizer 48023714666](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48023714666) passed. Windows intentionally deferred. Two additive headers, no existing CLI code changed. Follow-up e6063e1 strengthens row timing and adds external signature controls; initial external checkout failure is not fixture evidence.

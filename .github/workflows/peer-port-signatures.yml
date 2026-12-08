@@ -19,26 +19,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          repository: danielgomesvieira2000/ps2-port-engine
-          ref: 65c46e975a0c7c2eef67d283c97fe856a8040e
-          path: peer-port
-          sparse-checkout: ps2decomp/signatures.py
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - name: Verify source identities
+      - name: Fetch and verify exact isolated source
         run: |
-          test "$(git -C peer-port rev-parse HEAD)" = 65c46e975a0c7c2eef67d283c97fe856a8040e
-          test "$(git -C peer-port hash-object ps2decomp/signatures.py)" = 26f7645e031b822978d89691a9a305ac5b4c7298
-          git -C peer-port diff --exit-code
+          mkdir -p "$RUNNER_TEMP/peer-port"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 'https://raw.githubusercontent.com/danielgomesvieira2000/ps2-port-engine/65c46e975a0c7f2c2eef67d283c97fe856a8040e/ps2decomp/signatures.py' -o "$RUNNER_TEMP/peer-port/signatures.py"
+          test "$(git hash-object "$RUNNER_TEMP/peer-port/signatures.py")" = 26f7645e031b822978d89691a9a305ac5b4c7298
       - name: Execute original synthetic signature comparisons
         run: |
-          python -B -W error tests/probe_port_signatures.py --peer peer-port/ps2decomp/signatures.py --revision 65c46e975a0c7c2eef67d283c97fe856a8040e --output "$RUNNER_TEMP/port-signature-evidence"
-          git -C peer-port diff --exit-code
+          python -B -W error tests/probe_port_signatures.py --peer "$RUNNER_TEMP/peer-port/signatures.py" --revision 65c46e975a0c7c2eef67d283c97fe856a8040e --output "$RUNNER_TEMP/port-signature-evidence"
+          test "$(git hash-object "$RUNNER_TEMP/peer-port/signatures.py")" = 26f7645e031b822978d89691a9a305ac5b4c7298
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
