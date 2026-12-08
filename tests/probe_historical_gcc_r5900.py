@@ -92,8 +92,13 @@ def main():
         entry["loop_shapes"] = loop_shapes(rows)
         return entry["loop_shapes"]
 
+    # GCC 3.2.3 rejects aligned attributes on functions. Preserve the
+    # shared function bodies and request alignment using its global option.
+    historical_functions = FUNCTIONS.replace("noinline, aligned(32)", "noinline")
+    assert historical_functions != FUNCTIONS
     for opt in ("-O0", "-O2", "-Os"):
-        fixture("functions_" + opt[1:], FUNCTIONS, [opt])
+        fixture("functions_" + opt[1:], historical_functions,
+                [opt, "-falign-functions=32"])
     for threshold in (0, 2, 8):
         fixture(f"small_data_g{threshold}", SMALL_DATA, [f"-G{threshold}"])
     fixture("spills", SPILLS, [])
