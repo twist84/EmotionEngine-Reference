@@ -81,11 +81,46 @@ constexpr s_ee_transfer ee_transfer(std::uint32_t pc, std::uint32_t word)
 }
 
 enum class e_ee_edge { linear, taken, not_taken, call_target, call_return_candidate };
-enum class e_ee_flow_policy { direct_edges, intraprocedural_candidates };
+enum class e_ee_flow_policy { direct_edges, intraprocedural_candidates, intraprocedural_annulled_candidates };
+
+constexpr bool ee_flow_call_candidates(e_ee_flow_policy policy)
+{
+    return policy == e_ee_flow_policy::intraprocedural_candidates ||
+        policy == e_ee_flow_policy::intraprocedural_annulled_candidates;
+}
+
+// Only the directly reviewed scalar forms. BLTZALL has contradictory
+// manual prose; COP branch rules remain outside this opt-in refinement.
+constexpr bool ee_reviewed_annulled_path(std::uint32_t pc, std::uint32_t word)
+{
+    const auto transfer = ee_transfer(pc, word);
+    if (transfer.kind != e_ee_transfer::conditional || !transfer.likely || pc > 0xfffffff7u)
+    {
+        return false;
+    }
+    const auto op = word >> 26u;
+    const auto rs = (word >> 21u) & 31u;
+    const auto rt = (word >> 16u) & 31u;
+    // Do not add a candidate if the false condition is statically impossible.
+    if (op == 20u)
+    {
+        return rs != rt;
+    }
+    if (op == 21u || op == 23u)
+    {
+        return true;
+    }
+    if (op == 22u)
+    {
+        return rs != 0u;
+    }
+    return op == 1u && (rt == 2u || (rt == 3u && rs != 0u) ||
+        (rt == 19u && rs != 0u && rs != 31u));
+}
 
 constexpr bool traversed_ee_edge(e_ee_edge edge, e_ee_flow_policy policy)
 {
-    return policy != e_ee_flow_policy::intraprocedural_candidates || edge != e_ee_edge::call_target;
+    return !ee_flow_call_candidates(policy) || edge != e_ee_edge::call_target;
 }
 enum class e_ee_boundary { linear, transfer, indirect, stop, missing, missing_delay, complex_delay };
 
@@ -122,7 +157,9 @@ enum class e_ee_flow_error { invalid_entry, node_limit, mapping_limit, unsupport
 // Default: traverse direct edges without a guessed return edge.
 // Opt-in: retain call targets as nontraversed observations and follow
 // explicitly provisional return continuations. Neither proves ownership.
-// Exceptions and complex delay slots stop exploration.
+// Exceptions and complex delay slots stop exploration by default.
+// Annulled-candidate policy retains a reviewed scalar false path while
+// preserving the unresolved taken-slot boundary and existing call policy.
 template<typename t_reader>
 inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
     std::uint32_t entry, t_reader read, std::optional<std::uint32_t> gp = {},
@@ -187,7 +224,7 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
                     // not-taken path, including likely annulment.
                     // Refuse an undefined aliased JALR continuation
                     // and a REGIMM link using RA as its source.
-                    if (policy == e_ee_flow_policy::intraprocedural_candidates && transfer.link)
+                    if (ee_flow_call_candidates(policy) && transfer.link)
                     {
                         const auto rs = (*node.word >> 21u) & 31u;
                         const auto rd = (*node.word >> 11u) & 31u;
@@ -200,6 +237,12 @@ inline std::expected<s_ee_flow, e_ee_flow_error> inspect_ee_flow(
                         }
                     }
                 }
+            }
+            if (policy == e_ee_flow_policy::intraprocedural_annulled_candidates &&
+                (node.boundary == e_ee_boundary::missing_delay || node.boundary == e_ee_boundary::complex_delay) &&
+                ee_reviewed_annulled_path(node.pc, *node.word))
+            {
+                node.successors.push_back({node.pc + 8u, e_ee_edge::not_taken, false});
             }
         }
         for (const auto& edge : node.successors)

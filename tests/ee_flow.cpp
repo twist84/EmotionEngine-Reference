@@ -125,5 +125,75 @@ int main()
             return 9;
         }
     }
+    // The new policy is additive: seven directly reviewed scalar forms,
+    // four distinct unresolved slot cases, no fabricated call return.
+    constexpr std::array reviewed{0x50220003u, 0x54220003u, 0x58200003u,
+        0x5c200003u, 0x04220003u, 0x04230003u, 0x04330003u};
+    constexpr std::array unresolved{std::optional<std::uint32_t>{},
+        std::optional<std::uint32_t>{1u}, std::optional<std::uint32_t>{0x08000404u},
+        std::optional<std::uint32_t>{0x0000000cu}};
+    for (const auto word : reviewed)
+    {
+        for (const auto delay : unresolved)
+        {
+            const auto sparse_read = [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+            {
+                return pc == 0x1000u ? std::optional{word} : pc == 0x1004u ? delay :
+                    pc == 0x1008u ? std::optional{0x0000000cu} : std::nullopt;
+            };
+            for (const auto old_policy : {policy::direct_edges, policy::intraprocedural_candidates})
+            {
+                const auto old = a::inspect_ee_flow(0x1000u, sparse_read, {}, 2u, old_policy);
+                if (!old || old->nodes.size() != 1u || !old->nodes[0].successors.empty())
+                {
+                    return 10;
+                }
+            }
+            const auto refined = a::inspect_ee_flow(0x1000u, sparse_read, {}, 2u,
+                policy::intraprocedural_annulled_candidates);
+            if (!refined || refined->nodes.size() != 2u || refined->nodes[1].pc != 0x1008u ||
+                refined->nodes[0].boundary != (delay ? a::e_ee_boundary::complex_delay : a::e_ee_boundary::missing_delay) ||
+                refined->nodes[0].delay_word != delay || refined->nodes[0].successors.size() != 1u ||
+                refined->nodes[0].successors[0].target != 0x1008u ||
+                refined->nodes[0].successors[0].kind != edge::not_taken || refined->nodes[0].successors[0].executes_delay)
+            {
+                return 11;
+            }
+            const auto limited = a::inspect_ee_flow(0x1000u, sparse_read, {}, 1u,
+                policy::intraprocedural_annulled_candidates);
+            if (limited || limited.error() != a::e_ee_flow_error::node_limit)
+            {
+                return 12;
+            }
+        }
+    }
+    // Ordinary branch, BLTZALL, COP1 likely, reserved BLEZL rt, RA source,
+    // and statically always-taken scalar likely branches are excluded.
+    for (const auto word : {0x10220003u, 0x04320003u, 0x45030003u, 0x58210003u,
+        0x07f30003u, 0x50210003u, 0x58000003u, 0x04030003u, 0x04130003u})
+    {
+        const auto excluded = a::inspect_ee_flow(0x1000u, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+        {
+            return pc == 0x1000u ? std::optional{word} : std::nullopt;
+        }, {}, 2u, policy::intraprocedural_annulled_candidates);
+        if (!excluded || excluded->nodes.size() != 1u || !excluded->nodes[0].successors.empty())
+        {
+            return 13;
+        }
+    }
+    if (a::ee_reviewed_annulled_path(0xfffffffcu, 0x50220003u) ||
+        a::traversed_ee_edge(edge::call_target, policy::intraprocedural_annulled_candidates))
+    {
+        return 14;
+    }
+    const auto missing_target = a::inspect_ee_flow(0x1000u, [](std::uint32_t pc) -> std::optional<std::uint32_t>
+    {
+        return pc == 0x1000u ? std::optional{0x50220003u} : std::nullopt;
+    }, {}, 2u, policy::intraprocedural_annulled_candidates);
+    if (!missing_target || missing_target->nodes.size() != 2u ||
+        missing_target->nodes[1].boundary != a::e_ee_boundary::missing || missing_target->nodes[1].word)
+    {
+        return 15;
+    }
     return 0;
 }
