@@ -300,3 +300,36 @@ Original four-ELF archive SHA-256 cac25790dfc8f25314b2b391f93213643e9dbc57ba8871
 Omit-Europe seven structural and one incoming-similarity reproduction; omit-beta and omit-Japan each one structural reproduction. All projected new groups reproduced in combined results without competing assignment. Do not interpret subset-only groups as new four-image correspondences. Preserve earlier six structural and two neighbourhood combined subset misses; this new audit does not reclassify them. Independent reports use the same matcher family, not independent semantic validation.
 
 Residual review: 7072 USA archive entries without complete correspondence (6812 eligible, 10 node-limited, 219 incomplete, 31 outside retained). After separate partial observations, 6521 eligible residuals. Earlier 1549/187 bounded bracket triage was measured before this pass; do not present it as current candidate support after reservations change. Only eleven additions under the conservative policy; large ambiguous/filtered populations and twelve chain/eleven similarity refusals do not justify weakening bounds or forcing assignments. Future separately authorised experiments could use outgoing fixed-call evidence to distinguish duplicate shapes or investigate explicit delay-address alias evidence, with new synthetic controls and bounded resource use. No private executable bytes, raw address lists or reports published. No production changes. Accept bounded graph-change scope and stop.
+
+
+## Outgoing-call anchor diagnostic — 2026-12-08
+
+Initial owner-authorised investigation after [7276f00](https://github.com/twist84/EmotionEngine-Reference/commit/7276f006cc27591119fa5d766aed3b5fd0bd011a). The existing context/iteration passes use original shape plus indexed outgoing and incoming call-anchor observations; structural and linear passes use bracket/topology/body evidence but no actual call target identity. The following independent diagnostic combines exact structural projection and fixed-anchor bracket with the entire ordered sequence of known fixed anchors reached by the serialized external direct-call placeholders. This is not a dynamic call trace, indirect callee recovery or verified function identity.
+
+Local experiment only: reauthenticated tracked-source artifact 16214179280 (SHA-256 4bc8100c6a27677cf2ef233c716f8c87e703d702dbdbab67318e9d7a56a5e70a, outer/inner ZIP CRC clean, embedded revision 1b17ebf2dd1ad51a05ec2548f9df9883062edcd8); comparison confirms only six documentation files changed between 1b17ebf2 and 7276f00. Original private ZIP and historical inventory digests rechecked against accepted pins, ZIP CRC passed, all four extracted ELF bytes equal their original ZIP members; hashes rechecked. Strict GCC 14.2 C++23 O2 -Wall -Wextra -Wpedantic -Werror local diagnostic translation unit built against exact source, no native repository modification. Temporary diagnostic header Git blob 3e08f498b61a39010c212f4d77e08d54fc10fb55, instrumented CLI blob 14c32fb09228849c45cf0ff4e158339107f07903, executable SHA-256 9078d947d7d132cbc05f386f082aa52c96997cdee03bda9185c6f250c31bdf83; temporary source is not checked into the repository. Existing CLI report is emitted unchanged, diagnostic observations separately to private stderr. No new dedicated synthetic fixture or integrated diagnostic gate claimed.
+
+Method: reuse comparison_context::observe_anchors, comparison_structure::project and original per-image nearest fixed anchor maps. Partition all bracketed observations by pair of original anchor IDs and exact projected topology, before filtering any reservations, pointer-only, short or distant candidates. Restrict diagnostic to parents containing every supplied image and same-image competition. Require every serialized direct-call slot of every parent member to resolve to an original fixed anchor (unknown blocks parent, not treated as unequal); nonempty ordered call sequence. Split parent by exact ordered anchor-ID vector, require exactly one member per supplied image, then apply iteration, neighbourhood complete/partial, structural and linear reservations, nonpointer, 4096-byte two-sided distance and minimum eight non-NOP words. Require at least two original normalized shape groups, then existing all-pairs eight-common-word/80-percent longer-body evidence. Count distinct callee anchor IDs separately; repeated calls to one ID do not supply independent distinct-anchor corroboration. No anchor promotion, assignments or partial groups. Probe caps: 1 million observations, 32 million charged topology-plus-call key elements, separate 32 million traversed call slots, 256 million similarity cells. Key charge is an investigation accounting proxy, not a total allocation bound or a production-ready work contract.
+
+| Initial diagnostic outcome | Count |
+| --- | ---: |
+| Observations visited | 76404 |
+| Charged key elements | 21640545 |
+| Traversed serialized call slots | 322514 |
+| Exact topology/bracket partitions | 13029 |
+| Ambiguous parents | 1465 |
+| Ambiguous parents with all images | 1272 |
+| All-image ambiguous, no calls | 660 |
+| All-image ambiguous, unresolved call slots | 534 |
+| All-image ambiguous, fully resolved and nonempty calls | 78 |
+| Exact ordered call-sequence children | 90 |
+| Unique complete children before filtering | 23 |
+| Filtered | 19 |
+| Body comparisons | 4 |
+| Passed body comparison | 4 |
+| Distinct anchor count one | 4 |
+| Distinct anchor count at least two | 0 |
+| DP cells | 27948 |
+
+Four diagnostic groups have 16 unique coordinates, zero overlap with any previous complete/short or neighbourhood partial observation (independent crosswalk against accepted JSON); 4/4 USA entries in the authenticated historical inventory, applied after candidate generation only. Minimum pairwise similarity 92:2, 97:2. Full diagnostic run 7.95 s wall, 266220 KiB peak RSS including unchanged baseline matcher. Full prior report SHA-256 87860b316ec58921ae76d1fbb7acd7ae9e9e76f4438794a05e95a9db32b7b259 reproduced exactly; fresh reversed input and all four independent leave-one-out diagnostic runs reproduce their respective accepted baseline reports byte-for-byte (six exact comparisons including full). Candidate coordinates reproduce 4/4 reversed and 4/4 for each omitted image (16/16 aggregate); no additional subset-only diagnostic groups. Same-matcher repeatability and archived overlap do not establish semantic truth. No new groups assigned and no reduction of the 6521 eligible residual population claimed.
+
+Next examine the 534 unresolved parents separately: keep a position-preserving vector of known fixed-anchor IDs and explicit unknown slots. Unknown cannot discriminate; a potentially compatible unresolved competitor must block a unique claim unless a corresponding known slot demonstrably conflicts. Establish exact work limits and synthetic controls for unknown competitors, order, duplicates, reservations, and one versus multiple distinct anchor IDs before considering any optional matcher. No global all-pairs corpus comparison, arbitrary threshold widening, new anchors, proprietary address/word publication or production change.
