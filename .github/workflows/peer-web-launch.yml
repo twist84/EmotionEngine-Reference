@@ -1,0 +1,48 @@
+name: Optional pinned web-recomp executable lifecycle comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-web-launch.yml'
+      - 'tests/web_launch_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate source and execute isolated loader
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/launch-source"
+          evidence="$RUNNER_TEMP/launch-evidence"
+          mkdir -p "$source" "$evidence"
+          revision=36006f7001ed00bfb3db56916ec21c93274874c9
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/snuri00/ps2-web-recomp/$revision/runtime/src/system.cpp" -o "$source/system.cpp"
+          test "$(git hash-object "$source/system.cpp")" = ae4859be8154fa39ca695b3ab93a2b30d3e5c733
+          sed -n '376,461p' "$source/system.cpp" > "$source/loader.inc"
+          grep -q '^bool load_elf_data(' "$source/loader.inc"
+          grep -q '^bool load_exec(' "$source/loader.inc"
+          test "$(tail -n 1 "$source/loader.inc")" = '}'
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -I"$source" tests/web_launch_peer/probe.cpp -o "$source/probe"
+          "$source/probe" > "$evidence/lifecycle.tsv"
+          test "$(wc -l < "$evidence/lifecycle.tsv")" -eq 10
+          cat "$evidence/lifecycle.tsv"
+          c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -I"$source" tests/web_launch_peer/probe.cpp -o "$source/probe-sanitized"
+          "$source/probe-sanitized" > "$evidence/sanitized.tsv"
+          cmp "$evidence/lifecycle.tsv" "$evidence/sanitized.tsv"
+          sha256sum "$source/system.cpp" "$source/loader.inc" "$source/probe" "$source/probe-sanitized" > "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web-launch-lifecycle-evidence
+          path: ${{ runner.temp }}/launch-evidence
+          retention-days: 7
+          if-no-files-found: error
