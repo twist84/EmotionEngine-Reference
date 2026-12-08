@@ -111,3 +111,5 @@ Phase J extended bounded executable evidence: [J2 discovery and signature compar
 [J4/J5 source and executable audit](analysis/phase-j-emulator-arm64.md): orbum explicitly identifies PCSX2-derived lineage; MAME two exact BSD-3-Clause header models independently exercised, and ARMSX2-derived policy reviewed separately from original AArch64 instruction experiment under QEMU user mode. No full-emulator or physical hardware claim.
 
 Newly resolved J7 source: [mikeakohn/naken_asm](https://github.com/mikeakohn/naken_asm/tree/247c23706909f09bac77c587780b8a826bbda27c), exact branch ref and relevant EE/VU source blobs inventoried in the Phase J source audit. No executable evidence yet.
+
+Phase J additional scoped execution: [Chonky timer and orbum scalar method adapters](analysis/phase-j-emulator-arm64.md) and [actual naken_asm/ps2build DVP outputs](analysis/phase-j-assembler.md), exact previously pinned revisions and explicit dependency shim limitations. No peer code vendored or full emulator claimed.

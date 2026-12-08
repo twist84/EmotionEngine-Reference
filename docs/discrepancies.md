@@ -218,3 +218,7 @@ I8.2 [evidence reconciliation](analysis/phase-i-physical-evidence.md): retain I6
 ## Phase I disposition
 
 [Integrated scoped acceptance](validation/phase-i-acceptance.md) does not resolve the disputed architectural observations above. [Current residual ledger](analysis/phase-i-residual-ledger.md) records reopening criteria and evidence limitations. Retain the EE-019 withdrawal, I6-D1/I6-D2, FINISH conflict and H6-D1/H7-D1 source-only precondition findings. No new physical observation, external submission or architecture change inferred.
+
+## Phase J — scoped additional implementation differences
+
+See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm64.md). Chonky clear-on-compare can assert overflow without natural wrap, and flag/zero-return behavior is enable-dependent in the isolated timer model (52 directed controls). Orbum exact scalar division bodies with a minimal resource adapter leave HI/LO unchanged on divisor zero and call bank-zero methods for DIV1/DIVU1 (324 controls, 180 differences from the explicitly labelled selected-bank/defined-zero comparison policy). These are bounded implementation observations, not new physical EE discrepancies; orbum real dispatch/accessors and hardware timer/zero-divisor semantics remain outside this evidence. No upstream report submitted.
