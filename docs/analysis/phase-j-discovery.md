@@ -50,10 +50,26 @@ Next executable controls: true relinked immediate pairs versus distinct semantic
 
 ### J2.3 executable signature controls and J2.4 scoring
 
-The exact ps2-port-engine signature blob was recovered on retry. Optional `peer-port-signatures.yml` runs only the pinned source file with original synthetic inputs; no external signature database or game code loaded. Seven paired inputs separate relocation-like changes, semantic LUI/GP constants, clobbered definitions, a skipped LUI, branch displacement and length. A separate in-memory name-library sequence tests duplicate source, rival names and withdrawal. Fresh artifact inspection pending.
+The exact ps2-port-engine signature blob was recovered on retry. Optional `peer-port-signatures.yml` runs only the pinned source file with original synthetic inputs; no external signature database or game code loaded. Seven paired inputs separate relocation-like changes, semantic LUI/GP constants, clobbered definitions, a skipped LUI, branch displacement and length. A separate in-memory name-library sequence tests duplicate source, rival names and withdrawal. Fresh artifact inspected below.
 
-`discovery_score.hpp` independently scores externally supplied (image key, aligned start) pairs. Duplicates are counted separately, empty denominators are undefined, and wrong-image matches at the same VA are extra/missing rather than correct. It does not infer truth, extent, function ownership or complete alternate entries. Original native tests cover these boundaries and aggregate input limits. No shared CLI or legacy output changed.
+`discovery_score.hpp` independently scores externally supplied (image key, aligned start) pairs. Duplicates are counted separately, empty denominators are undefined, and wrong-image matches at the same VA are extra/missing rather than correct. It does not infer truth, extent, function ownership or complete alternate entries. Original native tests cover these boundaries and aggregate input limits; integrated Linux and sanitizer gates passed at e6063e1. No shared CLI or legacy output changed.
 
 Initial signature workflow [48024078571](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48024078571) failed in sparse checkout (no fixture ran, no artifact). Exact revision and public repository metadata were rechecked through GitHub; the replacement workflow fetches only the immutable raw file and verifies the pinned Git blob before and after execution. No external database or source import into this repository.
 
 Additional web-recomp source screen: [`recomp/main.cpp`](https://github.com/snuri00/ps2-web-recomp/blob/d8a0a452274447b8e1da984bba1a82f7716e3e8f/recomp/main.cpp), blob `6429a27e23c193cc24b25ead31503834026eff7f`, lines 23–40, 106–137, 301–333: entry input supports named modules, overlay inventory deduplicates exact bytes at the same base, and window-level seeds are pooled before individual analysis. Pooling seeds is candidate generation, not shared identity. [`runtime/src/dispatch.cpp`](https://github.com/snuri00/ps2-web-recomp/blob/d8a0a452274447b8e1da984bba1a82f7716e3e8f/runtime/src/dispatch.cpp), blob `9992ead1d1efaba4f325ee4969cce8b588cb95bd`, lines 127–142, 420–470: missing template entries can be reported by PC and dispatch checks for translated entries. Runtime feedback requires exact image/context association before promoting evidence; PC-only reports are insufficient for same-address overlays. Source-inspected only.
+
+### J2.3 signature comparison — bounded acceptance
+
+[48024450490](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48024450490) at aa80ff2 passed after exact-file retrieval repair. Downloaded artifact 16150438881 (1535 bytes), SHA-256 `2fe9c1c6c562b44d206ba272425f845e3a4e3f51bdfab10a880a44c2627223be` verified against GitHub; ZIP CRC and all 14 input SHA-256 values checked, recomputed all 14 signature digests from the raw reported masked words. Peer source SHA-256 reported `178e7b8ea3631ac46c0cf517686225191c72afd8abfbd7f6540ce722f3417a16`; CI checked pinned Git blob before and after execution. No external signature database read.
+
+| Original paired input | Actual equal signature and normalized words? |
+| --- | --- |
+| Relink-like direct target and HI/LO fields | Yes |
+| Different LUI/ORI semantic constants | Yes |
+| Clobbered LUI definition | No |
+| Unconditionally skipped LUI with later ORI | Yes |
+| Different GP-relative arithmetic immediates | Yes |
+| Different branch displacement | No |
+| Different word count | No |
+
+All seven match independently specified expectations; four name-library observations also match: same-name sources deduplicated, rival name yields no unique result, rival withdrawal restores unique name, full withdrawal removes it. Three distinct semantic/provenance counterexamples produce equal normalized words (not digest collisions). This supports retaining relocation-backed shape and separate identity evidence; it is not proof of semantic equivalence, actual retail naming accuracy, or a peer execution defect. J2.4 native image-keyed start scoring tested in both integrated and sanitizer 136-test gates. Fixed-stride transfer and executable overlay/feedback work remain open.
