@@ -144,8 +144,8 @@ Owner-authorised code audit, separate from architectural research. See [audit le
 
 | Batch | Scope | Status |
 | --- | --- | --- |
-| CA1 | Exact source, standalone public headers, compiler and CLI resource/error handling | First findings reproduced; full exact-source checks pending |
-| CA2 | ELF/debug and discovery bounds, provenance and work budgets | Queued |
+| CA1 | Exact source, standalone public headers, compiler and CLI resource/error handling | Audit complete: 152/152 standalone headers, five reproduced findings; fixes pending |
+| CA2 | ELF/debug and discovery bounds, provenance and work budgets | Next; ELF fuzz coverage gap identified |
 | CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | Queued |
 | CA4 | Interchange, peer evidence harnesses, build and dependency hygiene | Queued |
 | CA5 | Findings triage, directed regression fixes, integrated acceptance | Queued |

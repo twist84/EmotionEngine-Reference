@@ -17,7 +17,7 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 
 ## Current work — Code audit (authorised)
 
-[Code audit](docs/analysis/code-audit.md) at d6aa3b19: verified unchanged 141 include blobs (136 standalone headers and five generated tables) and seven CLI sources against the earlier archive. Local GCC 14.2 136/136 isolated header checks, ee-elf strict O0/O3 pass; O1 warning-as-error reproduced. Four CLI robustness findings reproduced with original synthetic fixtures (output flush status, inconsistent name and IRX aggregate limits, repeated discarded-symbol name work). No native changes yet. Added optional test-only audit helper and requested exact tracked-source archive through CI. Next obtain/verify archive, check remaining 16 headers and run whole-tree source audit; then review fixes, add negative regression coverage, and run integrated gates. Preserve Phase L scope, Windows deferral and version-1 interfaces.
+[Code audit](docs/analysis/code-audit.md), baseline d6aa3b19. [4c88278](https://github.com/twist84/EmotionEngine-Reference/commit/4c8827855a90bfdfd343c58e61c3f94fe8f096b0) exact tracked-source artifact 16171686271 verified; local GCC 14.2 152/152 isolated public headers pass, ee-elf strict O0/O3 pass, O1 warning-as-error reproduced. Release ee-elf digest matches previous measured binary. Checked-in audit helper reproduced all four CLI robustness findings. CA-001–005 open; CA-006 fuzz coverage gap recorded. Integrated 48069302721 passed. CA1 scoped complete; next CA2 parser/discovery audit and bounded fuzz expansion, then CA3/CA4 and targeted fixes/integrated acceptance (CA5). No production changes. Preserve Windows deferral, Phase L boundaries and interface versions.
 
 ## Validation and private inputs
 
