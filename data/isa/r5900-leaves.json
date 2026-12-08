@@ -5299,16 +5299,16 @@
           "field": "rd"
         },
         {
-          "name": "rs",
-          "kind": "gpr",
-          "access": "read",
-          "field": "rs"
-        },
-        {
           "name": "rt",
           "kind": "gpr",
           "access": "read",
           "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
         }
       ],
       "effect_hints": [],
@@ -5328,16 +5328,16 @@
           "field": "rd"
         },
         {
-          "name": "rs",
-          "kind": "gpr",
-          "access": "read",
-          "field": "rs"
-        },
-        {
           "name": "rt",
           "kind": "gpr",
           "access": "read",
           "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
         }
       ],
       "effect_hints": [],
@@ -5907,16 +5907,16 @@
           "field": "rd"
         },
         {
-          "name": "rs",
-          "kind": "gpr",
-          "access": "read",
-          "field": "rs"
-        },
-        {
           "name": "rt",
           "kind": "gpr",
           "access": "read",
           "field": "rt"
+        },
+        {
+          "name": "rs",
+          "kind": "gpr",
+          "access": "read",
+          "field": "rs"
         }
       ],
       "effect_hints": [],

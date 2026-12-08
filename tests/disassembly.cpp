@@ -53,5 +53,24 @@ int main()
             return 9;
         }
     }
+    // EE-ISA pp.262,265,268: data source rt precedes shift-count rs.
+    for (const auto base : {0x70000089u, 0x700000c9u, 0x700000e9u})
+    {
+        const auto decoded = ee::decode_ee(base | (1u << 21u) | (2u << 16u) | (3u << 11u));
+        if (!decoded.instruction)
+        {
+            return 10;
+        }
+        const auto operands = ee::instruction_operands(*decoded.instruction);
+        if (operands.size() != 3u || operands[0].name != "rd" ||
+            operands[1].name != "rt" || operands[2].name != "rs" ||
+            ee::extract_operand(decoded.raw, operands[0]) != 3u ||
+            ee::extract_operand(decoded.raw, operands[1]) != 2u ||
+            ee::extract_operand(decoded.raw, operands[2]) != 1u ||
+            ee::disassemble(decoded).text != std::string(decoded.instruction->name) + " r3, r2, r1")
+        {
+            return 11;
+        }
+    }
     return 0;
 }
