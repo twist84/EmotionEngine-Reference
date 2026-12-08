@@ -70,6 +70,17 @@ def similar_image(base, change=0, unrelated=False):
     return data
 
 
+def long_image(base, count):
+    data = image(base)
+    words = [0x24420001] * count + [0x03e00008, 0]
+    size = len(words) * 4
+    data.extend(bytes(max(0, 336 + size - len(data))))
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into(f"<{len(words)}I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -151,6 +162,24 @@ def main():
         paths[1].write_bytes(similar_image(0x2000, unrelated=True))
         negative = json.loads(subprocess.check_output(similar_cmd, timeout=30))
         assert not negative["similarity"]["partitions"]
+        for count, limit in ((300, 512), (600, 1024)):
+            paths[0].write_bytes(long_image(0x1000, count))
+            paths[1].write_bytes(long_image(0x2000, count))
+            pair = [str(paths[0]), str(paths[1])]
+            default_raw = subprocess.check_output([tool, *pair], timeout=30)
+            assert default_raw == subprocess.check_output([tool, "--max-nodes=256", *pair], timeout=30)
+            default = json.loads(default_raw)
+            assert all(base in info["node_limited"] for base, info in zip((0x1000, 0x2000), default["images"]))
+            larger_raw = subprocess.check_output([tool, f"--max-nodes={limit}", *pair], timeout=30)
+            larger = json.loads(larger_raw)
+            assert larger["max_nodes"] == limit
+            assert larger_raw == subprocess.check_output([tool, f"--max-nodes={limit}", *pair], timeout=30)
+            assert any(group["words"] == count + 2 and
+                       {(m["image"], m["entry"]) for variant in group["exact_variants"] for m in variant} ==
+                       {(0, 0x1000), (1, 0x2000)} for group in larger["groups"])
+        for flags in (("--max-nodes=0",), ("--max-nodes=2048",), ("--max-nodes=512", "--max-nodes=1024")):
+            failed = subprocess.run([tool, *flags, *pair], capture_output=True, timeout=30)
+            assert failed.returncode != 0 and not failed.stdout
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout

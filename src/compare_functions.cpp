@@ -17,7 +17,7 @@ namespace elf = ee_reference::elf;
 
 namespace
 {
-constexpr std::size_t max_images = 8u, max_nodes = 256u;
+constexpr std::size_t max_images = 8u, default_max_nodes = 256u;
 constexpr std::size_t max_input = 256u * 1024u * 1024u;
 constexpr std::size_t max_mapping_work = 16000000u, max_key_words = 32000000u;
 using t_key = std::vector<std::uint32_t>;
@@ -43,7 +43,7 @@ using t_groups = std::map<t_key, s_group>;
 
 bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
     t_groups& groups, std::size_t& key_budget, bool context, comparison_addresses::t_groups* addresses,
-    comparison_addresses::t_strings& strings)
+    comparison_addresses::t_strings& strings, std::size_t max_nodes)
 {
     const auto audit = a::audit_entry_candidates(file, {}, a::e_pointer_scan_policy::include_mixed_wax);
     if (!audit)
@@ -53,7 +53,7 @@ bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
     image.retained = audit->retained;
     image.withheld = audit->withheld;
     image.conflicts = audit->conflicts;
-    auto mapping_budget = max_mapping_work;
+    auto mapping_budget = max_nodes == default_max_nodes ? max_mapping_work : 2u * max_mapping_work;
     comparison_addresses::t_cache text_cache;
     const auto cost = std::size_t{file.header().phnum};
     for (const auto& entry : audit->records)
@@ -176,7 +176,7 @@ void write_addresses(const std::vector<std::uint32_t>& entries)
 
 void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context,
     const comparison_addresses::t_groups* addresses, std::size_t strings,
-    const comparison_similarity::s_report* similarity)
+    const comparison_similarity::s_report* similarity, std::size_t max_nodes)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -236,6 +236,8 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
 int run_cli(int argc, char** argv)
 {
     bool context = false, addresses = false, similar = false;
+    std::size_t max_nodes = default_max_nodes;
+    bool nodes_selected = false;
     int first_image = 1;
     for (; first_image < argc; ++first_image)
     {
@@ -252,6 +254,18 @@ int run_cli(int argc, char** argv)
         {
             similar = true;
         }
+        else if (flag.starts_with("--max-nodes="))
+        {
+            if (nodes_selected || (flag != "--max-nodes=256" && flag != "--max-nodes=512" &&
+                flag != "--max-nodes=1024"))
+            {
+                std::cerr << "error: specify one walk limit (256, 512 or 1024)\n";
+                return 1;
+            }
+            nodes_selected = true;
+            max_nodes = flag == "--max-nodes=1024" ? 1024u :
+                flag == "--max-nodes=512" ? 512u : default_max_nodes;
+        }
         else
         {
             break;
@@ -260,7 +274,7 @@ int run_cli(int argc, char** argv)
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
@@ -268,7 +282,7 @@ int run_cli(int argc, char** argv)
     comparison_addresses::t_groups address_groups;
     comparison_addresses::t_strings strings;
     auto input_budget = max_input;
-    auto key_budget = max_key_words;
+    auto key_budget = max_nodes == default_max_nodes ? max_key_words : 2u * max_key_words;
     for (std::size_t i = 0u; i < images.size(); ++i)
     {
         std::ifstream stream(argv[i + static_cast<std::size_t>(first_image)], std::ios::binary | std::ios::ate);
@@ -290,7 +304,7 @@ int run_cli(int argc, char** argv)
         const auto file = elf::c_file::open(bytes);
         if (!file || file->header().kind() != elf::e_file_kind::executable ||
             !collect(*file, i, images[i], groups, key_budget, context || similar,
-                addresses ? &address_groups : nullptr, strings))
+                addresses ? &address_groups : nullptr, strings, max_nodes))
         {
             std::cerr << "error: unsupported, malformed or excessive discovery input\n";
             return 3;
@@ -299,7 +313,8 @@ int run_cli(int argc, char** argv)
     std::optional<comparison_similarity::s_report> similarity;
     if (similar)
     {
-        similarity = comparison_similarity::observe(groups, images.size());
+        similarity = comparison_similarity::observe(groups, images.size(),
+            max_nodes == default_max_nodes ? comparison_similarity::max_cells : 4u * comparison_similarity::max_cells);
         if (!similarity)
         {
             std::cerr << "error: similarity work limit exceeded\n";
@@ -308,7 +323,7 @@ int run_cli(int argc, char** argv)
     }
     std::cout.imbue(std::locale::classic());
     write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size(),
-        similarity ? &*similarity : nullptr);
+        similarity ? &*similarity : nullptr, max_nodes);
     return 0;
 }
 }

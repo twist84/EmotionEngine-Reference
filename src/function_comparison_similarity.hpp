@@ -69,7 +69,8 @@ inline std::optional<std::size_t> common_words(const t_words& left, const t_word
 }
 
 template<typename t_groups>
-std::optional<s_report> observe(const t_groups& groups, std::size_t image_count)
+std::optional<s_report> observe(const t_groups& groups, std::size_t image_count,
+    std::size_t cell_limit = max_cells)
 {
     const auto anchors = comparison_context::observe_anchors(groups, image_count);
     std::map<t_context, std::vector<s_candidate>> contexts;
@@ -114,7 +115,7 @@ std::optional<s_report> observe(const t_groups& groups, std::size_t image_count)
     }
     s_report report;
     report.contexts = contexts.size();
-    auto remaining = max_cells;
+    auto remaining = cell_limit;
     for (auto& [incoming, members] : contexts)
     {
         if (members.size() < 2u || members.size() > image_count)
@@ -160,7 +161,7 @@ std::optional<s_report> observe(const t_groups& groups, std::size_t image_count)
             report.partitions.push_back({incoming, std::move(members), minimum});
         }
     }
-    report.cells = max_cells - remaining;
+    report.cells = cell_limit - remaining;
     return report;
 }
 

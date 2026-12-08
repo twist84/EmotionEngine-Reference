@@ -37,3 +37,28 @@ Optional `--addresses` matches ordinary adjacent LUI and same-register ADDIU/ORI
 ## Incoming-anchor modified-body similarity — 2026-12-08
 
 Optional `--similar` shares fixed anchor extraction with context refinement. Non-pointer-only candidates from non-complete-unique base groups, identical nonempty incoming caller-anchor/ordinal vectors, one per image and at least two different base shapes. LCS over observed walk-order ordinary/delay words excluding zero NOP, masking J/JAL fields only; every pair must share at least eight words and >=80% of longer non-NOP length. 64M aggregate cells, no transitive promotion or all-pairs corpus search. Strict local GCC 14.2 build, standalone header compile and synthetic changed-literal/identical-context positive (90%), unrelated-body negative, deterministic and prior-output parity passed. Four original ELF inputs: 1183 incoming contexts, 1055 compared buckets, 47160751 DP cells, 855 all-four and one three-image similarity partition; all 855 are disjoint from previous all-four unique shape/context/address groups and all USA members occur in archived production entries. 342 all-four partitions have minimum score >=95. Combined non-short four-image groups: 4412 base, 249 context, one linked-text, 855 similarity = 5517 (22068 distinct image/entry coordinates), 4867 USA archived matches (3794+217+1+855); separately 138 context short groups. Full combined run 4.57 s, 147164 KiB peak RSS, all previous report fields exactly equal. Counts are candidate evidence, not independently verified correspondences; archive membership corroborates entries, not cross-region identity. No private address lists or code published. Integrated gate pending.
+
+## Extended walk comparison — 2026-12-08
+
+Optional `--max-nodes=256|512|1024` keeps 256 as the default and the discovery audit policy unchanged. Larger comparison walks use explicit aggregate caps: 32M mapping work per image, 64M signature words, 256M similarity DP cells. Initial runs with old ceilings refused (512 similarity cells, 1024 aggregate discovery); no partial reports emitted. Strict GCC 14.2 -O2 local compilation and complete synthetic CLI test passed, including 300/600 linear-node fixtures, deterministic output and invalid/repeated option refusal. Four private images, all optional sections enabled; 256 report byte-identical to prior comparison. No full current-tree build or proprietary publication.
+
+| Metric | 256 | 512 | 1024 |
+| --- | ---: | ---: | ---: |
+| Eligible across four | 73702 | 75641 | 76404 |
+| Node-limited across four | 3174 | 1159 | 371 |
+| Incomplete across four | 20436 | 20512 | 20537 |
+| Fixed anchors | 3977 | 4011 | 4020 |
+| Non-short unique base groups | 4412 | 4454 | 4464 |
+| Non-short unique context duplicate groups | 249 | 254 | 254 |
+| Unique linked-text groups | 1 | 1 | 1 |
+| Unique all-four similarity groups | 855 | 899 | 997 |
+| Deduplicated all-four non-short union | 5517 | 5608 | 5716 |
+| New disjoint groups vs 256 | 0 | 91 | 199 |
+| Prior groups lost vs 256 | 0 | 0 | 0 |
+| Conflicting member coordinates | 0 | 0 | 0 |
+| USA members in archived inventory | 4867 | 4950 | 5056 |
+| DP cells | 47160751 | 85166689 | 145713028 |
+| Wall seconds | 4.85 | 5.49 | 6.33 |
+| Peak RSS KiB | 147168 | 174800 | 201452 |
+
+At 1024 eligible per image 19154/19124/19076/19050, node-limited 102/89/85/95, incomplete 5017/5081/4946/5493 (USA/Europe/beta/Japan). Coordinate-set comparison (not ordinal comparison) confirms all 5517 prior groups remain and all 199 additions are disjoint from prior groups. All counts provisional, not semantic proof or an independently verified function inventory. Address and similarity Linux/sanitizer gates passed, Windows pending at inspection. New integrated gates pending. Next investigate cautious iterative anchors with provenance and non-conflicting assignments; no automatic promotion to discovery ground truth.
