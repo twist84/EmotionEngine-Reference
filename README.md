@@ -104,4 +104,6 @@ The scalar audit now has independent primary pattern evidence for all 267 curren
 
 [Post-Phase L correctness and maintainability review](docs/validation/code-review-acceptance.md): all nine review findings addressed; final native Linux and ASan/UBSan suites passed 155/155, both consumer modes and 816/816 historical comparisons. Expanded bounded fuzzing passed. Accepted: 152/152 standalone headers, 9/9 strict CLI optimisation builds and 10/10 synthetic CLI byte-parity comparisons; architectural evidence boundaries remain unchanged.
 
-Current ordinary CI runs on Linux and Windows; Windows was reinstated on 2026-12-08 after the code review. Fresh Windows validation is pending; the review acceptance above records the original tested scope.
+Current ordinary CI runs on Linux; Windows was reinstated and then deferred again by owner direction on 2026-12-08. Retain Windows compatibility and platform-specific validation; historical results apply only to their tested revisions.
+
+[Phase M — Zword consolidation](docs/roadmap.md#phase-m--zword-ps2-specific-consolidation): M1–M3 scoped accepted, M4 actual pinned decoder comparison and primary-confirmed packed variable-shift operand order correction validated; [M4.4 offline operand evidence](docs/analysis/phase-m4-zword-decoder.md#m44--offline-typed-operand-projections) locally reproduced with integrated parser-control gate pending. No mandatory Rust dependency or execution-equivalence claim.

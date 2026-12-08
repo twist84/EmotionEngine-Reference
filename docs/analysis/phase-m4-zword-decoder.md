@@ -64,3 +64,42 @@ Canonical VCALLMSR 4a00d839 peer unknown; all 16 low fs directed variants recogn
 ## M4.3 — Reference packed shift operand order correction
 
 Scoped local operand review of all peer-recognized native r5900:mmi* rows matching primary fixed fields (1643 rows). Compare ordered explicit GPR raw indices against peer text numeric ABI aliases, treating only six product-family mnemonics' omitted zero rd as a separate category. Before correction: 1538 ordered matches, 66 omitted-zero destination aliases, 39 different. All 39 are PSLLVW, PSRLVW, PSRAVW, with reversed source order. Direct rendered [EE-ISA v6.0](https://docs.alexrp.com/mips/ee_insns.pdf) printed pp.262,265,268 reviewed on 2026-12-08; all three use rd, rt, rs, with rt data and rs shift count. Corrected source JSON operand order and regenerated instructions.inc; raw field coordinates, access, identities, selectors and execution semantics unchanged. Justified version-1 text/array ordering correction documented, not a schema bump. Three distinct-register disassembly regressions added to existing test. Local strict GCC 14.2 disassembly fixture and generator --check passed. Rebuilt exact-source native corpus with just the correction, reused unchanged peer stream: 1577 ordered matches, 66 omitted-zero aliases, zero differences. 60 full native rows changed (20 per identity, including identical-register order metadata); only text and operand order changed, all other fields and word set unchanged. Corrected native JSONL SHA-256 209eba353f38f84c8f42811028397b785929266c2e6dc5f15749e62388d60d11. Expected local corrected Git blobs: r5900-leaves.json ea623b03331cdafa47276e15e8e9f2a8d3f18f77, instructions.inc 5913733edc262ee90b62816ba9986af7bb8dc04c, disassembly.cpp bb3908e794db155468c521214e2c0240f4b02a84. Integrated validation pending. No peer changes or submission. MMI comparison concerns explicit ordered GPRs only (not immediate, implicit state, memory or execution). Further scalar/COP numeric operand and primary contextual review next; do not claim complete operand/effect equivalence.
+
+## M4.3 integrated acceptance — 2026-12-08
+
+Exact implementation [2194f561](https://github.com/twist84/EmotionEngine-Reference/commit/2194f561baed2952e0cfc52cdbb1f888a055eb77): [Reference validation 48116757469](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48116757469) job 147656145274, [Linux 48116757629](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48116757629) job 147656150372 and [ASan/UBSan 48116757462](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48116757462) job 147656147024 all passed. Integrated and sanitizer CTest 161/161 each, including disassembly and Zword fixture; installed/embedded 1/1 each; Linux historical scalar/MMI 816/816; generated table and metadata steps successful. Actual job logs inspected. Existing known historical floating-point mismatch remains unchanged. Source artifact 16193027311 SHA-256 188639287292ecabf43e4549d7cb969e24c54427e2c7430c86c9b261767df4ab; sanitizer artifact 16193961281 SHA-256 f240caf28d4861d6c0798e84807701e8adf3801e5607e15835e34226f3a45f33. Both independently hashed and ZIP CRC verified, exact source inner ZIP CRC and revision comment checked, sanitizer revision marker and CTest log checked. Windows deferred. Exact local GCC 14.2 strict C++23 O2 corpus regenerated 20866 words/387 identities and reproduced corrected SHA-256 209eba353f38f84c8f42811028397b785929266c2e6dc5f15749e62388d60d11.
+
+## M4.4 — Offline typed operand projections
+
+Reuse peer artifact 16190294978 without new Rust execution. Outer digest and ZIP CRC independently rechecked; original mnemonic comparator reproduced original report byte-for-byte. New tests/compare_zword_operands.py uses existing bounded sorted-set loader and mnemonic classifier, native structured operands, and explicit parsing of the peer's retained text (the peer observer has no typed operand array). Native text is not parsed. It preserves separate original mnemonic relation, fixed-field status, six contextual statuses and support status on every row. Input SHA-256 values accompany the report. Unknown/unmatched and outside-fixed-field rows are retained rather than coerced into matches. This is optional offline Python evidence tooling consistent with the existing comparator; native code, runtime/package dependencies and version-1 interchange are unchanged.
+
+| Relation | Words |
+| --- | ---: |
+| Numeric match | 7249 |
+| Explicitly normalised projection | 1440 |
+| Signed encoded-value policy | 8 |
+| Common recognition outside reviewed fixed fields | 144 |
+| Native only | 10629 |
+| Neither | 1396 |
+
+8697 common-recognised rows matching reviewed fixed fields were compared; 144 other common rows are all outside (not unreviewed). No remaining unexplained operand projection differences in this subset under the stated policies. Of the 7249 numeric matches, 22 have at least one contextual outside status: CTC1 11, CFC1 5, four branch-link source cases, PSRLH and PSRAH one each. They are not legal-instruction claims.
+
+| Group | Numeric | Normalised | Encoded policy |
+| --- | ---: | ---: | ---: |
+| Scalar/other | 3712 | 73 | 8 |
+| MMI | 1561 | 82 | 0 |
+| COP0 | 118 | 0 | 0 |
+| COP1 | 139 | 376 | 0 |
+| Scalar COP2 | 218 | 166 | 0 |
+| COP2 macro | 1501 | 743 | 0 |
+
+Numeric projection normalises ABI GPR names and decimal/hex notation, checks explicit operand order and register kind, memory base and displacement, branch/jump absolute text and separately recorded peer target, VF component/mask and VI address updates. Policy notes are nonexclusive: 1242 mnemonic rendering, 88 omitted zero product destinations (66 MMI), 48 encoded biased shifts, 27 VCALLMS byte addresses versus native instruction-pair units, 66 high COP2 control indices printed as VI, ten PMFHL layouts in suffix, two implicit SYNC types, one zero NOP, eight MTSAB/MTSAH signed versus unsigned encoded values (kept as a distinct relation, not numeric equality). Raw immediate widths/effective widths remain native metadata, not peer-measured execution widths. Zero destination masks omit the peer suffix; native .0 is a rendering choice. COP1 ACC is implicit for the compared scalar forms; no implicit effect equivalence asserted. VCALLMSR canonical remains peer-unknown and is not normalised to low VI forms. Specialized COP0 coverage remains the earlier independent classifier result (43 reviewed field forms, 16 peer missing). VISWR one-hot legality still unresolved. Retain raw streams for complete text, operands and opaque effects, rather than replacing them with normalized output.
+
+Reproduction (in exact source, extract the original M4.2 artifact to a temporary directory, replace ART with its path):
+```sh
+c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/zword_corpus.cpp -o /tmp/zword-corpus
+cut -f1 "$ART/base.tsv" | /tmp/zword-corpus > /tmp/native-corrected.jsonl
+python -W error tests/compare_zword_operands.py --native /tmp/native-corrected.jsonl --peer "$ART/peer.jsonl" --report /tmp/zword-operands.json
+python -W error tests/test_compare_zword_operands.py
+```
+Local repeated report byte-identical, SHA-256 7dee3b23d4cec8553d8d9cc4d91e78d4d580c58ba00c102dca26eab57bdc175f. Comparator Git blob c6a7db2e2e6f467665b2642701d5edad1b06351d, test blob 0121ec33f3cc6cc420235d0f8b98083e6228683a. Five independent original parser test groups passed; additional real-stream row mutations detected swapped GPR, VI immediate and interlock differences, and preserved the signed MTSAB policy. Standard Linux workflow runs the small parser controls without a peer rebuild. New ordinary CI pending; final scoped acceptance to follow. No new primary claims or native corrections from M4.4.
