@@ -25,14 +25,35 @@ TARGETS = {
 
 # Recognize only specific operator shapes in the pinned INTC source.
 # No control-flow, build configuration or operand equivalence inference.
+# Accept explicit object/member qualifiers and parentheses, without
+# treating arbitrary references as matching register operands.
+STAT = r"\bI_STAT_Reg\b(?:\s*(?:\.|->)\s*\w+)*"
+MASK = r"\bI_MASK_Reg\b(?:\s*(?:\.|->)\s*\w+)*"
 INTC_PATTERNS = {
-    "status_clear_compound": r"\bI_STAT_Reg\s*&=\s*~",
-    "status_clear_assignment": r"\bI_STAT_Reg\s*=\s*I_STAT_Reg\s*&\s*~",
-    "mask_toggle_compound": r"\bI_MASK_Reg\s*\^=",
-    "mask_toggle_assignment": r"\bI_MASK_Reg\s*=\s*I_MASK_Reg\s*\^",
-    "pending_status_mask": r"\bI_STAT_Reg\s*&\s*I_MASK_Reg\b|\bI_MASK_Reg\s*&\s*I_STAT_Reg\b",
-    "raise_status_compound": r"\bI_STAT_Reg\s*\|=",
+    "status_clear_compound": STAT + r"\s*&=\s*\(*\s*~",
+    "status_clear_assignment": STAT + r"\s*=\s*\(*\s*" + STAT + r"\s*\)*\s*&\s*\(*\s*~",
+    "mask_toggle_compound": MASK + r"\s*\^=",
+    "mask_toggle_assignment": MASK + r"\s*=\s*\(*\s*" + MASK + r"\s*\)*\s*\^",
+    "pending_status_mask": STAT + r"\s*\)*\s*&\s*\(*\s*" + MASK + "|" + MASK + r"\s*\)*\s*&\s*\(*\s*" + STAT,
+    "raise_status_compound": STAT + r"\s*\|=",
 }
+
+# Only operator categories and line coordinates; do not emit source text.
+# This makes unrecognized syntactic forms visible for a follow-up review.
+def intc_register_shapes(source):
+    rows = []
+    for number, line in enumerate(source.splitlines(), 1):
+        if not (210 <= number <= 365):
+            continue
+        registers = []
+        for label, pattern in (("status", STAT), ("mask", MASK)):
+            registers.extend({"register": label,
+                              "member_qualified": bool(re.search(r"\.|->", m.group()))}
+                             for m in re.finditer(pattern, line, re.IGNORECASE))
+        if registers:
+            operators = re.findall(r"&=|\^=|\|=|==|!=|&&|\|\||<<|>>|->|[&^|~=]", line)
+            rows.append({"line": number, "registers": registers, "operators": operators})
+    return rows
 
 
 def intc_operator_screen(raw):
@@ -41,9 +62,10 @@ def intc_operator_screen(raw):
     source = raw.decode("latin-1")
     source = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: "\n" * m.group().count("\n"),
                     source, flags=re.DOTALL)
-    return {key: [source.count("\n", 0, match.start()) + 1
-                  for match in re.finditer(pattern, source, re.IGNORECASE)]
-            for key, pattern in INTC_PATTERNS.items()}
+    return {"matches": {key: [source.count("\n", 0, match.start()) + 1
+                             for match in re.finditer(pattern, source, re.IGNORECASE)]
+                        for key, pattern in INTC_PATTERNS.items()},
+            "register_shapes": intc_register_shapes(source)}
 
 
 def screen(archive, inventory):

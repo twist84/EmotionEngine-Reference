@@ -118,3 +118,7 @@ Compose the existing bounded transport and GIF batch candidates without adding a
 ## K4.3 — Flat chain to frame retirement and explicit completion witness
 
 Extend original K4.2 test with an END tag and three payload qwords carrying both PATH2 frames plus NOP suffix. Use actual existing flat chain plan, VIF/GIF frame acceptance, local NOP retirement, then independently supplied DMA disposition. EOP and a drained transport do not themselves publish completion. Pending/rejected/cancelled preserve channel and D_STAT; explicit completion clears STR and raises channel 1, then the separate documented COP0 eligibility projection observes IP3. Repeated stale publication refuses. Distinct VIF0 and IRQ-flag negative fixtures. No automatic scheduling or hardware acceptance inference. New gates pending.
+
+### Narrow INTC operator screen retry
+
+[48052100538](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48052100538) at ff068e3 passed the archive screen, artifact 16164050947, ZIP SHA-256 `5e39b6795d54c3895c42eea4fa300c5e03d67767178b21bdbd2ab27eb884fb11`, source-screen JSON `627eacca5411d46f51f5de89d013638b4cb30c915cab2862b129e629376ea279`. Verified CRC/digest, unchanged six records and inventory. All six initial unqualified operator patterns returned empty; no semantic inference. Expand to qualified register member forms and parenthesized operands; retain operator categories/coordinates for otherwise unrecognized forms, not raw source. Optional rerun pending.
