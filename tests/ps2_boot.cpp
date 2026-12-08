@@ -135,5 +135,134 @@ int main()
     image.resize(31 * sector);
     expect(image, e_status::malformed, "truncated volume");
     expect(t_image(32 * 2352), e_status::unsupported, "unsupported layout");
+    // Independent coordinates for the fixed original directory layout.
+    constexpr std::size_t config_record = root + 68;
+    constexpr std::size_t bin_record = config_record + 46;
+    constexpr std::size_t target_record = subdir + 68;
+    image = make_image();
+    image[config_record + 33] = 'X';
+    expect(image, e_status::missing_config, "missing root config");
+    image = make_image();
+    record(image, bin_record + 36, "system.cnf;2", 29, 16);
+    expect(image, e_status::ambiguous, "duplicate root config");
+    image = make_image("BOOT2=cdrom0:/GAME.ELF;1");
+    record(image, bin_record + 36, "GAME.ELF;1", 24, 37, 0, 1);
+    const auto root_boot = inspect(image);
+    check(root_boot.status == e_status::resolved && root_boot.target &&
+        root_boot.target->byte_offset() == executable && root_boot.target_path == "/GAME.ELF;1", "root target");
+    image = make_image();
+    both(image, bin_record + 2, 20, 4);
+    expect(image, e_status::malformed, "directory cycle");
+    image = make_image();
+    both(image, subdir + 34 + 2, 21, 4);
+    expect(image, e_status::malformed, "wrong parent directory");
+    image = make_image();
+    image[subdir + 200] = 1;
+    expect(image, e_status::malformed, "nonzero after padding");
+    image = make_image();
+    image[target_record + 43] = 1;
+    expect(image, e_status::malformed, "identifier pad");
+    image = make_image();
+    image[target_record + 26] = 1;
+    expect(image, e_status::unsupported, "interleaved target");
+    image = make_image();
+    image[target_record + 25] = 4;
+    expect(image, e_status::unsupported, "associated target");
+    image = make_image();
+    both(image, target_record + 28, 2, 2);
+    expect(image, e_status::unsupported, "nonlocal extent");
+    image = make_image();
+    both(image, target_record + 2, 0xffffffffu, 4);
+    expect(image, e_status::malformed, "extended attribute arithmetic");
+    image = make_image();
+    both(image, target_record + 2, 30, 4);
+    both(image, target_record + 10, 2048, 4);
+    expect(image, e_status::resolved, "last block exact end");
+    both(image, target_record + 10, 2049, 4);
+    expect(image, e_status::malformed, "last block plus one");
+    image = make_image();
+    both(image, config_record + 10, 2049, 4);
+    expect(image, e_status::resource_limit, "oversized config stops before path inspection");
+    image = make_image(std::string(2049, 'X'));
+    both(image, config_record + 2, 28, 4);
+    expect(image, e_status::resource_limit, "config byte limit");
+    std::string deep = "BOOT2=cdrom0:/";
+    for (std::size_t i = 0; i < max_components; ++i)
+    {
+        deep += "D/";
+    }
+    deep += "X;1";
+    expect(make_image(deep), e_status::resource_limit, "path depth limit");
+    image = make_image();
+    image[pvd + sector] = 0;
+    expect(image, e_status::malformed, "missing terminator");
+    image = make_image();
+    image.resize((16 + max_descriptors) * sector);
+    for (std::size_t i = 17; i < 16 + max_descriptors; ++i)
+    {
+        descriptor(image, i * sector, 0);
+    }
+    expect(image, e_status::resource_limit, "descriptor limit");
+    image = make_image();
+    both(image, pvd + 128, 1024, 2);
+    expect(image, e_status::unsupported, "logical block geometry");
+    image = make_image();
+    both(image, pvd + 120, 2, 2);
+    expect(image, e_status::unsupported, "multi volume");
+    const auto cooked = make_image();
+    t_image raw(32 * 2352);
+    for (std::size_t i = 0; i < 32; ++i)
+    {
+        const auto start = i * 2352;
+        std::fill_n(raw.begin() + static_cast<std::ptrdiff_t>(start + 1), 10, 0xff);
+        raw[start + 15] = 1;
+        std::copy_n(cooked.begin() + static_cast<std::ptrdiff_t>(i * sector), sector,
+            raw.begin() + static_cast<std::ptrdiff_t>(start + 16));
+    }
+    expect(raw, e_status::unsupported, "raw mode1 geometry");
+    const auto original = inspect(cooked);
+    for (unsigned i = 0; i < 16; ++i)
+    {
+        const auto again = inspect(cooked);
+        check(again.status == original.status && again.primary_descriptor_offset == original.primary_descriptor_offset &&
+            again.target && original.target && again.config && original.config && again.declaration && original.declaration &&
+            again.target->record_offset == original.target->record_offset &&
+            again.target->extent_lba == original.target->extent_lba && again.target->data_lba == original.target->data_lba &&
+            again.target->byte_length == original.target->byte_length && again.target_path == original.target_path &&
+            again.config->record_offset == original.config->record_offset && again.config->byte_offset() == original.config->byte_offset() &&
+            again.config->byte_length == original.config->byte_length && again.declaration->image_offset == original.declaration->image_offset &&
+            again.declaration->config_offset == original.declaration->config_offset && again.declaration->bytes == original.declaration->bytes &&
+            again.declaration->path == original.declaration->path, "deterministic repeat");
+    }
+    // Directory size and record work limits are independent.
+    image = make_image();
+    constexpr std::uint32_t large_dir = static_cast<std::uint32_t>(max_directory_bytes) + 2048;
+    constexpr std::uint32_t large_lba = 32;
+    constexpr std::uint32_t large_blocks = large_lba + large_dir / 2048;
+    image.resize(static_cast<std::size_t>(large_blocks) * sector);
+    both(image, pvd + 80, large_blocks, 4);
+    both(image, pvd + 156 + 2, large_lba, 4);
+    both(image, pvd + 156 + 10, large_dir, 4);
+    expect(image, e_status::resource_limit, "directory bytes limit");
+    image = make_image();
+    constexpr std::uint32_t crowded_blocks = 1200;
+    constexpr std::uint32_t crowded_lba = 32;
+    constexpr std::uint32_t crowded_size = crowded_blocks * 2048;
+    image.resize(static_cast<std::size_t>(crowded_lba + crowded_blocks) * sector);
+    both(image, pvd + 80, crowded_lba + crowded_blocks, 4);
+    both(image, pvd + 156 + 2, crowded_lba, 4);
+    both(image, pvd + 156 + 10, crowded_size, 4);
+    const std::size_t crowded = crowded_lba * sector;
+    auto cursor = record(image, crowded, std::string_view("\0", 1), crowded_lba, crowded_size, 2);
+    cursor = record(image, cursor, std::string_view("\1", 1), crowded_lba, crowded_size, 2);
+    for (std::uint32_t i = 0; i <= max_records; ++i)
+    {
+        if (cursor % sector + 34 > sector)
+        {
+            cursor += sector - cursor % sector;
+        }
+        cursor = record(image, cursor, "X", 26, 1);
+    }
+    expect(image, e_status::resource_limit, "record work limit");
     return 0;
 }
