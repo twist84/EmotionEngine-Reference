@@ -1,5 +1,7 @@
 #include <ee_reference/vif_transport.hpp>
 
+#include <cstdint>
+
 namespace d = ee_reference::devices;
 using width = d::e_vif_v3_width;
 using status = d::e_vif_v3_status;
@@ -356,6 +358,62 @@ int main()
                 return 39;
             }
         }
+    }
+    // STROW/STCOL use the same complete-payload snapshot contract as MPG.
+    const d::t_vif_vector fixed_values{0x11111111u,0x22222222u,0x33333333u,0x44444444u};
+    const auto before_data = memory;
+    const auto before_code = micro0;
+    for (const auto command : {0x30000000u,0x31000000u})
+    {
+        packet.clear();
+        append(command);
+        for (const auto value : fixed_values)
+        {
+            append(value);
+        }
+        d::s_vif_packet_state separate_state{};
+        const auto separate = d::retire_vif_packet(packet,0u,separate_state,
+            d::e_vif_unit::vif0,memory,micro0);
+        const auto& values = command == 0x30000000u ? separate_state.unpack.row :
+            separate_state.unpack.column;
+        if (!separate || separate->next_offset != 20u || separate->uploaded_pairs != 0u ||
+            values != fixed_values)
+        {
+            return 40;
+        }
+    }
+    // Put the STCOL command and its first word in the preceding ROW storage.
+    // The remaining three source words overlap COL[0..2].
+    d::s_vif_packet_state alias_state{};
+    auto* raw_state = reinterpret_cast<std::uint8_t*>(&alias_state);
+    const auto col_offset = reinterpret_cast<std::uintptr_t>(alias_state.unpack.column.data()) -
+        reinterpret_cast<std::uintptr_t>(&alias_state);
+    const auto row_offset = reinterpret_cast<std::uintptr_t>(alias_state.unpack.row.data()) -
+        reinterpret_cast<std::uintptr_t>(&alias_state);
+    if (col_offset < row_offset + 8u || col_offset + 12u > sizeof(alias_state) ||
+        col_offset - row_offset != sizeof(d::t_vif_vector))
+    {
+        return 41;
+    }
+    const auto input_offset = static_cast<std::size_t>(col_offset - 8u);
+    std::copy(packet.begin(),packet.end(),raw_state + input_offset);
+    const auto alias_input = std::span<const std::uint8_t>(raw_state + input_offset,packet.size());
+    const auto before_row = alias_state.unpack.row;
+    const auto before_column = alias_state.unpack.column;
+    const auto short_col = d::retire_vif_packet(alias_input.first(19u),0u,alias_state,
+        d::e_vif_unit::vif0,memory,micro0);
+    if (short_col || short_col.error() != d::e_vif_packet_error::framing ||
+        alias_state.unpack.row != before_row || alias_state.unpack.column != before_column)
+    {
+        return 42;
+    }
+    const auto actual_col = d::retire_vif_packet(alias_input,0u,alias_state,
+        d::e_vif_unit::vif0,memory,micro0);
+    if (!actual_col || actual_col->next_offset != 20u || actual_col->uploaded_pairs != 0u ||
+        alias_state.unpack.column != fixed_values || alias_state.unpack.row != before_row ||
+        memory != before_data || micro0 != before_code)
+    {
+        return 43;
     }
     packet.clear();
     append(0x03000001u);

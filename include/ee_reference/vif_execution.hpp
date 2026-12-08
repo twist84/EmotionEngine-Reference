@@ -298,11 +298,14 @@ inline std::expected<s_vif_packet_retirement,e_vif_packet_error> retire_vif_pack
     case 0x30u:
     case 0x31u:
         {
-            auto& values = code.command == 0x30u ? state.unpack.row : state.unpack.column;
+            // Read the complete caller-owned payload before publishing any lane.
+            t_vif_vector staged{};
             for (unsigned lane = 0; lane < 4u; ++lane)
             {
-                values[lane] = detail::stream_u32(payload,lane * 4u);
+                staged[lane] = detail::stream_u32(payload,lane * 4u);
             }
+            auto& values = code.command == 0x30u ? state.unpack.row : state.unpack.column;
+            values = staged;
         }
         break;
     case 0x4au:

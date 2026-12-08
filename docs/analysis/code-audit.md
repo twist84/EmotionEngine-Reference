@@ -171,3 +171,7 @@ CA-005 core: add an independent per-operation bounded resolver, with 16 cached i
 ### CA5 — named debug and DVP lookup migration
 
 Named MDEBUG, DWARF1 and ERX section scans now use the bounded lookup; ERX shares it across library/stub inspection. DVP name resolution and exact shadow-name comparison share one lookup across candidate mapping, preserving malformed/ambiguous statuses and treating resource exhaustion distinctly. Text and JSONL DVP name output share the 16 MiB cap. Raw DVP name access remains unchanged. Directed tests cover cached names, shared comparison work, exhausted budget, invalid names and exact mapping identity; parser fuzz sampling cross-checks raw versus bounded symbol access and borrowed pointer identity. CI/fuzz validation pending; no private retail or physical hardware claim.
+
+### CA3 — fixed VIF payload consistency
+
+Source inspection established the same read-before-write overlap issue for the four-word STROW/STCOL retirement loop as for MPG. Stage all four words before assigning the destination vector. Directed tests cover both separate commands, STCOL input beginning in ROW and overlapping the first three COL lanes, truncated input without state publication, and unchanged data/micro memory. The original loop would overwrite the second payload word on its first lane write. This is a host storage-contract correction, not guest timing evidence. CI pending; no local reproduction claimed.
