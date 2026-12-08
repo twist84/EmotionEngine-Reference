@@ -1,0 +1,47 @@
+name: Optional pinned PCSX2 device boundary comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-pcsx2-devices.yml'
+      - 'tests/pcsx2_devices/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: PCSX2/pcsx2
+          ref: ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880
+          path: peer-pcsx2
+          persist-credentials: false
+          sparse-checkout: pcsx2
+      - name: Isolate exact device expressions and handler
+        run: |
+          mkdir -p "$RUNNER_TEMP/device-evidence"
+          python -W error tests/pcsx2_devices/isolate.py peer-pcsx2 "$RUNNER_TEMP/device-isolation" "$RUNNER_TEMP/device-evidence/coordinates.json"
+      - name: Compile and execute
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude -I"$RUNNER_TEMP/device-isolation" tests/pcsx2_devices/probe.cpp -o "$RUNNER_TEMP/device-probe"
+          git rev-parse HEAD > "$RUNNER_TEMP/device-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/device-evidence/compiler.txt"
+          sha256sum "$RUNNER_TEMP/device-probe" tests/pcsx2_devices/probe.cpp tests/pcsx2_devices/isolate.py > "$RUNNER_TEMP/device-evidence/identities.sha256"
+          "$RUNNER_TEMP/device-probe" > "$RUNNER_TEMP/device-evidence/results.txt"
+          tail -1 "$RUNNER_TEMP/device-evidence/results.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: pcsx2-device-boundary-evidence
+          path: ${{ runner.temp }}/device-evidence
+          retention-days: 7
+          if-no-files-found: error
