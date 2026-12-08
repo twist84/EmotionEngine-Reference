@@ -1,0 +1,42 @@
+name: Optional pinned VU VI visibility comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-vu-vi-visibility.yml'
+      - 'tests/vu_vi_visibility/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify exact source and isolate handlers
+        run: |
+          mkdir -p "$RUNNER_TEMP/vi-evidence"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 'https://raw.githubusercontent.com/PCSX2/pcsx2/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/VUops.cpp' -o "$RUNNER_TEMP/VUops.cpp"
+          test "$(git hash-object "$RUNNER_TEMP/VUops.cpp")" = 617532c431f64147e87bf5387913cde53fd287f9
+          python -W error tests/vu_vi_visibility/isolate.py "$RUNNER_TEMP/VUops.cpp" "$RUNNER_TEMP/vi_handlers.inc"
+      - name: Compile and execute actual isolated handlers
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -fno-strict-aliasing -I"$RUNNER_TEMP" tests/vu_vi_visibility/probe.cpp -o "$RUNNER_TEMP/vi-probe"
+          sha256sum "$RUNNER_TEMP/VUops.cpp" "$RUNNER_TEMP/vi_handlers.inc" "$RUNNER_TEMP/vi-probe" tests/vu_vi_visibility/probe.cpp > "$RUNNER_TEMP/vi-evidence/identities.sha256"
+          git rev-parse HEAD > "$RUNNER_TEMP/vi-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/vi-evidence/compiler.txt"
+          "$RUNNER_TEMP/vi-probe" > "$RUNNER_TEMP/vi-evidence/report.jsonl"
+          tail -1 "$RUNNER_TEMP/vi-evidence/report.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: vu-vi-visibility-evidence
+          path: ${{ runner.temp }}/vi-evidence
+          retention-days: 7
+          if-no-files-found: error

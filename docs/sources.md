@@ -119,3 +119,5 @@ I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exac
 [hpsx64 v0500 source identity](analysis/phase-k-guest-evidence.md): official SourceForge v0500 archive SHA-256 verified in remote CI, 320 source-file identities recorded; downloaded inventory artifact digest/CRC independently checked. GPLv3 project metadata, reference-only. No source execution or architecture finding yet.
 
 Permanent [63-file PS2 source inventory](analysis/hpsx64-v0500-ps2-inventory.tsv) retained from verified hpsx64 archive metadata.
+
+K3.1 reuses the existing exact PCSX2 and R5900 runtime pins for conditional VI backup versus current operand visibility; see [guest evidence audit](analysis/phase-k-guest-evidence.md#k31--conditional-vi-visibility-versus-current-vi). Actual isolated comparison pending; no new source pin or physical claim.
