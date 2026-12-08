@@ -150,6 +150,7 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
     const auto name_error = std::unexpected(s_inspection_json_error{e_inspection_json_error::name_limit, {}});
     const auto entry_error = std::unexpected(s_inspection_json_error{e_inspection_json_error::entry_limit, {}});
     const auto& h = file.header();
+    c_name_lookup names;
     begin(out, "elf_header");
     out << ",\"ident_hex\":\"";
     for (const auto byte : file.header_bytes().first(16))
@@ -213,7 +214,7 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
     for (unsigned i = 0; i < h.shnum; ++i)
     {
         const auto s = *file.section(i);
-        const auto name = file.section_name(i);
+        const auto name = file.section_name_with_lookup(i, names);
         if (!name)
         {
             return malformed(name.error());
@@ -289,7 +290,7 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
             const auto offset = std::uint64_t{s.offset} + std::uint64_t{index} * s.entsize;
             if (symbol_table)
             {
-                const auto sym = file.symbol(i, index);
+                const auto sym = file.symbol_with_lookup(i, index, names);
                 if (!sym)
                 {
                     return malformed(sym.error());

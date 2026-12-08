@@ -48,6 +48,7 @@ inline std::expected<s_gp_candidates, e_gp_error> discover_gp(
         return std::unexpected(e_gp_error::unsupported_file);
     }
     s_gp_candidates result;
+    elf::c_name_lookup names;
     const auto append = [&](s_gp_candidate candidate)
     {
         if (result.entries.size() >= max_entries)
@@ -113,10 +114,11 @@ inline std::expected<s_gp_candidates, e_gp_error> discover_gp(
         result.symbols_examined += *count;
         for (std::size_t j = 0; j < *count; ++j)
         {
-            const auto symbol = file.symbol(i, j);
+            const auto symbol = file.symbol_with_lookup(i, j, names);
             if (!symbol)
             {
-                return std::unexpected(e_gp_error::malformed_metadata);
+                return std::unexpected(symbol.error().code == elf::e_error::name_work_limit ?
+                    e_gp_error::work_limit : e_gp_error::malformed_metadata);
             }
             if (symbol->name != "_gp" && symbol->name != "_GP")
             {

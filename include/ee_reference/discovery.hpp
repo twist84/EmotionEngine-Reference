@@ -142,6 +142,7 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entries(
         return std::unexpected(e_discovery_error::unsupported_file);
     }
     s_entry_candidates result;
+    elf::c_name_lookup names;
     auto budget = limits.mapping_work;
     const auto cost = std::size_t{file.header().phnum};
     const auto map = [&](std::uint32_t address, std::uint32_t size)
@@ -192,10 +193,11 @@ inline std::expected<s_entry_candidates, e_discovery_error> discover_entries(
             result.symbols_examined += *count;
             for (std::size_t j = 0; j < *count; ++j)
             {
-                const auto symbol = file.symbol(i, j);
+                const auto symbol = file.symbol_with_lookup(i, j, names);
                 if (!symbol)
                 {
-                    return std::unexpected(e_discovery_error::malformed_symbol_table);
+                    return std::unexpected(symbol.error().code == elf::e_error::name_work_limit ?
+                        e_discovery_error::work_limit : e_discovery_error::malformed_symbol_table);
                 }
                 if ((symbol->info & 15u) != 2u)
                 {

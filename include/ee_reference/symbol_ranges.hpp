@@ -93,6 +93,7 @@ inline std::expected<s_symbol_ranges,e_symbol_range_error> observe_symbol_ranges
         return std::unexpected(error::unsupported_file);
     }
     s_symbol_ranges result{kind == elf::e_file_kind::relocatable,0u,{},{}};
+    elf::c_name_lookup names;
     std::vector<std::size_t> valid;
     for (std::size_t i = 1u; i < file.header().shnum; ++i)
     {
@@ -113,10 +114,11 @@ inline std::expected<s_symbol_ranges,e_symbol_range_error> observe_symbol_ranges
         result.symbols_examined += *count;
         for (std::size_t j = 0u; j < *count; ++j)
         {
-            const auto symbol = file.symbol(i,j);
+            const auto symbol = file.symbol_with_lookup(i,j,names);
             if (!symbol)
             {
-                return std::unexpected(error::malformed_symbol_table);
+                return std::unexpected(symbol.error().code == elf::e_error::name_work_limit ?
+                    error::work_limit : error::malformed_symbol_table);
             }
             if ((symbol->info & 15u) != 2u)
             {

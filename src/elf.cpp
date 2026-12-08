@@ -2135,6 +2135,7 @@ bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
     std::size_t remaining_names = elf::detail::inspection_max_name_bytes;
+    elf::c_name_lookup names;
     std::cout << elf::kind_name(header.kind()) << " type=" << hex32(header.type)
               << " entry=" << hex32(header.entry) << " flags=" << hex32(header.flags)
               << " r5900_flag=" << (header.r5900_flag() ? "yes" : "no") << '\n';
@@ -2161,7 +2162,7 @@ bool inspect(const elf::c_file& file, bool chains)
     for (unsigned i = 0; i < header.shnum; ++i)
     {
         const auto s = *file.section(i);
-        const auto name = file.section_name(i);
+        const auto name = file.section_name_with_lookup(i, names);
         if (!name)
         {
             return report_error(name.error());
@@ -2203,7 +2204,7 @@ bool inspect(const elf::c_file& file, bool chains)
         {
             if (symbols)
             {
-                const auto symbol = file.symbol(i, index);
+                const auto symbol = file.symbol_with_lookup(i, index, names);
                 if (!symbol)
                 {
                     return report_error(symbol.error());

@@ -329,6 +329,9 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
         "${CMAKE_CURRENT_BINARY_DIR}/synthetic.irx"
         "${CMAKE_CURRENT_BINARY_DIR}/cyclic.irx")
     set_tests_properties(reference_elf PROPERTIES FIXTURES_SETUP elf_fixture)
+    add_executable(ee_elf_name_lookup_tests tests/elf_name_lookup.cpp)
+    ee_reference_strict(ee_elf_name_lookup_tests)
+    add_test(NAME reference_elf_name_lookup COMMAND ee_elf_name_lookup_tests)
 
     add_executable(ee_irx_tests tests/irx.cpp)
     ee_reference_strict(ee_irx_tests)

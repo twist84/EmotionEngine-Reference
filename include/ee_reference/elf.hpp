@@ -1,6 +1,8 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
+#include <cstring>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -29,7 +31,7 @@ enum class e_error
     truncated_header, bad_magic, unsupported_encoding, unsupported_machine,
     bad_version, bad_header_size, extended_numbering, bad_table,
     bad_segment, bad_section, bad_string_table, bad_name, bad_entry,
-    bad_link, bad_metadata
+    bad_link, bad_metadata, name_work_limit
 };
 
 constexpr std::string_view error_name(e_error error)
@@ -51,6 +53,7 @@ constexpr std::string_view error_name(e_error error)
     case e_error::bad_entry: return "invalid table entry or stride";
     case e_error::bad_link: return "invalid section link";
     case e_error::bad_metadata: return "invalid module/register metadata";
+    case e_error::name_work_limit: return "ELF name lookup work limit exceeded";
     }
     return "unknown error";
 }
@@ -335,6 +338,107 @@ inline t_result<s_module> parse_module(std::span<const std::uint8_t> bytes, bool
         detail::u16(bytes, prefix - 2u), *name};
 }
 
+// Reusable, bounded lookup over immutable borrowed name-table spans.
+// A cached interval proves that every suffix through its terminating NUL
+// has the same endpoint. Cache hits require no repeated byte scan.
+// Backing storage must outlive the lookup, and may not be modified.
+class c_name_lookup
+{
+public:
+    static constexpr std::size_t default_work = 256u * 1024u * 1024u;
+
+    explicit constexpr c_name_lookup(std::size_t work = default_work) : m_remaining(work) {}
+
+    constexpr std::size_t remaining() const { return m_remaining; }
+
+    t_result<std::string_view> resolve(std::span<const std::uint8_t> bytes, std::uint32_t offset)
+    {
+        if (offset >= bytes.size())
+        {
+            return std::unexpected(s_error{e_error::bad_name});
+        }
+        for (const auto& entry : m_cache)
+        {
+            if (entry.table.data() == bytes.data() && entry.table.size() == bytes.size() &&
+                offset >= entry.begin && offset <= entry.end)
+            {
+                return std::string_view(reinterpret_cast<const char*>(bytes.data() + offset),
+                    entry.end - offset);
+            }
+        }
+        const auto available = bytes.size() - offset;
+        const auto count = available < m_remaining ? available : m_remaining;
+        if (count == 0)
+        {
+            return std::unexpected(s_error{e_error::name_work_limit});
+        }
+        const auto start = bytes.data() + offset;
+        const auto end = static_cast<const std::uint8_t*>(std::memchr(start, 0, count));
+        if (!end)
+        {
+            m_remaining -= count;
+            return std::unexpected(s_error{count < available ? e_error::name_work_limit : e_error::bad_name});
+        }
+        const auto length = static_cast<std::size_t>(end - start);
+        m_remaining -= length + 1u;
+        m_cache[m_next] = {bytes, offset, offset + length};
+        m_next = (m_next + 1u) % m_cache.size();
+        return std::string_view(reinterpret_cast<const char*>(start), length);
+    }
+
+    // Bound comparisons of equally long names as well as byte scans.
+    t_result<bool> equal(std::string_view a, std::string_view b)
+    {
+        if (a.size() != b.size())
+        {
+            return false;
+        }
+        if (a.empty() || a.data() == b.data())
+        {
+            return true;
+        }
+        if (a.size() > m_remaining)
+        {
+            return std::unexpected(s_error{e_error::name_work_limit});
+        }
+        m_remaining -= a.size();
+        return a == b;
+    }
+
+private:
+    struct s_interval
+    {
+        std::span<const std::uint8_t> table{};
+        std::size_t begin{}, end{};
+    };
+
+    std::array<s_interval,16> m_cache{};
+    std::size_t m_remaining, m_next{};
+};
+
+namespace detail
+{
+inline t_result<std::string_view> inspection_name(std::span<const std::uint8_t> bytes,
+    std::uint32_t offset, std::size_t index, c_name_lookup* lookup)
+{
+    if (lookup)
+    {
+        const auto name = lookup->resolve(bytes, offset);
+        if (!name)
+        {
+            return std::unexpected(s_error{name.error().code, index});
+        }
+        return name;
+    }
+    const auto name = string_at(bytes, offset);
+    if (!name)
+    {
+        return std::unexpected(s_error{e_error::bad_name, index});
+    }
+    return *name;
+}
+}
+
 // Non-owning inspection view. The backing bytes must outlive this view and
 // all returned string views and must not be modified while in use.
 class c_file
@@ -460,25 +564,12 @@ public:
 
     t_result<std::string_view> section_name(std::size_t index) const
     {
-        const auto s = section(index);
-        if (!s)
-        {
-            return std::unexpected(s_error{e_error::bad_section, index});
-        }
-        if (s->name == 0)
-        {
-            return std::string_view{};
-        }
-        if (m_header.shstrndx == 0)
-        {
-            return std::unexpected(s_error{e_error::bad_name, index});
-        }
-        const auto name = detail::string_at(*section_bytes(m_header.shstrndx), s->name);
-        if (!name)
-        {
-            return std::unexpected(s_error{e_error::bad_name, index});
-        }
-        return *name;
+        return section_name_impl(index, nullptr);
+    }
+
+    t_result<std::string_view> section_name_with_lookup(std::size_t index, c_name_lookup& lookup) const
+    {
+        return section_name_impl(index, &lookup);
     }
 
     t_result<std::size_t> symbol_count(std::size_t index) const
@@ -505,35 +596,13 @@ public:
 
     t_result<s_symbol> symbol(std::size_t section_index, std::size_t index) const
     {
-        const auto count = symbol_count(section_index);
-        if (!count)
-        {
-            return std::unexpected(count.error());
-        }
-        if (index >= *count)
-        {
-            return std::unexpected(s_error{e_error::bad_entry, index});
-        }
-        const auto s = *section(section_index);
-        const auto data = *section_bytes(section_index);
-        const auto p = index * s.entsize;
-        const auto offset = detail::u32(data, p);
-        const auto name = detail::string_at(*section_bytes(s.link), offset);
-        if (!name)
-        {
-            return std::unexpected(s_error{e_error::bad_name, index});
-        }
-        const auto shndx = detail::u16(data, p + 14);
-        if (shndx == 0xffffu)
-        {
-            return std::unexpected(s_error{e_error::extended_numbering, index});
-        }
-        if (shndx < 0xff00u && shndx != 0 && shndx >= m_header.shnum)
-        {
-            return std::unexpected(s_error{e_error::bad_link, index});
-        }
-        return s_symbol{offset, detail::u32(data, p + 4), detail::u32(data, p + 8),
-            data[p + 12], data[p + 13], shndx, *name};
+        return symbol_impl(section_index, index, nullptr);
+    }
+
+    t_result<s_symbol> symbol_with_lookup(std::size_t section_index, std::size_t index,
+        c_name_lookup& lookup) const
+    {
+        return symbol_impl(section_index, index, &lookup);
     }
 
     t_result<std::size_t> relocation_count(std::size_t index) const
@@ -587,6 +656,58 @@ public:
     }
 
 private:
+    t_result<std::string_view> section_name_impl(std::size_t index, c_name_lookup* lookup) const
+    {
+        const auto s = section(index);
+        if (!s)
+        {
+            return std::unexpected(s_error{e_error::bad_section, index});
+        }
+        if (s->name == 0)
+        {
+            return std::string_view{};
+        }
+        if (m_header.shstrndx == 0)
+        {
+            return std::unexpected(s_error{e_error::bad_name, index});
+        }
+        return detail::inspection_name(*section_bytes(m_header.shstrndx), s->name, index, lookup);
+    }
+
+    t_result<s_symbol> symbol_impl(std::size_t section_index, std::size_t index,
+        c_name_lookup* lookup) const
+    {
+        const auto count = symbol_count(section_index);
+        if (!count)
+        {
+            return std::unexpected(count.error());
+        }
+        if (index >= *count)
+        {
+            return std::unexpected(s_error{e_error::bad_entry, index});
+        }
+        const auto s = *section(section_index);
+        const auto data = *section_bytes(section_index);
+        const auto p = index * s.entsize;
+        const auto offset = detail::u32(data, p);
+        const auto name = detail::inspection_name(*section_bytes(s.link), offset, index, lookup);
+        if (!name)
+        {
+            return std::unexpected(name.error());
+        }
+        const auto shndx = detail::u16(data, p + 14);
+        if (shndx == 0xffffu)
+        {
+            return std::unexpected(s_error{e_error::extended_numbering, index});
+        }
+        if (shndx < 0xff00u && shndx != 0 && shndx >= m_header.shnum)
+        {
+            return std::unexpected(s_error{e_error::bad_link, index});
+        }
+        return s_symbol{offset, detail::u32(data, p + 4), detail::u32(data, p + 8),
+            data[p + 12], data[p + 13], shndx, *name};
+    }
+
     c_file(std::span<const std::uint8_t> bytes, s_header header) : m_bytes(bytes), m_header(header) {}
 
     static bool valid_table(std::span<const std::uint8_t> bytes, std::uint32_t offset,
