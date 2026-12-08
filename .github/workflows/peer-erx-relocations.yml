@@ -1,0 +1,40 @@
+name: Optional pinned ERX prelinker relocation comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-erx-relocations.yml'
+      - 'tests/probe_erx_relocations.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: idiazraz/ufe3-recomp
+          ref: 88d0e29cf0272bffe5d0e849a9c6937e44d40c68
+          path: peer-erx
+          persist-credentials: false
+          sparse-checkout: erx/erx_prelink.py
+          sparse-checkout-cone-mode: false
+      - name: Execute isolated pinned relocation methods
+        run: |
+          python -W error -m py_compile tests/probe_erx_relocations.py
+          python -W error tests/probe_erx_relocations.py --peer peer-erx --output "$RUNNER_TEMP/erx-relocation-evidence"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: erx-relocation-evidence
+          path: ${{ runner.temp }}/erx-relocation-evidence
+          retention-days: 7
+          if-no-files-found: error
