@@ -17,7 +17,7 @@ Phase I accepted; [Phase J](docs/roadmap.md#phase-j--extended-consolidation) aut
 
 Latest native revision c011b3c: [Linux 48033134100](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48033134100), [sanitizer 48033134067](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48033134067) 140/140 and consumers; Linux 816/816 historical rows. Latest integrated [48035988086](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48035988086) passed. [SRX 48035658951](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48035658951) and [Bozo generated replay 48035988105](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48035988105) passed and raw artifacts independently checked. Windows intentionally deferred.
 
-J6 external-call and memory-chain controls added; CI pending. Next: verify actual outputs; J7 unit-specific VU0/VU1 assembly; J3 P/loop compiler schedules and general transformed loops; J5 allocator/memory/lineage; J4 further domains as justified. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md); no proprietary compiler, hardware, private inputs or production changes.
+J6 16/16 actual sample executions including external effects and chain verified. J7 explicit unit restriction controls added, fresh CI pending. Next: inspect unit observations; J3 P/loop compiler schedules and general transformed loops; J5 allocator/memory/lineage; J4 further domains as justified. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md); no proprietary compiler, hardware, private inputs or production changes.
 
 ## Validation and private inputs
 

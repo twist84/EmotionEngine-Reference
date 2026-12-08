@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/peer-vu-assemblers.yml'
       - 'tests/probe_vu_assemblers.py'
+      - 'tests/probe_vu_units.py'
+      - 'tests/vu_unit_peer/**'
       - '.github/actions/ccache/action.yml'
   workflow_dispatch:
 
@@ -21,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check adapter syntax
-        run: python3 -W error -m py_compile tests/probe_vu_assemblers.py
+        run: python3 -W error -m py_compile tests/probe_vu_assemblers.py tests/probe_vu_units.py
       - uses: actions/checkout@v7.0.1
         with:
           repository: mikeakohn/naken_asm
@@ -65,6 +67,10 @@ jobs:
       - name: Compare original raw VU instruction pairs
         run: |
           python3 -W error tests/probe_vu_assemblers.py --naken peer-naken/naken_asm --dvp "$RUNNER_TEMP/dvp-as" --output "$RUNNER_TEMP/vu-assembler-evidence" --elf-tool build/ee-elf --disasm-tool build/ee-disasm
+      - name: Compare explicit VU unit restrictions
+        run: |
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude tests/vu_unit_peer/unit_probe.cpp -o "$RUNNER_TEMP/vu-unit-probe"
+          python3 -W error tests/probe_vu_units.py --naken peer-naken/naken_asm --dvp "$RUNNER_TEMP/dvp-as" --native "$RUNNER_TEMP/vu-unit-probe" --output "$RUNNER_TEMP/vu-assembler-evidence/units"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
