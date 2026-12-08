@@ -253,3 +253,50 @@ Local strict GCC 14.2 Release target build, existing projection native fixture, 
 ### Expanded direct matcher validation
 
 Initial --linear implementation 907e9bc: [Linux 48160611200](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48160611200) and [ASan/UBSan 48160611125](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48160611125) passed 165/165 each including the synthetic CLI comparison, both consumers; Linux historical 816/816. Actual job logs checked. Windows owner-deferred. New tests/function_comparison_graph_change.cpp direct fixture registered as reference_function_comparison_graph_change; no matcher change. Local strict GCC 14.2 CMake Release target and Clang 17 strict O1 ASan/UBSan passed; expanded existing synthetic CLI script with Python -W error passed again. Exact eight common words and 80 percent, 9 observations, 57 charged key words and 224 similarity cells; each exact-minus-one budget refuses. Tests cover reserved, pointer-only, short and distant competitors; iteration, neighbourhood complete/partial and structural reservations; missing images; short body; one incompatible chain pair and one incompatible body pair; unchanged topology; changed delay execution; five chains with maximum four per chain and sixteen total, seventeen rejected; malformed shape; deterministic serialization. Synthetic encoded-shape fixtures are distinct from native walk and actual ELF CLI fixtures. Test blob e46cbff6247fb2a51767eab8269e8a4f0106f533 and CMake blob 638a6d2b64d2d9bd21348e1f448721b7f04f66eb verified locally. New integrated fixture gates pending. No full local suite, private replay or new correspondence coverage claimed. Next authenticate original private inputs and compare all four, reverse and independent subsets.
+
+
+## Bounded graph-change acceptance — 2026-12-08
+
+Final native implementation [907e9bc](https://github.com/twist84/EmotionEngine-Reference/commit/907e9bcaafd89691482707ffa2b94fed78e37fab), final integrated validation/source revision [1b17ebf2](https://github.com/twist84/EmotionEngine-Reference/commit/1b17ebf2dd1ad51a05ec2548f9df9883062edcd8). Actual [Linux 48161487767](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48161487767) job 147814880780 and [ASan/UBSan 48161487808](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48161487808) job 147814883593 logs confirm 166/166 CTest each, including new direct matcher and existing synthetic CLI, both external consumers, Linux historical 816/816. Windows remains owner-deferred. Exact tracked-source artifact 16214179280 independently authenticated: SHA-256 4bc8100c6a27677cf2ef233c716f8c87e703d702dbdbab67318e9d7a56a5e70a, outer/inner ZIP CRC clean, inner Git archive comment full 1b17ebf2 revision. GCC 14.2 CMake/Ninja Release strict build of ee-compare-functions and graph-change fixture, focused CTest and complete synthetic CLI with Python -W error passed. Exact changed source/test/CMake blobs verified (see prior entries); executable SHA-256 0d64cebb075898857037a5b77da63f59431a061bfec26f9d91ce4c182badca9e. No full local test suite claimed.
+
+Original four-ELF archive SHA-256 cac25790dfc8f25314b2b391f93213643e9dbc57ba88712f7fef340e3d5219e3, ZIP CRC clean, all four original ELF SHA-256 identities match discovery-acceptance pins. Historical USA inventory ee_functions(4).json SHA-256 2f7864e3be4a919db38135169809e83396614ce8bda5e63b8292378b2c1a0714, 15601 distinct discovered_entries. Matcher did not consume archive membership; overlap computed independently afterwards. Actual --linear --max-nodes=1024 in USA/Europe/beta/Japan order: 6.41 s wall, peak RSS 266136 KiB; private report SHA-256 87860b316ec58921ae76d1fbb7acd7ae9e9e76f4438794a05e95a9db32b7b259. Direct byte removal of appended linear section and restoration of closing object/newline yields exact accepted structural baseline digest b063c7bf782eb0da82b33af5684ef550f03050e7207309376b20bdee706b4a7f. All preceding fields preserved.
+
+| Evidence | Complete non-short groups | USA archived |
+| --- | ---: | ---: |
+| Exact | 1393 | 1234 |
+| Transfer-normalised | 3071 | 2602 |
+| Context | 254 | 222 |
+| Linked text | 1 | 1 |
+| Incoming similarity | 997 | 997 |
+| Additional iteration | 63 | 54 |
+| Neighbourhood | 317 | 287 |
+| Structural | 2884 | 2490 |
+| Linear graph change | 11 | 11 |
+| Total | 8991 | 7898 |
+
+680 separate short groups (631 archived) and 405 neighbourhood partial observations (291 archived) unchanged. Complete archive overlap 8529/15601 (54.67%). Coordinate-set audit deduplicates earlier categories in order; all 44 new coordinates unique, none reused from previous complete/short/partial groups; zero conflicting complete coordinates overall. All eleven new groups have original signature support in only one image for every member. Minimum similarity distribution: 80:1, 86:1, 90:2, 93:1, 95:2, 96:2, 97:2. Maximum per-edge difference 1:7, 2:4; maximum aggregate difference 1:6, 2:3, 4:2. Archive membership and body/topology evidence are not semantic truth.
+
+| Partition outcome | Count |
+| --- | ---: |
+| Ambiguous | 1966 |
+| Missing image | 2131 |
+| Filtered | 6739 |
+| Unchanged lengths | 735 |
+| Chain rejected | 12 |
+| Similarity rejected | 11 |
+| Accepted | 11 |
+| Total | 11605 |
+
+76404 observations, 22073674 charged key words, 22 body comparisons and 3931655 DP cells. All independent budgets respected. Reverse run: 5.90 s, 266428 KiB, all 11/11 same-pass matches. Four fresh independent subset runs:
+
+| Omitted | All subset linear groups | Same-pass reproduced | Combined reproduced | Wall s | Peak RSS KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| USA | 12 | 11/11 | 11/11 | 4.46 | 208196 |
+| Europe | 3 | 3/11 | 11/11 | 4.42 | 208084 |
+| Beta | 10 | 10/11 | 11/11 | 4.43 | 206164 |
+| Japan | 11 | 10/11 | 11/11 | 4.28 | 206544 |
+| Total | | 34/44 | 44/44 | | |
+
+Omit-Europe seven structural and one incoming-similarity reproduction; omit-beta and omit-Japan each one structural reproduction. All projected new groups reproduced in combined results without competing assignment. Do not interpret subset-only groups as new four-image correspondences. Preserve earlier six structural and two neighbourhood combined subset misses; this new audit does not reclassify them. Independent reports use the same matcher family, not independent semantic validation.
+
+Residual review: 7072 USA archive entries without complete correspondence (6812 eligible, 10 node-limited, 219 incomplete, 31 outside retained). After separate partial observations, 6521 eligible residuals. Earlier 1549/187 bounded bracket triage was measured before this pass; do not present it as current candidate support after reservations change. Only eleven additions under the conservative policy; large ambiguous/filtered populations and twelve chain/eleven similarity refusals do not justify weakening bounds or forcing assignments. Future separately authorised experiments could use outgoing fixed-call evidence to distinguish duplicate shapes or investigate explicit delay-address alias evidence, with new synthetic controls and bounded resource use. No private executable bytes, raw address lists or reports published. No production changes. Accept bounded graph-change scope and stop.
