@@ -83,7 +83,7 @@ def main():
         for mode,option in (("rel","-r"),("stripped","-o"),("fixed","-f")):
             stem=out/(target+"-"+mode)
             dst=stem.with_suffix(".elf")
-            command=[option,dst,"-e","start"]
+            command=["--allow-zero-text",option,dst,"-e","start"]
             if mode=="fixed":
                 command+=["-t","10000"]
             run=invoke(args.tool,command+[src],stem)
