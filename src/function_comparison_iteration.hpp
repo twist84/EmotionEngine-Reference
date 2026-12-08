@@ -21,6 +21,7 @@ struct s_report
     std::size_t initial_anchors = 0u, rounds = 0u, work = 0u;
     bool converged = false;
     std::vector<s_match> matches;
+    std::set<t_coordinate> reserved;
 };
 
 template<typename t_members>
@@ -185,6 +186,7 @@ std::optional<s_report> observe(const t_groups& groups, std::size_t image_count,
         }
     }
     report.work = max_work - remaining;
+    report.reserved = std::move(reserved);
     return report;
 }
 

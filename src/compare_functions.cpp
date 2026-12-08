@@ -3,6 +3,7 @@
 #include "function_comparison_addresses.hpp"
 #include "function_comparison_similarity.hpp"
 #include "function_comparison_iteration.hpp"
+#include "function_comparison_neighbourhood.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -178,7 +179,8 @@ void write_addresses(const std::vector<std::uint32_t>& entries)
 void write_report(const std::vector<s_image>& images, const t_groups& groups, bool context,
     const comparison_addresses::t_groups* addresses, std::size_t strings,
     const comparison_similarity::s_report* similarity, std::size_t max_nodes,
-    const comparison_iteration::s_report* iteration)
+    const comparison_iteration::s_report* iteration,
+    const comparison_neighbourhood::s_report* neighbourhood)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -236,12 +238,16 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     {
         comparison_iteration::write(std::cout, *iteration);
     }
+    if (neighbourhood)
+    {
+        comparison_neighbourhood::write(std::cout, *neighbourhood);
+    }
     std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
-    bool context = false, addresses = false, similar = false, iterate = false;
+    bool context = false, addresses = false, similar = false, iterate = false, neighbourhood = false;
     std::size_t max_nodes = default_max_nodes;
     bool nodes_selected = false;
     int first_image = 1;
@@ -264,6 +270,10 @@ int run_cli(int argc, char** argv)
         {
             iterate = true;
         }
+        else if (flag == "--neighbourhood" && !neighbourhood)
+        {
+            neighbourhood = true;
+        }
         else if (flag.starts_with("--max-nodes="))
         {
             if (nodes_selected || (flag != "--max-nodes=256" && flag != "--max-nodes=512" &&
@@ -281,6 +291,10 @@ int run_cli(int argc, char** argv)
             break;
         }
     }
+    if (neighbourhood)
+    {
+        iterate = true;
+    }
     if (iterate)
     {
         context = addresses = similar = true;
@@ -288,7 +302,7 @@ int run_cli(int argc, char** argv)
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--neighbourhood] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
@@ -345,9 +359,20 @@ int run_cli(int argc, char** argv)
             return 3;
         }
     }
+    std::optional<comparison_neighbourhood::s_report> neighbourhood_report;
+    if (neighbourhood)
+    {
+        neighbourhood_report = comparison_neighbourhood::observe(groups, images.size(), *iteration);
+        if (!neighbourhood_report)
+        {
+            std::cerr << "error: neighbourhood observation limit exceeded\n";
+            return 3;
+        }
+    }
     std::cout.imbue(std::locale::classic());
     write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size(),
-        similarity ? &*similarity : nullptr, max_nodes, iteration ? &*iteration : nullptr);
+        similarity ? &*similarity : nullptr, max_nodes, iteration ? &*iteration : nullptr,
+        neighbourhood_report ? &*neighbourhood_report : nullptr);
     return 0;
 }
 }

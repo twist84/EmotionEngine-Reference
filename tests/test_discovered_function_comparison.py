@@ -99,6 +99,20 @@ def chained_image(base, swap=False, collapse=False):
     return data
 
 
+def neighbourhood_image(base, values):
+    data = image(base)
+    words = []
+    for value in values:
+        words.extend((0x27bdfff0, 0xafbf000c, 0x24820000 | value, 0x8fbf000c,
+                      0x27bd0010, 0x03e00008, 0, 0))
+    size = len(words) * 4
+    data.extend(bytes(max(0, 336 + size - len(data))))
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into(f"<{len(words)}I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -217,6 +231,23 @@ def main():
         paths[1].write_bytes(chained_image(0x2000, collapse=True))
         negative = json.loads(subprocess.check_output(iteration_cmd, timeout=30))
         assert not negative["iteration"]["matches"]
+        for i, values in enumerate(((1, 4, 2, 4, 3, 8), (1, 4, 2, 4, 3, 8), (1, 4, 2, 4, 3, 9))):
+            paths[i].write_bytes(neighbourhood_image((i + 1) * 0x1000, values))
+        triple = list(map(str, paths[:3]))
+        neighbourhood_cmd = [tool, "--neighbourhood", *triple]
+        neighbourhood_raw = subprocess.check_output(neighbourhood_cmd, timeout=30)
+        assert neighbourhood_raw == subprocess.check_output(neighbourhood_cmd, timeout=30)
+        result = json.loads(neighbourhood_raw)
+        neighbourhood = result.pop("neighbourhood")
+        assert result == json.loads(subprocess.check_output([tool, "--iterate", *triple], timeout=30))
+        coordinates = lambda g: {(m["image"], m["entry"]) for m in g["members"]}
+        assert [coordinates(g) for g in neighbourhood["complete"]] == [
+            {(0, 0x1020), (1, 0x2020), (2, 0x3020)},
+            {(0, 0x1060), (1, 0x2060), (2, 0x3060)}]
+        assert [coordinates(g) for g in neighbourhood["partial"]] == [{(0, 0x10a0), (1, 0x20a0)}]
+        paths[2].write_bytes(neighbourhood_image(0x3000, (1, 4, 4, 2, 4, 3, 9)))
+        ambiguous = json.loads(subprocess.check_output(neighbourhood_cmd, timeout=30))["neighbourhood"]
+        assert [coordinates(g) for g in ambiguous["complete"]] == [{(0, 0x1060), (1, 0x2060), (2, 0x3080)}]
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout
