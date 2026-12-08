@@ -1,0 +1,69 @@
+"""Check the linked candidate matcher using original synthetic ELF images."""
+import json
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def image(base, immediate=1, delay=0):
+    data = bytearray(512)
+    data[:7] = b"\x7fELF\x01\x01\x01"
+    words = (0x27bdfff0, 0xafbf000c, 0x0c000000 | ((base + 32) >> 2), delay,
+             0x8fbf000c, 0x27bd0010, 0x03e00008, 0,
+             0x24820000 | immediate, 0x24420001, 0x03e00008, 0)
+    size = len(words) * 4
+    struct.pack_into("<HHIIIIIHHHHHH", data, 16, 2, 8, 1, base, 52, 84,
+                     0x00920000, 52, 32, 1, 40, 3, 1)
+    struct.pack_into("<8I", data, 52, 1, 336, base, 0, size, size, 5, 4)
+    names = b"\0.shstrtab\0.text\0"
+    data[288:288 + len(names)] = names
+    struct.pack_into("<10I", data, 124, 1, 3, 0, 0, 288, len(names), 0, 0, 1, 0)
+    struct.pack_into("<10I", data, 164, 11, 1, 6, base, 336, size, 0, 0, 4, 0)
+    struct.pack_into("<12I", data, 336, *words)
+    return data
+
+
+def main():
+    tool = str(Path(sys.argv[1]).resolve())
+    with tempfile.TemporaryDirectory() as directory:
+        paths = [Path(directory) / f"{i}.elf" for i in range(4)]
+        for path, data in zip(paths, (image(0x1000), image(0x2000),
+                                      image(0x3000, 2, 0x24840001), image(0x1000))):
+            path.write_bytes(data)
+        command = [tool, *map(str, paths)]
+        raw = subprocess.check_output(command, timeout=30)
+        assert raw == subprocess.check_output(command, timeout=30)
+        report = json.loads(raw)
+        assert report["kind"] == "ee_discovered_function_comparison"
+        assert report["interchange_version"] == 1
+        assert len(report["images"]) == 4
+        groups = {}
+        seen = set()
+        for group in report["groups"]:
+            members = {(m["image"], m["entry"]) for v in group["exact_variants"] for m in v}
+            assert not seen & members
+            seen |= members
+            for member in members:
+                groups[member] = group
+        caller = groups[0, 0x1000]
+        assert caller is groups[1, 0x2000] is groups[3, 0x1000]
+        assert caller is not groups[2, 0x3000]
+        assert len(caller["exact_variants"]) == 2
+        assert {(m["image"], m["entry"]) for v in caller["exact_variants"] for m in v} == {
+            (0, 0x1000), (1, 0x2000), (3, 0x1000)}
+        leaf = groups[0, 0x1020]
+        assert leaf is groups[1, 0x2020] is groups[3, 0x1020]
+        assert leaf is not groups[2, 0x3020]
+        assert len(leaf["exact_variants"]) == 1
+        for info in report["images"]:
+            assert info["eligible"] == sum(i == info["image"] for i, _ in seen)
+            assert info["retained"] == info["eligible"] + len(info["node_limited"]) + len(info["incomplete"])
+        paths[3].write_bytes(b"invalid ELF")
+        failed = subprocess.run(command, capture_output=True, timeout=30)
+        assert failed.returncode != 0 and not failed.stdout
+
+
+if __name__ == "__main__":
+    main()

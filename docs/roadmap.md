@@ -157,3 +157,7 @@ Retain existing public contracts or justify/version changes; distinguish defects
 Follow [AGENTS.md](../AGENTS.md), [source catalogue](sources.md), [evidence policy](evidence.md) and [discrepancies](discrepancies.md). Synthetic cases and repeated platform runs are not new hardware observations. Source agreement is corroboration, not hardware proof. Do not select a licence, submit upstream reports, modify production repositories, redistribute proprietary data or introduce a mandatory consumer dependency. Do not equate a decoder match, physical legality and execution support.
 
 Maintain this roadmap as a priority and acceptance index; detailed chronological findings belong in domain audits and the validation ledger, not copied into the roadmap after every commit.
+
+## Cross-build discovered function comparison (owner-requested)
+
+Initial native matcher implemented and locally tested; compare full bounded instruction/edge signatures, exact words and transfer-normalised groups across 2–8 linked ELFs. [Results and limits](analysis/cross-build-function-comparison.md). Integrated Linux/Windows validation pending. Future improvements: context-aware duplicate resolution, paired address-materialisation evidence and independently justified larger-walk coverage; no automatic match promotion or pruning.

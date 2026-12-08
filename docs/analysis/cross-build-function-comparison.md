@@ -1,0 +1,27 @@
+# Cross-build discovered function comparison
+
+2026-12-08, owner-requested. Native C++23 tool `ee-compare-functions` uses the existing mixed WAX audit and 256-node intraprocedural candidate walks; all signatures are compared as full vectors, not hash-only equality. Mask only J/JAL absolute destination bits; preserve traversal topology, delay execution and words, other instruction operands and raw-word variants. Call targets are placeholders, not semantic matches. Exclude incomplete walks and node-limited walks from equality groups while reporting their addresses separately. Retain same-build duplicates and short groups. Four-word threshold is a review convention, not calibrated confidence. No inferred ownership, code/data verdict, or exclusive match.
+
+## Private original retail variants
+
+Local GCC 14.2 strict -O2 build of new tool against the reconstructed source-equivalent ee-elf dependencies used in the post-review parity run. Directed synthetic CLI test passed (relocated call, unchanged leaf, changed literal/delay, deterministic serialization, malformed input and entry accounting). Integrated build/install/test gates pending. Four images in order USA, Europe, Europe beta, Japan; private report not published. Wall time 4.10 s; peak RSS 143544 KiB. No private address lists or code included.
+
+| Metric | USA | Europe | EU beta | Japan |
+| --- | ---: | ---: | ---: | ---: |
+| Retained | 24273 | 24294 | 24107 | 24638 |
+| Eligible | 18479 | 18444 | 18398 | 18381 |
+| Node-limited | 805 | 799 | 786 | 784 |
+| Incomplete | 4989 | 5051 | 4923 | 5473 |
+
+44854 normalised groups: 38290 present in one image, 836 in two, 356 in three, 5372 in four. Of the latter, 4412 have exactly one member per image and at least four words; 1386 have a single exact raw-word variant and 3026 differ only in masked direct-transfer fields. 3977 of these 4412 have no pointer-only member. These counts are signature-group observations, not verified semantic matches.
+
+| Pair | Exact unique non-short | Normalised-only unique non-short |
+| --- | ---: | ---: |
+| USA / Europe | 2821 | 2128 |
+| USA / EU beta | 1441 | 3159 |
+| USA / Japan | 1477 | 3095 |
+| Europe / EU beta | 1399 | 3101 |
+| Europe / Japan | 1475 | 3087 |
+| EU beta / Japan | 1451 | 3140 |
+
+Pairwise counts can include groups ambiguous in a third image. Unmatched means no equal signature under this narrow policy, not a region-exclusive function. No broad immediate masking, call-graph reconciliation, register allocation or instruction scheduling normalisation yet. Future matching should improve discriminating evidence without forcing correspondences.

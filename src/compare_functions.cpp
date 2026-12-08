@@ -1,0 +1,246 @@
+#include "cli_output.hpp"
+
+#include <ee_reference/entry_audit.hpp>
+#include <ee_reference/version.hpp>
+
+#include <fstream>
+#include <iostream>
+#include <locale>
+#include <map>
+#include <vector>
+
+namespace a = ee_reference::analysis;
+namespace elf = ee_reference::elf;
+
+namespace
+{
+constexpr std::size_t max_images = 8u, max_nodes = 256u;
+constexpr std::size_t max_input = 256u * 1024u * 1024u;
+constexpr std::size_t max_mapping_work = 16000000u, max_key_words = 32000000u;
+using t_key = std::vector<std::uint32_t>;
+struct s_member
+{
+    std::size_t image;
+    std::uint32_t entry;
+    bool pointer_only;
+};
+struct s_group
+{
+    std::size_t words = 0u;
+    std::map<t_key, std::vector<s_member>> exact;
+};
+struct s_image
+{
+    std::size_t retained = 0u, withheld = 0u, conflicts = 0u, eligible = 0u;
+    std::vector<std::uint32_t> limited, incomplete;
+};
+using t_groups = std::map<t_key, s_group>;
+
+bool collect(const elf::c_file& file, std::size_t image_index, s_image& image,
+    t_groups& groups, std::size_t& key_budget)
+{
+    const auto audit = a::audit_entry_candidates(file, {}, a::e_pointer_scan_policy::include_mixed_wax);
+    if (!audit)
+    {
+        return false;
+    }
+    image.retained = audit->retained;
+    image.withheld = audit->withheld;
+    image.conflicts = audit->conflicts;
+    auto mapping_budget = max_mapping_work;
+    const auto cost = std::size_t{file.header().phnum};
+    for (const auto& entry : audit->records)
+    {
+        if (entry.disposition != a::e_entry_disposition::retain_candidate)
+        {
+            continue;
+        }
+        bool exhausted = false;
+        const auto read = [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+        {
+            if (mapping_budget < cost)
+            {
+                exhausted = true;
+                return {};
+            }
+            mapping_budget -= cost;
+            const auto mapped = a::map_executable(file, pc, 4u);
+            return mapped ? std::optional<std::uint32_t>{elf::detail::u32(mapped->bytes, 0u)} : std::nullopt;
+        };
+        const auto flow = a::inspect_ee_flow(entry.address, read, {}, max_nodes,
+            a::e_ee_flow_policy::intraprocedural_candidates);
+        if (exhausted)
+        {
+            return false;
+        }
+        if (!flow)
+        {
+            (flow.error() == a::e_ee_flow_error::node_limit ? image.limited : image.incomplete).push_back(entry.address);
+            continue;
+        }
+        const auto boundaries = a::observe_pointer_flow_boundaries(*flow);
+        if (boundaries.unknown_selector || boundaries.recognized_stop || boundaries.missing ||
+            boundaries.missing_delay || boundaries.complex_delay || boundaries.undefined_link)
+        {
+            image.incomplete.push_back(entry.address);
+            continue;
+        }
+        std::map<std::uint32_t, std::uint32_t> indices;
+        for (std::size_t i = 0u; i < flow->nodes.size(); ++i)
+        {
+            indices.emplace(flow->nodes[i].pc, static_cast<std::uint32_t>(i));
+        }
+        t_key shape, raw;
+        for (const auto& node : flow->nodes)
+        {
+            if (!node.word)
+            {
+                return false;
+            }
+            const auto word = *node.word;
+            const auto op = word >> 26u;
+            // Only absolute direct-transfer fields are masked. Internal targets
+            // are represented by traversed graph ordinals; call targets are not.
+            shape.push_back((op == 2u || op == 3u) ? word & 0xfc000000u : word);
+            raw.push_back(word);
+            shape.push_back(static_cast<std::uint32_t>(node.boundary));
+            shape.push_back(node.delay_word ? 1u : 0u);
+            if (node.delay_word)
+            {
+                shape.push_back(*node.delay_word);
+                raw.push_back(*node.delay_word);
+            }
+            shape.push_back(static_cast<std::uint32_t>(node.successors.size()));
+            for (const auto& edge : node.successors)
+            {
+                shape.push_back(static_cast<std::uint32_t>(edge.kind));
+                shape.push_back(edge.executes_delay ? 1u : 0u);
+                if (edge.kind == a::e_ee_edge::call_target)
+                {
+                    shape.push_back(0xffffffffu);
+                }
+                else
+                {
+                    const auto found = indices.find(edge.target);
+                    if (found == indices.end())
+                    {
+                        return false;
+                    }
+                    shape.push_back(found->second);
+                }
+            }
+        }
+        if (shape.size() > key_budget || raw.size() > key_budget - shape.size())
+        {
+            return false;
+        }
+        key_budget -= shape.size() + raw.size();
+        auto& group = groups[std::move(shape)];
+        group.words = raw.size();
+        group.exact[std::move(raw)].push_back({image_index, entry.address, entry.pointer_only});
+        ++image.eligible;
+    }
+    return image.retained == image.eligible + image.limited.size() + image.incomplete.size();
+}
+
+void write_addresses(const std::vector<std::uint32_t>& entries)
+{
+    std::cout << '[';
+    for (std::size_t i = 0u; i < entries.size(); ++i)
+    {
+        std::cout << (i ? "," : "") << entries[i];
+    }
+    std::cout << ']';
+}
+
+void write_report(const std::vector<s_image>& images, const t_groups& groups)
+{
+    std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
+              << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
+    for (std::size_t i = 0u; i < images.size(); ++i)
+    {
+        const auto& image = images[i];
+        std::cout << (i ? "," : "") << "{\"image\":" << i << ",\"retained\":" << image.retained
+                  << ",\"withheld\":" << image.withheld << ",\"conflicts\":" << image.conflicts
+                  << ",\"eligible\":" << image.eligible << ",\"node_limited\":";
+        write_addresses(image.limited);
+        std::cout << ",\"incomplete\":";
+        write_addresses(image.incomplete);
+        std::cout << '}';
+    }
+    std::cout << "],\"groups\":[";
+    bool first_group = true;
+    for (const auto& [shape, group] : groups)
+    {
+        (void)shape;
+        std::cout << (first_group ? "" : ",") << "{\"words\":" << group.words
+                  << ",\"short\":" << (group.words < 4u ? "true" : "false") << ",\"exact_variants\":[";
+        first_group = false;
+        bool first_variant = true;
+        for (const auto& [raw, members] : group.exact)
+        {
+            (void)raw;
+            std::cout << (first_variant ? "" : ",") << '[';
+            first_variant = false;
+            bool first_member = true;
+            for (const auto& member : members)
+            {
+                std::cout << (first_member ? "" : ",") << "{\"image\":" << member.image
+                          << ",\"entry\":" << member.entry << ",\"pointer_only\":"
+                          << (member.pointer_only ? "true" : "false") << '}';
+                first_member = false;
+            }
+            std::cout << ']';
+        }
+        std::cout << "]}";
+    }
+    std::cout << "]}\n";
+}
+
+int run_cli(int argc, char** argv)
+{
+    if (argc < 3 || argc > static_cast<int>(max_images + 1u))
+    {
+        std::cerr << "usage: ee-compare-functions <elf> <elf> [elf ...] (2-8 linked images)\n";
+        return 1;
+    }
+    std::vector<s_image> images(static_cast<std::size_t>(argc - 1));
+    t_groups groups;
+    auto input_budget = max_input;
+    auto key_budget = max_key_words;
+    for (std::size_t i = 0u; i < images.size(); ++i)
+    {
+        std::ifstream stream(argv[i + 1u], std::ios::binary | std::ios::ate);
+        const auto length = stream.tellg();
+        if (!stream || length < std::streampos{0} ||
+            static_cast<std::uint64_t>(static_cast<std::streamoff>(length)) > input_budget)
+        {
+            std::cerr << "error: input unavailable or exceeds aggregate limit\n";
+            return 2;
+        }
+        std::vector<std::uint8_t> bytes(static_cast<std::size_t>(static_cast<std::streamoff>(length)));
+        input_budget -= bytes.size();
+        stream.seekg(0);
+        if (!stream || (!bytes.empty() && !stream.read(reinterpret_cast<char*>(bytes.data()),
+            static_cast<std::streamsize>(bytes.size()))))
+        {
+            return 2;
+        }
+        const auto file = elf::c_file::open(bytes);
+        if (!file || file->header().kind() != elf::e_file_kind::executable ||
+            !collect(*file, i, images[i], groups, key_budget))
+        {
+            std::cerr << "error: unsupported, malformed or excessive discovery input\n";
+            return 3;
+        }
+    }
+    std::cout.imbue(std::locale::classic());
+    write_report(images, groups);
+    return 0;
+}
+}
+
+int main(int argc, char** argv)
+{
+    return ee_reference::cli::complete_stdout(run_cli(argc, argv));
+}
