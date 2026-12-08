@@ -13,7 +13,7 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 
 ## Next action — Phase J (authorised)
 
-Phase I remains accepted. Owner authorised [Phase J](docs/roadmap.md#phase-j--extended-consolidation). [J1 source inventory](docs/analysis/phase-j-source-audit.md): ten exact pins, hpsx64 and naken_asm identities unresolved. [J2.1 BozoEngine discovery screen](docs/analysis/phase-j-discovery.md) started; next execute original synthetic discovery fixtures with isolated peer adapter, then compare ps2-port-engine/web-recomp. Begin J3 VU scheduling while optional builds run. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md), no proprietary or new hardware requirement, no production changes.
+Phase I remains accepted. Owner authorised [Phase J](docs/roadmap.md#phase-j--extended-consolidation). [J1 source inventory](docs/analysis/phase-j-source-audit.md): ten exact pins, hpsx64 and naken_asm identities unresolved. [J2.1 BozoEngine discovery screen](docs/analysis/phase-j-discovery.md) source screen complete; optional isolated BozoEngine/native matched eight-fixture workflow added, actual results pending. Inspect artifacts and compare ps2-port-engine/web-recomp. Begin J3 VU scheduling while optional builds run. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md), no proprietary or new hardware requirement, no production changes.
 
 ## Validation and private inputs
 

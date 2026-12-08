@@ -1,0 +1,65 @@
+name: Optional pinned BozoEngine discovery comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-bozo-discovery.yml'
+      - '.github/actions/ccache/action.yml'
+      - 'tests/bozo_peer/**'
+      - 'tests/probe_bozo_discovery.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: TheBozos/BozoEngine
+          ref: cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d
+          path: peer-bozo
+          persist-credentials: false
+      - name: Verify source identities
+        run: |
+          test "$(git -C peer-bozo rev-parse HEAD)" = cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d
+          test "$(git -C peer-bozo hash-object recompiler/src/analysis.cpp)" = b8fdc515d6739b5f10ed98fd156d286bb627bbe6
+          test "$(git -C peer-bozo hash-object recompiler/src/analysis.h)" = fee6b2fce9bac610d54fbf5c2dd7a36e5e310548
+          test "$(git -C peer-bozo hash-object recompiler/src/decoder.cpp)" = 89e2b1ad5af50f2fef79d88b54f0433dd3c56d40
+          test "$(git -C peer-bozo hash-object recompiler/src/program.h)" = 0abf18eb27b196affec7b11e911438e4f69c691b
+          git -C peer-bozo diff --exit-code
+      - uses: ./.github/actions/ccache
+        with:
+          scope: bozo-discovery
+      - name: Build isolated peer adapter
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Ipeer-bozo/recompiler/src -c tests/bozo_peer/discovery_probe.cpp -o "$RUNNER_TEMP/bozo-probe.o"
+          ccache c++ -std=c++23 -O2 -Ipeer-bozo/recompiler/src -c peer-bozo/recompiler/src/analysis.cpp -o "$RUNNER_TEMP/bozo-analysis.o"
+          ccache c++ -std=c++23 -O2 -Ipeer-bozo/recompiler/src -c peer-bozo/recompiler/src/decoder.cpp -o "$RUNNER_TEMP/bozo-decoder.o"
+          c++ "$RUNNER_TEMP/bozo-probe.o" "$RUNNER_TEMP/bozo-analysis.o" "$RUNNER_TEMP/bozo-decoder.o" -o "$RUNNER_TEMP/bozo-discovery"
+      - name: Build native reference inspection
+        run: |
+          cmake -S . -B "$RUNNER_TEMP/reference-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DEE_REFERENCE_BUILD_TESTS=OFF
+          cmake --build "$RUNNER_TEMP/reference-build" --target ee-elf --parallel 2
+      - name: Execute original matched discovery fixtures
+        run: |
+          python3 -W error tests/probe_bozo_discovery.py --peer "$RUNNER_TEMP/bozo-discovery" --native "$RUNNER_TEMP/reference-build/ee-elf" --output "$RUNNER_TEMP/bozo-discovery-evidence"
+          git -C peer-bozo diff --exit-code
+      - name: Report compilation cache
+        if: always()
+        run: |
+          if command -v ccache >/dev/null; then ccache --show-stats; fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: bozo-discovery-evidence
+          path: ${{ runner.temp }}/bozo-discovery-evidence
+          retention-days: 7
+          if-no-files-found: warn
