@@ -246,3 +246,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### Phase K3 residuals
 
 [Guest VU evidence audit](analysis/phase-k-guest-evidence.md#k32k33-executable-acceptance): 168 of 2160 isolated PCSX2 conditional branch controls discriminate the backed-up VI policy from a current-value-only model. This does not settle hardware behavior outside the documented conditional producer gap or arbitrary large-stall handling. Native common-T Q/P regression remains a modeled timing contract; same-pair WAITQ/MULQ hardware timing unresolved. Compiled-loop branches satisfy the scoped dynamic pair-gap observation; the single Oxide one-trip refusal is outside the declared minimum, not a compiler correctness defect. No upstream submission.
+
+### Phase K4 boundaries
+
+[Ordered device observations and acceptance](analysis/phase-k-guest-evidence.md#k42k43-executable-acceptance) keep documented unmasked DMAC bus error distinct from the observed ten-channel pending policy, preserve IRQ eligibility versus actual delivery, and distinguish DIRECT/DIRECTHL acceptance, GIF EOP, VIF retirement and explicit DMA completion. hpsx64 source operator matches do not establish whole-handler semantics; initial unqualified screen returned no matches. No new hardware timing or external report.

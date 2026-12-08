@@ -122,3 +122,21 @@ Extend original K4.2 test with an END tag and three payload qwords carrying both
 ### Narrow INTC operator screen retry
 
 [48052100538](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48052100538) at ff068e3 passed the archive screen, artifact 16164050947, ZIP SHA-256 `5e39b6795d54c3895c42eea4fa300c5e03d67767178b21bdbd2ab27eb884fb11`, source-screen JSON `627eacca5411d46f51f5de89d013638b4cb30c915cab2862b129e629376ea279`. Verified CRC/digest, unchanged six records and inventory. All six initial unqualified operator patterns returned empty; no semantic inference. Expand to qualified register member forms and parenthesized operands; retain operator categories/coordinates for otherwise unrecognized forms, not raw source. Optional rerun pending.
+
+### Qualified hpsx64 screen result
+
+[48052362641](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48052362641) at 431f14f, job 147429056410, passed. Artifact 16162309329 (29672 bytes), ZIP SHA-256 `10fe8b26fe8fe61460be06274f560f09c514266908e60c0a40450c388fc96cbb`, source-screen JSON `c0d4376e14d37b84a97dc45b3fca5b76db3adbb9f48b2710bbd290ba37950361`. Downloaded CRC and digest independently verified; six records and inventory unchanged from initial verified screen. The following exact qualified register operator observations refer to hpsx64/hps2x64/src/intc/src/PS2_Intc.cpp (SHA-256 `d3a2263f411e488d9adf8df9fd6ed26796ebbe216dc8f895646519973069bbcc`).
+
+| Lexical observation | One-based source lines |
+| --- | --- |
+| Status compound AND complement | 228, 274 |
+| Mask compound XOR | 245 |
+| Status compound OR | 268, 299 |
+| Status/mask AND expression | 301 |
+| Additional same-line status/mask operands and AND operator | 327 |
+
+The preceding unqualified screen missed these member-qualified forms. These observations corroborate the shape of the existing INTC latch operations, not their complete operand masks, branch conditions, compilation paths, interrupt delivery or runtime sequencing. In particular the line-301 operator list includes a stream shift; do not treat it as proof of the pending IRQ predicate. Line 327 is a lexical coordinate, not a verified Boolean result. No source bytes or binary redistributed. K1 archive identification and bounded content screening complete; full source-semantic audit or executable hpsx64 comparison remains residual.
+
+## K4.2/K4.3 executable acceptance
+
+[9ed5dca](https://github.com/twist84/EmotionEngine-Reference/commit/9ed5dca4ee204b9d4c07875c0f590ed288322a0a): integrated [48051737404](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48051737404) and sanitizer [48051737360](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48051737360) passed 149/149 and both consumers; integrated historical 816/816. [ff068e3](https://github.com/twist84/EmotionEngine-Reference/commit/ff068e37b69b4ab06925a1295a0c591885034e89): integrated [48052100483](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48052100483) and sanitizer [48052100519](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48052100519) passed 149/149, both consumers; integrated historical 816/816. Actual VIF/GIF boundary test passed in both final job logs, including 45 fragment split points, separate VIF0/IRQ rejection and the complete flat DMA-chain fixture with explicit completion/IP3 eligibility. No physical timing, cross-device scheduling, DMA inference or IRQ delivery claim. K4 accepted within the delivered scope; existing DMA/VIF/GIF and COP0 residuals remain. The source-screen-only follow-up does not modify native/build/CLI source; its integrated workflow 48052362772 was active at inspection.
