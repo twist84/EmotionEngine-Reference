@@ -15,4 +15,20 @@ Additive `replay_contract.hpp` verifies byte-level reads against explicit initia
 
 ## J6.2 — Actual isolated capture parser controls
 
-The exact Bozo capture.cpp, capture.h and hash.h are fetched and Git-blob checked, compiled without modification. Original PS2XCAP1 fixtures exercise full-width call index, entry/exit register values, call arguments, context mask and memory effects, raw/compressed chunks, missing or partial END marker, malformed extents, unknown kind, excess/reserved mask bits and byte-count inconsistencies. The gate validates known positive and bounded reject controls; ambiguous acceptance cases remain explicit observations, not approved validity. A decoded sample or valid chunk prefix is not a complete capture or replay; no generated guest function is executed. Fresh CI pending.
+The exact Bozo capture.cpp, capture.h and hash.h are fetched and Git-blob checked, compiled without modification. Original PS2XCAP1 fixtures exercise full-width call index, entry/exit register values, call arguments, context mask and memory effects, raw/compressed chunks, missing or partial END marker, malformed extents, unknown kind, excess/reserved mask bits and byte-count inconsistencies. The gate validates known positive and bounded reject controls; ambiguous acceptance cases remain explicit observations, not approved validity. A decoded sample or valid chunk prefix is not a complete capture or replay; no generated guest function is executed. Fresh CI passed; scope below.
+
+### J6.2 scoped parser acceptance
+
+[48034672110](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48034672110) at 1f4bbb0 passed 16/16 controls (11 explicit positive/negative expectations, five observation-only malformed conditions). Artifact 16155179856 (12055 bytes), SHA-256 `0321292a662fbb1ce7ab1f6f480a210acd5fe3e5904943447af89a58a82ae247`: downloaded, CRC/digest checked, all 16 input hashes and raw stdout/report identities verified. Valid sample's 64-bit call index and raw entry state independently read from bytes; raw and zlib-compressed complete files independently walked and decompressed, chunk tag and size compared. Reported executable SHA-256 `61aca801ddf739752972291b841bf40bc119cf0a1e41bc596841a9c502bf4b3f` (binary not archived).
+
+| Control | Exact reader observation |
+| --- | --- |
+| Valid sample | Parses context words, one ordered call, one entry/exit run and one call effect run |
+| Short sample, out-of-range run, zero-length run, too few context-mask bits | Rejected with diagnostic (four) |
+| Extra ordinary mask bit, reserved mask bit, unknown call kind, extra declared exit bytes | Parsed without diagnostic (four observation-only cases) |
+| Complete raw and compressed capture | SAMP 2840 bytes, END 20 bytes |
+| Missing END, partial END | Readable SAMP prefix, no END and no diagnostic |
+| Uncompressed raw-size mismatch | Both chunks read without diagnostic (observation-only) |
+| Compressed raw-size mismatch, incompatible context header | Diagnostic; no complete stream |
+
+The five malformed observations are not accepted as valid captures. [capture.cpp](https://github.com/TheBozos/BozoEngine/blob/cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d/tools/replay/capture.cpp), exact blob `b07e7e2624edc4e2f27cc188047352cede069c6c`, lines 141–165, 196–277, establishes the relevant reader boundaries; [capture format specification](https://github.com/TheBozos/BozoEngine/blob/cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d/docs/specs/capture.md), blob `eb73384c9b620cd383e2294b5785a3b0d3fa1ccf`, sections 6–7 defines END and mask/count rules. Prefix recovery is intentional; no implication that the complete replay driver accepts all parsed samples. No guest code executed, no capture completeness or replay equivalence proved.

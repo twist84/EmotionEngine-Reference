@@ -226,3 +226,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### Additional Phase J assembler controls
 
 [J7.2 raw assembler audit](analysis/phase-j-assembler.md): exact naken_asm accepts VF32 destination and emits a word with fd=0; both naken_asm and ps2build/dvp-as accept VI16 in IADDIU, emitting lower 0x10100001. Seven other malformed tool/input combinations reject. Ordinary VI documentation covers 0–15; noncanonical hardware outcome remains unknown. J7.3 SRX parser extent/link concerns are source-only pending original malformed file execution. Do not treat emitted bytes as architectural legality.
+
+### Phase J capture and SRX reader observations
+
+[J6.2](analysis/phase-j-replay.md): exact Bozo capture reader recovers a valid prefix without END by design; five malformed observation-only controls demonstrate acceptance of excess/reserved context mask bits, unknown external-call kind, unconsumed declared exit bytes and mismatched uncompressed size. These do not establish complete replay-driver acceptance. [J7.3](analysis/phase-j-assembler.md): exact SRX converter panics on three original tiny bad section/link/index fixtures; wrong machine rejects cleanly, no output emitted. No hardware claim or external submission.
