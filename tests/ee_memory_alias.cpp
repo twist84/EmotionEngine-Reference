@@ -1,5 +1,6 @@
 #include <ee_reference/ee_memory_alias.hpp>
 #include <ee_reference/ee_memory_effect.hpp>
+#include <ee_reference/cop_memory_effect.hpp>
 
 namespace a = ee_reference::analysis;
 namespace ee = ee_reference;
@@ -226,6 +227,77 @@ int main()
                 }
             }
         }
+    }
+    // Independent byte-coordinate oracle: both banks, every register,
+    // all window offsets and four raw payloads, including non-float bits.
+    for (const auto opcode : {49u,57u,54u,62u})
+    {
+        const bool vector = opcode == 54u || opcode == 62u;
+        const bool store = opcode == 57u || opcode == 62u;
+        const auto width = vector ? 16u : 4u;
+        for (unsigned reg = 0u; reg < 32u; ++reg)
+        {
+            for (unsigned offset = 0u; offset < 16u; ++offset)
+            {
+                for (unsigned sample = 0u; sample < 4u; ++sample)
+                {
+                    std::array<std::uint8_t,16> bytes{}, expected_store{};
+                    const ee::s_vu_vector source{0x80000000u + sample,0x7fc00001u,
+                        0x01234567u,0xfedcba98u};
+                    for (unsigned i = 0u; i < bytes.size(); ++i)
+                    {
+                        bytes[i] = static_cast<std::uint8_t>(i * 17u + sample * 47u);
+                    }
+                    const auto word = (opcode << 26u) | (1u << 21u) | (reg << 16u) | 0xfff0u;
+                    const auto effect = ee::specified_coprocessor_memory_effect(word,0x20u + offset,source,bytes);
+                    if (offset % width != 0u)
+                    {
+                        if (effect || effect.error() != ee::e_cop_memory_error::alignment)
+                        {
+                            return 9;
+                        }
+                        continue;
+                    }
+                    const ee::s_vu_vector expected_source = vector && reg == 0u ?
+                        ee::s_vu_vector{0u,0u,0u,0x3f800000u} : source;
+                    ee::s_vu_vector expected_value{};
+                    for (unsigned lane = 0u; lane < width / 4u; ++lane)
+                    {
+                        const auto m = offset + lane * 4u;
+                        expected_value[lane] = std::uint32_t{bytes[m]} + 256u * bytes[m+1u] +
+                            65536u * bytes[m+2u] + 16777216u * bytes[m+3u];
+                        if (store)
+                        {
+                            for (unsigned i = 0u; i < 4u; ++i)
+                            {
+                                expected_store[m+i] = static_cast<std::uint8_t>(expected_source[lane] >> (i*8u));
+                            }
+                        }
+                    }
+                    const auto mask = ((1u << width) - 1u) << offset;
+                    if (!effect || effect->address.effective != 0x10u + offset ||
+                        effect->address.translation_address != effect->address.effective ||
+                        effect->window_base != 0x10u || effect->bank != (vector ?
+                            ee::e_cop_memory_bank::vu0_vf : ee::e_cop_memory_bank::fpr) ||
+                        effect->reg != reg || effect->width_bytes != width || effect->store != store ||
+                        effect->memory_mask != mask || effect->store_bytes != expected_store ||
+                        effect->destination.has_value() != (!store && (!vector || reg != 0u)) ||
+                        (effect->destination && *effect->destination != expected_value))
+                    {
+                        return 10;
+                    }
+                }
+            }
+        }
+    }
+    constexpr std::array<std::uint8_t,16> memory{};
+    const auto wrap = ee::specified_coprocessor_memory_effect(0xc400fffcu,0x12345678u,{},memory);
+    const auto bad_quad = ee::specified_coprocessor_memory_effect(0xd800ffffu,0x12345678u,{},memory);
+    if (!wrap || wrap->address.effective != 0xfffffffcu || wrap->memory_mask != 0xf000u ||
+        !wrap->destination || bad_quad || bad_quad.error() != ee::e_cop_memory_error::alignment ||
+        ee::specified_coprocessor_memory_effect(0x78000000u,0u,{},memory))
+    {
+        return 11;
     }
     return test_memory_effects() ? 0 : 8;
 }

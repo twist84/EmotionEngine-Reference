@@ -293,3 +293,7 @@ Direct rendered EE-ISA v6.0 April 2002 pp.51,53,138,140,142–145,154–157: sca
 ### M6.5 integer memory-byte effects (2026-12-08)
 
 Rechecked rendered EE-ISA v6.0 April 2002 printed pp.72,74,80,82,97,99,117,119,141,287 alongside existing R1.2 address review. LWR sign extension applies when sign byte is loaded (word offset zero), not the impossible byte=4 condition in pseudocode. SWR p.119 diagram label and shift expression interpreted according to the stated right-store byte selection. Integer quadword transfers mask low four virtual bits before translation. New pure little-endian projection preserves unaffected GPR bytes and emits selective store masks; no actual memory access, fault ordering or bus model. [M6 audit](../analysis/phase-m6-zword-effects.md).
+
+### M6.6 coprocessor memory effects (2026-12-08)
+
+Rendered EE-ISA v6.0 pp.358,379 and EE-VU v6.0 pp.236,239 rechecked: FPR raw word, VU0 VF raw quadword, natural alignment (no integer quadword masking). No implied synchronization with active microprogram. Existing VF0 constant and lane ordering retained; SWC1 translation pseudocode LOAD discrepancy remains recorded. New pure numerical projection is not an access or timing model. [M6 audit](../analysis/phase-m6-zword-effects.md).
