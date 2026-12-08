@@ -38,6 +38,10 @@ jobs:
           sha256sum "$RUNNER_TEMP/device-probe" tests/pcsx2_devices/probe.cpp tests/pcsx2_devices/isolate.py > "$RUNNER_TEMP/device-evidence/identities.sha256"
           "$RUNNER_TEMP/device-probe" > "$RUNNER_TEMP/device-evidence/results.txt"
           tail -1 "$RUNNER_TEMP/device-evidence/results.txt"
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -I"$RUNNER_TEMP/device-isolation" tests/pcsx2_devices/vif_probe.cpp -o "$RUNNER_TEMP/vif-probe"
+          sha256sum "$RUNNER_TEMP/vif-probe" tests/pcsx2_devices/vif_probe.cpp > "$RUNNER_TEMP/device-evidence/vif-identities.sha256"
+          "$RUNNER_TEMP/vif-probe" > "$RUNNER_TEMP/device-evidence/vif-results.txt"
+          tail -1 "$RUNNER_TEMP/device-evidence/vif-results.txt"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

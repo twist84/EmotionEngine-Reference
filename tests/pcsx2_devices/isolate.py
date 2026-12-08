@@ -11,6 +11,7 @@ FILES = {
     "R5900.cpp": "b0681014488ba275b383e35e8ca68e5c0ad21b33",
     "Gif_Unit.h": "6b6fde5d5ac4b42c066e5968b97aa6a3f365ee11",
     "R5900.h": "b3aa90d2da04254d8760fba96e85d94354eef38c",
+    "Vif_Codes.cpp": "6f71cb33f477197ebb5869465910178b621adf64",
 }
 
 
@@ -42,10 +43,13 @@ def main():
     gate = extract("R5900.cpp", 351, 357, "static bool cpuIntsEnabled")
     pending = extract("R5900.cpp", 478, 495, "__fi void cpuTestDMACInts")
     gif = extract("Gif_Unit.h", 858, 881, "bool Path3Masked() const")
+    macros = extract("Vif_Codes.cpp", 13, 21, "#define vif1Only()")
+    direct = extract("Vif_Codes.cpp", 141, 185, "_vifCode_Direct")
     temp.mkdir(parents=True, exist_ok=True)
     (temp / "dmac.inc").write_text(
         gate + pending + "\nstatic void write_status(std::uint32_t value)\n{\n" + write + "}\n")
     (temp / "gif.inc").write_text(gif)
+    (temp / "vif.inc").write_text(macros + direct)
     report.write_text(json.dumps({"schema_version": 1, "revision": PIN,
                                   "files": identities, "coordinates": coordinates},
                                  indent=2)+"\n")
