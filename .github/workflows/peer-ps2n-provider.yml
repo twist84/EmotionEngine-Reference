@@ -1,0 +1,51 @@
+name: Optional pinned ps2n provider rebinding
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-ps2n-provider.yml'
+      - 'tests/ps2n_provider_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  provider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate and execute exact provider helpers
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/ps2n-provider"
+          evidence="$RUNNER_TEMP/ps2n-provider-evidence"
+          mkdir -p "$source" "$evidence"
+          revision=bd2857e7a4c355b48a5e64c7f11861757cfd0da0
+          for name in ee_provider iop_provider vu_interp; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/luisbraganca/ps2n/$revision/runtime/$name.cpp" -o "$source/$name.cpp"
+          done
+          test "$(git hash-object "$source/ee_provider.cpp")" = 7a24e0ca0da3f161aa60e1e92683348023334296
+          test "$(git hash-object "$source/iop_provider.cpp")" = ee78d73537d2c4a964f57ff5642c359893cdcfb7
+          test "$(git hash-object "$source/vu_interp.cpp")" = 2e7da5326e2036c98e5fc3340808b6d5045763b1
+          { sed -n '584,596p' "$source/ee_provider.cpp"; sed -n '2367,2389p' "$source/ee_provider.cpp"; sed -n '2394,2408p' "$source/ee_provider.cpp"; } > "$source/ee.inc"
+          { sed -n '999,1047p' "$source/iop_provider.cpp"; } > "$source/iop.inc"
+          { sed -n '3452,3457p' "$source/vu_interp.cpp"; sed -n '3033,3048p' "$source/vu_interp.cpp"; sed -n '3941,3960p' "$source/vu_interp.cpp"; sed -n '3962,3970p' "$source/vu_interp.cpp"; } > "$source/vu.inc"
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -I"$source" tests/ps2n_provider_peer/probe.cpp -o "$source/probe"
+          "$source/probe" > "$evidence/release.tsv"
+          c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -I"$source" tests/ps2n_provider_peer/probe.cpp -o "$source/probe-sanitized"
+          "$source/probe-sanitized" > "$evidence/sanitized.tsv"
+          test "$(wc -l < "$evidence/release.tsv")" -eq 97
+          cmp "$evidence/release.tsv" "$evidence/sanitized.tsv"
+          cat "$evidence/release.tsv"
+          sha256sum "$source/"*.cpp "$source/"*.inc "$source/probe" "$source/probe-sanitized" > "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ps2n-provider-evidence
+          path: ${{ runner.temp }}/ps2n-provider-evidence
+          retention-days: 7
+          if-no-files-found: error
