@@ -9,4 +9,27 @@ Optional workflow builds both exact sources separately, then assembles three ori
 
 ## J7.2 — Native CLI and malformed operand controls
 
-The optional assembler workflow now builds the existing native ee-elf and ee-disasm targets and checks every real output against independent ELF section bounds, raw words, section-relative PCs and interchange version. Native JSONL is retained alongside the source/object/binary artifacts. Five original malformed inputs (out-of-range VF, out-of-range VI, missing operand, undefined branch label, unknown mnemonic) run through both exact peers; exit status and residual file size are recorded as observations rather than silently treating a partially emitted file as valid. No change to native CLI. Fresh CI pending.
+The optional assembler workflow now builds the existing native ee-elf and ee-disasm targets and checks every real output against independent ELF section bounds, raw words, section-relative PCs and interchange version. Native JSONL is retained alongside the source/object/binary artifacts. Five original malformed inputs (out-of-range VF, out-of-range VI, missing operand, undefined branch label, unknown mnemonic) run through both exact peers; exit status and residual file size are recorded as observations rather than silently treating a partially emitted file as valid. No change to native CLI. Fresh CI passed; see bounded acceptance below.
+
+### J7.2 bounded acceptance
+
+[48033250102](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48033250102) at a95e7a1 passed. Artifact 16156250310 (22594 bytes), SHA-256 `28179293a4cd355c85637c8afff89a4d335ba0b9d8770bbe8bb35d1d7fd1a129`; downloaded, digest and ZIP CRC checked. Separately recalculated all 24 valid pairs from field formulas, checked all six input/output hashes, independently parsed .vutext extents and compared native decoded raw words/PCs/version and ELF type/machine/flags/section offset/size/alignment. All ten malformed input hashes, output existence and sizes checked; seven rejected, three accepted.
+
+| Input | naken_asm | ps2build/dvp-as |
+| --- | --- | --- |
+| add.xy vf32, vf01, vf02 | Accepted; upper 0x01820828, lower 0x8000033C | Rejected |
+| iaddiu vi16, vi00, 1 | Accepted; lower 0x10100001, upper 0x000002FF | Accepted; same raw pair |
+| Missing operand | Rejected | Rejected (empty object file) |
+| Undefined label | Rejected | Rejected (empty object file) |
+| Unknown mnemonic | Rejected | Rejected (empty object file) |
+
+naken [asm/ps2_ee_vu.cpp](https://github.com/mikeakohn/naken_asm/blob/247c23706909f09bac77c587780b8a826bbda27c/asm/ps2_ee_vu.cpp) blob `b3f5ec70f0f2df261f2840bff03842ab57c65ac4`, lines 61–114, parses a decimal register number without a range check in this helper; emitted VF32 destination spills beyond the destination field, yielding fd=0. ps2build [encode/vu.go](https://github.com/ps2build/tools/blob/db8a599daf1d6e0af908bc1c1a42ab3fbc59306c/internal/dvpas/encode/vu.go) blob `57cff8e2104661021feef50df7c64c81a609cdb7`, parseIReg accepts 0–31, parseVFReg limits 0–31. Ordinary VI range is documented as 0–15 (see [primary VU encoding audit](../isa/vu-encoding-audit.md)); noncanonical fifth-bit physical behavior remains unknown. These are assembler input-policy observations, not new hardware or execution conclusions. The valid-output gate does not count malformed acceptance as a valid match.
+
+## J7.3 — SRX source screen
+
+Pinned ps2build/tool source observations only, actual conversion still pending:
+
+- [CLI root](https://github.com/ps2build/tools/blob/db8a599daf1d6e0af908bc1c1a42ab3fbc59306c/internal/srxfixup/cli/root.go), blob `0d56e1e38c2330139c933bb2f7801ecd8cde6ae1`, lines 16–40, 56–80, 86–135: executable basename controls strip mode; EE selection needs both R5900 machine and MIPS3 architecture flags; distinct relocatable, stripped and fixed-location outputs. Do not infer identical layout or entry semantics across the variants.
+- [convert.go](https://github.com/ps2build/tools/blob/db8a599daf1d6e0af908bc1c1a42ab3fbc59306c/internal/srxfixup/convert/convert.go), blob `2c7a058d3ea30e9f94bd69ef4751220169ddb3ea`, lines 14–63, 65–96: inserts target-specific module information, reorders sections, lays out memory, resolves symbols, rebuilds relocations, chooses entry and fills module metadata. Missing entry handling differs by target.
+- [reloc.go](https://github.com/ps2build/tools/blob/db8a599daf1d6e0af908bc1c1a42ab3fbc59306c/internal/srxfixup/convert/reloc.go), blob `06ee514a29a31a7ea29f6aa3c96b7721afc0577a`, lines 10–33, 35–66, 76–100: out-of-range 32-bit debug reads/writes use zero/drop policy; HI/LO pairing scans by symbol identity, and nonadjacent/standalone LO or Sony relocation types select version-2 policy. Need ordinary/relocated/stripped output comparison and malformed file-backed extent controls before acceptance.
+- [elf/read.go](https://github.com/ps2build/tools/blob/db8a599daf1d6e0af908bc1c1a42ab3fbc59306c/internal/srxfixup/elf/read.go), blob `68d1a7bbf3d2885aebb038406b0a6a314b63cc43`, lines 21–38, 40–74, 76–95: validates ELF class/data/machine and header strides, but header-offset slicing and section-link indexing are not range-guarded in the shown code. Keep as a source-level concern; next use tiny original malformed offsets/links and record diagnostic versus panic separately. No upstream report or claim of exploitability.

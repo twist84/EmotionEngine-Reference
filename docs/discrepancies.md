@@ -222,3 +222,7 @@ I8.2 [evidence reconciliation](analysis/phase-i-physical-evidence.md): retain I6
 ## Phase J — scoped additional implementation differences
 
 See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm64.md). Chonky clear-on-compare can assert overflow without natural wrap, and flag/zero-return behavior is enable-dependent in the isolated timer model (52 directed controls). Orbum exact scalar division bodies with a minimal resource adapter leave HI/LO unchanged on divisor zero and call bank-zero methods for DIV1/DIVU1 (324 controls, 180 differences from the explicitly labelled selected-bank/defined-zero comparison policy). These are bounded implementation observations, not new physical EE discrepancies; orbum real dispatch/accessors and hardware timer/zero-divisor semantics remain outside this evidence. No upstream report submitted.
+
+### Additional Phase J assembler controls
+
+[J7.2 raw assembler audit](analysis/phase-j-assembler.md): exact naken_asm accepts VF32 destination and emits a word with fd=0; both naken_asm and ps2build/dvp-as accept VI16 in IADDIU, emitting lower 0x10100001. Seven other malformed tool/input combinations reject. Ordinary VI documentation covers 0–15; noncanonical hardware outcome remains unknown. J7.3 SRX parser extent/link concerns are source-only pending original malformed file execution. Do not treat emitted bytes as architectural legality.
