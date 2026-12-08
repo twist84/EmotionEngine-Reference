@@ -308,11 +308,18 @@ inline std::expected<s_vif_packet_retirement,e_vif_packet_error> retire_vif_pack
     case 0x4au:
         {
             const unsigned count = code.num == 0u ? 256u : code.num;
+            // Snapshot the complete payload before writing caller-owned micro memory.
+            // The input byte span may overlap that destination.
+            std::array<t_vif_micro_pair,256> staged{};
+            for (unsigned i = 0u; i < count; ++i)
+            {
+                staged[i] = {detail::stream_u32(payload,i * 8u),
+                    detail::stream_u32(payload,i * 8u + 4u)};
+            }
             for (unsigned i = 0u; i < count; ++i)
             {
                 const unsigned address = (code.immediate + i) % micro_size;
-                micro[address] = {detail::stream_u32(payload,i * 8u),
-                    detail::stream_u32(payload,i * 8u + 4u)};
+                micro[address] = staged[i];
             }
             result.uploaded_pairs = count;
         }

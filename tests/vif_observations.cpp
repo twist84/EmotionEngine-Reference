@@ -317,6 +317,46 @@ int main()
     {
         return 20;
     }
+    // Compare an immutable input with a byte span into the destination itself.
+    // Include the original two-pair overlap, wrap and NUM=0 (256 pairs).
+    for (const unsigned count : {2u,256u})
+    {
+        for (const unsigned start : {1u,511u})
+        {
+            packet.clear();
+            append(0x4a000000u | ((count & 255u) << 16u) | start);
+            for (unsigned i = 0u; i < count; ++i)
+            {
+                append(0x11110000u + i);
+                append(0x22220000u + i);
+            }
+            std::array<d::t_vif_micro_pair,512> aliased{};
+            auto* raw = reinterpret_cast<std::uint8_t*>(aliased.data());
+            std::copy(packet.begin(),packet.end(),raw);
+            auto separate = aliased;
+            d::s_vif_packet_state alias_state{}, separate_state{};
+            const auto input = std::span<const std::uint8_t>(raw,packet.size());
+            const auto snapshot = aliased;
+            const auto truncated = d::retire_vif_packet(input.first(input.size() - 1u),
+                0u,alias_state,d::e_vif_unit::vif0,memory,aliased);
+            const auto expected = d::retire_vif_packet(packet,0u,separate_state,
+                d::e_vif_unit::vif0,memory,separate);
+            if (truncated || truncated.error() != d::e_vif_packet_error::framing ||
+                aliased != snapshot || !expected)
+            {
+                return 38;
+            }
+            const auto actual = d::retire_vif_packet(input,0u,alias_state,
+                d::e_vif_unit::vif0,memory,aliased);
+            if (!actual || actual->uploaded_pairs != count ||
+                actual->next_offset != packet.size() || aliased != separate ||
+                aliased[(start + count - 1u) % 512u] !=
+                    d::t_vif_micro_pair{0x11110000u + count - 1u,0x22220000u + count - 1u})
+            {
+                return 39;
+            }
+        }
+    }
     packet.clear();
     append(0x03000001u);
     const auto base0 = d::retire_vif_packet(packet,0u,context0,d::e_vif_unit::vif0,memory,micro0);

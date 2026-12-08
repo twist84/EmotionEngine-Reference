@@ -148,7 +148,7 @@ Owner-authorised engineering review, separate from architectural research. See [
 | CA2 | ELF/debug and discovery bounds, provenance and work budgets | Scoped audit complete; CA-006 coverage addressed, CA-005 open |
 | CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | In progress: CA-007/008 VU snapshot/selector findings, CA-009 MPG overlap contract |
 | CA4 | Interchange, peer evidence harnesses, build and dependency hygiene | Queued |
-| CA5 | Findings triage, directed regression fixes, integrated acceptance | Early corrections CA-001/002 locally validated; integrated pending |
+| CA5 | Findings triage, directed regression fixes, integrated acceptance | Early corrections CA-001/002/009 locally validated; integrated pending |
 
 Retain existing public contracts or justify/version changes; distinguish defects, policy inconsistencies, contract gaps and unresolved architectural observations. No physical prerequisite.
 
