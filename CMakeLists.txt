@@ -104,6 +104,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_function_comparison_outgoing_tests)
     add_test(NAME reference_function_comparison_outgoing COMMAND ee_function_comparison_outgoing_tests)
 
+    add_executable(ee_function_comparison_outgoing_observer_tests tests/function_comparison_outgoing_observer.cpp)
+    ee_reference_strict(ee_function_comparison_outgoing_observer_tests)
+    add_test(NAME reference_function_comparison_outgoing_observer COMMAND ee_function_comparison_outgoing_observer_tests)
+
     add_executable(ee_encoding_observation_tests tests/encoding_observations.cpp)
     ee_reference_strict(ee_encoding_observation_tests)
     add_test(NAME reference_encoding_observations COMMAND ee_encoding_observation_tests)
