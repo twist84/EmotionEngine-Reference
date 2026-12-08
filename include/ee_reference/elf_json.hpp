@@ -15,6 +15,23 @@ struct s_inspection_json_error
     std::optional<s_error> parser_error;
 };
 
+namespace detail
+{
+inline constexpr std::size_t inspection_max_entries = 1000000;
+inline constexpr std::size_t inspection_max_name_bytes = 16u * 1024u * 1024u;
+
+// Charge raw bytes or entries before serialization, irrespective of encoding.
+constexpr bool consume_inspection_budget(std::size_t& remaining, std::size_t amount)
+{
+    if (amount > remaining)
+    {
+        return false;
+    }
+    remaining -= amount;
+    return true;
+}
+}
+
 namespace json_detail
 {
 inline void byte_hex(std::ostream& out, unsigned value)
@@ -121,8 +138,8 @@ inline void module(std::ostream& out, const s_module& record, bool program,
 // partial stream may already exist: only a successful return and summary
 // constitute a completed inspection. No relocation or GP selection occurs.
 inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
-    std::ostream& out, const c_file& file, std::size_t max_entries = 1000000,
-    std::size_t max_name_bytes = 16u * 1024u * 1024u)
+    std::ostream& out, const c_file& file, std::size_t max_entries = detail::inspection_max_entries,
+    std::size_t max_name_bytes = detail::inspection_max_name_bytes)
 {
     using json_detail::begin;
     const auto malformed = [](s_error error)
@@ -181,11 +198,10 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
             {
                 return malformed(mod.error());
             }
-            if (mod->name.size() > max_name_bytes)
+            if (!detail::consume_inspection_budget(max_name_bytes, mod->name.size()))
             {
                 return name_error;
             }
-            max_name_bytes -= mod->name.size();
             json_detail::module(out, *mod, true, i, p.offset);
             ++modules;
         }
@@ -202,11 +218,10 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
         {
             return malformed(name.error());
         }
-        if (name->size() > max_name_bytes)
+        if (!detail::consume_inspection_budget(max_name_bytes, name->size()))
         {
             return name_error;
         }
-        max_name_bytes -= name->size();
         begin(out, "elf_section_header");
         out << ",\"index\":" << i << ",\"name_offset\":" << s.name << ",\"name_hex\":";
         json_detail::name_hex(out, *name);
@@ -243,11 +258,10 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
             {
                 return malformed(mod.error());
             }
-            if (mod->name.size() > max_name_bytes)
+            if (!detail::consume_inspection_budget(max_name_bytes, mod->name.size()))
             {
                 return name_error;
             }
-            max_name_bytes -= mod->name.size();
             json_detail::module(out, *mod, false, i, s.offset);
             ++modules;
         }
@@ -266,11 +280,10 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
         {
             return malformed(count.error());
         }
-        if (*count > max_entries)
+        if (!detail::consume_inspection_budget(max_entries, *count))
         {
             return entry_error;
         }
-        max_entries -= *count;
         for (std::size_t index = 0; index < *count; ++index)
         {
             const auto offset = std::uint64_t{s.offset} + std::uint64_t{index} * s.entsize;
@@ -281,11 +294,10 @@ inline std::expected<void, s_inspection_json_error> write_elf_inspection_jsonl(
                 {
                     return malformed(sym.error());
                 }
-                if (sym->name.size() > max_name_bytes)
+                if (!detail::consume_inspection_budget(max_name_bytes, sym->name.size()))
                 {
                     return name_error;
                 }
-                max_name_bytes -= sym->name.size();
                 begin(out, "elf_symbol");
                 out << ",\"section_index\":" << i << ",\"index\":" << index
                     << ",\"file_offset\":" << offset << ",\"name_offset\":" << sym->name_offset

@@ -45,7 +45,7 @@ namespace elf = ee_reference::elf;
 namespace
 {
 constexpr std::uint64_t max_file_bytes = 256ULL * 1024ULL * 1024ULL;
-constexpr std::size_t max_entries = 1000000;
+constexpr std::size_t max_entries = elf::detail::inspection_max_entries;
 
 std::string hex32(std::uint32_t word)
 {
@@ -91,7 +91,18 @@ bool report_error(elf::s_error error)
     return false;
 }
 
-bool metadata(std::uint32_t type, bool program, std::span<const std::uint8_t> bytes)
+bool consume_inspection_name(std::size_t& remaining, std::string_view name)
+{
+    if (!elf::detail::consume_inspection_budget(remaining, name.size()))
+    {
+        std::cerr << "error: inspection name budget exceeded\n";
+        return false;
+    }
+    return true;
+}
+
+bool metadata(std::uint32_t type, bool program, std::span<const std::uint8_t> bytes,
+    std::size_t& remaining_names)
 {
     if (type == elf::sony_iop_module || type == elf::sony_ee_module)
     {
@@ -99,6 +110,10 @@ bool metadata(std::uint32_t type, bool program, std::span<const std::uint8_t> by
         if (!module)
         {
             return report_error(module.error());
+        }
+        if (!consume_inspection_name(remaining_names, module->name))
+        {
+            return false;
         }
         std::cout << "  " << (module->ee ? "EEMOD" : "IOPMOD")
                   << " name=" << quoted(module->name)
@@ -177,15 +192,14 @@ bool scan_irx_range(std::span<const std::uint8_t> bytes, std::uint32_t file_offs
             offset += 4;
             continue;
         }
+        if (!elf::detail::consume_inspection_budget(remaining_entries, library->entry_count))
+        {
+            std::cerr << "error: IRX aggregate entry limit exceeded\n";
+            return false;
+        }
+        ++accepted;
         if (json)
         {
-            if (library->entry_count > remaining_entries)
-            {
-                std::cerr << "error: IRX aggregate entry limit exceeded\n";
-                return false;
-            }
-            remaining_entries -= library->entry_count;
-            ++accepted;
             elf::write_irx_candidate_json(std::cout, *library, program, range_index,
                 file_offset + static_cast<std::uint32_t>(offset));
             if (!std::cout)
@@ -2120,6 +2134,7 @@ bool inspect_indirect_target_audit(const elf::c_file& file)
 bool inspect(const elf::c_file& file, bool chains)
 {
     const auto& header = file.header();
+    std::size_t remaining_names = elf::detail::inspection_max_name_bytes;
     std::cout << elf::kind_name(header.kind()) << " type=" << hex32(header.type)
               << " entry=" << hex32(header.entry) << " flags=" << hex32(header.flags)
               << " r5900_flag=" << (header.r5900_flag() ? "yes" : "no") << '\n';
@@ -2136,7 +2151,7 @@ bool inspect(const elf::c_file& file, bool chains)
         {
             std::cout << "  type_name=" << kind->name << '\n';
         }
-        if (!metadata(p.type, true, *file.program_bytes(i)))
+        if (!metadata(p.type, true, *file.program_bytes(i), remaining_names))
         {
             return false;
         }
@@ -2151,6 +2166,10 @@ bool inspect(const elf::c_file& file, bool chains)
         {
             return report_error(name.error());
         }
+        if (!consume_inspection_name(remaining_names, *name))
+        {
+            return false;
+        }
         std::cout << "SH[" << i << "] name=" << quoted(*name)
                   << " type=" << hex32(s.type) << " offset=" << hex32(s.offset)
                   << " addr=" << hex32(s.addr) << " size=" << s.size
@@ -2160,7 +2179,7 @@ bool inspect(const elf::c_file& file, bool chains)
         {
             std::cout << "  type_name=" << kind->name << '\n';
         }
-        if (const auto bytes = file.section_bytes(i); bytes && !metadata(s.type, false, *bytes))
+        if (const auto bytes = file.section_bytes(i); bytes && !metadata(s.type, false, *bytes, remaining_names))
         {
             return false;
         }
@@ -2175,12 +2194,11 @@ bool inspect(const elf::c_file& file, bool chains)
         {
             return report_error(count.error());
         }
-        if (*count > remaining)
+        if (!elf::detail::consume_inspection_budget(remaining, *count))
         {
             std::cerr << "error: inspection entry limit exceeded\n";
             return false;
         }
-        remaining -= *count;
         for (std::size_t index = 0; index < *count; ++index)
         {
             if (symbols)
@@ -2189,6 +2207,10 @@ bool inspect(const elf::c_file& file, bool chains)
                 if (!symbol)
                 {
                     return report_error(symbol.error());
+                }
+                if (!consume_inspection_name(remaining_names, symbol->name))
+                {
+                    return false;
                 }
                 std::cout << "  SYM[" << index << "] name=" << quoted(symbol->name)
                           << " value=" << hex32(symbol->value) << " size=" << symbol->size

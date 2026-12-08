@@ -280,9 +280,12 @@ the 16-byte identification array are lowercase hex without a prefix.
 Offsets and sizes are byte quantities; virtual and physical addresses
 are kept separate. Input is bounded by the CLI's 256 MiB limit; symbols
 and relocations together are limited to 1000000 entries and repeated
-section/symbol name bytes to 16 MiB before hex encoding. The reusable
+section/symbol/module name bytes to 16 MiB before either text escaping or
+hex encoding. Both text and JSONL inspection enforce the same aggregate
+limits. A refusal returns nonzero; an earlier partial stream may exist.
+The reusable
 native entry point is `elf::write_elf_inspection_jsonl` in
-`ee_reference/elf_json.hpp`. Existing text and discovery/flow JSON
+`ee_reference/elf_json.hpp`. Ordinary text output and discovery/flow JSON
 modes are unchanged. MDEBUG and DVP structured extensions follow separately.
 
 ## Sony module, IRX library and relocation-chain observations
@@ -307,7 +310,9 @@ Rejections preserve scope, range_index, file_offset, magic and reason.
 The summary counts candidates, accepted, rejected and entries. It
 counts each range observation separately; overlapping ranges are not
 asserted to represent separate libraries. Existing per-candidate and
-scan limits apply, plus 1000000 aggregate accepted entry records.
+scan limits apply, plus 1000000 aggregate accepted entry records in both
+text and JSONL scan modes. A refused candidate is not emitted; earlier
+partial output may exist and the command returns nonzero.
 Successful matches remain static candidates, not runtime resolution.
 
 `ee-elf --sony-chains-jsonl FILE` emits sony_mhi16_chain for each
@@ -321,7 +326,7 @@ limit fails without a final summary. No relocation is applied. Use
 the base ELF JSONL to obtain the original relocation entries.
 
 Native record serializers are in `ee_reference/sony_json.hpp`. Existing
-human-readable scan and chain modes are unchanged.
+human-readable scan and chain formats are unchanged within their limits.
 
 ## MDEBUG and DVP raw inspection
 

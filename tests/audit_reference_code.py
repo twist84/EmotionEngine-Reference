@@ -63,10 +63,14 @@ def symbol_fixture(count, name_size):
     return data
 
 
-def irx_fixture():
-    record = (struct.pack("<IIHH8s", 0x41c00000, 0, 0x100, 0, b"audit\0\0\0")
-              + struct.pack("<I", 0x1000) * 4096 + b"\0" * 4)
-    payload = record * 245
+def irx_fixture(full_records=245, tail_entries=0):
+    def record(entries):
+        return (struct.pack("<IIHH8s", 0x41c00000, 0, 0x100, 0, b"audit\0\0\0")
+                + struct.pack("<I", 0x1000) * entries + b"\0" * 4)
+
+    payload = record(4096) * full_records
+    if tail_entries:
+        payload += record(tail_entries)
     offset = 52 + 2 * 40
     data = bytearray(offset + len(payload))
     elf_header(data, 0xff80, 2, 0x1000)
