@@ -109,3 +109,5 @@ Current ordinary CI runs on Linux; Windows was reinstated and then deferred agai
 [Phase M — Zword consolidation](docs/roadmap.md#phase-m--zword-ps2-specific-consolidation): M1–M4 scoped accepted, including [M4 decoder and operand acceptance](docs/validation/phase-m4-acceptance.md), actual pinned peer comparison and primary-confirmed packed variable-shift operand-order correction. M5 flow source screen underway. No mandatory Rust dependency or execution-equivalence claim.
 
 [Phase M5 scoped flow acceptance](docs/validation/phase-m5-acceptance.md) is complete: actual pinned peer graphs, opt-in reviewed scalar annulled continuations, graph-local nontraversed startup syscall evidence and tail provenance controls. Default discovery and CLI contracts unchanged. [M6 effects screen](docs/analysis/phase-m6-zword-effects.md) underway.
+
+[Phase M6 scoped effects acceptance](docs/validation/phase-m6-acceptance.md) is complete. [M7 original synthetic discovery differential](docs/analysis/phase-m7-zword-discovery.md) is underway.
