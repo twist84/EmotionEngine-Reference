@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/host-arm64-div.yml'
-      - 'tests/arm64_host/**'
+      - 'tests/arm64_host/div_*'
   workflow_dispatch:
 
 permissions:
