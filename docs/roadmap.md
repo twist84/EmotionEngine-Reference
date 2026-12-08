@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-08 Phase I integrated acceptance. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-08 Phase J start; Phase I accepted. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -49,7 +49,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H7 | Validation infrastructure | Accepted within bounded scope: [mutation corpora, scoped sanitizers and multi-oracle grouping](analysis/phase-h-validation.md), [21-pin evidence inventory](analysis/phase-h-evidence-coverage.md); integrated Linux 118/118 passed; actual emulator/hardware captures and broader sanitizer coverage remain open |
 | H8 | Integrated acceptance | [Accepted within delivered scope](validation/phase-h-acceptance.md): CI and local Release 118/118, both consumers, 14 independent headers, version-1 contracts and exact legacy binary parity; Windows deferred |
 
-Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.md); H8 remains an accepted historical baseline. Further major research requires owner direction; see the [current residual ledger](analysis/phase-i-residual-ledger.md). Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux and Windows are active CI gates following the owner's 2026-12-07 reinstatement. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.md); H8 remains an accepted historical baseline. Owner has authorised Phase J; see the [current residual ledger](analysis/phase-i-residual-ledger.md). Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux and Windows are active CI gates following the owner's 2026-12-07 reinstatement. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
 
 ## Phase I — Independent verification and residual research
 
@@ -66,6 +66,24 @@ Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.m
 | I7 | Robustness | [Scoped acceptance](validation/phase-i7-acceptance.md): Linux and Clang sanitizer 134/134 plus consumers, 350000 original plus 150000 regression fuzz executions without observed findings, final integrated Linux gate passed |
 | I8 | Physical evidence reconciliation | [Accepted within scope](validation/phase-i8-acceptance.md): 816/816 historical integer results on both platforms; discrepancies retained; no new physical measurement required |
 | I9 | Integration and acceptance | [Scoped accepted](validation/phase-i-acceptance.md): both platform gates and consumers, version-1 contracts, historical source/binary parity evidence, refreshed sanitizer/fuzz evidence, residual ledger |
+
+## Phase J — Extended consolidation
+
+Owner authorised 2026-12-08. Retain [Phase I acceptance](validation/phase-i-acceptance.md), version contracts and the [residual ledger](analysis/phase-i-residual-ledger.md). Prioritise J2 and J3; research and original synthetic tests only. No physical PS2, proprietary compiler or private game input required for scoped acceptance.
+
+| Stage | Work and acceptance boundary | Status |
+| --- | --- | --- |
+| J1 | Exact additional source pins, lineage, access and rights screen; unresolved identities explicit | [Initial 10-pin inventory](analysis/phase-j-source-audit.md); technical review ongoing |
+| J2 | Function boundaries, fixed-stride computed transfers, symbol recovery, evidence/ground-truth scoring; original positive/negative controls; compare BozoEngine, ps2-port-engine and web-recomp | [J2.1 source screen](analysis/phase-j-discovery.md) started |
+| J3 | Oxide VCL/OpenVCL: lane dependencies, issue versus availability, upper/lower pairing, loop schedules and stalls; original VU inputs and bounded independently checked results | Queued |
+| J4 | orbum, ChonkyStation2, MAME and accessible hpsx64: scoped decoder, scalar/COP0/VU/device observations; actual execution where buildable | Queued |
+| J5 | ARMSX2 delta relative to PCSX2; ARM64 register/SIMD/lowering and fast memory assumptions; no new independent architectural vote | Queued |
+| J6 | Symbolic lifting, isolated replay and external-call/memory completeness; BozoEngine, ps2-port-engine, web-recomp; unknown and incomplete captures never count as matches | Queued |
+| J7 | ps2build/tools, accessible alternative assembler and format tools: DVP, ELF/ERX/IRX fixups, bounded object comparisons | Queued |
+| J8 | Run available pinned tools, actual raw output comparisons, malformed cases, Linux/Windows integrated validation and consumers; retain source-only limitations | Queued |
+| J9 | Consolidated evidence and discrepancies, version contracts, legacy parity where changed, final acceptance and handover | Queued |
+
+Keep each source revision fixed during a review. New source evidence is not an instruction to copy implementation or modify production projects. Reuse exact compiler/cache policy, record fresh fixture outputs and compare matched contexts. No hardware accuracy inference from compiler or peer agreement.
 
 ## R4 — Hardware interface residual work
 

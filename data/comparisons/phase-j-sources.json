@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-08",
+  "evidence": "repository metadata and exact revision identity; technical reviews recorded separately",
+  "limitations": "All reference-only. Repository-level licence metadata is not a reuse grant. Null means not established in this screen. GitHub fork flag does not prove independence. No imported third-party code, proprietary compiler, retail assets or captures.",
+  "records": [
+    {
+      "repository": "TheBozos/BozoEngine",
+      "revision": "cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d",
+      "branch": "master",
+      "repository_license": "MIT",
+      "stage": "J2/J6",
+      "scope": "Function regions, alternate entries, symbol candidates and isolated replay",
+      "lineage": "new lineage candidate; independence not established",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "glampert/oxide-vcl",
+      "revision": "94361b28b29f8439fdeafb25d39496d482fe4cbc",
+      "branch": "main",
+      "repository_license": "Apache-2.0",
+      "stage": "J3",
+      "scope": "VU scheduling, software pipelines, dependency and register allocation",
+      "lineage": "historical VCL behaviour reported; no original compiler required",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "marcosatti/orbum",
+      "revision": "5286c1ad7ab258ea37ec65f23c3c005136bc9197",
+      "branch": "master",
+      "repository_license": null,
+      "stage": "J4",
+      "scope": "EE integer, COP0, VU and peripheral models",
+      "lineage": "archived; implementation and provenance screen pending",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "liuk7071/ChonkyStation2",
+      "revision": "309fd50b78655f1bd233fb8e78b3894904cfee7d",
+      "branch": "master",
+      "repository_license": null,
+      "stage": "J4",
+      "scope": "EE, timers, GIF and GS",
+      "lineage": "incomplete historical emulator; capability unknown",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ARMSX2/ARMSX2",
+      "revision": "fbecbf74de3d52caf1224b9bc3bbda25ae6d45a7",
+      "branch": "master",
+      "repository_license": "GPL-3.0",
+      "stage": "J5",
+      "scope": "ARM64 JIT, SIMD and native memory paths",
+      "lineage": "PCSX2 derivative (GitHub parent); not independent architectural vote",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "danielgomesvieira2000/ps2-port-engine",
+      "revision": "65c46e975a0c7f2c2eef67d283c97fe856a8040e",
+      "branch": null,
+      "repository_license": "NOASSERTION",
+      "stage": "J2/J6",
+      "scope": "Symbolic lifting, signature matching, replay and host contracts",
+      "lineage": "new candidate; lineage and file-level rights pending",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2build/tools",
+      "revision": "db8a599daf1d6e0af908bc1c1a42ab3fbc59306c",
+      "branch": null,
+      "repository_license": "CC0-1.0",
+      "stage": "J7",
+      "scope": "DVP assembly, SRX fixups and executable packaging",
+      "lineage": "README credits PS2SDK; distinguish implementation and inherited policy",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "snuri00/ps2-web-recomp",
+      "revision": "d8a0a452274447b8e1da984bba1a82f7716e3e8f",
+      "branch": "main",
+      "repository_license": "MIT",
+      "stage": "J2/J6",
+      "scope": "Entry discovery feedback, overlay identities, WebAssembly and WebGPU ordering",
+      "lineage": "source lineage pending; do not infer independent correctness",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "mamedev/mame",
+      "revision": "75cbe08489627920981d86c329fec75040c26a9b",
+      "branch": "master",
+      "repository_license": "NOASSERTION",
+      "stage": "J4",
+      "scope": "R5900-specific and VU device models",
+      "lineage": "scope exact supported selectors; no assumption of complete PS2 emulation",
+      "disposition": "reference_only"
+    },
+    {
+      "repository": "ps2dev/openvcl",
+      "revision": "f7ec7a9e8739317e13bf49c1048b79956c542416",
+      "branch": "master",
+      "repository_license": "NOASSERTION",
+      "stage": "J3",
+      "scope": "VU compiler scheduling and parser behaviour",
+      "lineage": "fork of jsvennevid/openvcl; compare inherited lineage once",
+      "disposition": "reference_only"
+    }
+  ],
+  "unresolved": [
+    {
+      "repository": "Zero3K/hpsx64",
+      "reason": "GitHub mirror visible in public search but connector returned 404; official SourceForge release archive identity and checksum not established",
+      "stage": "J4"
+    },
+    {
+      "repository": "mikekohn/naken_asm",
+      "reason": "Author page identifies PS2 support; attempted repository lookup returned 404; resolve canonical repository before pinning",
+      "stage": "J7"
+    }
+  ]
+}

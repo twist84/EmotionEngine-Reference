@@ -11,9 +11,9 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 - I1 rendered GS evidence accepted within scope; I2 four public compiler pipelines passed; I5 249,472 mathematical/native cases; I6 five actual peers; I7 original 350,000 and additional 150,000 bounded fuzz executions, refreshed 134-test sanitizer gate; I8 historical evidence independently verified. See the acceptance report for artifact identities and limitations.
 - [CI policy](docs/validation/ci-cache-policy.md): all 17 workflows modernised; warm Linux ccache 101/101, historical GCC/binutils restored with exact inventories. Warm Windows/modern GCC/LLVM/QEMU cache measurements are optional maintenance; final Windows cold build and consumer validation passed.
 
-## Next action
+## Next action — Phase J (authorised)
 
-Phase I is complete within scope. No outstanding implementation gate or required user hardware. Await owner direction on a new major research programme; the [current residual ledger](docs/analysis/phase-i-residual-ledger.md) lists optional research and CI maintenance. Continue preserving discrepancies and evidence boundaries, including EE-019 withdrawal and H6-D1/H7-D1 source-only dispositions. Do not reopen accepted milestones without new evidence.
+Phase I remains accepted. Owner authorised [Phase J](docs/roadmap.md#phase-j--extended-consolidation). [J1 source inventory](docs/analysis/phase-j-source-audit.md): ten exact pins, hpsx64 and naken_asm identities unresolved. [J2.1 BozoEngine discovery screen](docs/analysis/phase-j-discovery.md) started; next execute original synthetic discovery fixtures with isolated peer adapter, then compare ps2-port-engine/web-recomp. Begin J3 VU scheduling while optional builds run. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md), no proprietary or new hardware requirement, no production changes.
 
 ## Validation and private inputs
 

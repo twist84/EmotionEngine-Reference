@@ -95,3 +95,5 @@ The scalar audit now has independent primary pattern evidence for all 267 curren
 ## Phase F reference audit
 
 [Consolidated implementation and evidence audit](docs/validation/phase-f-acceptance.md) describes accepted scope, exact historical comparisons and remaining hardware evidence. Passing reference CI does not establish complete silicon accuracy or an emulator implementation.
+
+[Phase J — Extended consolidation](docs/roadmap.md#phase-j--extended-consolidation) is owner-authorised; [additional source pins](docs/analysis/phase-j-source-audit.md) and [discovery audit](docs/analysis/phase-j-discovery.md) begin new research without reopening Phase I.
