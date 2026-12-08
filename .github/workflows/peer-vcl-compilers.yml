@@ -7,6 +7,7 @@ on:
       - '.github/workflows/peer-vcl-compilers.yml'
       - 'tests/probe_vcl_compilers.py'
       - 'tests/probe_vcl_extended.py'
+      - 'tests/probe_vcl_loops.py'
       - '.github/actions/ccache/action.yml'
   workflow_dispatch:
 
@@ -22,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check original Python adapters before peer builds
-        run: python3 -W error -m py_compile tests/probe_vcl_compilers.py tests/probe_vcl_extended.py
+        run: python3 -W error -m py_compile tests/probe_vcl_compilers.py tests/probe_vcl_extended.py tests/probe_vcl_loops.py
       - uses: actions/checkout@v7.0.1
         with:
           repository: glampert/oxide-vcl
@@ -63,6 +64,7 @@ jobs:
         run: |
           python -W error tests/probe_vcl_compilers.py --oxide "$RUNNER_TEMP/oxide-build/release/oxide-vcl" --openvcl peer-openvcl/openvcl --output "$RUNNER_TEMP/vcl-compiler-evidence"
           python -W error tests/probe_vcl_extended.py --oxide "$RUNNER_TEMP/oxide-build/release/oxide-vcl" --openvcl peer-openvcl/openvcl --output "$RUNNER_TEMP/vcl-compiler-evidence/extended"
+          python -W error tests/probe_vcl_loops.py --oxide "$RUNNER_TEMP/oxide-build/release/oxide-vcl" --openvcl peer-openvcl/openvcl --output "$RUNNER_TEMP/vcl-compiler-evidence/loops"
           git -C peer-oxide diff --exit-code
           git -C peer-openvcl diff --exit-code
       - name: Report compiler cache

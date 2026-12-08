@@ -17,7 +17,7 @@ Phase I accepted; [Phase J](docs/roadmap.md#phase-j--extended-consolidation) aut
 
 Latest native revision c011b3c: Linux [48033134100](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48033134100), sanitizer [48033134067](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48033134067) 140/140 and consumers; Linux 816/816 historical rows. Integrated [48038519853](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48038519853) passed; latest [48038693796](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48038693796) passed. [VCL 48038519895](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48038519895) and [AArch64 memory 48038693830](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48038693830) passed and raw artifacts independently checked; division repeat 48038693875 passed. Windows intentionally deferred.
 
-Next: J3 compiler-generated finite loop schedules and actual value-flow comparisons; J5 register allocation/lineage and guest memory translation limitations; J2 CFG/runtime overlay provenance and J4 additional domains as justified; consolidate J8/J9. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md); no proprietary compiler, hardware, private inputs or production changes.
+J3 bounded finite compiled loop comparison added; CI pending. J5 host evidence retained, further host research deferred by owner. Next: validate loop results; J2 CFG/runtime overlay provenance and J4 additional domains as justified; consolidate J8/J9. Preserve [I residuals](docs/analysis/phase-i-residual-ledger.md); no proprietary compiler, hardware, private inputs or production changes.
 
 ## Validation and private inputs
 
