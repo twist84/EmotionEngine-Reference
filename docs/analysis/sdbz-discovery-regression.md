@@ -207,3 +207,23 @@ Stage 6.3 bounded consumer probe at 5a2a665: local native header blob e5c89d8b18
 ### Stage 6 dynamic continuation final checkpoint
 
 Exact tracked source e714341 archive downloaded from CI 47782757531 and embedded commit comment verified. GCC 14.2/Ninja Release build, native discovery fixture, three CLI/runner synthetic suites, exact original/current pinned seven-mode regression, four consumer exports, sixteen new static scans and four synthetic null-target runtime adapter bundles passed. Every original/current report field except revision/tool hash/timings and all twelve private residual sets exactly equal. All four ELF hashes and archived export pin verified. Current tool SHA-256 6169ed67a8c6f55a8b80eeab7036fcb9b002d55c8a8567695c0a001eba08a996. See [final acceptance](../validation/discovery-acceptance.md) for full aggregate table and source provenance. CI 47782478684 and 47782757531 passed both platforms. No authentic runtime trace or private address lists published. Stage 6 implementation scope closed.
+
+
+## Post-CA1–CA5 private four-build regression — 2026-12-08
+
+Owner-requested local rerun on four Library ELF variants. Exact tracked-source baseline [4c88278](https://github.com/twist84/EmotionEngine-Reference/commit/4c8827855a90bfdfd343c58e61c3f94fe8f096b0), CI archive 16171686271 (SHA-256 0c58564002b53b8b211684671f8370523149e775897f74cf134a876fd1cf7b3f independently verified, embedded Git archive comment verified). Git transport DNS unavailable. Reconstructed the current ee-elf translation unit at [07fab9d](https://github.com/twist84/EmotionEngine-Reference/commit/07fab9de91a22f7f4aada70156bc1aa7269c6c1d) by applying the exact comparison patches for all nine changed compilation dependencies (discovery.hpp, elf.hpp, gp.hpp, dvp.hpp, elf_json.hpp, erx.hpp, mips_relocations.hpp, src/elf.cpp, src/cli_output.hpp); all nine resulting Git blob identities matched current HEAD. Ninja dependency inventory checked; intervening CMake changes are test-only. This is a source-equivalent ee-elf target build, not a full current repository checkout or build. Both GCC 14.2.0 Release strict builds succeeded. Baseline tool SHA-256 cd92ea27f69c477d6b251ac4b25d5a203524701ee2e13b3ad11d4c98d9b14d52; current tool SHA-256 03f494a851b87ea9c1a4c191d0e8f2bc400b92e1d28c6fe76a05bbb5667b4c09. Original USA ELF and archived export hash pins verified; archived export 15601 unique entries. All four inputs hashed locally. All seven native modes ran on each build, source union and relationship seeds validated, then all 28 baseline/current raw JSON byte comparisons passed (not just aggregate counts).
+
+| Metric | USA | Europe | Europe beta | Japan |
+| --- | ---: | ---: | ---: | ---: |
+| Direct | 7881 | 7889 | 7864 | 7871 |
+| Frame/leaf union | 14877 | 14862 | 14830 | 14833 |
+| Mixed union | 25096 | 25277 | 24905 | 24801 |
+| Retained | 24273 | 24294 | 24107 | 24638 |
+| Withheld | 823 | 983 | 798 | 163 |
+| Conflicts | 0 | 0 | 0 | 0 |
+| Extended advisory review | 2734 | 2740 | 2695 | 2985 |
+| Combined unique PCs | 625684 | 625390 | 623447 | 625819 |
+| Thunk candidates | 1405 | 1403 | 1391 | 1399 |
+| Node-limited walks | 805 | 799 | 786 | 784 |
+
+USA retained matches 15570/15601 (99.80% archived recovery; 64.15% agreement), 8703 unmatched, 31 missing, withheld matches zero, all aggregate metrics unchanged from prior acceptance. All four builds have seven static loads, eight absolute switch tables, 215 mapped slots, seven invalid slots, 81 unique targets already present and zero additional targets. No matching archived inventories supplied for non-USA variants; no cross-region accuracy claim. Byte parity validates the effect of the reviewed name-lookup/CLI changes on these four inputs, not exhaustive correctness. No retail bytes, raw reports, private address inventories or production changes published.
