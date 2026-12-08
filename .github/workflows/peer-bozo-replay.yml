@@ -40,7 +40,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/bozo-build" --target bozo-recomp bozo_runtime_core bozo_capture --parallel 2
       - name: Generate and compile actual guest function
         run: |
-          "$RUNNER_TEMP/bozo-build/recompiler/bozo-recomp" "$RUNNER_TEMP/bozo-replay-evidence/leaf.elf" "$RUNNER_TEMP/bozo-replay-evidence/generated" --prefix original --files 1
+          "$RUNNER_TEMP/bozo-build/recompiler/bozo-recomp" "$RUNNER_TEMP/bozo-replay-evidence/leaf.elf" "$RUNNER_TEMP/bozo-replay-evidence/generated" --prefix original --files 1 --externals "$RUNNER_TEMP/bozo-replay-evidence/externals.txt"
           c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -isystem peer-bozo/runtime/include -isystem peer-bozo/tools/replay -isystem "$RUNNER_TEMP/bozo-replay-evidence/generated" -c tests/bozo_replay_peer/replay_probe.cpp -o "$RUNNER_TEMP/replay-probe.o"
           c++ -std=c++23 -O2 -Ipeer-bozo/runtime/include -Ipeer-bozo/tools/replay -I"$RUNNER_TEMP/bozo-replay-evidence/generated" "$RUNNER_TEMP/replay-probe.o" peer-bozo/tools/replay/replay.cpp "$RUNNER_TEMP/bozo-replay-evidence/generated/original_000.cpp" "$RUNNER_TEMP/bozo-replay-evidence/generated/original_table.cpp" "$RUNNER_TEMP/bozo-build/tools/replay/libbozo_capture.a" "$RUNNER_TEMP/bozo-build/runtime/libbozo_runtime_core.a" -lz -pthread -o "$RUNNER_TEMP/replay-probe"
       - name: Execute original positive and negative replay cases
