@@ -35,9 +35,9 @@ def isolate(root, temp):
         raise ValueError("could not uniquely isolate the exact body")
     body = match.group()
     (temp / "srxgen_isolated.inc").write_text(body + "\n")
-    compiler = ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                "-fno-strict-aliasing", "-O2", "-I", str(source_dir),
-                "-I", str(temp)]
+    flags = ["-std=c11", "-Wall", "-Wextra", "-Werror",
+             "-fno-strict-aliasing", "-O2"]
+    compiler = ["cc", *flags, "-I", str(source_dir), "-I", str(temp)]
     exe = temp / "srxgen-probe"
     subprocess.run(compiler + [str(Path(__file__).with_name("srxgen_probe.c")),
                                "-o", str(exe)], check=True)
@@ -47,7 +47,7 @@ def isolate(root, temp):
                  "body_sha256": sha(body.encode()),
                  "binary_sha256": sha(exe.read_bytes()),
                  "compiler": subprocess.check_output(["cc", "--version"], text=True),
-                 "flags": compiler[1:6]}
+                 "flags": flags}
 
 
 def order_cases():
