@@ -129,3 +129,5 @@ Phase L reuses the exact hpsx64 v0500 archive and INTC file pin for an optional 
 Phase L1 executable hpsx64 INTC evidence: five exact raw-mask statements and exact line-327 pending condition, isolated adapter and independent result recomputation; no full handler, physical result or upstream code redistribution. See [L1 audit](analysis/phase-l-peer-evidence.md).
 
 Phase L2 reuses pinned QEMU, Play! and PCSX2; exact new COP0.cpp/R5900.h blob identities and executable witness coordinates are recorded in [Phase L audit](analysis/phase-l-peer-evidence.md#l2-executable-results). No pin advanced, no upstream code vendored.
+
+Phase L3 reuses existing exact PS2SDK, title-specific ERX prelinker and PCSX2 pins; exact body, helper, header and source identities are recorded in [Phase L audit](analysis/phase-l-peer-evidence.md). Original source isolated temporarily at CI execution, no upstream code retained in the repository or evidence artifacts. [Phase L acceptance](validation/phase-l-acceptance.md) records final scope and limitations.

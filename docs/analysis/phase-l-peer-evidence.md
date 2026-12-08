@@ -128,3 +128,17 @@ Use pinned ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880 [Dmac.cpp lines 539–540](h
 ### L3.2 — Exact VIF DIRECT/DIRECTHL retirement handler
 
 Add exact pinned [Vif_Codes.cpp lines 13–21 and 141–185](https://github.com/PCSX2/pcsx2/blob/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/Vif_Codes.cpp#L141-L185), blob 6f71cb33f477197ebb5869465910178b621adf64. Compile original macros and VIF1-only template, with explicit synthetic tag/command state, named timing-break value, stubbed VifStallEnable and GIF transfer callback returning a bounded accepted byte count. Sweep ten initialization cases including IMM=0, then all accepted word counts up to min(remaining,available), 5x5 remaining/available choices, both commands and stall-enable states. Record requested/accepted sizes, remaining tag words, return count, pass/cmd, VGW, timing break and warnings; test whether partial progress updates tag size despite zero return. No caller cursor, real FIFO, GIF transfer implementation, DMA completion, IRQ delivery, VIF0 behaviour or timing inference. Original fixture adapter only; no upstream code in artifacts. Optional CI pending.
+
+### L3.2 — VIF executable result and disposition
+
+[93939b3](https://github.com/twist84/EmotionEngine-Reference/commit/93939b3b41a4618b0a0e4392e0c19b034308ca88), [48066344920](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48066344920) passed. Downloaded artifact 16170840545 ZIP SHA-256 e9adf0fbb8cbc328fcda837ee9199575c07fcf51c6cd5a17dd0438a5f9353675, VIF raw output SHA-256 77a6afe39e45624d4466fe4a085e4dd5e7cf03b805c94fcb1767f919b087fd34; binary 84b5f887a2525699edbe68ecdd0b71c62f3dc73db65cd7b793d4ad333bdab50b, adapter 963f2b3ff9961be3c102a041d2cf97cabaf80adb4a88fbdcb7fa4a9c2b03b5dd. Vif_Codes.cpp source SHA-256 659e95720d49b7f047f499fa31770e522dccb610c2d595647231e1f28748396c. Exact coordinates and digests in archive. Independently verified CRC, digest, reference identity, all 10512 previous rows byte-identical and recalculated, all ten initialisation and 460 transfer fixture coordinates and each reported output independently recomputed. No unexpected results.
+
+| Transfer outcome | Contexts |
+| --- | ---: |
+| Nonzero partial progress, zero return | 280 |
+| Zero acceptance stall | 80 |
+| Completed fragment, command not retired | 60 |
+| Command retired | 40 |
+| Total | 460 |
+
+A partial accepted amount reduces tag.size even though the exact handler returns zero and sets VGW/timing break. A complete fragment only retires the command if remaining tag size becomes zero; zero IMM initializes 262144 words. DIRECT and DIRECTHL preserve distinct callback transfer identity. Supplied GIF return values are synthetic; no actual caller cursor advance, DMA completion, packet admission, VIF0 execution or IRQ delivery inference. L3.2 scoped accepted. Integrated 48065873048 and 48066344736, reference validation 48066344739 passed. See [L4 integrated acceptance](../validation/phase-l-acceptance.md).
