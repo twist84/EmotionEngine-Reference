@@ -73,7 +73,7 @@ constexpr std::optional<unsigned> vu_cop2_successor_stall(
 constexpr bool prepare_vu_cop2_same_s_write(s_vu_timed_state& state,
     bool vector,unsigned reg)
 {
-    if (reg == 0 || reg >= (vector ? 32u : 16u))
+    if (!valid_vu_pending_writebacks(state) || reg == 0 || reg >= (vector ? 32u : 16u))
     {
         return false;
     }
@@ -182,7 +182,7 @@ constexpr s_vu_cop2_result execute_vu_cop2_transfer(s_vu_micro_state& state,
     using outcome = e_vu_cop2_outcome;
     using op = e_vu_cop2_transfer;
     const auto ins = decode_vu_cop2_transfer(word);
-    if (!ins || unit != e_vu_unit::vu0)
+    if (!ins || unit != e_vu_unit::vu0 || !valid_vu_pending_writebacks(state.timed))
     {
         return {};
     }

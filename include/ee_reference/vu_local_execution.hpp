@@ -14,6 +14,7 @@ struct s_vu_register_file
     s_vu_vector acc{};
     unsigned mac{}, status{}, clip{};
 
+    // Trusted raw register accessors: callers supply in-range decoded indices.
     constexpr s_vu_vector read_vf(unsigned index) const
     {
         return index == 0 ? specified_vf0 : vf[index];
@@ -36,6 +37,16 @@ struct s_vu_register_file
 // Separate canonical primary mapping from source-observed aliases.
 // Raw effective addresses are qwords before physical address reduction.
 enum class e_vu_address_policy { canonical, observed_wrap };
+
+constexpr bool valid_vu_execution_unit(e_vu_unit unit)
+{
+    return unit == e_vu_unit::vu0 || unit == e_vu_unit::vu1;
+}
+
+constexpr bool valid_vu_execution_address_policy(e_vu_address_policy policy)
+{
+    return policy == e_vu_address_policy::canonical || policy == e_vu_address_policy::observed_wrap;
+}
 enum class e_vu_address_region { local, vu1_vf, vu1_vi, vu1_control, reserved, unresolved };
 struct s_vu_memory_address
 {
@@ -48,6 +59,10 @@ constexpr s_vu_memory_address project_vu_memory_address(e_vu_unit unit, int qwor
     e_vu_address_policy policy = e_vu_address_policy::canonical)
 {
     using region = e_vu_address_region;
+    if (!valid_vu_execution_unit(unit) || !valid_vu_execution_address_policy(policy))
+    {
+        return {region::unresolved, 0, 0, false};
+    }
     const bool vu1 = unit == e_vu_unit::vu1;
     const unsigned size = vu1 ? 1024u : 256u;
     if (qword >= 0 && static_cast<unsigned>(qword) < size)
@@ -185,7 +200,8 @@ constexpr std::expected<s_vu_memory_result, e_vu_memory_error> execute_vu_local_
     const bool immediate = op == o::lq || op == o::sq || op == o::ilw || op == o::isw;
     const bool pre = op == o::lqd || op == o::sqd;
     const bool post = op == o::lqi || op == o::sqi;
-    if ((!load_vector && !store_vector && !load_integer && !store_integer) ||
+    if (!valid_vu_execution_address_policy(policy) ||
+        (!load_vector && !store_vector && !load_integer && !store_integer) ||
         base >= 16 || data >= ((load_vector || store_vector) ? 32u : 16u) ||
         mask > 15 || (load_integer && std::popcount(mask) != 1) ||
         (immediate ? (offset < -1024 || offset > 1023) : offset != 0) ||
@@ -479,6 +495,10 @@ struct s_vu_decoded_dependencies
 constexpr std::optional<s_vu_decoded_dependencies> project_vu_pair_dependencies(
     std::uint32_t lower, std::uint32_t upper, e_vu_unit unit, bool e_delay = false)
 {
+    if (!valid_vu_execution_unit(unit))
+    {
+        return {};
+    }
     const auto pair = decode_vu_pair(lower, upper);
     s_vu_decoded_dependencies result{};
     const auto lane_mask = [](std::string_view components)
@@ -681,6 +701,10 @@ constexpr std::optional<s_vu_debug_stop_projection> project_vu_debug_stop(
     const s_vu_control_cursor& cursor, e_vu_unit unit, std::uint32_t upper,
     std::uint32_t fbrst, std::optional<s_vu_branch_result> branch = {})
 {
+    if (!valid_vu_execution_unit(unit))
+    {
+        return {};
+    }
     const bool vu1 = unit == e_vu_unit::vu1;
     const unsigned size = vu1 ? 16384u : 4096u;
     const auto control = specified_vu_pair_control(upper);
@@ -767,6 +791,27 @@ struct s_vu_timed_state
     std::optional<s_vu_vector> physical_acc{};
 };
 
+// The issue API never queues writes to architectural zero registers or
+// empty VF masks. Validate every existing batch, even those not yet due.
+constexpr bool valid_vu_pending_vf(const std::optional<s_vu_vf_value>& value)
+{
+    return !value || (value->reg > 0 && value->reg < 32 &&
+        value->mask > 0 && value->mask <= 15);
+}
+
+constexpr bool valid_vu_pending_writebacks(const s_vu_timed_state& state)
+{
+    for (const auto& batch : state.pending)
+    {
+        if (!valid_vu_pending_vf(batch.upper) || !valid_vu_pending_vf(batch.lower) ||
+            (batch.vi && (batch.vi->reg == 0 || batch.vi->reg >= 16)))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 // An older FDIV operation can publish I/D and sticky I/D in the
 // same S cycle as a later FSSET. This is not a same-pair issue conflict.
 // The current reference orders FDIV before FSSET provisionally.
@@ -802,8 +847,13 @@ constexpr unsigned vu_physical_vi_remaining(const s_vu_timed_state& state, unsig
     return remaining;
 }
 
+// Preserve the void API: a malformed queue is a no-op, not partial retirement.
 constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cycles)
 {
+    if (!valid_vu_pending_writebacks(state))
+    {
+        return;
+    }
     const auto write = [&](const std::optional<s_vu_vf_value>& value)
     {
         if (value)
@@ -876,6 +926,10 @@ constexpr void advance_vu_value_writebacks(s_vu_timed_state& state, unsigned cyc
 
 constexpr void advance_vu_timed(s_vu_timed_state& state, unsigned cycles)
 {
+    if (!valid_vu_pending_writebacks(state))
+    {
+        return;
+    }
     // Preserve chronological ordering of Q and FMAC/flag retirement
     // within the bounded queue; the remainder can advance in bulk.
     const unsigned steps = cycles < state.pending.size() ? cycles :
@@ -892,8 +946,7 @@ constexpr void advance_vu_timed(s_vu_timed_state& state, unsigned cycles)
 constexpr bool vu_value_matches(const std::optional<s_vu_vf_value>& value,
     const std::array<unsigned, 32>& writes)
 {
-    if (value && (value->reg == 0 || value->reg >= 32 ||
-        value->mask == 0 || value->mask > 15))
+    if (!valid_vu_pending_vf(value))
     {
         return false;
     }
@@ -922,6 +975,10 @@ constexpr std::optional<s_vu_pair_clock_result> issue_vu_timed_values(
     e_vu_q_lower q_op, std::optional<unsigned> efu_latency, bool waitp,
     bool vu1, t_evaluate evaluate, unsigned other_stall = 0)
 {
+    if (!valid_vu_pending_writebacks(state))
+    {
+        return {};
+    }
     auto staged = state;
     auto planned_clock = staged.clock;
     const auto placeholder = efu_latency ?

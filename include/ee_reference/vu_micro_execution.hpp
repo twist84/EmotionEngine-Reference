@@ -39,7 +39,7 @@ struct s_vu_micro_state
 constexpr bool valid_vu_micro_control(const s_vu_micro_state& state,e_vu_unit unit)
 {
     const bool vu1 = unit == e_vu_unit::vu1;
-    if (!valid_vu_control_cursor(state.cursor,vu1) ||
+    if (!valid_vu_execution_unit(unit) || !valid_vu_control_cursor(state.cursor,vu1) ||
         (state.m_release && (vu1 || state.cursor.stopped || state.debug_after_delay ||
             state.debug_stop)) || (state.debug_after_delay && state.debug_stop))
     {
@@ -64,7 +64,8 @@ constexpr bool valid_vu_micro_control(const s_vu_micro_state& state,e_vu_unit un
 constexpr bool valid_vu_store_queue(const s_vu_micro_state& state,
     std::span<const s_vu_vector> memory, e_vu_unit unit)
 {
-    if (memory.size() != (unit == e_vu_unit::vu1 ? 1024u : 256u) ||
+    if (!valid_vu_execution_unit(unit) ||
+        memory.size() != (unit == e_vu_unit::vu1 ? 1024u : 256u) ||
         (state.store_unit && *state.store_unit != unit))
     {
         return false;
@@ -80,6 +81,7 @@ constexpr bool valid_vu_store_queue(const s_vu_micro_state& state,
     return true;
 }
 
+// Trusted retirement helper: the caller has validated the queue and memory span.
 constexpr void retire_vu_stores(s_vu_micro_state& state,
     std::span<s_vu_vector> memory, unsigned cycles)
 {
@@ -112,7 +114,8 @@ constexpr void retire_vu_stores(s_vu_micro_state& state,
 constexpr bool advance_vu_micro_memory(s_vu_micro_state& state,
     std::span<s_vu_vector> memory, e_vu_unit unit, unsigned cycles)
 {
-    if (!valid_vu_micro_control(state,unit) || !valid_vu_store_queue(state,memory,unit))
+    if (!valid_vu_micro_control(state,unit) || !valid_vu_store_queue(state,memory,unit) ||
+        !valid_vu_pending_writebacks(state.timed))
     {
         return false;
     }
@@ -153,7 +156,8 @@ constexpr std::optional<s_vu_pair_clock_result> execute_vu_micro_pair(
         (control.macro_release && (vu1 || !external.primary_m_release)) ||
         !valid_vu_micro_control(state,unit) ||
         (state.debug_after_delay && (debug_bits || control.macro_release || control.end)) ||
-        !valid_vu_store_queue(state,memory,unit))
+        !valid_vu_store_queue(state,memory,unit) || !valid_vu_pending_writebacks(state.timed) ||
+        !valid_vu_execution_address_policy(external.address_policy))
     {
         return {};
     }
