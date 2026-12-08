@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/peer-vcl-compilers.yml'
       - 'tests/probe_vcl_compilers.py'
+      - 'tests/probe_vcl_extended.py'
       - '.github/actions/ccache/action.yml'
   workflow_dispatch:
 
@@ -59,6 +60,7 @@ jobs:
       - name: Run independent bounded assembly comparison
         run: |
           python -W error tests/probe_vcl_compilers.py --oxide "$RUNNER_TEMP/oxide-build/release/oxide-vcl" --openvcl peer-openvcl/openvcl --output "$RUNNER_TEMP/vcl-compiler-evidence"
+          python -W error tests/probe_vcl_extended.py --oxide "$RUNNER_TEMP/oxide-build/release/oxide-vcl" --openvcl peer-openvcl/openvcl --output "$RUNNER_TEMP/vcl-compiler-evidence/extended"
           git -C peer-oxide diff --exit-code
           git -C peer-openvcl diff --exit-code
       - name: Report compiler cache
