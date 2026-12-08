@@ -104,22 +104,12 @@ I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exac
 
 ## Phase J additional references
 
-[Phase J source audit](analysis/phase-j-source-audit.md) and [version-1 inventory](../data/comparisons/phase-j-sources.json) identify eleven additional exact pins; hpsx64 unresolved. Reference-only, source metadata and initial BozoEngine source screen, not new execution evidence. ARMSX2 is a PCSX2 derivative and OpenVCL fork lineage is explicit.
+[Phase J source audit](analysis/phase-j-source-audit.md) and [version-1 inventory](../data/comparisons/phase-j-sources.json) reconcile eleven exact pins; hpsx64 remains unresolved. Ten pinned projects have scoped executable evidence, ARMSX2 is source-inspected only. orbum and ARMSX2 are PCSX2 derivatives; OpenVCL fork lineage is explicit. No independent architectural vote inferred from related projects.
 
-Phase J extended bounded executable evidence: [J2 discovery and signature comparisons](analysis/phase-j-discovery.md) (BozoEngine, ps2-port-engine, web-recomp) and [J3 compiler and scheduling comparisons](analysis/phase-j-vu-scheduling.md) (Oxide VCL, OpenVCL); exact pinned revisions remain in the [J1 inventory](analysis/phase-j-source-audit.md). Native projections and arithmetic fixtures are independently written; no upstream source imported.
+- [J2 discovery and signatures](analysis/phase-j-discovery.md): BozoEngine, ps2-port-engine, web-recomp isolated executions; native scoring and captured-window evidence.
+- [J3 VU compilers](analysis/phase-j-vu-scheduling.md): Oxide VCL/OpenVCL actual output with independent bounded listing evaluation; unresolved Q timing and additional-read observations.
+- [J4/J5 peer and host audit](analysis/phase-j-emulator-arm64.md): MAME isolated headers, Chonky timers and orbum division adapter; ARMSX2 source findings and original AArch64/QEMU experiments are separate.
+- [J6 capture and replay](analysis/phase-j-replay.md): Bozo actual reader and generated replay, explicit external effects and chaining; native consistency contract independent.
+- [J7 assembly and formats](analysis/phase-j-assembler.md): exact naken_asm and ps2build DVP/SRX output, negative observations and native inspection.
 
-[J4/J5 source and executable audit](analysis/phase-j-emulator-arm64.md): orbum explicitly identifies PCSX2-derived lineage; MAME two exact BSD-3-Clause header models independently exercised, and ARMSX2-derived policy reviewed separately from original AArch64 instruction experiment under QEMU user mode. No full-emulator or physical hardware claim.
-
-Newly resolved J7 source: [mikeakohn/naken_asm](https://github.com/mikeakohn/naken_asm/tree/247c23706909f09bac77c587780b8a826bbda27c), exact branch ref and relevant EE/VU source blobs inventoried in the Phase J source audit. No executable evidence yet.
-
-Phase J additional scoped execution: [Chonky timer and orbum scalar method adapters](analysis/phase-j-emulator-arm64.md) and [actual naken_asm/ps2build DVP outputs](analysis/phase-j-assembler.md), exact previously pinned revisions and explicit dependency shim limitations. No peer code vendored or full emulator claimed.
-
-[J6 replay source screen and native consistency contract](analysis/phase-j-replay.md) and [J7 native assembler object inspection/malformed controls and SRX source screen](analysis/phase-j-assembler.md) use the same exact Phase J pins. No peer runtime replay established yet.
-
-[J6.2 Bozo capture reader](analysis/phase-j-replay.md) and [J7.3 ps2build SRX converter](analysis/phase-j-assembler.md) now have actual isolated executable evidence at unchanged source pins. Original bounded fixtures only; no complete replay or module loading established.
-
-J6.3 actual generated guest replay and J7.4 paired/chain SRX conversion evidence recorded at the same pinned source revisions in the [replay](analysis/phase-j-replay.md) and [assembler](analysis/phase-j-assembler.md) audits; original fixtures only.
-
-[J6.4 logged external calls and entry memory chaining](analysis/phase-j-replay.md), [J7.5 explicit unit-policy comparisons](analysis/phase-j-assembler.md) at unchanged source pins. Evidence is scoped to original synthetic inputs, no hardware or full-emulator claims.
-
-[J3.5 scalar P compiler output](analysis/phase-j-vu-scheduling.md) and [J5.2 original AArch64 host memory experiment](analysis/phase-j-emulator-arm64.md) extend executable evidence without changing source pins. Host and guest architectural evidence remain distinct.
+[Integrated Phase J acceptance](validation/phase-j-acceptance.md) records current CI and independently checked artifacts, not a new full-emulator or physical hardware claim. Exact source pins remain unchanged; no peer implementation vendored.

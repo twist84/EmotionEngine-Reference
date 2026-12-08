@@ -225,7 +225,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 
 ### Additional Phase J assembler controls
 
-[J7.2 raw assembler audit](analysis/phase-j-assembler.md): exact naken_asm accepts VF32 destination and emits a word with fd=0; both naken_asm and ps2build/dvp-as accept VI16 in IADDIU, emitting lower 0x10100001. Seven other malformed tool/input combinations reject. Ordinary VI documentation covers 0–15; noncanonical hardware outcome remains unknown. J7.3 SRX parser extent/link concerns are source-only pending original malformed file execution. Do not treat emitted bytes as architectural legality.
+[J7.2 raw assembler audit](analysis/phase-j-assembler.md): exact naken_asm accepts VF32 destination and emits a word with fd=0; both naken_asm and ps2build/dvp-as accept VI16 in IADDIU, emitting lower 0x10100001. Seven other malformed tool/input combinations reject. Ordinary VI documentation covers 0–15; noncanonical hardware outcome remains unknown. J7.3 SRX parser extent/link concerns were initially source-only; subsequent original malformed file execution is recorded below. Do not treat emitted bytes as architectural legality.
 
 ### Phase J capture and SRX reader observations
 
@@ -238,3 +238,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 ### J3.6 — Loop read-window observation
 
 [Compiled loop audit](analysis/phase-j-vu-scheduling.md): exact OpenVCL default and -L emit identical code with one extra prefetch beyond the processed elements in all four tested trip counts. Explicit generic-disable option removes the extra read. All modes match padded-memory value flow; strict read windows expose eight additional-read observations. This does not establish physical fault behaviour, timing or general compiler correctness.
+
+### Phase J disposition
+
+[Integrated scoped acceptance](validation/phase-j-acceptance.md) retains all preceding observations, including same-pair WAITQ/MULQ timing, strict extra-read windows, malformed capture/SRX/assembler policy, replay kind and completeness policies, orbum adapter limitations and actual overlay residency/CFG guard proof. No architectural discrepancy is closed by peer or compiler agreement. Phase I residuals and EE-019 withdrawal remain controlling. No further host-specific research or external report authorised.

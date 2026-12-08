@@ -96,4 +96,4 @@ The scalar audit now has independent primary pattern evidence for all 267 curren
 
 [Consolidated implementation and evidence audit](docs/validation/phase-f-acceptance.md) describes accepted scope, exact historical comparisons and remaining hardware evidence. Passing reference CI does not establish complete silicon accuracy or an emulator implementation.
 
-[Phase J — Extended consolidation](docs/roadmap.md#phase-j--extended-consolidation) is owner-authorised; [additional source pins](docs/analysis/phase-j-source-audit.md) and [discovery audit](docs/analysis/phase-j-discovery.md) begin new research without reopening Phase I.
+[Phase J — Extended consolidation](docs/validation/phase-j-acceptance.md) is accepted within its delivered scope: eleven source pins, seven additive native helpers, bounded discovery, VU scheduling, emulator-model, replay and assembler/format comparisons. Final Linux and sanitizer gates passed 141/141; Windows intentionally deferred by owner. Existing AArch64 experiments are retained, further host research deferred. See the acceptance report for evidence boundaries and residual MIPS/PS2 priorities.

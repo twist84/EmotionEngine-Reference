@@ -29,3 +29,7 @@ Review at 19b6b56: 80 tracked Markdown files, 567 inline relative file/directory
 ## Phase I integrated acceptance
 
 [Pre-I9 continuation and roadmap at 8cb0189](https://github.com/twist84/EmotionEngine-Reference/tree/8cb0189a028320932d575696ed0b969e4949b287) preserve the compiler-revisit checkpoint. Final [I9 acceptance](../validation/phase-i-acceptance.md) and [current residual ledger](../analysis/phase-i-residual-ledger.md) replace pending next-action statements; earlier validation reports retain their original scopes and historical platform status.
+
+## Phase J integrated acceptance
+
+[Pre-J9 checkpoint at 5514e76](https://github.com/twist84/EmotionEngine-Reference/tree/5514e7631fda77f3a66e1b2987300c2e12b27933) preserves the full rolling handover, roadmap, catalogue and domain audit history. [J8/J9 report](../validation/phase-j-acceptance.md) consolidates stage boundaries and latest evidence. The 11 source pins reconcile; all original 141 headers and seven CLI source blobs unchanged since Phase I. Earlier intermediate outcomes remain historical; this review is not a comprehensive external URL/fragment or primary-manual re-audit.

@@ -1,6 +1,6 @@
 # Research roadmap
 
-Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-08 Phase J start; Phase I accepted. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
+Independent architectural reference research; not a runtime migration or emulator implementation. Current status at the 2026-12-08 Phase J scoped acceptance; Phases I and J accepted. See [continuation](../CONTINUATION.md) for the immediate next action, [validation](validation/index.md) for evidence, and [history](history/README.md) for previous detailed plans and checkpoints.
 
 ## Current priorities and acceptance
 
@@ -15,7 +15,7 @@ Independent architectural reference research; not a runtime migration or emulato
 | R6 — Static analysis | [Discovery stages 0–7 accepted](validation/discovery-acceptance.md) | Runtime observations, confirmed function boundaries and receiver identity require distinct genuine evidence; no inferred exclusive ownership |
 | R7 — Consumer interfaces | Standalone package and version-1 interchange accepted in original scope | Optional additive adapters and consumer validation; no mandatory dependency or assumed live IDA/Ghidra result |
 
-R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). [Phase H8 is accepted within the delivered scope](validation/phase-h-acceptance.md); residual research remains open. Phase I is owner-authorised; retain H8 acceptance and explicit residuals.
+R1–R5 are accepted within their recorded scopes; original Phase F (16/16) and discovery stages 0–7 remain accepted. The previous scoped roadmap is complete. Owner-authorised Phase G is [accepted within scope, 8/8](validation/phase-g-acceptance.md). [Phase H8 is accepted within the delivered scope](validation/phase-h-acceptance.md); residual research remains open. Phase I and J are accepted within their recorded scopes; retain explicit residuals.
 
 ## Phase G — Extended cross-project consolidation
 
@@ -69,21 +69,25 @@ Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.m
 
 ## Phase J — Extended consolidation
 
-Owner authorised 2026-12-08. Retain [Phase I acceptance](validation/phase-i-acceptance.md), version contracts and the [residual ledger](analysis/phase-i-residual-ledger.md). Prioritise J2 and J3; research and original synthetic tests only. No physical PS2, proprietary compiler or private game input required for scoped acceptance.
+Owner authorised and accepted within delivered scope 2026-12-08; see [J8/J9 acceptance](validation/phase-j-acceptance.md). Retain [Phase I acceptance](validation/phase-i-acceptance.md), version contracts and the [residual ledger](analysis/phase-i-residual-ledger.md). Prioritise J2 and J3; research and original synthetic tests only. No physical PS2, proprietary compiler or private game input required for scoped acceptance.
 
 | Stage | Work and acceptance boundary | Status |
 | --- | --- | --- |
-| J1 | Exact additional source pins, lineage, access and rights screen; unresolved identities explicit | [11-pin inventory](analysis/phase-j-source-audit.md); technical review ongoing |
+| J1 | Exact additional source pins, lineage, access and rights screen; unresolved identities explicit | [11-pin inventory](analysis/phase-j-source-audit.md); scoped inventory accepted; hpsx64 identity unresolved |
 | J2 | Function boundaries, fixed-stride computed transfers, symbol recovery, evidence/ground-truth scoring; original positive/negative controls; compare BozoEngine, ps2-port-engine and web-recomp | [J2.2 bounded eight-fixture comparison verified; J2.3 seven signature pairs/four name controls verified; J2.4 bounded start scoring validated; J2.5 fixed-stride projection and J2.6 five web-recomp controls validated; J2.7 exact captured-window/generation contract validated; full guard/runtime evidence remains](analysis/phase-j-discovery.md) |
 | J3 | Oxide VCL/OpenVCL: lane dependencies, issue versus availability, upper/lower pairing, loop schedules and stalls; original VU inputs and bounded independently checked results | [J3.1 source screen and J3.2 bounded schedule checker](analysis/phase-j-vu-scheduling.md) validated; J3.3 six compiled arithmetic fragments and J3.4 periodic checker accepted in bounded scopes; finite unfolding validated; extended mask/Q arithmetic and E/delay structure accepted, same-pair Q timing unresolved; scalar P prior-wait/value-flow controls verified; 20 bounded actual loop evaluations verified; 12 strict read-window matches and eight extra-read observations; general transformed-loop evidence remains |
 | J4 | orbum, ChonkyStation2, MAME and accessible hpsx64: scoped decoder, scalar/COP0/VU/device observations; actual execution where buildable | [J4 source screen and 2377 isolated MAME observations](analysis/phase-j-emulator-arm64.md); Chonky 52/52; orbum 324/324 source-policy controls, 180 differences from comparison policy; additional domains remain |
 | J5 | ARMSX2 delta relative to PCSX2; ARM64 register/SIMD/lowering and fast memory assumptions; no new independent architectural vote | [J5 source screen and 9765 original AArch64/QEMU arithmetic controls](analysis/phase-j-emulator-arm64.md); 14350 original AArch64 memory/SIMD controls verified; scoped J5 accepted; further host research deferred following scope discussion |
 | J6 | Symbolic lifting, isolated replay and external-call/memory completeness; BozoEngine, ps2-port-engine, web-recomp; unknown and incomplete captures never count as matches | [J6.1 bounded trace contract validated](analysis/phase-j-replay.md); 16 isolated capture-reader controls verified; seven actual generated-leaf replay verdicts verified; 16 actual sample executions verified; logged external effects and entry chaining scoped acceptance |
 | J7 | ps2build/tools, accessible alternative assembler and format tools: DVP, ELF/ERX/IRX fixups, bounded object comparisons | [J7 24 matched VU assembler pairs verified](analysis/phase-j-assembler.md); native CLI and ten malformed observations verified; six SRX conversions and four malformed controls verified; 12 paired/chain conversions verified; total 18 SRX conversions; 21 unit-policy observations and 14 native primary checks verified |
-| J8 | Run available pinned tools, actual raw output comparisons, malformed cases, Linux integrated validation and consumers; Windows validation deferred by owner; retain source-only limitations | Queued |
-| J9 | Consolidated evidence and discrepancies, version contracts, legacy parity where changed, final acceptance and handover | Queued |
+| J8 | Run available pinned tools, actual raw output comparisons, malformed cases, Linux integrated validation and consumers; Windows validation deferred by owner; retain source-only limitations | [Scoped accepted](validation/phase-j-acceptance.md): 141/141 Linux and sanitizer; 816/816 historical; latest artifacts checked |
+| J9 | Consolidated evidence and discrepancies, version contracts, legacy parity where changed, final acceptance and handover | [Scoped accepted](validation/phase-j-acceptance.md): version-1 contracts and legacy source parity retained |
 
 Keep each source revision fixed during a review. New source evidence is not an instruction to copy implementation or modify production projects. Reuse exact compiler/cache policy, record fresh fixture outputs and compare matched contexts. No hardware accuracy inference from compiler or peer agreement.
+
+## Next MIPS/PS2 consolidation priorities
+
+Proposed separately scoped work, in order of evidence availability: exact hpsx64 source identity; original CFG guard, memory alias and captured-image discriminators; guest VU Q/P and integer/branch dependency witnesses and further bounded compiler loops; COP0 and EE DMA/VIF/GIF boundary controls; Sony relocation/loader-format negative fixtures. Preserve [Phase I residuals](analysis/phase-i-residual-ledger.md) and [Phase J limitations](validation/phase-j-acceptance.md). No further AArch64 backend research, no required physical console or private executable. Major next programme requires owner direction.
 
 ## R4 — Hardware interface residual work
 
