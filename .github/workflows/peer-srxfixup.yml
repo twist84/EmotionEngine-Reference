@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/peer-srxfixup.yml'
       - 'tests/probe_srxfixup.py'
+      - 'tests/probe_srx_chains.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: python3 -W error -m py_compile tests/probe_srxfixup.py
+      - run: python3 -W error -m py_compile tests/probe_srxfixup.py tests/probe_srx_chains.py
       - uses: actions/checkout@v7.0.1
         with:
           repository: ps2build/tools
@@ -45,6 +46,8 @@ jobs:
           cmake --build build --target ee-elf --parallel 2
       - name: Execute original fixtures
         run: python3 -W error tests/probe_srxfixup.py --tool "$RUNNER_TEMP/srxfixup" --elf-tool build/ee-elf --output "$RUNNER_TEMP/srx-evidence"
+      - name: Execute paired and chain relocation controls
+        run: python3 -W error tests/probe_srx_chains.py --tool "$RUNNER_TEMP/srxfixup" --output "$RUNNER_TEMP/srx-evidence/chains"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

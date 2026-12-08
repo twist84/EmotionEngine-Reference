@@ -54,3 +54,7 @@ Corrected [48034801552](https://github.com/twist84/EmotionEngine-Reference/actio
 | EE fixed | 2 | 0x10000 | 0x10030 | 0x1000C | 989 |
 
 All four relocatable/stripped files retain an 8-byte .rel.data record; both fixed files have no SHT_REL sections. Four malformed inputs again produce three runtime panics and one clean rejection, no output. Original fixture and expectations unchanged from initial guard rejection. This is one R_MIPS_32 relocation with a nonzero addend per target and three output modes, not complete SRX format coverage, runtime loadability or Sony chain correctness. Next extend paired HI/LO, MHI16/ADDEND chains and unit-specific VU assembler controls.
+
+### J7.4 — Original paired and chained relocation controls
+
+Twelve additional conversions exercise single HI16/LO16, two consecutive HI16 records with common LO16, and reversed HI16 order, independently for EE and IOP and relocatable/fixed outputs. Nonzero signed low addend crosses the high-half carry boundary when combined with the target symbol. Compare ordinary relocation coordinates, Sony MHI16/ADDEND raw records and signed word-step link values separately; fixed outputs must resolve both high words and the low word, preserve unaffected words and remove relocations. No runtime loader or hardware claim. CI pending.
