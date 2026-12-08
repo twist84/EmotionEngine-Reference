@@ -1,0 +1,67 @@
+name: Optional pinned parallel-ps2 GS shuffle parity
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-parallel-ps2-shuffle.yml'
+      - 'tests/parallel_ps2_shuffle_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: libretro/parallel-ps2
+          ref: d980c633b4860accb197d48e193c04250eba8756
+          path: peer-parallel-ps2
+          persist-credentials: false
+      - name: Verify exact peer revision and comparison source
+        run: |
+          set -eu
+          cd peer-parallel-ps2
+          test "$(git rev-parse HEAD)" = d980c633b4860accb197d48e193c04250eba8756
+          test "$(git hash-object pcsx2/GS/Renderers/HW/GSHWShuffle.c)" = 3999835d711a43708c7763bf46029a97d64ce594
+          test "$(git hash-object pcsx2/GS/Renderers/HW/GSHWEmulate.c)" = be5f9fd84d13fe84e87694a02394e730e39ab600
+          test "$(git hash-object pcsx2/GS/Renderers/HW/GSHWShuffle.h)" = b9f74f56e8831d4631bf9e2bd3263f1a13a8f253
+          test "$(git hash-object pcsx2/GS/Renderers/HW/GSHWEmulate.h)" = 9bdca817838fb73cb8f073b492fdbcca5b7e010d
+          test "$(git hash-object tests/gshwshuffle/build.sh)" = 40676452d7873e6b23c83a20c48b745abef8a22a
+          test "$(git hash-object tests/gshwshuffle/driver.cpp)" = 72e4cc3cc68729a3c397b1276b6213327eda89bc
+          test "$(git hash-object tests/gshwshuffle/reference.cpp)" = 54885fddb28e9899c1875844249a862f7ea2489e
+          test "$(git hash-object tests/gshwshuffle/reference.h)" = 3fedcaaf60af1f61cf3930a6933dbc07d75ce6c0
+      - name: Execute upstream standalone comparison in two configurations
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/shuffle-evidence"
+          mkdir -p "$evidence"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          git -C peer-parallel-ps2 rev-parse HEAD > "$evidence/peer-revision.txt"
+          cc --version > "$evidence/compiler.txt"
+          c++ --version >> "$evidence/compiler.txt"
+          for mode in plain sanitized; do
+            if [ "$mode" = plain ]; then
+              flags="-fno-pie -no-pie"
+            else
+              flags="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie"
+            fi
+            if ! SANFLAGS="$flags" GSHWSHUFFLE_N=60000 sh peer-parallel-ps2/tests/gshwshuffle/build.sh > "$evidence/$mode.log" 2>&1; then
+              cat "$evidence/$mode.log"
+              exit 1
+            fi
+            cat "$evidence/$mode.log"
+          done
+          python3 -W error tests/parallel_ps2_shuffle_peer/verify.py "$evidence"
+          sha256sum "$evidence/plain.log" "$evidence/sanitized.log" > "$evidence/identities.sha256"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: parallel-ps2-shuffle-evidence
+          path: ${{ runner.temp }}/shuffle-evidence
+          retention-days: 7
+          if-no-files-found: error
