@@ -99,3 +99,20 @@ Eleven unjudged observations retain exact input/output, exception and anomaly de
 ### L3.1 — Exact SRXGEN fixed-location handler and LO16 order controls
 
 Use the exact pinned PS2SDK [srxgen.c](https://github.com/ps2dev/ps2sdk/blob/50896537637a35f7df44585803bbbc5026e65b23/tools/srxfixup/src/srxgen.c) blob 8bb6fa04740ad1f08a864d61b2a65ad8686649d1 and srxfixup_internal.h blob 90f05bc43f90b1d405fad21132b13e50dd9cd3b0. Isolate the complete unedited fixlocation_an_rel definition using the real upstream declarations; provide original aligned word storage and explicitly constructed relocation/section structs, no actual ELF loader. Build C11 GCC with -fno-strict-aliasing, retain compiler identity and raw output. Backward-link extraction depends on the pinned host compiler's signed shift behaviour; not a portable C arithmetic or hardware claim. Only valid disjoint bounded fixtures execute in C; malformed peer-only cases are not passed to the unchecked native body. Replay 151 original valid inputs, add 100 single-high controls across one signed low, one ORI low, signed then ORI, ORI then signed, five bases and five addends. Compare each raw image to the independently calculated candidate and rerun the original ERX methods on identical bytes. Preserve discrepancy observations rather than fail on numerical disagreement. Optional CI pending; no upstream code published in artifacts.
+
+### L3.1 — SRXGEN/ERX executable result and disposition
+
+[49da145](https://github.com/twist84/EmotionEngine-Reference/commit/49da145ccc9959e6b867606ca445f70d903c569a), [48064942213](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48064942213) passed. Verified artifact 16169103968 ZIP SHA-256 aa46c71e3b916dc9e9a24e0f2e7d067be97ed91a690964cdd05d555355d66c61, SRXGEN report SHA-256 a8c21a5e2f38300e274f0e20b0643aff91df75739454f67cc3802c6cbef9bee2. Downloaded CRC and digest verified, both reports present; all 162 previous raw rows byte-value identical and 151 valid replay rows agree with original observations. All 251 ordinals, original links, raw relocation order, independent candidate and ERX final-word projection, output extents and both difference-index lists independently checked. No anomalies or exceptions in valid matrix.
+
+Exact SRXGEN body lines 374–502, SHA-256 4daf8f13b09ba1383ba4e2640d814a93acf72f9ff236003e15b4a245a8f9d628; source SHA-256 7f4115a6ed3a25875cac51a6c85d9b96a430ebc50372836afeedacaa7f4a3d7b, upstream header 56aef298850b77ec4a6d8f310935531579471f05f9c4817d88f96dc6078fcdb4. GCC 15.2.0, C11 -Wall -Wextra -Werror -fno-strict-aliasing -O2 (report flags slice omits -O2; actual adapter command includes it). Binary SHA-256 65a9be7b6d3b6ae45316e62e0b28283cdcfcd5d5779c9717eba8cd1c24ff47cd. Python adapter ee345f10247e696393309953f2d8af012e84bfbedf730e4c29011288a0aa469b; C adapter 8b221fbdb9cb137b966d9e9e7f0fb69dbf9925f5a39a98a28a12a12fcd313aaa.
+
+| Coordinates | Cases | SRXGEN differing | ERX differing |
+| --- | ---: | ---: | ---: |
+| Replayed valid inputs | 151 | 0 | 100 |
+| Signed low only | 25 | 0 | 0 |
+| ORI low only | 25 | 0 | 15 |
+| Signed then ORI | 25 | 0 | 15 |
+| ORI then signed | 25 | 0 | 0 |
+| Total | 251 | 0 | 130 |
+
+All 30 new differing cases differ at one high word only; low words agree. Final high in the title-specific prelinker depends on the last associated low opcode when the relocated low half has bit 15 set; SRXGEN uses one carry-adjusted high and additive low fields independent of opcode in these fixtures. The isolated SRXGEN implementation therefore corroborates the existing mathematical chain candidate over this bounded domain, including negative links and disjoint groups. The original 151 coordinates are a replay, not 151 additional independent fixture inputs. Negative-link signed shift and aliasing constraints remain compiler-specific. No real module placement, complete ELF processing, actual runtime loading, hardware result or malformed C handler execution. EE-009 remains open: public converter execution does not establish a Sony runtime loader contract. L3.1 scoped accepted; next L3.2. Integrated 48064942088 pending at checkpoint.
