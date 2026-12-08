@@ -116,7 +116,7 @@ Owner authorised roadmap addition 2026-12-08. Source pin: [sai2fast/zword](https
 | Stage | Work and acceptance boundary | Status |
 | --- | --- | --- |
 | M1 | Verify archive/revision and exact relevant blobs; source inventory, lineage, licence and corpus rights; distinguish published benchmarks from executed results | Scoped inventory complete; 18/18 blobs verified; dependency and corpus rights residuals recorded |
-| M2 | R5900 ELF classification, executable sections and EE versus VU classification; compare existing mapping policy with original positive/negative fixtures | Planned |
+| M2 | R5900 ELF classification, executable sections and EE versus VU classification; compare existing mapping policy with original positive/negative fixtures | Initial additive native observations; CI pending |
 | M3 | Independent bounded C++23 .eh_frame CIE/FDE range inspection; validate supported encoding/relocation forms against primary format specifications and directed malformed/boundary cases; additive evidence only, no inferred ownership or automatic discovery promotion | Planned |
 | M4 | Independent decoder and operand comparison for scalar, MMI, COP0/COP1/COP2; retain unknown/unsupported forms and discrepancies | Planned |
 | M5 | Delay-slot and traversal comparison, including startup syscall continuation only where supported by explicit evidence; preserve default flow boundaries until justified | Planned |

@@ -1,3 +1,4 @@
+#include <ee_reference/r5900_elf_profile.hpp>
 #include <ee_reference/integer_candidate.hpp>
 #include <ee_reference/primary_hardware_inventory.hpp>
 #include <ee_reference/primary_vu_inventory.hpp>
