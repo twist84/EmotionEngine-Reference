@@ -104,7 +104,7 @@ Owner authorised continuation 2026-12-08. Preserve all scoped A–K acceptance a
 
 | Stage | Acceptance boundary | Status |
 | --- | --- | --- |
-| L1 | hpsx64 isolated guest register/handler evidence beyond lexical coordinates | [L1.1 1800 expression checks passed; L1.2 pending condition and ordered sequences queued](analysis/phase-l-peer-evidence.md) |
+| L1 | hpsx64 isolated guest register/handler evidence beyond lexical coordinates | [Scoped accepted: exact INTC expressions, pending predicate and 600 ordered sequences](analysis/phase-l-peer-evidence.md) |
 | L2 | Matched guest COP0 and VU numerical/dependency discriminators | Queued |
 | L3 | Bounded public loader and device implementation comparisons | Queued |
 | L4 | Integrated evidence and residual disposition | Queued |

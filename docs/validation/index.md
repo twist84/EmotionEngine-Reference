@@ -808,3 +808,5 @@ Final row-timing revision [e6063e1](https://github.com/twist84/EmotionEngine-Ref
 ### Phase L executable peer discriminators
 
 [fcb7a86](https://github.com/twist84/EmotionEngine-Reference/commit/fcb7a86d7ae60fc8fee8011b42876224b801a64d): [48054725928](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48054725928) passed 1800/1800 isolated hpsx64 INTC source-expression comparisons, all raw masks. Archive digest/CRC independently checked and all result words recomputed. [Scope](../analysis/phase-l-peer-evidence.md). No whole-handler or hardware claim.
+
+[8e72796](https://github.com/twist84/EmotionEngine-Reference/commit/8e727962429d04544f2a26374eaf5a451612410f): optional hpsx64 comparison 48055081710 passed 5160 checks (1800 repeated leaves, 360 pending, 3000 ordered steps), independently verified output words, sequence continuity and archive digest/CRC. Integrated 48054726072 passed at fcb7a86; final adapter gate 48055081930 passed. Native library unchanged; no complete-handler or hardware evidence. [L1 audit](../analysis/phase-l-peer-evidence.md).

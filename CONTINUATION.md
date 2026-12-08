@@ -13,7 +13,7 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 
 ## Current work — Phase L (authorised)
 
-[Phase L](docs/roadmap.md#phase-l--executable-peer-discriminators) continues the accepted K baseline. [L1.1](docs/analysis/phase-l-peer-evidence.md) isolated five hash-pinned INTC expressions at fcb7a86; 48054725928 passed 1800/1800, independently verified raw-mask results. L1.2 exact pending condition and 3000 ordered leaf steps added; optional CI pending. Verify before proceeding to guest-side COP0/VU and loader/device comparisons. No host-specific work, mandatory dependencies or physical inputs.
+[Phase L](docs/roadmap.md#phase-l--executable-peer-discriminators) continues accepted K. [L1 audit](docs/analysis/phase-l-peer-evidence.md): fcb7a86 isolated 1800/1800 exact hpsx64 raw-mask INTC leaves; final adapter [8e72796](https://github.com/twist84/EmotionEngine-Reference/commit/8e727962429d04544f2a26374eaf5a451612410f) 48055081710 passed 5160 checks (1800 repeated leaves, 360 pending, 3000 ordered steps in 600 sequences). Both artifacts independently verified. Integrated 48054726072 passed; final adapter 48055081930 passed. No native implementation changes. L1 scoped accepted; full hpsx64 handlers remain residual. Next L2 targeted COP0/VU and exact I6-D1/I6-D2 witnesses, then L3 loader/device and L4 acceptance. No host-specific work, mandatory dependencies or physical inputs.
 
 ## Validation and private inputs
 
