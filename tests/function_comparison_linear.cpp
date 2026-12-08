@@ -1,4 +1,4 @@
-#include "../src/function_comparison_linear.hpp"
+#include "../src/function_comparison_walk.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -57,10 +57,78 @@ t_key diamond(bool inserted, bool annulled = false, bool swapped = false)
     }
     return key;
 }
+
+struct s_walk
+{
+    t_key shape, raw, calls;
+    std::vector<std::size_t> offsets;
+};
+
+s_walk walk(std::initializer_list<std::uint32_t> words)
+{
+    namespace a = ee_reference::analysis;
+    constexpr std::uint32_t entry = 0x1000u;
+    const t_key code(words);
+    const auto flow = a::inspect_ee_flow(entry, [&](std::uint32_t pc) -> std::optional<std::uint32_t>
+    {
+        if (pc >= entry && (pc - entry) % 4u == 0u && (pc - entry) / 4u < code.size())
+        {
+            return code[(pc - entry) / 4u];
+        }
+        return {};
+    }, {}, 1024u, a::e_ee_flow_policy::intraprocedural_candidates);
+    check(flow.has_value(), "native walk");
+    std::map<std::uint32_t, std::uint32_t> indices;
+    for (std::size_t i = 0u; i < flow->nodes.size(); ++i)
+    {
+        indices.emplace(flow->nodes[i].pc, static_cast<std::uint32_t>(i));
+    }
+    s_walk result;
+    check(comparison_walk::serialize(*flow, indices, result.shape, result.raw, result.calls,
+        result.offsets, true, true), "native serializer");
+    return result;
+}
+
+void check_native_walks()
+{
+    const auto simple = walk({0x24420001u, 0x03e00008u, 0u});
+    check(simple.shape == t_key{0x24420001u, 0u, 0u, 1u, 0u, 0u, 1u,
+        0x03e00008u, 2u, 1u, 0u, 0u}, "native linear and indirect encoding");
+    check(simple.raw == t_key{0x24420001u, 0x03e00008u, 0u} &&
+        simple.offsets == std::vector<std::size_t>{0u, 7u} && simple.calls.empty(), "raw and offset encoding");
+    const auto base = project(simple.shape);
+    const auto inserted = project(walk({0x24420001u, 0x24420002u, 0x03e00008u, 0u}).shape);
+    check(base && inserted && compatible(*base, *inserted) && inserted->chain_lengths == t_key{1u},
+        "native chain insertion");
+    const auto branch = project(walk({0x10000003u, 0u, 0x24420001u, 0x24420002u,
+        0x24420003u, 0x03e00008u, 0u}).shape);
+    const auto likely = project(walk({0x50000003u, 0u, 0x24420001u, 0x24420002u,
+        0x24420003u, 0x03e00008u, 0u}).shape);
+    check(branch && likely && !compatible(*branch, *likely) &&
+        branch->chain_lengths == t_key{0u, 0u, 0u, 1u}, "native join and branch annulment");
+    const auto direct = walk({0x0c000800u, 0u, 0x03e00008u, 0u});
+    const auto direct_projected = project(direct.shape);
+    check(direct.calls == t_key{0x2000u} && direct_projected &&
+        direct_projected->key == t_key{1u, 1u, 2u, 3u, 1u, 0xffffffffu, 4u, 1u, 1u, 2u, 1u, 0u},
+        "native external call and candidate continuation");
+    const auto indirect = project(walk({0x0320f809u, 0u, 0x03e00008u, 0u}).shape);
+    check(indirect && indirect->key == t_key{2u, 1u, 1u, 4u, 1u, 1u, 2u, 1u, 0u},
+        "native indirect call continuation");
+    const auto conditional = project(walk({0x04910003u, 0u, 0x03e00008u, 0u}).shape);
+    check(conditional && conditional->key == t_key{1u, 1u, 3u, 3u, 1u, 0xffffffffu,
+        2u, 1u, 1u, 4u, 1u, 1u, 2u, 1u, 0u}, "native conditional link shared continuation");
+    const auto loop = project(walk({0x1000ffffu, 0u, 0x03e00008u, 0u}).shape);
+    const auto back = project(walk({0x24420001u, 0x1000fffeu, 0u, 0x03e00008u, 0u}).shape);
+    check(loop && loop->key == t_key{1u, 1u, 2u, 1u, 1u, 0u, 2u, 1u, 1u, 2u, 1u, 0u} &&
+        back && back->key == t_key{0u, 0u, 1u, 0u, 0u, 1u, 1u, 1u, 2u, 1u, 1u, 0u,
+            2u, 1u, 2u, 2u, 1u, 0u}, "native self-loop and back edge");
+}
+
 }
 
 int main()
 {
+    check_native_walks();
     const auto base = project(chain(0u));
     const auto four = project(chain(4u));
     const auto five = project(chain(5u));
