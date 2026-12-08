@@ -1013,5 +1013,120 @@ int main(int argc, char** argv)
             return 113;
         }
     }
+    {
+        // A direct J can be an internal transfer or a tail-shaped stub.
+        // The same bytes must not introduce a new retained entry.
+        bytes = fixture();
+        put(bytes, 320, 0x08000404u);
+        put(bytes, 324, 0);
+        put(bytes, 336, 0x03e00008u);
+        put(bytes, 340, 0);
+        file = elf::c_file::open(bytes);
+        if (!file)
+        {
+            return 114;
+        }
+        a::s_entry_audit tail_seeds;
+        a::s_entry_audit_record start{};
+        start.address = 0x1000u;
+        tail_seeds.records.push_back(start);
+        const auto raw_entries = a::discover_entries(*file, true);
+        const auto unseeded = a::inspect_entry_relationships(*file, tail_seeds);
+        if (!raw_entries || !unseeded || unseeded->walks.size() != 1u ||
+            unseeded->walks[0].thunk_transfer != 0x1000u ||
+            unseeded->walks[0].thunk_target != 0x1010u || !unseeded->relations.empty())
+        {
+            return 115;
+        }
+        for (const auto& candidate : raw_entries->entries)
+        {
+            if (candidate.address == 0x1010u)
+            {
+                return 116;
+            }
+        }
+        a::s_entry_audit_record target{};
+        target.address = 0x1010u;
+        tail_seeds.records.push_back(target);
+        const auto seeded = a::inspect_entry_relationships(*file, tail_seeds);
+        if (!seeded || seeded->walks.size() != 2u || seeded->relations.size() != 1u ||
+            seeded->relations[0].from != 0x1000u || seeded->relations[0].to != 0x1010u ||
+            seeded->relations[0].kind != a::e_entry_relation::ordinary_entry ||
+            seeded->shared_ordinary_pcs != 1u || seeded->walks[0].thunk_target != 0x1010u)
+        {
+            return 117;
+        }
+        // Conditional and linking transfers are not nonlinking tail stubs.
+        for (const auto word : {0x10220003u, 0x0c000404u})
+        {
+            put(bytes, 320, word);
+            put(bytes, 328, 0x0000000cu);
+            file = elf::c_file::open(bytes);
+            if (!file)
+            {
+                return 118;
+            }
+            const auto other = a::inspect_entry_relationships(*file, tail_seeds);
+            if (!other || other->walks[0].thunk_transfer || other->walks[0].thunk_target ||
+                other->relations.size() != (word == 0x10220003u ? 1u : 0u))
+            {
+                return 119;
+            }
+        }
+        // Mapped jump destination alone is not sufficient with a complex slot.
+        put(bytes, 320, 0x08000404u);
+        put(bytes, 324, 0x0000000cu);
+        file = elf::c_file::open(bytes);
+        if (!file)
+        {
+            return 120;
+        }
+        const auto complex = a::inspect_entry_relationships(*file, tail_seeds);
+        if (!complex || complex->walks[0].thunk_transfer || !complex->relations.empty())
+        {
+            return 121;
+        }
+        // A BSS-only destination has no file-backed thunk target.
+        put(bytes, 320, 0x08000408u);
+        put(bytes, 324, 0);
+        file = elf::c_file::open(bytes);
+        if (!file)
+        {
+            return 122;
+        }
+        const auto unmapped = a::inspect_entry_relationships(*file, tail_seeds);
+        if (!unmapped || unmapped->walks[0].thunk_transfer || unmapped->walks[0].thunk_target ||
+            !unmapped->relations.empty())
+        {
+            return 123;
+        }
+        // Keep known delay-slot membership distinct from ordinary membership.
+        put(bytes, 320, 0x08000404u);
+        file = elf::c_file::open(bytes);
+        if (!file)
+        {
+            return 124;
+        }
+        a::s_entry_audit_record delay{};
+        delay.address = 0x1004u;
+        tail_seeds.records.push_back(delay);
+        const auto slots = a::inspect_entry_relationships(*file, tail_seeds);
+        if (!slots || slots->walks.size() != 3u)
+        {
+            return 125;
+        }
+        bool delay_relation = false, ordinary_relation = false;
+        for (const auto& item : slots->relations)
+        {
+            delay_relation |= item.from == 0x1000u && item.to == 0x1004u &&
+                item.kind == a::e_entry_relation::delay_entry;
+            ordinary_relation |= item.from == 0x1000u && item.to == 0x1010u &&
+                item.kind == a::e_entry_relation::ordinary_entry;
+        }
+        if (!delay_relation || !ordinary_relation)
+        {
+            return 126;
+        }
+    }
     return 0;
 }
