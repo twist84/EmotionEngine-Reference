@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/peer-hpsx64-inventory.yml'
       - 'tests/hpsx64_inventory.py'
+      - 'tests/hpsx64_source_screen.py'
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/hpsx64-evidence"
           python -W error tests/hpsx64_inventory.py "$RUNNER_TEMP/hpsx64v0500.tar.xz" "$RUNNER_TEMP/hpsx64-evidence/inventory.json"
+      - name: Screen exact device source identities and coordinates
+        run: python -W error tests/hpsx64_source_screen.py "$RUNNER_TEMP/hpsx64v0500.tar.xz" "$RUNNER_TEMP/hpsx64-evidence/inventory.json" "$RUNNER_TEMP/hpsx64-evidence/source-screen.json"
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: hpsx64-source-inventory

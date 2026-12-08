@@ -511,6 +511,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_dmac_pending_comparison_tests)
     add_test(NAME reference_dmac_pending_comparison COMMAND ee_dmac_pending_comparison_tests)
 
+    add_executable(ee_device_irq_sequence_tests tests/device_irq_sequence.cpp)
+    ee_reference_strict(ee_device_irq_sequence_tests)
+    add_test(NAME reference_device_irq_sequence COMMAND ee_device_irq_sequence_tests)
+
     add_executable(ee_hardware_report_projection_tests tests/hardware_report_projections.cpp)
     ee_reference_strict(ee_hardware_report_projection_tests)
     add_test(NAME reference_hardware_report_projections COMMAND ee_hardware_report_projection_tests)

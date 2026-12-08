@@ -98,3 +98,11 @@ Extend the existing [J3.6 compiled loop probe](phase-j-vu-scheduling.md#j36--act
 All 136 in-contract conditional branches have at least one intervening issued pair between the modeled VI producer and consumer, with zero adjacent-producer observations. Distances are dynamic listing pairs, not elapsed physical cycles. Padded-memory value-flow 20/20; strict read windows retain 12/20 passes and 8 additional-read observations. The Oxide one-trip case is outside the declared minimum four, not a failed acceptance case. The shorter cases do not establish a new minimum contract. Existing compiler/primary and peer/physical distinctions retained.
 
 K3 accepted within its delivered scope (isolated VI handler observations, common-T Q/P model matrix, bounded compiled-loop branch-gap and below-minimum controls). Keep actual adjacent-producer hardware visibility, large-stall peer equivalence, arbitrary compiler transforms and same-pair scalar timing unresolved. Continue K4 guest COP0 and devices, including hpsx64 source-content review where useful. No change to the native timing implementation or legacy CLI.
+
+## K4.1 — Ordered IRQ latch and COP0 eligibility observation
+
+Compose existing [COP0 gates and Count/Compare](../isa/cop0.md) (EE-CORE v6.0 pp.70,73–75,99), [D_STAT predicates](../hardware/dma-vif-gif.md) (EE-HW v6.0 pp.64–66) and observed INTC latches. Explicit caller event order; independent device latch persistence, mask toggles, W1C, unmasked bus error versus legacy channel-only policy, positive-increment Count wrap and Compare acknowledgement. Status snapshot is not a new MTC0 semantics model. No interrupt delivery, priority, physical timing or simultaneous event resolution. Original directed sequence and 1024 gate/mask/pending combinations for each policy; invalid events refused. Integrated and sanitizer pending.
+
+## K1/K4 — hpsx64 device source screen
+
+Extend the existing verified archive workflow to inspect six exact PS2 sources (R5900 execute/core, DMA, INTC, VU, GPU) for named COP0, IRQ and transport coordinates. Each selected member rehashed against its inventory; emit only identifier and line-number metadata, not upstream code or executed behavior. This is a lexical navigation screen, not a semantic audit. CI pending; source content conclusions remain separate.
