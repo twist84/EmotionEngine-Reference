@@ -4,7 +4,7 @@
 
 ## Public PS2DEV GCC 3.2.3
 
-[PS2DEV patch at 33030016e8d4d4f95ec62b0e088361c3cbe9aca3](https://github.com/ps2dev/ps2toolchain/blob/33030016e8d4d4f95ec62b0e088361c3cbe9aca3/patches/gcc-3.2.3-PS2.patch), Git blob d05fc369bfbf9e8e9756a7f05ee353f03b0c5de0, 191127 bytes in tree. This is a patch against public GNU GCC 3.2.3, not SN Systems source. OpenRAC [toolchain documentation](https://github.com/OpenRAC/rac1-decomp/blob/df077d6cb2aec583375d460103fcf2f4fe6dabad/docs/build/toolchain.md) and [frontend setup recipe](https://github.com/OpenRAC/rac1-decomp/blob/df077d6cb2aec583375d460103fcf2f4fe6dabad/tools/gcc323.py), blob 60056aab44d3dba64102439723204d9afe6b683d lines 26–34, 99–143, report the pinned GNU archive/patch SHA-256 and old host-C build options. Actual archive verification and new execution pending optional workflow.
+[PS2DEV patch at 33030016e8d4d4f95ec62b0e088361c3cbe9aca3](https://github.com/ps2dev/ps2toolchain/blob/33030016e8d4d4f95ec62b0e088361c3cbe9aca3/patches/gcc-3.2.3-PS2.patch), Git blob d05fc369bfbf9e8e9756a7f05ee353f03b0c5de0, 191127 bytes in tree. This is a patch against public GNU GCC 3.2.3, not SN Systems source. OpenRAC [toolchain documentation](https://github.com/OpenRAC/rac1-decomp/blob/df077d6cb2aec583375d460103fcf2f4fe6dabad/docs/build/toolchain.md) and [frontend setup recipe](https://github.com/OpenRAC/rac1-decomp/blob/df077d6cb2aec583375d460103fcf2f4fe6dabad/tools/gcc323.py), blob 60056aab44d3dba64102439723204d9afe6b683d lines 26–34, 99–143, report the pinned GNU archive/patch SHA-256 and old host-C build options. Actual archive verification and execution subsequently succeeded; see [I2 acceptance](../validation/phase-i2-acceptance.md).
 
 | Patch lines | Source-inspected observation | Discovery/analysis consequence |
 | --- | --- | --- |
@@ -29,4 +29,4 @@ Metrowerks evidence remains the [G3 audit](phase-g-mwcc.md) and I3.1 spimdisasm/
 - GP-relative addressing requires relocation and placement context; -G size policy alone does not establish final GP, section ownership or symbol identity.
 - Record final raw words and ELF section/symbol extent separately; pseudo instructions, alignment, data tables and linker/postprocessing cannot be attributed to a compiler by appearance alone.
 
-No new library heuristic or private retail regression warranted by this source audit. Actual public historical compilation is pending; inaccessible proprietary tool identity and hardware observations remain nonblocking residuals.
+No new library heuristic or private retail regression warranted by this source audit. Actual public historical compilation accepted after global alignment option repair; inaccessible proprietary tool identity and hardware observations remain nonblocking residuals.
