@@ -104,5 +104,11 @@ int main()
     {
         return 15;
     }
+    overwritten[1].writes[0].availability=2;
+    overwritten[2].row=9;
+    if (a::check_vu_schedule(overwritten).error!=e::row_cycle_order)
+    {
+        return 16;
+    }
     return 0;
 }

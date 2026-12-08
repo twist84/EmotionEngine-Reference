@@ -74,7 +74,7 @@ Owner authorised 2026-12-08. Retain [Phase I acceptance](validation/phase-i-acce
 | Stage | Work and acceptance boundary | Status |
 | --- | --- | --- |
 | J1 | Exact additional source pins, lineage, access and rights screen; unresolved identities explicit | [Initial 10-pin inventory](analysis/phase-j-source-audit.md); technical review ongoing |
-| J2 | Function boundaries, fixed-stride computed transfers, symbol recovery, evidence/ground-truth scoring; original positive/negative controls; compare BozoEngine, ps2-port-engine and web-recomp | [J2.2 bounded eight-fixture comparison verified; J2.3 signature/overlay source screen started; J2.4 bounded start scoring added](analysis/phase-j-discovery.md) |
+| J2 | Function boundaries, fixed-stride computed transfers, symbol recovery, evidence/ground-truth scoring; original positive/negative controls; compare BozoEngine, ps2-port-engine and web-recomp | [J2.2 bounded eight-fixture comparison verified; J2.3 signature controls added, overlay source screen; J2.4 bounded start scoring added](analysis/phase-j-discovery.md) |
 | J3 | Oxide VCL/OpenVCL: lane dependencies, issue versus availability, upper/lower pairing, loop schedules and stalls; original VU inputs and bounded independently checked results | [J3.1 source screen and J3.2 bounded schedule checker](analysis/phase-j-vu-scheduling.md); native tests pending |
 | J4 | orbum, ChonkyStation2, MAME and accessible hpsx64: scoped decoder, scalar/COP0/VU/device observations; actual execution where buildable | Queued |
 | J5 | ARMSX2 delta relative to PCSX2; ARM64 register/SIMD/lowering and fast memory assumptions; no new independent architectural vote | Queued |

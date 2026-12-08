@@ -1,0 +1,48 @@
+name: Optional pinned ps2-port-engine signature comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-port-signatures.yml'
+      - 'tests/probe_port_signatures.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signatures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: danielgomesvieira2000/ps2-port-engine
+          ref: 65c46e975a0c7c2eef67d283c97fe856a8040e
+          path: peer-port
+          sparse-checkout: ps2decomp/signatures.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify source identities
+        run: |
+          test "$(git -C peer-port rev-parse HEAD)" = 65c46e975a0c7c2eef67d283c97fe856a8040e
+          test "$(git -C peer-port hash-object ps2decomp/signatures.py)" = 26f7645e031b822978d89691a9a305ac5b4c7298
+          git -C peer-port diff --exit-code
+      - name: Execute original synthetic signature comparisons
+        run: |
+          python -B -W error tests/probe_port_signatures.py --peer peer-port/ps2decomp/signatures.py --revision 65c46e975a0c7c2eef67d283c97fe856a8040e --output "$RUNNER_TEMP/port-signature-evidence"
+          git -C peer-port diff --exit-code
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: port-signature-evidence
+          path: ${{ runner.temp }}/port-signature-evidence
+          retention-days: 7
+          if-no-files-found: warn

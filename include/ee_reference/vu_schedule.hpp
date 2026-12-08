@@ -93,7 +93,9 @@ inline s_vu_schedule_result check_vu_schedule(
         {
             const auto& b = operations[j];
             if ((a.row < b.row) != (a.cycle < b.cycle) ||
-                (a.row == b.row) != (a.cycle == b.cycle))
+                (a.row == b.row) != (a.cycle == b.cycle) ||
+                (a.row < b.row && b.row - a.row > b.cycle - a.cycle) ||
+                (b.row < a.row && a.row - b.row > a.cycle - b.cycle))
             {
                 return {e::row_cycle_order,i,j};
             }

@@ -28,8 +28,8 @@ int main()
     {
         return 2;
     }
-    if (a::score_discovery_starts(truth,reported,8u).error()!=
-        a::e_discovery_score_error::work_limit)
+    const auto limited=a::score_discovery_starts(truth,reported,8u);
+    if (limited || limited.error()!=a::e_discovery_score_error::work_limit)
     {
         return 3;
     }
