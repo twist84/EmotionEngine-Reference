@@ -1,0 +1,75 @@
+name: Pinned Zword decoder observations
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/zword_corpus.cpp'
+      - 'tests/peer_zword.rs'
+      - 'tests/compare_zword.py'
+      - '.github/workflows/peer-zword.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  decoder-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: sai2fast/zword
+          ref: 13399e63690f8a15fdede1657a841b2aa420dcf6
+          path: peer-zword
+          persist-credentials: false
+      - name: Build deterministic original corpus
+        run: |
+          c++ --version
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/rabbitizer_corpus.cpp -o "$RUNNER_TEMP/base-corpus"
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/zword_corpus.cpp -o "$RUNNER_TEMP/zword-corpus"
+          "$RUNNER_TEMP/base-corpus" > "$RUNNER_TEMP/base.tsv"
+          cut -f1 "$RUNNER_TEMP/base.tsv" > "$RUNNER_TEMP/base-words.txt"
+          "$RUNNER_TEMP/zword-corpus" < "$RUNNER_TEMP/base-words.txt" > "$RUNNER_TEMP/native.jsonl"
+          python3 -c 'import json,sys; print("\n".join("%08x" % json.loads(line)["word"] for line in open(sys.argv[1])))' "$RUNNER_TEMP/native.jsonl" > "$RUNNER_TEMP/words.txt"
+      - name: Verify exact peer source and toolchain
+        run: |
+          test "$(git -C peer-zword rev-parse HEAD)" = 13399e63690f8a15fdede1657a841b2aa420dcf6
+          test "$(git -C peer-zword hash-object src/r5900.rs)" = 6754c89c665a60b5862899fa84daa50ac194e8f7
+          test "$(git -C peer-zword hash-object src/r5900/vector.rs)" = ff06e54f668b72d561afada98fc749c3b2b6e508
+          test "$(git -C peer-zword hash-object src/mips.rs)" = f5e9bf0cf403e99fc415fca14041a217b334ef30
+          test "$(git -C peer-zword hash-object Cargo.toml)" = 33ee06c2442f664ef01e5405fb3e64a719aed443
+          rustup toolchain install 1.98.1 --profile minimal
+          rustc +1.98.1 --version --verbose | tee "$RUNNER_TEMP/rust-version.txt"
+          cargo +1.98.1 --version | tee -a "$RUNNER_TEMP/rust-version.txt"
+          sha256sum peer-zword/Cargo.lock | tee "$RUNNER_TEMP/lock-sha256.txt"
+      - name: Run test-only observer inside pinned crate
+        env:
+          EE_REFERENCE_WORDS: ${{ runner.temp }}/words.txt
+          EE_REFERENCE_PEER_JSONL: ${{ runner.temp }}/peer.jsonl
+        run: |
+          cp tests/peer_zword.rs peer-zword/src/ee_reference_probe.rs
+          printf '\n#[cfg(test)]\nmod ee_reference_probe;\n' >> peer-zword/src/lib.rs
+          (cd peer-zword && cargo +1.98.1 test --locked --lib ee_reference_probe::ee_reference_decoder_observations -- --exact)
+          git -C peer-zword diff --exit-code -- src/r5900.rs src/r5900/vector.rs src/mips.rs Cargo.toml Cargo.lock
+          test -s "$EE_REFERENCE_PEER_JSONL"
+      - name: Compare observations
+        run: |
+          python3 -W error tests/compare_zword.py --native "$RUNNER_TEMP/native.jsonl" --peer "$RUNNER_TEMP/peer.jsonl" --report "$RUNNER_TEMP/zword-report.json"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: zword-decoder-observations
+          path: |
+            ${{ runner.temp }}/base.tsv
+            ${{ runner.temp }}/native.jsonl
+            ${{ runner.temp }}/words.txt
+            ${{ runner.temp }}/peer.jsonl
+            ${{ runner.temp }}/zword-report.json
+            ${{ runner.temp }}/rust-version.txt
+            ${{ runner.temp }}/lock-sha256.txt
+          if-no-files-found: error
+          retention-days: 3
