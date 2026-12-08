@@ -148,7 +148,7 @@ Owner-authorised engineering review, separate from architectural research. See [
 | CA2 | ELF/debug and discovery bounds, provenance and work budgets | Scoped complete; CA-006 covered, CA-005 corrected and integrated/fuzz gates passed |
 | CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | Scoped complete; CA-007/008/009 and STROW/STCOL validated |
 | CA4 | Interchange, peer evidence harnesses, build and dependency hygiene | Scoped complete; SRXGEN provenance correction and optional peer gate passed |
-| CA5 | Findings triage, directed regression fixes, integrated acceptance | All findings corrected; Linux and sanitizer 155/155, final opt-in compatibility gate pending — [checkpoint](validation/code-review-acceptance.md) |
+| CA5 | Findings triage, directed regression fixes, integrated acceptance | [Accepted within scope](validation/code-review-acceptance.md); all nine findings addressed, Linux and sanitizer 155/155, standalone headers 152/152, strict CLI builds 9/9 and synthetic byte parity 10/10 |
 
 Retain existing public contracts or justify/version changes; distinguish defects, policy inconsistencies, contract gaps and unresolved architectural observations. No physical prerequisite.
 

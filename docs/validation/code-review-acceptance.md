@@ -1,6 +1,6 @@
-# C++23 correctness and maintainability review — validation checkpoint
+# C++23 correctness and maintainability review — scoped acceptance
 
-2026-12-08. Owner-authorised post-Phase L engineering review. [Detailed audit and chronological observations](../analysis/code-audit.md). Original audit baseline [d6aa3b1](https://github.com/twist84/EmotionEngine-Reference/commit/d6aa3b19e862654b92820049d404ba818e265b27); last native correction [1bbaa06](https://github.com/twist84/EmotionEngine-Reference/commit/1bbaa060c7e8014c9afb9f53e3447c58b8d60d91). All nine findings addressed within directed scopes. **Final acceptance remains pending the opt-in compiler/CLI compatibility gate**, not further architectural research.
+2026-12-08. Owner-authorised post-Phase L engineering review. [Detailed audit and chronological observations](../analysis/code-audit.md). Original audit baseline [d6aa3b1](https://github.com/twist84/EmotionEngine-Reference/commit/d6aa3b19e862654b92820049d404ba818e265b27); last native correction [1bbaa06](https://github.com/twist84/EmotionEngine-Reference/commit/1bbaa060c7e8014c9afb9f53e3447c58b8d60d91). All nine findings addressed within directed scopes. **CA1–CA5 accepted within the authorised engineering scope.** All required active validation gates passed; no new architectural research claim.
 
 ## Dispositions
 
@@ -10,7 +10,7 @@
 | CA-002 | Shared CLI stdout completion and failure reporting; 10 success/failure pairs | Accepted scoped |
 | CA-003 | Shared raw aggregate ELF name accounting across text and JSONL; exact/over-limit controls | Accepted scoped |
 | CA-004 | Aggregate IRX entry accounting before serialization; exact/over-limit controls | Accepted scoped |
-| CA-005 | Bounded cached borrowed-name lookup across discovery, GP, ranges, ELF, named debug and DVP; explicit work exhaustion | Directed, integrated and fuzz gates passed; final ordinary output parity gate pending |
+| CA-005 | Bounded cached borrowed-name lookup across discovery, GP, ranges, ELF, named debug and DVP; explicit work exhaustion | Accepted scoped; directed, integrated, fuzz and final ordinary output parity gates passed |
 | CA-006 | Bounded sampled ELF/debug parser and structured-analysis fuzz coverage | Scoped complete |
 | CA-007 | Validate pending VF/VI indices, masks and batches before publication; invalid inputs leave state/memory unchanged | Accepted scoped |
 | CA-008 | Reject invalid VU unit/address-policy selectors at checked boundaries | Accepted scoped |
@@ -38,9 +38,21 @@ The expanded bounded parser/analysis workflow [48079202553](https://github.com/t
 
 Existing CMake C++23 interface and strict warning options, installed/embedded consumers, compiler caches, platform-specific steps and version-1 interchange preserved. CLI output completion and shared resource/name accounting centralize the reproduced issues; no broad serializer rewrite or unrelated source change. [cdc3043](https://github.com/twist84/EmotionEngine-Reference/commit/cdc3043ced726320bef8d41ec4829a373c5f7e35) uses the same stable compiler flag list for SRXGEN execution and reporting, including -O2; pinned optional peer workflow [48080107188](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48080107188) passed. No new peer semantics or source pin. Earlier evidence files are not retrospectively rewritten.
 
-## Remaining final acceptance gate
+## Final compiler and CLI compatibility acceptance
 
-[a653019](https://github.com/twist84/EmotionEngine-Reference/commit/a65301919c65788a340a3daceec8e29b4d953cd5) adds the opt-in [review-acceptance] gate to the existing Linux workflow [48080323424](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48080323424). It checks all standalone public C++ headers, all seven CLI units with strict -O1, ee-elf with -O0/-O3, ten exact ordinary CLI comparisons against [6103bcf](https://github.com/twist84/EmotionEngine-Reference/commit/6103bcf1da3e8ef7e56c220f6f796139bdf01944), and archives compiler/revision/header/parity metadata. Gate running at this checkpoint; no results claimed. Earlier local 152/152 public-header and seven strict -O1 CLI results are baseline observations, not latest-source local validation.
+[a653019](https://github.com/twist84/EmotionEngine-Reference/commit/a65301919c65788a340a3daceec8e29b4d953cd5) adds the opt-in [review-acceptance] gate to the existing Linux workflow [48080323424](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48080323424). It checks all standalone public C++ headers, all seven CLI units with strict -O1, ee-elf with -O0/-O3, ten exact ordinary CLI comparisons against [6103bcf](https://github.com/twist84/EmotionEngine-Reference/commit/6103bcf1da3e8ef7e56c220f6f796139bdf01944), and archives compiler/revision/header/parity metadata. The gate completed successfully at the exact revision above. Job 147526269551 logs confirm:
+
+| Check | Result |
+| --- | --- |
+| Integrated CTest | 155/155 |
+| Historical scalar/MMI | 816/816 |
+| Installed and embedded consumers | Both passed |
+| Independent public headers | 152/152 |
+| Strict -O1 CLI translation units | 7/7 |
+| ee-elf strict -O0 and -O3 | 2/2 |
+| Ordinary synthetic CLI byte parity | 10/10 |
+
+Evidence artifact [16175968133](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48080323424/artifacts/16175968133), reported archive SHA-256 `ee08c26350791a5133b5f76342eed0645844d086f17a2dd2077b6a812f6653c8`; upload log and GitHub artifact metadata agree. Archive contents and digest have not been independently downloaded and verified in this acceptance pass. Counts are confirmed directly from the completed job logs. Earlier local results remain separate baseline observations. The subsequent documentation checkpoint c3587a43220d8c4b0d23967a2e5241eaf5a120b8 changes only six Markdown files relative to the tested revision.
 
 ## Limitations
 
