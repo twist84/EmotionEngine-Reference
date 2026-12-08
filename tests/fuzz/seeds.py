@@ -10,6 +10,37 @@ def words(*values):
     return struct.pack("<" + "I" * len(values), *values)
 
 
+def elf_tables(kind=1, rela=False, dynamic=False):
+    # Independent ELF32 sections: null, text, symtab/dynsym, strings,
+    # relocation and section names. Extended strides retain padding.
+    data = bytearray(512)
+    data[:7] = b"\x7fELF\x01\x01\x01"
+    struct.pack_into("<HHIIIIIHHHHHH", data, 16, kind, 8, 1, 0, 0, 52,
+                     0, 52, 0, 0, 40, 6, 5)
+    names = b"\0.text\0.symtab\0.strtab\0.rel.text\0.shstrtab\0"
+    strings = b"\0alpha\0\xffname\0"
+    def section(index, name, typ, flags, offset, size, link=0, info=0, stride=0):
+        struct.pack_into("<10I", data, 52 + index * 40, names.index(name),
+                         typ, flags, 0, offset, size, link, info, 4, stride)
+    section(1, b".text", 1, 6, 304, 8)
+    section(2, b".symtab", 11 if dynamic else 2, 0, 320, 60, 3, 1, 20)
+    section(3, b".strtab", 3, 0, 384, len(strings))
+    section(4, b".rel.text", 4 if rela else 9, 0, 400, 32 if rela else 24, 2, 1,
+            16 if rela else 12)
+    section(5, b".shstrtab", 3, 0, 448, len(names))
+    struct.pack_into("<IIIBBH", data, 340, 1, 0, 4, 0x12, 0, 1)
+    struct.pack_into("<IIIBBH", data, 360, 7, 4, 4, 0x12, 0, 1)
+    data[384:384+len(strings)] = strings
+    data[448:448+len(names)] = names
+    sony = kind in (0xff80, 0xff81, 0xff90, 0xff91)
+    struct.pack_into("<II", data, 400, 0, 0xfffffffa if sony else 0x105)
+    struct.pack_into("<II", data, 416 if rela else 412, 4, 0x206)
+    if rela:
+        struct.pack_into("<I", data, 408, 0x80000000)
+        struct.pack_into("<I", data, 424, 0x7fffffff)
+    return data
+
+
 def seeds():
     elf = bytearray(100)
     elf[:7] = b"\x7fELF\x01\x01\x01"
@@ -19,6 +50,23 @@ def seeds():
         struct.pack_into("<I", elf, offset, value)
     yield "elf", 0, bytes(elf)
     yield "elf-truncated", 0, bytes(elf[:51])
+    for kind, label in ((1, "ordinary"), (0xff91, "sony")):
+        for rela in (False, True):
+            image = elf_tables(kind, rela, rela)
+            yield f"elf-{label}-{'rela' if rela else 'rel'}", 0, bytes(image)
+    for label, offset, value, fmt in (
+            ("bad-symbol-link", 52+2*40+24, 99, "<I"),
+            ("bad-symbol-stride", 52+2*40+36, 15, "<I"),
+            ("bad-symbol-name", 340, 0xffffffff, "<I"),
+            ("extended-symbol-index", 354, 0xffff, "<H"),
+            ("bad-symbol-index", 354, 99, "<H"),
+            ("bad-relocation-symbol", 404, 0x9905, "<I"),
+            ("bad-relocation-target", 52+4*40+28, 99, "<I"),
+            ("bad-relocation-stride", 52+4*40+36, 4, "<I"),
+            ("bad-string-terminator", 384+12, 0xff, "<B")):
+        image = elf_tables()
+        struct.pack_into(fmt, image, offset, value)
+        yield "elf-" + label, 0, bytes(image)
     yield "dwarf", 1, words(12) + b"\x01\x00\x06\x00" + words(0x12345678) + words(4)
     yield "dwarf-string", 1, words(12) + b"\x01\x00\x08\x00abc\x00"
     md = bytearray(160)

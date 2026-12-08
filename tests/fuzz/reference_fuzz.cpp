@@ -48,6 +48,100 @@ std::uint32_t word(t_bytes bytes)
     return result;
 }
 
+// Exercise bounded first/middle/last entries; even a table with many
+// aliases into a long string table cannot multiply this sampling budget.
+void fuzz_elf_table(const e::c_file& file,std::size_t i,const e::s_section& s)
+{
+    const bool symbols=s.type==e::sht_symtab || s.type==e::sht_dynsym;
+    const auto count=symbols?file.symbol_count(i):file.relocation_count(i);
+    if (!count)
+    {
+        if (symbols)
+        {
+            require(!file.symbol(i,0u),"ELF malformed symbol table");
+        }
+        else
+        {
+            require(!file.relocation(i,0u),"ELF malformed relocation table");
+        }
+        return;
+    }
+    require(s.entsize!=0u && *count==s.size/s.entsize,"ELF count");
+    if (symbols)
+    {
+        require(!file.symbol(i,*count) && !file.symbol(i,std::numeric_limits<std::size_t>::max()),
+            "ELF symbol end");
+    }
+    else
+    {
+        require(!file.relocation(i,*count) &&
+            !file.relocation(i,std::numeric_limits<std::size_t>::max()),"ELF relocation end");
+    }
+    if (*count==0u)
+    {
+        return;
+    }
+    const auto data=file.section_bytes(i);
+    require(data.has_value(),"ELF table storage");
+    for (const std::size_t j : {std::size_t{0},*count/2u,*count-1u})
+    {
+        require(j<data->size()/s.entsize,"ELF sampled entry bounds");
+        const auto raw=data->subspan(j*s.entsize,s.entsize);
+        if (symbols)
+        {
+            const auto names=file.section_bytes(s.link);
+            require(names.has_value(),"ELF symbol string storage");
+            const auto offset=word(raw);
+            const auto shndx=word(raw.subspan(14u,2u));
+            // A validated nonempty string table has a trailing NUL.
+            const bool valid=offset<names->size() && shndx!=0xffffu &&
+                (shndx==0u || shndx>=0xff00u || shndx<file.header().shnum);
+            const auto sym=file.symbol(i,j);
+            require(sym.has_value()==valid,"ELF symbol validity");
+            if (sym)
+            {
+                const auto name=t_bytes(reinterpret_cast<const std::uint8_t*>(sym->name.data()),
+                    sym->name.size());
+                require(sym->name_offset==offset && sym->value==word(raw.subspan(4u)) &&
+                    sym->size==word(raw.subspan(8u)) && sym->info==raw[12u] &&
+                    sym->other==raw[13u] && sym->shndx==shndx,"ELF symbol raw fields");
+                require(within(*names,name) && name.data()==names->data()+offset &&
+                    name.size()<names->size()-offset && (*names)[offset+name.size()]==0u,
+                    "ELF symbol borrowed name and terminator");
+                for (const auto c:name)
+                {
+                    require(c!=0u,"ELF symbol embedded terminator");
+                }
+            }
+        }
+        else
+        {
+            const auto info=word(raw.subspan(4u));
+            const bool sony=e::sony_module(file.header().kind());
+            const auto rel=file.relocation(i,j);
+            const auto linked=file.symbol_count(s.link);
+            require(rel.has_value()==(sony || (linked && (info>>8u)<*linked)),
+                "ELF relocation symbol domain");
+            if (rel)
+            {
+                require(rel->offset==word(raw) && rel->info==info && rel->type==(info&255u) &&
+                    rel->symbol_field==(info>>8u) && rel->domain==(sony?
+                    e::e_relocation_domain::sony_module:e::e_relocation_domain::ordinary_elf),
+                    "ELF relocation raw fields");
+                require(rel->explicit_addend.has_value()==(s.type==e::sht_rela),
+                    "ELF relocation addend presence");
+                if (rel->explicit_addend)
+                {
+                    const auto addend=word(raw.subspan(8u));
+                    const auto expected=std::int64_t{addend}-
+                        (addend>=0x80000000u?0x100000000LL:0LL);
+                    require(*rel->explicit_addend==expected,"ELF RELA signed addend");
+                }
+            }
+        }
+    }
+}
+
 void fuzz_elf(t_bytes bytes)
 {
     const auto file=e::c_file::open(bytes);
@@ -64,6 +158,7 @@ void fuzz_elf(t_bytes bytes)
         require(p->offset<=bytes.size() && data->size()==p->filesz &&
             data->data()==bytes.data()+p->offset,"ELF program identity");
     }
+    unsigned table_budget=64u;
     for (std::size_t i=0u;i<h.shnum;++i)
     {
         const auto s=file->section(i);
@@ -75,6 +170,12 @@ void fuzz_elf(t_bytes bytes)
                 data->size()==s->size && data->data()==bytes.data()+s->offset,
                 "ELF section bounds and identity");
         }
+        if (table_budget!=0u && (s->type==e::sht_symtab || s->type==e::sht_dynsym ||
+            s->type==e::sht_rel || s->type==e::sht_rela))
+        {
+            --table_budget;
+            fuzz_elf_table(*file,i,*s);
+        }
         const auto name=file->section_name(i);
         if (name && !name->empty())
         {
@@ -83,6 +184,8 @@ void fuzz_elf(t_bytes bytes)
         }
     }
     require(!file->program(h.phnum) && !file->section(h.shnum),"ELF end index");
+    require(!file->symbol(h.shnum,0u) && !file->relocation(h.shnum,0u),
+        "ELF table end index");
 }
 
 void fuzz_dwarf(t_bytes bytes)
