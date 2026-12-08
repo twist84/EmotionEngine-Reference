@@ -49,7 +49,7 @@ G1–G7 are scoped review and implementation milestones, not claims of exhaustiv
 | H7 | Validation infrastructure | Accepted within bounded scope: [mutation corpora, scoped sanitizers and multi-oracle grouping](analysis/phase-h-validation.md), [21-pin evidence inventory](analysis/phase-h-evidence-coverage.md); integrated Linux 118/118 passed; actual emulator/hardware captures and broader sanitizer coverage remain open |
 | H8 | Integrated acceptance | [Accepted within delivered scope](validation/phase-h-acceptance.md): CI and local Release 118/118, both consumers, 14 independent headers, version-1 contracts and exact legacy binary parity; Windows deferred |
 
-Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.md); H8 remains an accepted historical baseline. Owner has authorised Phase J; see the [current residual ledger](analysis/phase-i-residual-ledger.md). Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux and Windows are active CI gates following the owner's 2026-12-07 reinstatement. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
+Phase I is [accepted within its delivered scope](validation/phase-i-acceptance.md); H8 remains an accepted historical baseline. Owner has authorised Phase J; see the [current residual ledger](analysis/phase-i-residual-ledger.md). Preserve earlier accepted baselines and the explicit [residual evidence inventory](analysis/phase-h-evidence-coverage.md). No mandatory runtime dependencies, proprietary imports or production changes. Linux is the active CI gate; the owner temporarily deferred the Windows matrix on 2026-12-08, preserving its configuration and historical evidence. Limit expansion to reusable EE-facing reference evidence, not a full operating system, emulator or audio implementation.
 
 ## Phase I — Independent verification and residual research
 
@@ -80,7 +80,7 @@ Owner authorised 2026-12-08. Retain [Phase I acceptance](validation/phase-i-acce
 | J5 | ARMSX2 delta relative to PCSX2; ARM64 register/SIMD/lowering and fast memory assumptions; no new independent architectural vote | Queued |
 | J6 | Symbolic lifting, isolated replay and external-call/memory completeness; BozoEngine, ps2-port-engine, web-recomp; unknown and incomplete captures never count as matches | Queued |
 | J7 | ps2build/tools, accessible alternative assembler and format tools: DVP, ELF/ERX/IRX fixups, bounded object comparisons | Queued |
-| J8 | Run available pinned tools, actual raw output comparisons, malformed cases, Linux/Windows integrated validation and consumers; retain source-only limitations | Queued |
+| J8 | Run available pinned tools, actual raw output comparisons, malformed cases, Linux integrated validation and consumers; Windows validation deferred by owner; retain source-only limitations | Queued |
 | J9 | Consolidated evidence and discrepancies, version contracts, legacy parity where changed, final acceptance and handover | Queued |
 
 Keep each source revision fixed during a review. New source evidence is not an instruction to copy implementation or modify production projects. Reuse exact compiler/cache policy, record fresh fixture outputs and compare matched contexts. No hardware accuracy inference from compiler or peer agreement.
