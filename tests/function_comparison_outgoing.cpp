@@ -105,6 +105,16 @@ int main()
     const t_key unknown{0x2000u, 0x7000u};
     members[2].calls = unknown;
     check(observe(e_status::unresolved).children.empty(), "unknown outsider blocks complete parent");
+    for (unsigned i = 0u; i < 2u; ++i)
+    {
+        s_budget exact{3u, 6u, 6u}, short_key{3u, 6u, 5u};
+        const auto result = partition(members, 2u, anchors, exact);
+        check(result && result->status == e_status::unresolved && result->children.empty() &&
+            exact.observations == 0u && exact.slots == 0u && exact.keys == 0u, "unresolved deterministic accounting");
+        check(!partition(members, 2u, anchors, short_key) && short_key.keys == 5u &&
+            short_key.slots == 6u && short_key.observations == 3u, "unresolved transactional refusal");
+        std::swap(members.front(), members.back());
+    }
     const t_key repeated_a{0x2000u, 0x2000u}, repeated_b{0x5000u, 0x5000u};
     members = {{0u, repeated_a}, {1u, repeated_b}, {0u, swapped}};
     const auto repeated = observe(e_status::resolved);

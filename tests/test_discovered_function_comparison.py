@@ -135,6 +135,30 @@ def structural_image(base, change=0, duplicate=False, unrelated=False, extra_nod
     return data
 
 
+def outgoing_image(base, change, duplicate=False, unknown=False, unrelated=False):
+    data = image(base)
+
+    def anchor(value):
+        return [0x27bdfff0, 0xafbf000c, 0x24820000 | value, 0x8fbf000c,
+                0x27bd0010, 0x03e00008, 0, 0]
+
+    def caller(target, value, unrelated=False):
+        body = [0x27bdfff0, 0xafbf000c, 0x0c000000 | (target >> 2), 0]
+        body.extend((0x34840000 if unrelated else 0x24420000) | (i + 1 + (value if i == 3 else 0))
+                    for i in range(10))
+        return body + [0x8fbf000c, 0x27bd0010, 0x03e00008, 0]
+
+    right = base + 4 * (8 + 18 * 2)
+    other = base if duplicate else (base + 0x4000 if unknown else right)
+    words = anchor(101) + caller(base, change, unrelated) + caller(other, change + 100) + anchor(102)
+    size = len(words) * 4
+    data.extend(bytes(max(0, 336 + size - len(data))))
+    struct.pack_into("<II", data, 68, size, size)
+    struct.pack_into("<I", data, 184, size)
+    struct.pack_into(f"<{len(words)}I", data, 336, *words)
+    return data
+
+
 def main():
     tool = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as directory:
@@ -324,6 +348,40 @@ def main():
         assert len(reserved["structural"]["matches"]) == 1
         assert not reserved["linear"]["matches"] and reserved["linear"]["filtered"] == 1
         failed = subprocess.run([tool, "--linear", "--linear", *triple], capture_output=True, timeout=30)
+        assert failed.returncode != 0 and not failed.stdout
+        # Full discovery-to-observation fixture with original fixed anchor callees.
+        for i in range(3):
+            paths[i].write_bytes(outgoing_image((i + 1) * 0x1000, i * 20))
+        outgoing_cmd = [tool, "--outgoing-observations", *triple]
+        outgoing_raw = subprocess.check_output(outgoing_cmd, timeout=30)
+        assert outgoing_raw == subprocess.check_output(outgoing_cmd, timeout=30)
+        assert outgoing_raw == subprocess.check_output([tool, "--linear", "--outgoing-observations", *triple], timeout=30)
+        result = json.loads(outgoing_raw)
+        outgoing = result.pop("outgoing_observations")
+        assert result == json.loads(subprocess.check_output(linear_cmd, timeout=30))
+        assert not result["structural"]["matches"] and not result["linear"]["matches"]
+        assert outgoing["observations"] == 12 and outgoing["topology_words"] == 576
+        assert outgoing["call_slots"] == outgoing["call_keys"] == 6 and outgoing["cells"] == 1536
+        assert outgoing["resolved"] == 1 and outgoing["unique"] == outgoing["compared"] == 2
+        expected = [{(i, (i + 1) * 0x1000 + offset) for i in range(3)} for offset in (32, 104)]
+        assert [coordinates(c) for c in outgoing["candidates"]] == expected
+        assert all(c["minimum_percent"] == 93 and c["distinct_anchors"] == len(c["calls"]) == 1
+                   for c in outgoing["candidates"])
+        reverse = json.loads(subprocess.check_output([tool, "--outgoing-observations", *reversed(triple)], timeout=30))
+        assert [{(2 - m["image"], m["entry"]) for m in c["members"]}
+                for c in reverse["outgoing_observations"]["candidates"]] == expected
+        for variant in ({"duplicate": True}, {"unknown": True}, {"unrelated": True}):
+            paths[2].write_bytes(outgoing_image(0x3000, 40, **variant))
+            negative = json.loads(subprocess.check_output(outgoing_cmd, timeout=30))["outgoing_observations"]
+            if variant.get("duplicate"):
+                assert negative["unique"] == 0 and not negative["candidates"]
+            elif variant.get("unknown"):
+                assert negative["unresolved"] == 1 and not negative["candidates"]
+                assert negative["call_keys"] == 6
+            else:
+                assert negative["rejected"] == 1 and [coordinates(c) for c in negative["candidates"]] == expected[1:]
+        failed = subprocess.run([tool, "--outgoing-observations", "--outgoing-observations", *triple],
+                                capture_output=True, timeout=30)
         assert failed.returncode != 0 and not failed.stdout
         paths[3].write_bytes(b"invalid ELF")
         failed = subprocess.run(command, capture_output=True, timeout=30)

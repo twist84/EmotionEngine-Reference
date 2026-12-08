@@ -84,15 +84,20 @@ inline std::optional<s_partition> partition(std::span<const s_member> members,
                     if (found == anchors.end())
                     {
                         result.status = e_status::unresolved;
-                        result.children.clear();
-                        budget = remaining;
-                        return result;
+                        continue;
                     }
                     key.push_back(found->second);
                 }
-                result.children[std::move(key)].push_back(i);
+                if (result.status == e_status::resolved)
+                {
+                    result.children[std::move(key)].push_back(i);
+                }
             }
         }
+    }
+    if (result.status == e_status::unresolved)
+    {
+        result.children.clear();
     }
     budget = remaining;
     return result;

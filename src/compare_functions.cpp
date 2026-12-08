@@ -7,6 +7,7 @@
 #include "function_comparison_structural.hpp"
 #include "function_comparison_walk.hpp"
 #include "function_comparison_graph_change.hpp"
+#include "function_comparison_outgoing_observer.hpp"
 
 #include <ee_reference/entry_audit.hpp>
 #include <ee_reference/version.hpp>
@@ -142,7 +143,8 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     const comparison_iteration::s_report* iteration,
     const comparison_neighbourhood::s_report* neighbourhood,
     const comparison_structural::s_report* structural,
-    const comparison_graph_change::s_report* linear)
+    const comparison_graph_change::s_report* linear,
+    const comparison_outgoing_observer::s_report* outgoing)
 {
     std::cout << "{\"kind\":\"ee_discovered_function_comparison\",\"interchange_version\":"
               << ee_reference::interchange_version << ",\"max_nodes\":" << max_nodes << ",\"images\":[";
@@ -212,13 +214,17 @@ void write_report(const std::vector<s_image>& images, const t_groups& groups, bo
     {
         comparison_graph_change::write(std::cout, *linear);
     }
+    if (outgoing)
+    {
+        comparison_outgoing_observer::write(std::cout, *outgoing);
+    }
     std::cout << "}\n";
 }
 
 int run_cli(int argc, char** argv)
 {
     bool context = false, addresses = false, similar = false, iterate = false, neighbourhood = false, structural = false;
-    bool linear = false;
+    bool linear = false, outgoing = false;
     std::size_t max_nodes = default_max_nodes;
     bool nodes_selected = false;
     int first_image = 1;
@@ -253,6 +259,10 @@ int run_cli(int argc, char** argv)
         {
             linear = true;
         }
+        else if (flag == "--outgoing-observations" && !outgoing)
+        {
+            outgoing = true;
+        }
         else if (flag.starts_with("--max-nodes="))
         {
             if (nodes_selected || (flag != "--max-nodes=256" && flag != "--max-nodes=512" &&
@@ -269,6 +279,10 @@ int run_cli(int argc, char** argv)
         {
             break;
         }
+    }
+    if (outgoing)
+    {
+        linear = true;
     }
     if (linear)
     {
@@ -289,7 +303,7 @@ int run_cli(int argc, char** argv)
     const auto count = argc - first_image;
     if (count < 2 || count > static_cast<int>(max_images))
     {
-        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--neighbourhood] [--structural] [--linear] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
+        std::cerr << "usage: ee-compare-functions [--context] [--addresses] [--similar] [--iterate] [--neighbourhood] [--structural] [--linear] [--outgoing-observations] [--max-nodes=256|512|1024] <elf> <elf> [elf ...] (2-8 linked images)\n";
         return 1;
     }
     std::vector<s_image> images(static_cast<std::size_t>(count));
@@ -378,11 +392,22 @@ int run_cli(int argc, char** argv)
             return 3;
         }
     }
+    std::optional<comparison_outgoing_observer::s_report> outgoing_report;
+    if (outgoing)
+    {
+        outgoing_report = comparison_outgoing_observer::observe(groups, images.size(), *iteration, *neighbourhood_report,
+            *structural_report, *linear_report, max_nodes == default_max_nodes ? comparison_similarity::max_cells : 4u * comparison_similarity::max_cells);
+        if (!outgoing_report)
+        {
+            std::cerr << "error: outgoing observation or work limit exceeded\n";
+            return 3;
+        }
+    }
     std::cout.imbue(std::locale::classic());
     write_report(images, groups, context, addresses ? &address_groups : nullptr, strings.size(),
         similarity ? &*similarity : nullptr, max_nodes, iteration ? &*iteration : nullptr,
         neighbourhood_report ? &*neighbourhood_report : nullptr, structural_report ? &*structural_report : nullptr,
-        linear_report ? &*linear_report : nullptr);
+        linear_report ? &*linear_report : nullptr, outgoing_report ? &*outgoing_report : nullptr);
     return 0;
 }
 }
