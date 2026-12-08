@@ -104,8 +104,10 @@ I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exac
 
 ## Phase J additional references
 
-[Phase J source audit](analysis/phase-j-source-audit.md) and [version-1 inventory](../data/comparisons/phase-j-sources.json) identify ten additional exact pins; hpsx64/naken_asm unresolved. Reference-only, source metadata and initial BozoEngine source screen, not new execution evidence. ARMSX2 is a PCSX2 derivative and OpenVCL fork lineage is explicit.
+[Phase J source audit](analysis/phase-j-source-audit.md) and [version-1 inventory](../data/comparisons/phase-j-sources.json) identify eleven additional exact pins; hpsx64 unresolved. Reference-only, source metadata and initial BozoEngine source screen, not new execution evidence. ARMSX2 is a PCSX2 derivative and OpenVCL fork lineage is explicit.
 
 Phase J extended bounded executable evidence: [J2 discovery and signature comparisons](analysis/phase-j-discovery.md) (BozoEngine, ps2-port-engine, web-recomp) and [J3 compiler and scheduling comparisons](analysis/phase-j-vu-scheduling.md) (Oxide VCL, OpenVCL); exact pinned revisions remain in the [J1 inventory](analysis/phase-j-source-audit.md). Native projections and arithmetic fixtures are independently written; no upstream source imported.
 
 [J4/J5 source and executable audit](analysis/phase-j-emulator-arm64.md): orbum explicitly identifies PCSX2-derived lineage; MAME two exact BSD-3-Clause header models independently exercised, and ARMSX2-derived policy reviewed separately from original AArch64 instruction experiment under QEMU user mode. No full-emulator or physical hardware claim.
+
+Newly resolved J7 source: [mikeakohn/naken_asm](https://github.com/mikeakohn/naken_asm/tree/247c23706909f09bac77c587780b8a826bbda27c), exact branch ref and relevant EE/VU source blobs inventoried in the Phase J source audit. No executable evidence yet.

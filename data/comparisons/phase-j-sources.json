@@ -103,6 +103,16 @@
       "scope": "VU compiler scheduling and parser behaviour",
       "lineage": "fork of jsvennevid/openvcl; compare inherited lineage once",
       "disposition": "reference_only"
+    },
+    {
+      "repository": "mikeakohn/naken_asm",
+      "revision": "247c23706909f09bac77c587780b8a826bbda27c",
+      "branch": "master",
+      "repository_license": "GPL-3.0",
+      "stage": "J7",
+      "scope": "EE and VU assembly/disassembly, instruction table and original encoding comparisons",
+      "lineage": "author-maintained assembler; GNU assembler comparison corpus provenance must be distinguished; independence not assumed",
+      "disposition": "reference_only"
     }
   ],
   "unresolved": [
@@ -110,11 +120,6 @@
       "repository": "Zero3K/hpsx64",
       "reason": "GitHub mirror visible in public search but connector returned 404; official SourceForge release archive identity and checksum not established",
       "stage": "J4"
-    },
-    {
-      "repository": "mikekohn/naken_asm",
-      "reason": "Author page identifies PS2 support; attempted repository lookup returned 404; resolve canonical repository before pinning",
-      "stage": "J7"
     }
   ]
 }
