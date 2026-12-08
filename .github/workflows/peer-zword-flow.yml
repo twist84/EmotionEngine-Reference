@@ -1,0 +1,74 @@
+name: Pinned Zword flow observations
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/zword_flow_cases.tsv'
+      - 'tests/zword_flow_corpus.cpp'
+      - 'tests/peer_zword_flow.rs'
+      - 'tests/compare_zword_flow.py'
+      - '.github/workflows/peer-zword-flow.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  flow-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: sai2fast/zword
+          ref: 13399e63690f8a15fdede1657a841b2aa420dcf6
+          path: peer-zword
+          persist-credentials: false
+      - name: Build original native flow fixtures
+        run: |
+          c++ --version
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude tests/zword_flow_corpus.cpp -o "$RUNNER_TEMP/flow-corpus"
+          "$RUNNER_TEMP/flow-corpus" < tests/zword_flow_cases.tsv > "$RUNNER_TEMP/native-flow.jsonl"
+          "$RUNNER_TEMP/flow-corpus" < tests/zword_flow_cases.tsv > "$RUNNER_TEMP/native-flow-repeat.jsonl"
+          cmp "$RUNNER_TEMP/native-flow.jsonl" "$RUNNER_TEMP/native-flow-repeat.jsonl"
+      - name: Verify exact peer and locked toolchain
+        run: |
+          test "$(git -C peer-zword rev-parse HEAD)" = 13399e63690f8a15fdede1657a841b2aa420dcf6
+          test "$(git -C peer-zword hash-object src/analysis/mips_delay.rs)" = a3129cd99d9f845206e8c96fe4a55f29eaa1c9f1
+          test "$(git -C peer-zword hash-object src/r5900.rs)" = 6754c89c665a60b5862899fa84daa50ac194e8f7
+          test "$(git -C peer-zword hash-object src/mips.rs)" = f5e9bf0cf403e99fc415fca14041a217b334ef30
+          rustup toolchain install 1.98.1 --profile minimal
+          rustc +1.98.1 --version --verbose | tee "$RUNNER_TEMP/rust-version.txt"
+          cargo +1.98.1 --version | tee -a "$RUNNER_TEMP/rust-version.txt"
+          sha256sum peer-zword/Cargo.lock | tee "$RUNNER_TEMP/lock-sha256.txt"
+      - name: Run original test-only flow observer
+        run: |
+          export EE_REFERENCE_FLOW_CASES="$PWD/tests/zword_flow_cases.tsv"
+          export EE_REFERENCE_PEER_FLOW="$RUNNER_TEMP/peer-flow.jsonl"
+          cp peer-zword/src/analysis/mips_delay.rs "$RUNNER_TEMP/pinned-flow.rs"
+          printf '\n' >> peer-zword/src/analysis/mips_delay.rs
+          cat tests/peer_zword_flow.rs >> peer-zword/src/analysis/mips_delay.rs
+          (cd peer-zword && cargo +1.98.1 test --locked --lib analysis::mips_delay::ee_reference_flow_probe::observations -- --exact)
+          test -s "$EE_REFERENCE_PEER_FLOW"
+          cp "$RUNNER_TEMP/pinned-flow.rs" peer-zword/src/analysis/mips_delay.rs
+          git -C peer-zword diff --exit-code
+      - name: Compare bounded graph projections
+        run: |
+          python3 -W error tests/compare_zword_flow.py --native "$RUNNER_TEMP/native-flow.jsonl" --peer "$RUNNER_TEMP/peer-flow.jsonl" --report "$RUNNER_TEMP/zword-flow-report.json"
+          cp tests/zword_flow_cases.tsv "$RUNNER_TEMP/flow-cases.tsv"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: zword-flow-observations
+          path: |
+            ${{ runner.temp }}/flow-cases.tsv
+            ${{ runner.temp }}/native-flow.jsonl
+            ${{ runner.temp }}/peer-flow.jsonl
+            ${{ runner.temp }}/zword-flow-report.json
+            ${{ runner.temp }}/rust-version.txt
+            ${{ runner.temp }}/lock-sha256.txt
+          if-no-files-found: error
+          retention-days: 3
