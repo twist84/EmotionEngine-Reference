@@ -1,0 +1,45 @@
+name: Optional pinned COP0 TLBP comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-cop0-probe.yml'
+      - 'tests/cop0_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Fetch and verify pinned sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/cop0-evidence"
+          for file in COP0.cpp R5900.h; do
+            curl --fail --silent --show-error --location --retry 2 --max-time 60 "https://raw.githubusercontent.com/PCSX2/pcsx2/ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880/pcsx2/$file" -o "$RUNNER_TEMP/$file"
+          done
+          test "$(git hash-object "$RUNNER_TEMP/COP0.cpp")" = d68512beeccb8c3d6423a0ec85ca13938c82cdad
+          test "$(git hash-object "$RUNNER_TEMP/R5900.h")" = b3aa90d2da04254d8760fba96e85d94354eef38c
+          python -W error tests/cop0_peer/isolate.py "$RUNNER_TEMP"
+      - name: Execute exact types and TLBP body
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -fno-strict-aliasing -Iinclude -I"$RUNNER_TEMP" tests/cop0_peer/probe.cpp -o "$RUNNER_TEMP/cop0-probe"
+          sha256sum "$RUNNER_TEMP/COP0.cpp" "$RUNNER_TEMP/R5900.h" "$RUNNER_TEMP/cop0.inc" "$RUNNER_TEMP/cop0-probe" tests/cop0_peer/probe.cpp > "$RUNNER_TEMP/cop0-evidence/identities.sha256"
+          git rev-parse HEAD > "$RUNNER_TEMP/cop0-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/cop0-evidence/compiler.txt"
+          "$RUNNER_TEMP/cop0-probe" > "$RUNNER_TEMP/cop0-evidence/results.jsonl"
+          tail -1 "$RUNNER_TEMP/cop0-evidence/results.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: cop0-tlbp-evidence
+          path: ${{ runner.temp }}/cop0-evidence
+          retention-days: 7
+          if-no-files-found: error
