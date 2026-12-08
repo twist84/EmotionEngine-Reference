@@ -80,6 +80,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_reference_tests)
     add_test(NAME reference_selectors COMMAND ee_reference_tests)
 
+    add_executable(ee_ps2_boot_tests tests/ps2_boot.cpp)
+    ee_reference_strict(ee_ps2_boot_tests)
+    add_test(NAME reference_ps2_boot COMMAND ee_ps2_boot_tests)
+
     add_executable(ee_encoding_observation_tests tests/encoding_observations.cpp)
     ee_reference_strict(ee_encoding_observation_tests)
     add_test(NAME reference_encoding_observations COMMAND ee_encoding_observation_tests)
