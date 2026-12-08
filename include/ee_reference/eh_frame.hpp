@@ -37,6 +37,8 @@ struct s_eh_frame_limits
 };
 
 enum class e_eh_augmentation { none, z_r, z_plr };
+// Native-width fields require a separately established four-byte pointer size.
+enum class e_eh_pointer_width { known_32, not_established_32 };
 
 struct s_eh_cie
 {
@@ -150,7 +152,7 @@ constexpr bool supported_encoding(std::uint8_t encoding)
 }
 
 inline t_eh_frame_result<s_eh_cie> read_cie(c_cursor& cursor,
-    std::size_t record_offset, std::size_t record_size)
+    std::size_t record_offset, std::size_t record_size, e_eh_pointer_width pointer_width)
 {
     using e = e_eh_frame_error;
     const auto version = cursor.byte();
@@ -203,6 +205,11 @@ inline t_eh_frame_result<s_eh_cie> read_cie(c_cursor& cursor,
         return std::unexpected(s_eh_frame_error{e::unsupported_augmentation, augmentation_offset});
     }
 
+    if (pointer_width != e_eh_pointer_width::known_32 &&
+        row.augmentation != e_eh_augmentation::z_r)
+    {
+        return std::unexpected(s_eh_frame_error{e::unsupported_encoding, augmentation_offset});
+    }
     const auto code = cursor.leb32(false);
     if (!code)
     {
@@ -256,7 +263,8 @@ inline t_eh_frame_result<s_eh_cie> read_cie(c_cursor& cursor,
             row.raw_personality = *personality;
         }
         row.encoding = *cursor.byte();
-        if (!supported_encoding(row.encoding))
+        if (!supported_encoding(row.encoding) ||
+            (row.encoding == 0u && pointer_width != e_eh_pointer_width::known_32))
         {
             return std::unexpected(s_eh_frame_error{e::unsupported_encoding, cursor.offset() - 1u});
         }
@@ -347,7 +355,8 @@ inline t_eh_frame_result<s_eh_fde> read_fde(c_cursor& cursor, const s_eh_cie& ci
 // All rows remain in record order, including duplicate/overlapping ranges.
 inline t_eh_frame_result<s_eh_frame_observations> observe_eh_frame(
     std::span<const std::uint8_t> bytes, std::uint32_t section_address,
-    std::uint64_t section_file_offset, s_eh_frame_limits limits = {})
+    std::uint64_t section_file_offset, s_eh_frame_limits limits = {},
+    e_eh_pointer_width pointer_width = e_eh_pointer_width::known_32)
 {
     using e = e_eh_frame_error;
     using namespace eh_frame_detail;
@@ -401,7 +410,7 @@ inline t_eh_frame_result<s_eh_frame_observations> observe_eh_frame(
         const auto record_size = std::size_t{*length} + 4u;
         if (pointer == 0u)
         {
-            const auto cie = read_cie(record, offset, record_size);
+            const auto cie = read_cie(record, offset, record_size, pointer_width);
             if (!cie)
             {
                 return std::unexpected(cie.error());

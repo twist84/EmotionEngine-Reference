@@ -82,6 +82,8 @@ with tempfile.TemporaryDirectory() as directory:
 
     data = fixture()
     struct.pack_into("<I", data, 36, 0x20924000)
+    run(data, False, "frame_error=unsupported_encoding")
+    data[496] = 3  # Fixed 32-bit encoding does not depend on native width.
     assert run(data)["profile"]["kind"] == "eabi64_executable"
     struct.pack_into("<I", data, 196, 0)
     missing = run(data)

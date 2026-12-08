@@ -143,6 +143,11 @@ int main()
     }
     auto altered = fixture();
     put(altered, 36u, 0x20924000u);
+    if (!rejected(altered, e::frame_parse))
+    {
+        return 18;
+    }
+    altered[496u] = 3u; // Explicit four-byte encoding, independent of native pointer width.
     {
         const auto parsed = elf::c_file::open(altered);
         const auto value = elf::observe_linked_eh_frame(*parsed);
@@ -150,6 +155,29 @@ int main()
         {
             return 4;
         }
+    }
+    altered = fixture();
+    put(altered, 36u, 0x20924000u);
+    // Extend the existing string table with an explicit compiler marker.
+    constexpr char marker[] = ".gcc_compiled_long32";
+    for (std::size_t i = 0u; i < sizeof(marker); ++i)
+    {
+        altered[680u + i] = static_cast<std::uint8_t>(marker[i]);
+    }
+    put(altered, section_offset(1u) + 20u, 40u + static_cast<std::uint32_t>(sizeof(marker)));
+    put(altered, section_offset(5u), 40u);
+    {
+        const auto parsed = elf::c_file::open(altered);
+        if (!parsed || !elf::observe_linked_eh_frame(*parsed))
+        {
+            return 19;
+        }
+    }
+    altered[698u] = '6';
+    altered[699u] = '4';
+    if (!rejected(altered, e::frame_parse))
+    {
+        return 20;
     }
     altered = fixture();
     put(altered, section_offset(2u), 0u);

@@ -93,6 +93,8 @@ inline t_linked_eh_frame_result observe_linked_eh_frame(
     };
     c_name_lookup names(std::min(limits.name_work, c_name_lookup::default_work));
     std::optional<std::size_t> selected;
+    bool long32 = false;
+    bool long64 = false;
     std::vector<std::size_t> executable_sections;
     for (std::size_t i = 0u; i < file.header().shnum; ++i)
     {
@@ -105,6 +107,8 @@ inline t_linked_eh_frame_result observe_linked_eh_frame(
         {
             return std::unexpected(s_linked_eh_frame_error{e::section_name, i, name.error()});
         }
+        long32 = long32 || *name == ".gcc_compiled_long32";
+        long64 = long64 || *name == ".gcc_compiled_long64";
         if (*name == ".eh_frame")
         {
             if (selected)
@@ -160,7 +164,12 @@ inline t_linked_eh_frame_result observe_linked_eh_frame(
         return std::unexpected(s_linked_eh_frame_error{e::offset_mismatch, selected});
     }
     result.program_index = mapped->program_index;
-    auto frame = observe_eh_frame(*bytes, section.addr, section.offset, limits.frame);
+    // ELF32 EABI64 may use either ILP32 or LP64. Only the unambiguous
+    // compiler marker establishes native 32-bit pointer width here.
+    const auto pointer_width = profile.profile == e_r5900_profile::abi2_executable ||
+        (long32 && !long64) ? e_eh_pointer_width::known_32 :
+        e_eh_pointer_width::not_established_32;
+    auto frame = observe_eh_frame(*bytes, section.addr, section.offset, limits.frame, pointer_width);
     if (!frame)
     {
         return std::unexpected(s_linked_eh_frame_error{e::frame_parse, selected, {}, {}, frame.error()});
