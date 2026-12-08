@@ -850,3 +850,5 @@ Phase M3.1: [bounded raw CIE/FDE observations](../analysis/phase-m3-unwind-forma
 Phase M3.2: linked ELF adapter 6241d6f, Linux 48106987841 and ASan/UBSan 48106988011 passed 159/159 and both consumers; Linux historical 816/816. Logs inspected. M3.3 optional serializer/CLI fixture added, CI pending; Windows deferred.
 
 Phase M3.3: CLI b967c7b, Linux 48108942307 and ASan/UBSan 48108942251 passed 160/160 and both consumers; Linux historical 816/816. Logs inspected. M3.4 EABI64 native-width qualification and fixtures added; CI pending. Windows deferred.
+
+Phase M3.4–M3.5: [scoped acceptance](phase-m3-acceptance.md), implementation 2fbae70. Linux 48110825340 and ASan/UBSan 48110825163 passed 160/160 and both consumers; Linux historical 816/816. Exact tracked-source local strict GCC builds (6241d6f and 2fbae70), 28/28 private legacy CLI byte comparisons, 4/4 new native missing_section results and synthetic CLI passed. Windows deferred. No relocation application or function promotion; real peer/toolchain differential outstanding.

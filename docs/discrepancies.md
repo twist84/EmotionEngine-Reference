@@ -269,3 +269,7 @@ See [J4/J5 exact source and raw executable audit](analysis/phase-j-emulator-arm6
 - **L3.2 VIF retirement:** exact pinned DIRECT/DIRECTHL handler executes 470 controls without unexpected output; in 280 partial-progress contexts remaining tag words decrease while the handler returns zero. This distinction is not a new hardware timing or DMA completion claim; real caller cursor and external acceptance remain residuals. See [L3.2 disposition](analysis/phase-l-peer-evidence.md#l32--vif-executable-result-and-disposition).
 
 [Phase L acceptance](validation/phase-l-acceptance.md) retains all prior unresolved evidence and the withdrawn EE-019 claim. No new native implementation or upstream submission.
+
+### Phase M3 — unwind qualification and residuals
+
+ELF32 does not settle EABI64 native pointer width; pinned binutils distinguishes long32/long64. Native-width observations are limited to established 32-bit width, otherwise explicit supported fixed-width zR only. No 64-bit pointer parsing, general augmentation/CFI execution, dynamic relocation interpretation or relocation application; linked report observes original bytes, not post-load values. Nonempty section-targeted REL/RELA rejected conservatively even if emitted by a final link. Actual PS2 compiler-generated relocation fixtures and Zword executable differential not yet run. Missing named frame metadata in four private SDBZ builds is not proof of absent embedded metadata. See [M3 acceptance](validation/phase-m3-acceptance.md).
