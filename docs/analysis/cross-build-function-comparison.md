@@ -139,3 +139,18 @@ Private four-image archive digest cac25790dfc8f25314b2b391f93213643e9dbc57ba8871
 | Japan | 2872/2884 | 2880/2884 | 0 |
 
 Reverse input reproduced all 2884. Combined subset 11530/11536; structural-only 11514/11536. Preserve six combined non-reproductions alongside the earlier two neighbourhood misses. These are same-matcher robustness observations, not independent semantic validation; no new raw private coordinates, words, strings or executable files published. Earlier partial sections are advisory, not exclusive. Next verify integrated gates, add focused direct reservation/work-bound controls, and assess remaining subset misses without forcing assignment.
+
+## Structural reservation, work limits and subset audit
+
+Integrated [9cd78cf](https://github.com/twist84/EmotionEngine-Reference/commit/9cd78cf02a44100d0a45e46f858c29f195b0ac52) Linux 48154596041 (job 147790435663) and ASan/UBSan 48154596029 (job 147790435657) completed 163/163 CTest including projection and actual CLI fixtures, both consumers, Linux historical 816/816. Actual job logs checked. Windows deferred.
+
+Original direct fixture adds reduced observation/key budgets as internal defaulted parameters; ordinary CLI caps and output untouched. Exactly 9 observations, 171 charged key words and 300 DP cells succeed, each one-unit-short budget refuses. Three distinct ten-word bodies share eight words in every pair, exactly 80%; independently reject one failing pair, short non-NOP, malformed key, missing image, pointer-only and far candidates, complete and partial reservations. Reserved, pointer-only and distant same-image competitors must still block uniqueness. Repeat serializer bytes match. Exact locally tested header 602bcef311508c6d639bddb92e4a7ef283ac334e and fixture 4286c7fc8093b7aeaf7dfe92f9a82ab1f9a6b7ab passed strict GCC 14.2 O2 and Clang 17 O1 ASan/UBSan. Rebuilt CLI and ran complete original synthetic CLI suite with strict GCC. Fresh private four-image --max-nodes=1024 --structural run 6.36 s, 8952888 bytes, byte-identical to prior full report SHA-256 b063c7bf782eb0da82b33af5684ef550f03050e7207309376b20bdee706b4a7f. No fresh private subset runs needed for the following audit; retained actual reports were analysed locally. No private coordinates or contents published.
+
+| Omitted build | Fixed anchors | Reclassified through incoming similarity | Combined non-reproduction due to differing nearest-anchor brackets |
+| --- | ---: | ---: | ---: |
+| USA | 4026 | 0 | 2 |
+| Europe | 4038 | 6 | 0 |
+| Beta | 4128 | 2 | 0 |
+| Japan | 4062 | 8 | 4 |
+
+All six combined misses are distinct original full groups. Reconstructed each subset's fixed-anchor positions from complete unique non-short, non-pointer-only base groups; all six have differing nearest-anchor pairs among remaining members. None has competing complete assignment. Score bands for these six: one 80–84, two 85–89, two 90–94, one 95–100. Sixteen other structural-only non-reproductions have exact projected membership under incoming similarity. This accounts for 22 structural-only misses, six combined misses, without asserting actual function identity. Retain the earlier two neighbourhood misses separately. No fallback that forces a bracket, anchors promoted from these groups, or relaxed threshold. New integrated validation pending.

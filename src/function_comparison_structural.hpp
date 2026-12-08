@@ -25,7 +25,8 @@ struct s_report
 template<typename t_groups>
 std::optional<s_report> observe(const t_groups& groups, std::size_t image_count,
     const comparison_iteration::s_report& iteration, const comparison_neighbourhood::s_report& neighbourhood,
-    std::size_t cell_limit)
+    std::size_t cell_limit, std::size_t observation_limit = comparison_neighbourhood::max_observations,
+    std::size_t key_word_limit = max_key_words)
 {
     const auto anchors = comparison_context::observe_anchors(groups, image_count);
     auto reserved = iteration.reserved;
@@ -66,7 +67,7 @@ std::optional<s_report> observe(const t_groups& groups, std::size_t image_count,
         {
             for (const auto& member : variant)
             {
-                if (report.observations == comparison_neighbourhood::max_observations)
+                if (report.observations == observation_limit)
                 {
                     return {};
                 }
@@ -78,7 +79,7 @@ std::optional<s_report> observe(const t_groups& groups, std::size_t image_count,
                     continue;
                 }
                 const auto left = std::prev(right);
-                if (topology->size() > max_key_words - report.key_words)
+                if (topology->size() > key_word_limit - report.key_words)
                 {
                     return {};
                 }
