@@ -109,6 +109,24 @@ Owner authorised continuation 2026-12-08. Preserve all scoped A–K acceptance a
 | L3 | Bounded public loader and device implementation comparisons | Scoped accepted: SRXGEN/ERX, DMAC/GIF/VIF |
 | L4 | Integrated evidence and residual disposition | [Accepted](validation/phase-l-acceptance.md); native contracts unchanged |
 
+## Phase M — Zword PS2-specific consolidation
+
+Owner authorised roadmap addition 2026-12-08. Source pin: [sai2fast/zword](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6), revision 13399e63690f8a15fdede1657a841b2aa420dcf6. Preliminary source review only; no Zword build, differential execution or implementation accepted yet. Prioritise independently declared unwind ranges and executable classification; preserve existing discovery and comparison evidence. The following stages are planned, not completed.
+
+| Stage | Work and acceptance boundary | Status |
+| --- | --- | --- |
+| M1 | Verify archive/revision and exact relevant blobs; source inventory, lineage, licence and corpus rights; distinguish published benchmarks from executed results | Planned |
+| M2 | R5900 ELF classification, executable sections and EE versus VU classification; compare existing mapping policy with original positive/negative fixtures | Planned |
+| M3 | Independent bounded C++23 .eh_frame CIE/FDE range inspection; validate supported encoding/relocation forms against primary format specifications and directed malformed/boundary cases; additive evidence only, no inferred ownership or automatic discovery promotion | Planned |
+| M4 | Independent decoder and operand comparison for scalar, MMI, COP0/COP1/COP2; retain unknown/unsupported forms and discrepancies | Planned |
+| M5 | Delay-slot and traversal comparison, including startup syscall continuation only where supported by explicit evidence; preserve default flow boundaries until justified | Planned |
+| M6 | Scalar, MMI, COP1 and COP2 effect comparison, including width, register preservation, memory effects and unknowns; use matched contexts and synthetic controls | Planned |
+| M7 | Optional pinned Zword build and differential discovery on rights-verified public PS2 homebrew corpus or original synthetic inputs; record exact toolchain, fixture hashes, raw observations and limits | Planned |
+| M8 | Private four-build SDBZ comparison where inputs and metadata permit; record aggregate deltas, preserve baseline parity and separate declared ranges from inferred candidates | Planned |
+| M9 | Review ISO9660/SYSTEM.CNF boot provenance as justified; consolidate evidence/discrepancies, version contracts, regression tests, Linux/Windows integrated gates, applicable sanitizer/peer gates and both consumers; scoped acceptance and handover | Planned |
+
+No Rust/Zword mandatory dependency, general-purpose decompiler port, imported third-party implementation, physical hardware requirement, upstream submission or production repository modification. Verify the exact source and benchmark corpus terms before using them. Compare published HOEPS2 unwind claims independently; do not assume the same metadata exists in SDBZ. Peer agreement does not establish architectural or semantic truth. Cross-build residual analysis remains an independent workstream.
+
 ## R4 — Hardware interface residual work
 
 | Batch | Scope | Status |
@@ -160,18 +178,4 @@ Maintain this roadmap as a priority and acceptance index; detailed chronological
 
 ## Cross-build discovered function comparison (owner-requested)
 
-Initial native matcher implemented and locally tested; compare full bounded instruction/edge signatures, exact words and transfer-normalised groups across 2–8 linked ELFs. [Results and limits](analysis/cross-build-function-comparison.md). Integrated Linux/Windows validation pending. Future improvements: context-aware duplicate resolution, paired address-materialisation evidence and independently justified larger-walk coverage; no automatic match promotion or pruning.
-
-Context refinement implemented locally: fixed anchors and same-shape incoming/outgoing context partitions, 387 additional unique all-four duplicate partitions (249 non-short, 138 short). No default report change; integrated gates pending. Address-materialisation and modified-body matching remain next evidence work.
-
-Linked-text address refinement implemented and locally tested: one new unique four-image correspondence; no general immediate masking. Modified-body similarity and expanded bounded walks remain next.
-
-Modified-body similarity implemented and locally tested: exact incoming anchor context plus bounded all-member pairwise LCS, 855 new unique all-four groups; combined 5517 non-short correspondences (provisional). Larger bounded walks and evidence consolidation remain next; integrated gates pending.
-
-Extended walk comparison locally validated: opt-in 512/1024 nodes, 5716 non-short all-four groups at 1024 (199 new disjoint groups vs 256), default unchanged; integrated gates pending. Iterative anchor evidence remains next.
-
-Iterative anchor refinement locally validated: 4020 initial anchors, six passes to convergence, 63 additional disjoint full-image groups, 5779 combined non-short. Integrated gates pending; review evidence and remaining candidates before widening matching policy.
-
-Quality/residual audit completed: input-order and leave-one-out consistency verified for all 5779 non-short full groups, no conflicting assignments for projected members; not semantic proof. USA archive 9600 eligible unassigned after short/non-short matches, 2097 shared all-four signatures and 6977 one-image signatures. Next prioritize corroboration of shared-signature residuals and separately labelled partial-image evidence before widening similarity. Extended gates passed; iteration Windows active at audit. [Evidence](analysis/cross-build-function-comparison.md#correspondence-quality-and-residual-audit--2026-12-08).
-
-Shared-signature neighbourhood and partial-region work locally validated: 317 new full groups (6096 cumulative), 405 separate partial observations, no reused complete coordinates; reverse parity and 1266/1268 subset reproduction. New gates pending. Prioritize bounded modified-body residuals next; no general threshold relaxation or partial-region exclusivity claim.
+Native `ee-compare-functions` implemented and locally validated with exact/normalised signatures, call context, linked text, modified-body similarity, extended walks, iterative anchors and neighbourhood/partial-region observations. [Detailed results and limitations](analysis/cross-build-function-comparison.md). Latest implementation 172df6d: 6096 provisional non-short all-four correspondences (317 new neighbourhood groups), 405 separate partial observations; no reused complete coordinates, 1266/1268 projected neighbourhood matches reproduced, no competing complete assignments. Integrated Linux/Windows 48095729261 and sanitizer 48095729155 passed. Remaining work: investigate bounded modified-body residuals, retain the two subset non-reproductions and separate evidence tiers; no blanket threshold relaxation, inferred exclusive ownership or forced assignment. Phase M is a separate owner-authorised roadmap addition.

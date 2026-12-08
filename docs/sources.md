@@ -24,6 +24,8 @@ Primary manuals and published ABI specifications are the starting point for arch
 
 | [UFE3 recompilation project](https://github.com/idiazraz/ufe3-recomp/tree/88d0e29cf0272bffe5d0e849a9c6937e44d40c68) | Scoped ERX prelinker record observations and reported single-title results | GPL-3.0; reference only, no implementation, binary or manifest imported |
 
+| [Zword](https://github.com/sai2fast/zword/tree/13399e63690f8a15fdede1657a841b2aa420dcf6) | Planned Phase M: R5900 decoder, ELF/EE/VU classification, unwind ranges, static flow/discovery, IR effects and PS2 boot resolution | Apache-2.0 root licence reported; reference only, verify exact per-file and corpus rights in M1; no implementation imported or tool execution yet |
+
 This initial index is not an exhaustive literature review. Primary Sony manual titles, revisions, section/page references and rights must be recorded individually when used. The PS2Tek entry is community documentation, not an official Sony publication. No manual or third-party source is vendored.
 
 ## Contribution boundary
