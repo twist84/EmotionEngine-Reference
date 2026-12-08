@@ -187,7 +187,7 @@ Owner-authorised review of changed pinned sources, retain historical evidence re
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| N1 | ps2-web-recomp VU, ELF/overlay, DMA/VIF, executable transitions and feedback | N1.1 source screen complete; N1.2 CLIP discriminator next |
+| N1 | ps2-web-recomp VU, ELF/overlay, DMA/VIF, executable transitions and feedback | N1.2 local executable discriminator 110/110 modeled observations, 21 old/new differences; optional peer gate and primary evidence review pending |
 | N2 | ps2-fortran VU1 kernels and compiler evidence | Planned |
 | N3 | parallel-ps2 GS rendering and shuffle tests | Planned |
 | N4 | LLVM MIPS and delay-slot changes | Planned |

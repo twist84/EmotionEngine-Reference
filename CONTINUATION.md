@@ -54,9 +54,9 @@ Optional --outgoing-observations is diagnostic-only, implies --linear, uses exac
 
 Stop the outgoing-call workstream at scoped acceptance. No additional matching changes or threshold relaxation justified by these results. Further work requires a separately justified investigation; no private bytes, raw coordinates or reports published.
 
-## Phase N — upstream revision refresh (N1.1 complete)
+## Phase N — upstream revision refresh (N1.2 local comparison)
 
-Owner authorised Phase N after 5727d25. [New roadmap and N1 delta audit](docs/analysis/phase-n-upstream-refresh.md). Candidate ps2-web-recomp 36006f7001ed00bfb3db56916ec21c93274874c9 is 11 commits ahead, 20 changed files; historical Phase J executed pin d8a0a452 retained. Source-screened CLIP visibility, ELF fallback, VIF completion/SPR TTE, LoadExecPS2 and VU feedback. Existing F2.15 nominal delayed FCSET differs from peer immediate FCSET; no physical verdict. Next N1.2 exact old/new peer executable discriminator and native raw-pair comparisons, then N1.3 ELF/overlay, N1.4 DMA/VIF, N1.5 launch/feedback. No native changes or new execution yet. Final prior gates 168/168 Linux and sanitizer, 816/816 historical, Windows deferred; preserve prior correspondence baseline.
+Owner authorised Phase N after 5727d25. [Phase N audit](docs/analysis/phase-n-upstream-refresh.md). Candidate ps2-web-recomp 36006f7, historical Phase J d8a0a452 retained. N1.2 locally executed exact isolated old/new FlagPipe classes (SHA-256 matched connector text) with original event adapter and native encoded CLIP/FCSET/FCGET: 11 sequences, 110 samples, native/old 25, native/new 36, old/new 21 differences; independent event-list oracle and encoded FCGET 110/110. Strict GCC 14.2 and Clang 17 ASan/UBSan output byte-identical. This is not peer whole-pair dispatch, actual generated operand stalls or hardware timing; same-pair priority supplied to peer adapter, elapsed stall injected. Optional pinned peer workflow added, remote extraction and integrated CI pending. No change to native semantics or historical pins. Next inspect peer/ordinary gates and primary FCSET timing evidence; then N1.3 ELF/overlay, N1.4 DMA/VIF, N1.5 launch/feedback. Prior 168-test baseline and private comparisons preserved, Windows deferred.
 
 ## Validation and private inputs
 

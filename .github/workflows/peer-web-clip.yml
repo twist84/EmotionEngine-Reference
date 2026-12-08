@@ -1,0 +1,42 @@
+name: Optional pinned web-recomp CLIP visibility comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-web-clip.yml'
+      - 'tests/web_clip_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Authenticate pinned headers and isolate flag histories
+        run: |
+          mkdir -p "$RUNNER_TEMP/clip-evidence"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 'https://raw.githubusercontent.com/snuri00/ps2-web-recomp/d8a0a452274447b8e1da984bba1a82f7716e3e8f/runtime/include/ps2/vu_ops.hpp' -o "$RUNNER_TEMP/old.hpp"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 'https://raw.githubusercontent.com/snuri00/ps2-web-recomp/36006f7001ed00bfb3db56916ec21c93274874c9/runtime/include/ps2/vu_ops.hpp' -o "$RUNNER_TEMP/new.hpp"
+          python -W error tests/web_clip_peer/verify.py extract "$RUNNER_TEMP/old.hpp" "$RUNNER_TEMP/new.hpp" "$RUNNER_TEMP"
+      - name: Execute actual isolated peer and native raw-pair controls
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude -I"$RUNNER_TEMP" tests/web_clip_peer/probe.cpp -o "$RUNNER_TEMP/clip-probe"
+          "$RUNNER_TEMP/clip-probe" > "$RUNNER_TEMP/clip-evidence/report.csv"
+          python -W error tests/web_clip_peer/verify.py verify "$RUNNER_TEMP/clip-evidence/report.csv"
+          sha256sum "$RUNNER_TEMP/old.hpp" "$RUNNER_TEMP/new.hpp" "$RUNNER_TEMP/old.inc" "$RUNNER_TEMP/new.inc" "$RUNNER_TEMP/clip-probe" tests/web_clip_peer/probe.cpp tests/web_clip_peer/verify.py > "$RUNNER_TEMP/clip-evidence/identities.sha256"
+          git rev-parse HEAD > "$RUNNER_TEMP/clip-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/clip-evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web-clip-visibility-evidence
+          path: ${{ runner.temp }}/clip-evidence
+          retention-days: 7
+          if-no-files-found: error
