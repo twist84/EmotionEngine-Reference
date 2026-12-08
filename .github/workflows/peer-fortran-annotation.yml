@@ -1,0 +1,47 @@
+name: Optional pinned ps2-fortran annotation comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-fortran-annotation.yml'
+      - 'tests/fortran_annotation_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  annotation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate and exercise exact preprocessor
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/fortran-annotation"
+          evidence="$RUNNER_TEMP/annotation-evidence"
+          mkdir -p "$source" "$evidence"
+          revision=8ad877fb783d15f76a481ec9acdb3514fccc7d4b
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/cabra-lat/ps2-fortran/$revision/scripts/vu1pp.f90" -o "$source/vu1pp.f90"
+          test "$(git hash-object "$source/vu1pp.f90")" = a3aa36c13124a2c09df712ded1d61f76dd13c3dd
+          command -v gfortran
+          gfortran -std=f2018 -O2 "$source/vu1pp.f90" -o "$source/vu1pp"
+          gfortran -std=f2018 -O0 -fcheck=all -fbacktrace "$source/vu1pp.f90" -o "$source/vu1pp-checked"
+          python3 -W error tests/fortran_annotation_peer/probe.py "$source/vu1pp" gfortran > "$evidence/release.tsv"
+          python3 -W error tests/fortran_annotation_peer/probe.py "$source/vu1pp-checked" gfortran > "$evidence/checked.tsv"
+          test "$(grep -c '^lexical .* accepted$' "$evidence/release.tsv")" -eq 17
+          test "$(grep -c '^lexical .* rejected$' "$evidence/release.tsv")" -eq 9
+          test "$(grep -c '^semantic ' "$evidence/release.tsv")" -eq 1
+          cmp "$evidence/release.tsv" "$evidence/checked.tsv"
+          cat "$evidence/release.tsv"
+          sha256sum "$source/vu1pp.f90" "$source/vu1pp" "$source/vu1pp-checked" > "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          gfortran --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: fortran-annotation-evidence
+          path: ${{ runner.temp }}/annotation-evidence
+          retention-days: 7
+          if-no-files-found: error
