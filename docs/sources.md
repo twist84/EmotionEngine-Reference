@@ -116,4 +116,4 @@ I2.4 [historical compiler audit](analysis/phase-i-historical-compilers.md): exac
 
 ## Phase K additional references
 
-[hpsx64 v0500 source identity](analysis/phase-k-guest-evidence.md): official SourceForge release and published SHA-256 located, independent archive download and inventory pending. GPLv3 project metadata, reference-only. No source execution or architecture finding yet.
+[hpsx64 v0500 source identity](analysis/phase-k-guest-evidence.md): official SourceForge v0500 archive SHA-256 verified in remote CI, 320 source-file identities recorded; downloaded inventory artifact digest/CRC independently checked. GPLv3 project metadata, reference-only. No source execution or architecture finding yet.

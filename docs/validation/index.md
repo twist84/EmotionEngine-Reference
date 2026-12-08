@@ -780,3 +780,7 @@ Final row-timing revision [e6063e1](https://github.com/twist84/EmotionEngine-Ref
 ### Phase J integrated acceptance (J8/J9)
 
 [Phase J acceptance](phase-j-acceptance.md): final integrated 48040847285 at 946382a confirmed 141/141, 816/816 historical rows and both consumers; sanitizer 48040567435 at 28b856f confirmed 141/141 and consumers; VCL 48040847070 at 946382a passed. All three latest archives independently downloaded, SHA-256/CRC verified, historical partitions and 103 instrumented compile commands checked; 20 loop memory/read/store results independently recomputed. Seven additive headers; original include/src identities unchanged. Windows deferred. Scope limits and residuals retained.
+
+### Phase K source identity and guard-path controls
+
+[45f2c8c](https://github.com/twist84/EmotionEngine-Reference/commit/45f2c8c9c2bd88f7d062aed981f4710be220fd81): hpsx64 archive inventory [48044052072](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48044052072) passed, artifact digest/CRC independently verified; integrated 48044052015 and sanitizer 48044052098 passed 142/142. [6b493a6](https://github.com/twist84/EmotionEngine-Reference/commit/6b493a608be1561accd09dcf7d6c639527e6cbcb): integrated 48044375845 and sanitizer 48044375805 passed 143/143, both consumers; integrated 816/816 historical. Job logs inspected, see [K1/K2 audit](../analysis/phase-k-guest-evidence.md). No new local or physical execution. Windows deferred.
