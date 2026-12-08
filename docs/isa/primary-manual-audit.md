@@ -281,3 +281,7 @@ M4.3 (2026-12-08): direct rendered EE-ISA v6.0 April 2002 pp.262,265,268 reviewe
 ### M5.3 scalar likely continuation screen (2026-12-08)
 
 Direct rendered EE-ISA v6.0 printed pp.31 BEQL, 34 BGEZALL, 35 BGEZL, 37 BGTZL, 39 BLEZL, 43 BLTZL and 45 BNEL: false path cancels the delay operation; BGEZALL RA-source restriction confirmed. Printed p.42 BLTZALL prose and operation disagree about false-path slot execution, so new opt-in policy excludes it pending independent resolution. No new COP likely or exception behavior claim; see [M5 evidence](../analysis/phase-m5-zword-flow.md).
+
+### M6.3 SA effect review (2026-12-08)
+
+Direct rendered EE-ISA v6.0 April 2002 printed pp.148,151–153,286 reviewed: MFSA low-64-bit destination and MTSA low-64-bit restore are distinct from semantic setup count; MTSAB/MTSAH use low four/three bits and byte/halfword units respectively, QFSRV full-128-bit result. MTSA requires a previously saved representation, and the nearby-access restrictions are not modelled by the new pure numerical queries. MTSAH restriction sentence repeats MTSAB and last example says byte instead of halfword; retain uncertainty for timing, no raw encoding or new legality claim. [M6.3](../analysis/phase-m6-zword-effects.md).
