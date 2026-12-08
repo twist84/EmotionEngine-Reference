@@ -1,0 +1,44 @@
+name: Optional pinned orbum scalar division comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-orbum-div.yml'
+      - 'tests/orbum_peer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  division:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Retrieve and verify exact upstream method bodies
+        run: |
+          source="$RUNNER_TEMP/orbum-mult-div.cpp"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 'https://raw.githubusercontent.com/marcosatti/orbum/5286c1ad7ab258ea37ec65f23c3c005136bc9197/liborbum/src/Controller/Ee/Core/Interpreter/CEeCoreInterpreter_INTEGER_MULT_DIV.cpp' -o "$source"
+          test "$(git hash-object "$source")" = a21d109e34c6a9b71b6d772254736cad28d8c87a
+          sed -n '6,88p' "$source" > "$RUNNER_TEMP/orbum-div-slice.cpp"
+      - name: Build exact isolated methods with original resource adapter
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -include "$PWD/tests/orbum_peer/resource_shim.hpp" -c "$RUNNER_TEMP/orbum-div-slice.cpp" -o "$RUNNER_TEMP/orbum-div-slice.o"
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 tests/orbum_peer/div_probe.cpp "$RUNNER_TEMP/orbum-div-slice.o" -o "$RUNNER_TEMP/orbum-div"
+      - name: Execute original division controls
+        run: |
+          mkdir -p "$RUNNER_TEMP/orbum-div-evidence"
+          sha256sum "$RUNNER_TEMP/orbum-div-slice.cpp" "$RUNNER_TEMP/orbum-div" tests/orbum_peer/resource_shim.hpp > "$RUNNER_TEMP/orbum-div-evidence/identities.sha256"
+          "$RUNNER_TEMP/orbum-div" > "$RUNNER_TEMP/orbum-div-evidence/report.jsonl"
+          tail -1 "$RUNNER_TEMP/orbum-div-evidence/report.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: orbum-div-evidence
+          path: ${{ runner.temp }}/orbum-div-evidence
+          retention-days: 7
+          if-no-files-found: warn
