@@ -121,3 +121,5 @@ Phase J additional scoped execution: [Chonky timer and orbum scalar method adapt
 J6.3 actual generated guest replay and J7.4 paired/chain SRX conversion evidence recorded at the same pinned source revisions in the [replay](analysis/phase-j-replay.md) and [assembler](analysis/phase-j-assembler.md) audits; original fixtures only.
 
 [J6.4 logged external calls and entry memory chaining](analysis/phase-j-replay.md), [J7.5 explicit unit-policy comparisons](analysis/phase-j-assembler.md) at unchanged source pins. Evidence is scoped to original synthetic inputs, no hardware or full-emulator claims.
+
+[J3.5 scalar P compiler output](analysis/phase-j-vu-scheduling.md) and [J5.2 original AArch64 host memory experiment](analysis/phase-j-emulator-arm64.md) extend executable evidence without changing source pins. Host and guest architectural evidence remain distinct.
