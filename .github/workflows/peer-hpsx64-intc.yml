@@ -1,0 +1,41 @@
+name: Optional pinned hpsx64 INTC expression comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-hpsx64-intc.yml'
+      - 'tests/hpsx64_intc/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Fetch exact source and prepare bounded adapter
+        run: |
+          mkdir -p "$RUNNER_TEMP/intc-evidence"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 20000000 'https://downloads.sourceforge.net/project/hpsx64/Source/v0500/hpsx64v0500.tar.xz' -o "$RUNNER_TEMP/hpsx64.tar.xz"
+          python -W error tests/hpsx64_intc/isolate.py "$RUNNER_TEMP/hpsx64.tar.xz" "$RUNNER_TEMP/intc_expressions.inc" "$RUNNER_TEMP/intc-evidence/coordinates.json"
+      - name: Execute pinned expressions with synthetic raw operands
+        run: |
+          c++ -std=c++23 -Wall -Wextra -Wpedantic -Werror -O2 -Iinclude -I"$RUNNER_TEMP" tests/hpsx64_intc/probe.cpp -o "$RUNNER_TEMP/intc-probe"
+          sha256sum "$RUNNER_TEMP/intc_expressions.inc" "$RUNNER_TEMP/intc-probe" tests/hpsx64_intc/probe.cpp > "$RUNNER_TEMP/intc-evidence/identities.sha256"
+          git rev-parse HEAD > "$RUNNER_TEMP/intc-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/intc-evidence/compiler.txt"
+          "$RUNNER_TEMP/intc-probe" > "$RUNNER_TEMP/intc-evidence/results.jsonl"
+          tail -1 "$RUNNER_TEMP/intc-evidence/results.jsonl"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: hpsx64-intc-expression-evidence
+          path: ${{ runner.temp }}/intc-evidence
+          retention-days: 7
+          if-no-files-found: error

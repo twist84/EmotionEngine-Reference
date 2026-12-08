@@ -123,3 +123,5 @@ Permanent [63-file PS2 source inventory](analysis/hpsx64-v0500-ps2-inventory.tsv
 K3.1 reuses the existing exact PCSX2 and R5900 runtime pins for conditional VI backup versus current operand visibility; see [guest evidence audit](analysis/phase-k-guest-evidence.md#k31--conditional-vi-visibility-versus-current-vi). Actual isolated comparison passed 2160 conditional controls and current JR/JALR; no new source pin or physical claim.
 
 Phase K1/K4 [hpsx64 v0500 content screen](analysis/phase-k-guest-evidence.md#qualified-hpsx64-screen-result): exact archive identity retained; six verified files, 3809 identifier/line coordinates and qualified INTC operator locations. Source lexical corroboration only, no full semantic or executable comparison. Archive and output digests recorded in audit.
+
+Phase L reuses the exact hpsx64 v0500 archive and INTC file pin for an optional isolated-expression comparison; see [Phase L audit](analysis/phase-l-peer-evidence.md). No new source pin or whole-handler claim.

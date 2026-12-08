@@ -98,6 +98,17 @@ Owner authorised 2026-12-08. Preserve [Phase J acceptance](validation/phase-j-ac
 | K5 | Sony relocation and loader-format boundary fixtures | K5.1–K5.2 scoped accepted; 151-test gates passed |
 | K6 | Integrated scoped validation and documentation | [Scoped accepted](validation/phase-k-acceptance.md): final gates and artifacts verified |
 
+## Phase L — Executable peer discriminators
+
+Owner authorised continuation 2026-12-08. Preserve all scoped A–K acceptance and exact source pins.
+
+| Stage | Acceptance boundary | Status |
+| --- | --- | --- |
+| L1 | hpsx64 isolated guest register/handler evidence beyond lexical coordinates | [L1.1 INTC expression probe pending](analysis/phase-l-peer-evidence.md) |
+| L2 | Matched guest COP0 and VU numerical/dependency discriminators | Queued |
+| L3 | Bounded public loader and device implementation comparisons | Queued |
+| L4 | Integrated evidence and residual disposition | Queued |
+
 ## R4 — Hardware interface residual work
 
 | Batch | Scope | Status |
