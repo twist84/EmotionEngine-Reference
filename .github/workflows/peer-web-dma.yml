@@ -1,0 +1,54 @@
+name: Optional pinned web-recomp DMA boundary comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-web-dma.yml'
+      - 'tests/web_dma_peer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Execute pinned DMA source with explicit device adapter
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/dma-evidence"
+          for mode in old new; do
+            if [ "$mode" = old ]; then
+              revision=d8a0a452274447b8e1da984bba1a82f7716e3e8f
+              blob=494c8dd0d7912b8a2b1bb4e4ae19101352545aa4
+            else
+              revision=36006f7001ed00bfb3db56916ec21c93274874c9
+              blob=557a6aa813eefe1b149402f7cfa4ea3c6ede36f5
+            fi
+            source="$RUNNER_TEMP/$mode"
+            mkdir -p "$source/gs" "$source/ipu" "$source/ps2"
+            for file in dmac.hpp kernel.hpp gs/gif.hpp gs/gs.hpp ipu/ipu.hpp hw.hpp ps2/memory.hpp ps2/system.hpp vif.hpp ps2/state.hpp; do
+              touch "$source/$file"
+            done
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "https://raw.githubusercontent.com/snuri00/ps2-web-recomp/$revision/runtime/src/dmac.cpp" -o "$source/dmac.cpp"
+            test "$(git hash-object "$source/dmac.cpp")" = "$blob"
+            c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Iinclude -I"$source" tests/web_dma_peer/probe.cpp -o "$source/probe"
+            "$source/probe" "$mode" > "$RUNNER_TEMP/dma-evidence/$mode.tsv"
+            test "$(wc -l < "$RUNNER_TEMP/dma-evidence/$mode.tsv")" -eq 80
+            test "$(grep -c '^vif ' "$RUNNER_TEMP/dma-evidence/$mode.tsv")" -eq 60
+            test "$(grep -c '^spr ' "$RUNNER_TEMP/dma-evidence/$mode.tsv")" -eq 18
+            sha256sum "$source/dmac.cpp" "$source/probe" >> "$RUNNER_TEMP/dma-evidence/identities.sha256"
+            cat "$RUNNER_TEMP/dma-evidence/$mode.tsv"
+          done
+          git rev-parse HEAD > "$RUNNER_TEMP/dma-evidence/reference-revision.txt"
+          c++ --version > "$RUNNER_TEMP/dma-evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: web-dma-boundary-evidence
+          path: ${{ runner.temp }}/dma-evidence
+          retention-days: 7
+          if-no-files-found: error
