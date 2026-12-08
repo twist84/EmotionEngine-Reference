@@ -106,5 +106,43 @@ int main()
     {
         return 8;
     }
+    // The 0x18/0x1c words have competing source interpretations.
+    // Preserve them and the declared text/data split, including when the
+    // words could delimit a constructor table in a different profile.
+    std::array<std::uint8_t,1024> window{};
+    window[0]='M'; window[1]='W'; window[2]='o'; window[3]='3';
+    put(window,8u,0x1000u);
+    put(window,12u,64u);
+    put(window,16u,896u);
+    put(window,20u,128u);
+    window[127]=0x12u;
+    window[128]=0x34u;
+    window[511]=0x56u;
+    const std::array bounds{
+        std::array{0x1200u,0x1220u}, std::array{0x1200u,0x1200u},
+        std::array{0x1080u,0x10a0u}, std::array{0x1400u,0x1420u},
+        std::array{0x1500u,0x1600u}, std::array{0x0ff0u,0x1000u}};
+    for (const auto& words : bounds)
+    {
+        put(window,24u,words[0]);
+        put(window,28u,words[1]);
+        const auto candidate = elf::read_mwo3(window);
+        if (!candidate || candidate->header.bss_start != words[0] ||
+            candidate->header.bss_start_repeat != words[1] ||
+            candidate->text.size() != 64u || candidate->data.size() != 896u ||
+            candidate->text.back() != 0x12u || candidate->data.front() != 0x34u ||
+            candidate->data[383] != 0x56u)
+        {
+            return 9;
+        }
+        const auto placement = candidate->placement();
+        if (placement.text.begin != 0x1040u || placement.text.end != 0x1080u ||
+            placement.data.begin != 0x1080u || placement.data.end != 0x1400u ||
+            placement.bss_starts_agree != (words[0] == words[1]) ||
+            placement.bss_after_image != (words[0] >= 0x1400u))
+        {
+            return 10;
+        }
+    }
     return 0;
 }
