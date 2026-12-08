@@ -1,0 +1,45 @@
+name: Optional pinned Bozo capture reader comparison
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-bozo-capture.yml'
+      - 'tests/bozo_capture_peer/**'
+      - 'tests/probe_bozo_capture.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -W error -m py_compile tests/probe_bozo_capture.py
+      - name: Retrieve exact capture reader and dependency
+        run: |
+          mkdir -p "$RUNNER_TEMP/bozo-capture/bozo"
+          root='https://raw.githubusercontent.com/TheBozos/BozoEngine/cfd8626f5a0dd1b10347fb3d5c778f647d6bf05d'
+          for file in capture.cpp capture.h; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 "$root/tools/replay/$file" -o "$RUNNER_TEMP/bozo-capture/$file"
+          done
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 "$root/runtime/include/bozo/hash.h" -o "$RUNNER_TEMP/bozo-capture/bozo/hash.h"
+          test "$(git hash-object "$RUNNER_TEMP/bozo-capture/capture.cpp")" = b07e7e2624edc4e2f27cc188047352cede069c6c
+          test "$(git hash-object "$RUNNER_TEMP/bozo-capture/capture.h")" = 95c7a6efeb985813c20ee44d1a5ea41ac28fa32b
+          test "$(git hash-object "$RUNNER_TEMP/bozo-capture/bozo/hash.h")" = f0cdcc646afca52a856b37d2820baa73df0ffc10
+      - name: Build original adapter and unmodified reader
+        run: |
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -isystem "$RUNNER_TEMP/bozo-capture" -c tests/bozo_capture_peer/capture_probe.cpp -o "$RUNNER_TEMP/capture-probe.o"
+          c++ -std=c++23 -O2 -I"$RUNNER_TEMP/bozo-capture" -c "$RUNNER_TEMP/bozo-capture/capture.cpp" -o "$RUNNER_TEMP/capture-peer.o"
+          c++ "$RUNNER_TEMP/capture-probe.o" "$RUNNER_TEMP/capture-peer.o" -lz -o "$RUNNER_TEMP/capture-probe"
+      - name: Execute original bounded capture fixtures
+        run: python3 -W error tests/probe_bozo_capture.py --tool "$RUNNER_TEMP/capture-probe" --output "$RUNNER_TEMP/capture-evidence"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: bozo-capture-evidence
+          path: ${{ runner.temp }}/capture-evidence
+          retention-days: 7
+          if-no-files-found: warn
