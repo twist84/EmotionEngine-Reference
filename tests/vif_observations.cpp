@@ -337,9 +337,9 @@ int main()
             std::copy(packet.begin(),packet.end(),raw);
             auto separate = aliased;
             d::s_vif_packet_state alias_state{}, separate_state{};
-            const auto input = std::span<const std::uint8_t>(raw,packet.size());
+            const auto aliased_packet = std::span<const std::uint8_t>(raw,packet.size());
             const auto snapshot = aliased;
-            const auto truncated = d::retire_vif_packet(input.first(input.size() - 1u),
+            const auto truncated = d::retire_vif_packet(aliased_packet.first(aliased_packet.size() - 1u),
                 0u,alias_state,d::e_vif_unit::vif0,memory,aliased);
             const auto expected = d::retire_vif_packet(packet,0u,separate_state,
                 d::e_vif_unit::vif0,memory,separate);
@@ -348,7 +348,7 @@ int main()
             {
                 return 38;
             }
-            const auto actual = d::retire_vif_packet(input,0u,alias_state,
+            const auto actual = d::retire_vif_packet(aliased_packet,0u,alias_state,
                 d::e_vif_unit::vif0,memory,aliased);
             if (!actual || actual->uploaded_pairs != count ||
                 actual->next_offset != packet.size() || aliased != separate ||
