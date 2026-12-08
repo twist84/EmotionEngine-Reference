@@ -31,7 +31,7 @@
       "repository_license": null,
       "stage": "J4",
       "scope": "EE integer, COP0, VU and peripheral models",
-      "lineage": "archived; implementation and provenance screen pending",
+      "lineage": "README explicitly describes a PCSX2-based rewrite; not an independent architectural vote",
       "disposition": "reference_only"
     },
     {

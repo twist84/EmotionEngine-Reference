@@ -427,6 +427,10 @@ if(EE_REFERENCE_BUILD_TESTS AND BUILD_TESTING)
     ee_reference_strict(ee_symbol_range_tests)
     add_test(NAME reference_symbol_ranges COMMAND ee_symbol_range_tests)
 
+    add_executable(ee_vu_finite_loop_tests tests/vu_finite_loop.cpp)
+    ee_reference_strict(ee_vu_finite_loop_tests)
+    add_test(NAME reference_vu_finite_loop COMMAND ee_vu_finite_loop_tests)
+
     add_executable(ee_vu_modulo_tests tests/vu_modulo.cpp)
     ee_reference_strict(ee_vu_modulo_tests)
     add_test(NAME reference_vu_modulo COMMAND ee_vu_modulo_tests)
