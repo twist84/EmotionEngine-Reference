@@ -13,7 +13,7 @@ Original A–F, discovery stages 0–7, R1–R5, [G](docs/validation/phase-g-acc
 
 ## Current work — Phase L (authorised)
 
-[Phase L](docs/roadmap.md#phase-l--executable-peer-discriminators) continues the accepted K baseline. [L1.1](docs/analysis/phase-l-peer-evidence.md) isolates five hash-pinned hpsx64 INTC statements in an optional bounded adapter; CI pending. Verify exact expression grammar and outputs, then continue useful guest-side COP0/VU and loader/device comparisons. No host-specific work, mandatory dependencies or physical inputs.
+[Phase L](docs/roadmap.md#phase-l--executable-peer-discriminators) continues the accepted K baseline. [L1.1](docs/analysis/phase-l-peer-evidence.md) isolated five hash-pinned INTC expressions at fcb7a86; 48054725928 passed 1800/1800, independently verified raw-mask results. L1.2 exact pending condition and 3000 ordered leaf steps added; optional CI pending. Verify before proceeding to guest-side COP0/VU and loader/device comparisons. No host-specific work, mandatory dependencies or physical inputs.
 
 ## Validation and private inputs
 

@@ -75,6 +75,41 @@ def parse(line, number, operation):
                   "statement_sha256": hashlib.sha256(line.encode("latin-1")).hexdigest()}
 
 
+def parse_pending(line):
+    # Only an exact one-line condition containing the two qualified
+    # register values and bitwise AND is supported. Preserve parentheses.
+    start = re.match(r"^\s*if\s*\(", line)
+    if not start:
+        raise ValueError("unsupported pending condition at 327")
+    depth = 1
+    end = start.end()
+    for index in range(start.end(), len(line)):
+        depth += (line[index] == "(") - (line[index] == ")")
+        if depth == 0:
+            end = index
+            break
+    if depth or line[end + 1:].strip() not in {"", "{"}:
+        raise ValueError("unsupported pending boundary at 327")
+    condition = line[start.end():end]
+    normalized = re.sub(r"[\s()]", "", condition)
+    pattern = (r"(?P<owner>" + IDENT + r")->I_(?P<first>STAT|MASK)_Reg\.Value&"
+               r"(?P=owner)->I_(?P<second>STAT|MASK)_Reg\.Value")
+    match = re.fullmatch(pattern, normalized)
+    if not match or match["first"] == match["second"]:
+        raise ValueError("unsupported pending operands at 327")
+    owner = match["owner"]
+    if owner in {"state", "status", "mask", "s_adapter", "s_register"}:
+        raise ValueError("pending owner collision")
+    code = ("static bool expression_pending(std::uint32_t status,std::uint32_t mask)\n"
+            "{\nstruct s_register { std::uint32_t Value; };\n"
+            "struct s_adapter { s_register I_STAT_Reg,I_MASK_Reg; };\n"
+            f"s_adapter state{{{{status}},{{mask}}}}; auto* {owner}=&state;\n"
+            "return static_cast<bool>(" + condition + ");\n}\n")
+    return code, {"line": 327, "operation": "pending_bitwise_and",
+                  "owner": owner, "first": match["first"], "second": match["second"],
+                  "condition_sha256": hashlib.sha256(condition.encode("latin-1")).hexdigest()}
+
+
 def extract(path):
     if path.stat().st_size > 20_000_000:
         raise ValueError("compressed size limit")
@@ -106,6 +141,8 @@ def main():
         code, coordinate = parse(line, number, operation)
         generated.append(code)
         records.append(coordinate)
+    pending, pending_coordinate = parse_pending(lines[326].split("//", 1)[0])
+    generated.append(pending)
     entries = []
     for row in records:
         line = row["line"]
@@ -117,7 +154,7 @@ def main():
     report.write_text(json.dumps({"schema_version": 1, "archive_sha256": PIN,
         "source_path": FILE, "source_sha256": FILE_SHA,
         "adapter_register_bits": 32, "adapter_input_bits": 32,
-        "records": records}, indent=2) + "\n", encoding="utf-8")
+        "records": records, "pending": pending_coordinate}, indent=2) + "\n", encoding="utf-8")
     print(f"Prepared {len(records)} exact isolated statements")
 
 

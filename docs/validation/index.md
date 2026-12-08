@@ -804,3 +804,7 @@ Final row-timing revision [e6063e1](https://github.com/twist84/EmotionEngine-Ref
 ### Phase K integrated acceptance
 
 [8efbf9b](https://github.com/twist84/EmotionEngine-Reference/commit/8efbf9bc42e9c2c63594a520f50e848678ca6c09): integrated 48053176669 and sanitizer 48053176654 passed 150/150. [c0d0755](https://github.com/twist84/EmotionEngine-Reference/commit/c0d075574bfe88de40f169c289aa4de94d80ceac): integrated 48053429359 and sanitizer 48053429464 passed 151/151 and both consumers; integrated 816/816. Both final archives digest/CRC checked, historical partition counts and 113/113 instrumented commands verified. [Phase K acceptance](phase-k-acceptance.md). Original 148 headers and seven CLI files unchanged; nine additive headers. Windows deferred; no new local or hardware run.
+
+### Phase L executable peer discriminators
+
+[fcb7a86](https://github.com/twist84/EmotionEngine-Reference/commit/fcb7a86d7ae60fc8fee8011b42876224b801a64d): [48054725928](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48054725928) passed 1800/1800 isolated hpsx64 INTC source-expression comparisons, all raw masks. Archive digest/CRC independently checked and all result words recomputed. [Scope](../analysis/phase-l-peer-evidence.md). No whole-handler or hardware claim.
