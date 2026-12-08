@@ -118,3 +118,26 @@ Same valid VU0-sized memory and NOP (lower 8000033c, upper 000002ff), unit stati
 ### CA3 next
 
 Review public state/plan boundaries of DMA, VIF, GIF, GS, IPU, SIF, COP0/1 and integer helpers; distinguish documented trusted validated-plan projections from checked state APIs. Recheck arithmetic range and enum handling with exact directed controls. CA-001–005 remain open, CA-006 bounded coverage addressed. CA-007/008 open. Do not mark current audit complete or modify native semantics before the remediation batch.
+
+### CA3 — device input overlap and selector consistency
+
+Current baseline [6dbc313](https://github.com/twist84/EmotionEngine-Reference/commit/6dbc313280f65cffbd1d97e6fb5c6238efe86de3). Verified non-truncated recursive tree comparison against exact source archive revision 4c88278: all 157 include blobs unchanged. Rechecked outer archive SHA-256 0c58564002b53b8b211684671f8370523149e775897f74cf134a876fd1cf7b3f. Local GCC 14.2.0-19 C++23 -O2 -Wall -Wextra -Wpedantic -Werror. Directed synthetic witness [audit_device_boundaries.cpp](../../tests/audit_device_boundaries.cpp) records observations, not a default CTest gate. No production code changed.
+
+### CA-009 — MPG overlapping input and destination (medium, confirmed contract ambiguity)
+
+[retire_vif_packet MPG case, lines 308–319](https://github.com/twist84/EmotionEngine-Reference/blob/6dbc313280f65cffbd1d97e6fb5c6238efe86de3/include/ee_reference/vif_execution.hpp#L308-L319) reads each pair from a caller-provided byte span immediately before writing micro memory. Contrast UNPACK staging all source vectors before writes (lines 153–165), and VIF transport staging self-aliased append. No explicit nonoverlap requirement in retire_vif_packet's public comment. Original 20-byte little-endian command: 4a020001,11111111,22222222,33333333,44444444. Valid VIF0 memory extents (256 vectors and 512 pairs); MPG uploads two pairs starting at index 1. Separate immutable input and overlapping byte view of the first 20 bytes of destination produce:
+
+| Input storage | Return | Pair 1 | Pair 2 |
+| --- | --- | --- | --- |
+| Separate | success | 11111111,22222222 | 33333333,44444444 |
+| Overlap | success | 11111111,22222222 | 22222222,44444444 |
+
+The first pair write replaces four bytes of the second payload before it is read. Both calls complete and report success; all accesses remain within the provided spans. This is a host API overlap case, not a physical VIF behavior discrepancy or proof that the normal transport path overlaps. Prefer stage at most 256 input pairs before any writes, preserving ordinary output and transactional semantics; alternatively document and enforce disjoint input with an explicit refusal. Add matching and overlapping cases including wrap and malformed framing in CA5. Also review fixed-size local STROW/STCOL payload reads for the same caller-storage assumption; not independently reproduced here.
+
+### CA-008 follow-up — raw unit and policy projection
+
+[project_vu_memory_address lines 47–81](https://github.com/twist84/EmotionEngine-Reference/blob/6dbc313280f65cffbd1d97e6fb5c6238efe86de3/include/ee_reference/vu_local_execution.hpp#L47-L81) returns local index zero for both static_cast<e_vu_unit>(2), address zero and VU0 with static_cast<e_vu_address_policy>(2), address zero. Both observed in the same local witness. The raw projection returns a nonoptional address and can use its existing unresolved region; reject unknown selectors at checked entry points before mapping. The independently checked observe_vu_local_overlap already rejects both. Treat as extension of CA-008, not two additional defect IDs.
+
+### CA3 source-review scope and residuals
+
+Reviewed GS transfer plan creation, payload locations and staged host transfers; IPU fixed-command append/step/drain; SIF RPC record and reply candidate validation; DMA flat chain and publication, GIF path cursor/batch projection, VIF transport/retirement, VU local/control/pair clock and finite/modulo schedule arithmetic, COP0 Count/Compare and selected breakpoint/transfer gates, and scalar/packed integer and COP1 local dispatch. Distinguish trusted projections (e.g. project_vif1_chain_publication explicitly requires a previously validated plan; project_gif_acceptance requires a caller-provided prior plan, not independent validation) from APIs that promise malformed-input refusal. VIF receipts are stream-local: matching offset/raw/length is not a cross-stream identity token; do not change this documented assumption without a specific consumer requirement. Existing decoded register fields bound integer/COP1 array indices, while raw accessors require valid indices. No further confirmed arithmetic or device execution defect established by this scoped source pass; not a claim of exhaustive correctness. CA-007/008/009 remain open for remediation. Next finish CA3 directed controls, then CA4. No physical inputs required.

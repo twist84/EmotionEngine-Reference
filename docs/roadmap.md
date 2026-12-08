@@ -146,7 +146,7 @@ Owner-authorised code audit, separate from architectural research. See [audit le
 | --- | --- | --- |
 | CA1 | Exact source, standalone public headers, compiler and CLI resource/error handling | Audit complete: 152/152 standalone headers, five reproduced findings; fixes pending |
 | CA2 | ELF/debug and discovery bounds, provenance and work budgets | Scoped audit complete; CA-006 coverage addressed, CA-005 open |
-| CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | In progress: CA-007/008 reproduced in VU snapshot APIs |
+| CA3 | ISA/VU and device state validation, arithmetic and publication boundaries | In progress: CA-007/008 VU snapshot/selector findings, CA-009 MPG overlap contract |
 | CA4 | Interchange, peer evidence harnesses, build and dependency hygiene | Queued |
 | CA5 | Findings triage, directed regression fixes, integrated acceptance | Queued |
 
