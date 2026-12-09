@@ -217,3 +217,8 @@ IDA11.3.2 wires the read-only partition to selected-row output and validates the
 ### Partial candidate membership (IDA11.3.3)
 
 IDA11.3.3 initial partial-membership fallback retains verified mapped observations from incomplete walks and lists incomplete entries, including empty peers. Strict complete partition remains default; fallback is read-only, suppresses every exclusive/shared-exit/alternate-entry classification when any peer is incomplete, and still refuses conflicting role/mapping observations. Missing mapped words remain unknown. Output caps incomplete-entry detail at 128. Added synthetic incomplete/empty peer and strict-conflict controls. CI pending; exact per-parent delay association and observation checks remain before IDA11.4.
+
+
+### Exact per-walk chunk evidence (IDA11.3.4)
+
+IDA11.3.4 retains exact per-walk mapped word ownership observations (item, primary, chunk, parent set, completeness; aggregate parent budget 262144), including incomplete observations. Selected-run evidence reports per-candidate accepted delay-parent associations, cross-run pairs, absent associations and missing/conflicting existing ownership observations without merging candidate and IDB parents. Evidence work capped at 262144 units per run, eight displayed runs and 512 delay rows with omissions explicit. Synthetic shared delay, conflicting primary, missing association and work-limit controls. No new mutation eligibility. CI pending; next qualify IDA11.3 and proceed to IDA11.4 embedded data preservation.

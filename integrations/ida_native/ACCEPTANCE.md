@@ -71,3 +71,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.3.2: inspect selected-row candidate chunk runs and shared-exit/alternate-entry pair counts, separately from observed existing IDB parents and primary. Verify outside-scope intervals remain unknown, omitted output is counted and incomplete groups do not silently drop peers. No expanded mutation authorization.
 
 - IDA11.3.3: inspect incomplete and empty peer inventories, verify that known mapped runs remain visible without exclusive/shared-exit/alternate-entry claims; conflicting mappings or roles must still refuse. No new mutation authorization.
+
+- IDA11.3.4: inspect per-entry delay associations and missing/conflicting existing ownership observations. Verify cross-run delays remain explicit, output bounds are reported, and no primary is selected or rewritten.

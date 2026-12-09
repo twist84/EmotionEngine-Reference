@@ -16,6 +16,7 @@
 #include "overlap_shape.hpp"
 #include "chunk_partition.hpp"
 #include "chunk_review.hpp"
+#include "chunk_evidence.hpp"
 
 #include <array>
 #include <iostream>
@@ -1286,6 +1287,39 @@ int main()
             ee_ida::review_selected_chunks(chunk_input, *chunks, *partition_fixture_coverage, 0x1000, 1))
         {
             return 105;
+        }
+        auto exact_evidence_fixture = chunk_input;
+        for (auto& fixture_walk : exact_evidence_fixture.candidates)
+        {
+            for (const auto& fixture_word : fixture_walk.member_observations)
+            {
+                fixture_walk.ownership.push_back({fixture_word.pc, fixture_word.mapped,
+                    0x9040, 0x9100, ee_ida::e_database_item::code, true, {0x9000, 0x9040}});
+            }
+        }
+        const auto exact_chunk_evidence = ee_ida::inspect_chunk_evidence(exact_evidence_fixture,
+            chunks->chunks.back());
+        if (!exact_chunk_evidence || exact_chunk_evidence->delays.size() != 2 ||
+            exact_chunk_evidence->delays[0] != ee_ida::s_chunk_delay_evidence{0x1000, 0x1104, 0x1108, true} ||
+            exact_chunk_evidence->delays[1] != ee_ida::s_chunk_delay_evidence{0x1040, 0x1104, 0x1108, true} ||
+            exact_chunk_evidence->missing_delay_parents != 0 ||
+            !exact_chunk_evidence->words.back().observed ||
+            exact_chunk_evidence->words.back().observed->parents != std::vector<std::uint64_t>{0x9000, 0x9040} ||
+            exact_chunk_evidence->words.back().disagreement ||
+            exact_chunk_evidence->words.back().missing != 0)
+        {
+            return 112;
+        }
+        exact_evidence_fixture.candidates.back().ownership.back().primary = 0x9000;
+        exact_evidence_fixture.candidates.back().ownership.front().complete = false;
+        exact_evidence_fixture.candidates.back().control.pop_back();
+        const auto uncertain_chunk_evidence = ee_ida::inspect_chunk_evidence(exact_evidence_fixture,
+            chunks->chunks.back());
+        if (!uncertain_chunk_evidence || !uncertain_chunk_evidence->words.back().disagreement ||
+            uncertain_chunk_evidence->missing_delay_parents != 1 ||
+            ee_ida::inspect_chunk_evidence(exact_evidence_fixture, chunks->chunks.back(), 1))
+        {
+            return 113;
         }
         auto reversed_chunk_input = chunk_input;
         std::reverse(reversed_chunk_input.candidates.begin(), reversed_chunk_input.candidates.end());

@@ -17,6 +17,16 @@ struct s_walk_member
     bool operator==(const s_walk_member&) const = default;
 };
 
+struct s_walk_ownership
+{
+    std::uint32_t pc = 0;
+    std::optional<std::uint64_t> mapped, primary, chunk;
+    e_database_item item = e_database_item::unknown;
+    bool complete = false;
+    std::vector<std::uint64_t> parents;
+    bool operator==(const s_walk_ownership&) const = default;
+};
+
 struct s_replacement_range
 {
     std::uint32_t entry = 0;
@@ -26,6 +36,7 @@ struct s_replacement_range
     std::vector<std::uint32_t> members;
     std::vector<s_walk_member> member_observations;
     std::vector<s_walk_control> control;
+    std::vector<s_walk_ownership> ownership;
     std::size_t ordinary = 0, delays = 0, rejected_delays = 0;
     std::size_t incomplete = 0, indirect_exits = 0, unverified = 0;
     std::size_t non_code = 0, data = 0, other_owner = 0, outside_chunk = 0;
@@ -81,6 +92,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
     result.owner = group.owner;
     result.entry_chunk = chunk;
     std::map<std::uint32_t, std::size_t> uses;
+    std::size_t ownership_parent_count = 0;
     std::set<std::uint64_t> covered, code;
     std::set<std::size_t> visited;
     std::map<std::uint32_t, bool> retained_entries;
@@ -196,6 +208,25 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
                 row.linked_ranges.push_back({pc, end});
             }
             const auto db = boundary_observation(observe(*word));
+            s_walk_ownership ownership{};
+            ownership.pc = pc;
+            ownership.mapped = db.ea;
+            ownership.primary = db.function;
+            ownership.chunk = db.chunk;
+            ownership.item = db.item;
+            ownership.complete = db.ea.has_value() && db.complete;
+            const auto parent_count = db.parents.empty() && db.function ? std::size_t{1} : db.parents.size();
+            if (parent_count > max_owner_memberships - ownership_parent_count)
+            {
+                return std::unexpected(analysis::e_discovery_error::work_limit);
+            }
+            ownership_parent_count += parent_count;
+            ownership.parents.assign(db.parents.begin(), db.parents.end());
+            if (ownership.parents.empty() && db.function)
+            {
+                ownership.parents.push_back(*db.function);
+            }
+            row.ownership.push_back(std::move(ownership));
             if (!db.ea || *db.ea > UINT64_MAX - 4u || (*db.ea & 3u) != 0)
             {
                 ++row.unverified;

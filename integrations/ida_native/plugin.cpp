@@ -15,6 +15,7 @@
 #include "overlap_browser.hpp"
 #include "overlap_shape.hpp"
 #include "chunk_review.hpp"
+#include "chunk_evidence.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -1145,7 +1146,8 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
                 static_cast<unsigned long long>(partition->incomplete_entries.size() - count));
         }
     }
-    std::size_t parent_budget = 512, piece_budget = 512;
+    std::size_t parent_budget = 512, piece_budget = 512, evidence_budget = 512;
+    std::size_t evidence_runs = 0;
     for (const auto& item : review->rows)
     {
         const auto& chunk = partition->chunks.at(item.chunk_index);
@@ -1160,6 +1162,44 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
             static_cast<unsigned long long>(item.shared_exit_pairs),
             static_cast<unsigned long long>(item.pair_checks),
             static_cast<unsigned long long>(item.alternate_pairs));
+        if (evidence_runs < 8u)
+        {
+            ++evidence_runs;
+            const auto evidence = ee_ida::inspect_chunk_evidence(plan, chunk);
+            if (!evidence)
+            {
+                msg("    exact word evidence refused: %s.\n",
+                    ee_ida::chunk_partition_error_name(evidence.error()));
+            }
+            else
+            {
+                std::size_t missing = 0, disagreements = 0;
+                for (const auto& word : evidence->words)
+                {
+                    missing += word.missing != 0 ? 1u : 0u;
+                    disagreements += word.disagreement ? 1u : 0u;
+                }
+                msg("    word evidence: missing ownership observations=%llu conflicting=%llu "
+                    "missing delay associations=%llu.\n",
+                    static_cast<unsigned long long>(missing),
+                    static_cast<unsigned long long>(disagreements),
+                    static_cast<unsigned long long>(evidence->missing_delay_parents));
+                const auto delay_count = std::min(evidence_budget, evidence->delays.size());
+                for (std::size_t k = 0; k < delay_count; ++k)
+                {
+                    const auto& delay = evidence->delays[k];
+                    msg("      ELF entry %08X: instruction %08X delay %08X%s\n",
+                        static_cast<unsigned>(delay.entry), static_cast<unsigned>(delay.instruction),
+                        static_cast<unsigned>(delay.slot), delay.same_run ? "" : " (cross-run)");
+                }
+                evidence_budget -= delay_count;
+                if (delay_count < evidence->delays.size())
+                {
+                    msg("      %llu delay associations omitted.\n",
+                        static_cast<unsigned long long>(evidence->delays.size() - delay_count));
+                }
+            }
+        }
         const auto parent_count = std::min(parent_budget, chunk.parents.size());
         for (std::size_t i = 0; i < parent_count; ++i)
         {
@@ -1210,6 +1250,11 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
             msg("    %llu existing-inventory pieces omitted from output.\n",
                 static_cast<unsigned long long>(item.pieces.size() - piece_count));
         }
+    }
+    if (evidence_runs < review->rows.size())
+    {
+        msg("  Exact word evidence omitted for %llu displayed runs (work bound).\n",
+            static_cast<unsigned long long>(review->rows.size() - evidence_runs));
     }
 }
 
