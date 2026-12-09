@@ -36,3 +36,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.3.2: confirm shared-tail candidates appear under every reported parent and that unresolved parent sets and other retained entries are reported as conflicts. No reconstruction is authorized.
 
 - IDA10.3.3: compare owner metadata and sampled word-start names/types/comments, executable segments, exact code heads and directional references against the IDB. Check incomplete inventory limits and auto-analysis state; do not infer mutation safety.
+
+- IDA10.3.4: compare unchanged scoped observations and changed names/bytes/references/chunks across a preview; verify incomplete captures are explicitly read-only. Live mutation remains unqualified.

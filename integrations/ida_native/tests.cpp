@@ -8,6 +8,7 @@
 #include "replacement_planner.hpp"
 #include "chunk_inventory.hpp"
 #include "owner_metadata.hpp"
+#include "reconstruction_snapshot.hpp"
 
 #include <array>
 #include <iostream>
@@ -765,5 +766,65 @@ int main()
         return 55;
     }
     std::cout << "Owner metadata, cross-reference direction and limit controls passed\n";
+    ee_ida::s_reconstruction_snapshot snapshot_seed{};
+    snapshot_seed.owner = 0x9000;
+    snapshot_seed.input_size = 1234;
+    snapshot_seed.digest[0] = 1;
+    const auto snapshot_word = [](std::uint64_t ea)
+    {
+        ee_ida::s_snapshot_word result{};
+        result.ea = ea;
+        result.bytes[0] = 0;
+        result.name = "original";
+        return std::optional{result};
+    };
+    const auto idle = [] { return true; };
+    const auto snapshot = ee_ida::capture_snapshot(*chunk_coverage, snapshot_seed,
+        snapshot_word, metadata_xrefs, idle);
+    const auto repeated_snapshot = ee_ida::capture_snapshot(*chunk_coverage, snapshot_seed,
+        snapshot_word, metadata_xrefs, idle);
+    using e_snapshot_change = ee_ida::e_snapshot_change;
+    if (!snapshot || !repeated_snapshot || snapshot->words.size() != 9 ||
+        snapshot->references.size() != 4 ||
+        ee_ida::compare_snapshots(*snapshot, *repeated_snapshot) != e_snapshot_change::unchanged ||
+        ee_ida::capture_snapshot(*chunk_coverage, snapshot_seed, snapshot_word, metadata_xrefs, idle, 8) ||
+        ee_ida::capture_snapshot(*chunk_coverage, snapshot_seed, snapshot_word, metadata_xrefs, idle, 9, 3) ||
+        ee_ida::capture_snapshot(*chunk_coverage, snapshot_seed, snapshot_word, metadata_xrefs, idle, 9, 4, 1) ||
+        ee_ida::capture_snapshot(*chunk_coverage, snapshot_seed, snapshot_word, metadata_xrefs,
+            [] { return false; }))
+    {
+        return 56;
+    }
+    auto changed_snapshot = *snapshot;
+    changed_snapshot.words.front().name = "modified";
+    if (ee_ida::compare_snapshots(*snapshot, changed_snapshot) != e_snapshot_change::words)
+    {
+        return 57;
+    }
+    changed_snapshot = *snapshot;
+    changed_snapshot.words.front().bytes[0] = 1;
+    if (ee_ida::compare_snapshots(*snapshot, changed_snapshot) != e_snapshot_change::words)
+    {
+        return 58;
+    }
+    changed_snapshot = *snapshot;
+    changed_snapshot.references.front().from += 4u;
+    if (ee_ida::compare_snapshots(*snapshot, changed_snapshot) != e_snapshot_change::references)
+    {
+        return 59;
+    }
+    changed_snapshot = *snapshot;
+    changed_snapshot.chunks.back().owners.push_back(0xa000);
+    if (ee_ida::compare_snapshots(*snapshot, changed_snapshot) != e_snapshot_change::chunks)
+    {
+        return 60;
+    }
+    changed_snapshot = *snapshot;
+    changed_snapshot.entry.name = "changed";
+    if (ee_ida::compare_snapshots(*snapshot, changed_snapshot) != e_snapshot_change::entry)
+    {
+        return 61;
+    }
+    std::cout << "Scoped snapshot exact-change and budget controls passed\n";
     return 0;
 }

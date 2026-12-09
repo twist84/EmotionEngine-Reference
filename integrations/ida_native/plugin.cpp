@@ -8,6 +8,7 @@
 #include "replacement_planner.hpp"
 #include "chunk_inventory.hpp"
 #include "owner_metadata.hpp"
+#include "reconstruction_snapshot.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -598,6 +599,126 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
     report_owner_metadata(*coverage, plan.owner);
 }
 
+std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t address)
+{
+    if (address >= static_cast<std::uint64_t>(BADADDR) - 3u)
+    {
+        return std::nullopt;
+    }
+    ee_ida::s_snapshot_word result{};
+    result.ea = address;
+    const auto ea = static_cast<ea_t>(address);
+    result.item_head = get_item_head(ea);
+    result.item_size = get_item_size(ea);
+    for (unsigned i = 0; i < 4u; ++i)
+    {
+        result.bytes[i] = read_byte(ea + i);
+        result.offsets[i] = to_offset(ea + i);
+        result.flags[i] = get_flags(ea + i);
+        result.owners[i] = get_func_start(ea + i);
+        result.chunks[i] = get_fchunk_start(ea + i);
+    }
+    segment_info_t segment;
+    if (get_segment_info(&segment, ea))
+    {
+        result.segment = ee_ida::s_idb_range{segment.start_ea, segment.end_ea};
+        result.permissions = segment.get_perm();
+    }
+    qstring value;
+    if (get_ea_name(&value, ea, GN_NOT_DUMMY) > 0)
+    {
+        result.name = value.c_str();
+    }
+    value.clear();
+    if (get_cmt(&value, ea, false) > 0)
+    {
+        result.comment = value.c_str();
+    }
+    value.clear();
+    if (get_cmt(&value, ea, true) > 0)
+    {
+        result.repeatable = value.c_str();
+    }
+    tinfo_t type;
+    result.typed = get_tinfo(&type, ea);
+    if (result.typed)
+    {
+        qtype serialized, fields, comments;
+        if (!type.serialize(&serialized, &fields, &comments, 0))
+        {
+            return std::nullopt;
+        }
+        const auto copy = [](const qtype& data)
+        {
+            return data.empty() ? std::string{} :
+                std::string(reinterpret_cast<const char*>(data.begin()), data.size());
+        };
+        result.type = copy(serialized);
+        result.fields = copy(fields);
+        result.field_comments = copy(comments);
+    }
+    return result;
+}
+
+std::expected<ee_ida::s_reconstruction_snapshot, ee_ida::e_snapshot_error>
+capture_current_snapshot(const ee_ida::s_replacement_plan& plan)
+{
+    using enum ee_ida::e_snapshot_error;
+    if (!auto_is_ok())
+    {
+        return std::unexpected(analysis_busy);
+    }
+    func_entry_info_t info;
+    if (!get_func_entry_info(&info, static_cast<ea_t>(plan.owner), GFI_ALL) ||
+        info.start_ea != plan.owner)
+    {
+        return std::unexpected(unavailable);
+    }
+    // Re-observe the current entry range instead of trusting the preview.
+    ee_ida::s_replacement_plan current{};
+    current.owner = plan.owner;
+    current.entry_chunk = {info.start_ea, info.end_ea};
+    const auto chunks = observe_owner_chunks(current.owner, current.entry_chunk);
+    if (!chunks)
+    {
+        return std::unexpected(unavailable);
+    }
+    const auto coverage = ee_ida::inspect_owner_coverage(current, *chunks);
+    if (!coverage)
+    {
+        return std::unexpected(unavailable);
+    }
+    ee_ida::s_reconstruction_snapshot seed{};
+    seed.owner = current.owner;
+    seed.input_size = retrieve_input_file_size();
+    if (!retrieve_input_file_sha256(seed.digest.data()) ||
+        std::all_of(seed.digest.begin(), seed.digest.end(), [](auto byte) { return byte == 0; }))
+    {
+        return std::unexpected(unavailable);
+    }
+    seed.entry.properties = {info.get_flags(), info.get_frame_id(), info.get_frsize(),
+        info.get_frregs(), info.get_argsize(), info.get_fpd(), info.get_color()};
+    seed.entry.name = info.get_name();
+    seed.entry.comment = info.get_cmt();
+    seed.entry.repeatable = info.get_cmt_rpt();
+    const auto xrefs = [](std::uint64_t address, bool incoming, const auto& visit)
+    {
+        xrefblk_t ref;
+        const auto ea = static_cast<ea_t>(address);
+        for (bool valid = incoming ? ref.first_to(ea, XREF_FLOW) : ref.first_from(ea, XREF_FLOW);
+            valid; valid = incoming ? ref.next_to() : ref.next_from())
+        {
+            if (!visit(ee_ida::s_metadata_xref{ref.from, ref.to, ref.iscode, ref.user, ref.type}))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    return ee_ida::capture_snapshot(*coverage, std::move(seed), observe_snapshot_word,
+        xrefs, [] { return auto_is_ok(); });
+}
+
 class c_boundary_observer
 {
 public:
@@ -748,11 +869,34 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                 static_cast<unsigned long long>(gaps.unloaded),
                 static_cast<unsigned long long>(gaps.unexamined),
                 static_cast<unsigned long long>(plan->uncovered_ranges.size()));
+            const auto before = capture_current_snapshot(*plan);
+            if (!before)
+            {
+                msg("EE scoped snapshot unavailable (%d); read-only inspection only.\n",
+                    static_cast<int>(before.error()));
+            }
             c_replacement_chooser proposals(*plan, scan, group);
             const auto proposal = proposals.choose();
             if (proposal < 0 || static_cast<size_t>(proposal) >= proposals.get_count())
             {
                 return;
+            }
+            if (before)
+            {
+                const auto after = capture_current_snapshot(*plan);
+                if (!after)
+                {
+                    warning("Reconstruction observation unavailable after review; repeat the inventory.");
+                    return;
+                }
+                const auto change = ee_ida::compare_snapshots(*before, *after);
+                if (change != ee_ida::e_snapshot_change::unchanged)
+                {
+                    warning("Reconstruction observations changed (%d); repeat the inventory.",
+                        static_cast<int>(change));
+                    return;
+                }
+                msg("EE scoped owner snapshot unchanged across chooser review; not mutation authorization.\n");
             }
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));
