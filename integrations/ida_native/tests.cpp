@@ -615,14 +615,14 @@ int main()
         return report;
     };
     const auto& plan_group = inventory_result->groups.front();
-    const auto plan = ee_ida::plan_replacements(boundary_scan, plan_group,
+    const auto replacement_plan = ee_ida::plan_replacements(boundary_scan, plan_group,
         {0x9000, 0x9010}, plan_walk, fake_observe);
-    if (!plan || plan->candidates.size() != 3 || plan->observed_rows != 6 ||
-        plan->covered_bytes != 12 || plan->code_bytes != 12 ||
-        plan->uncovered_bytes != 4 || plan->overlapping_words != 2 ||
-        plan->candidates.front().linked_ranges != std::vector<ee_ida::s_idb_range>{{0x1000, 0x100c}} ||
-        plan->candidates.front().overlap != 2 ||
-        ee_ida::provisional_contiguous(plan->candidates.front()) ||
+    if (!replacement_plan || replacement_plan->candidates.size() != 3 || replacement_plan->observed_rows != 6 ||
+        replacement_plan->covered_bytes != 12 || replacement_plan->code_bytes != 12 ||
+        replacement_plan->uncovered_bytes != 4 || replacement_plan->overlapping_words != 2 ||
+        replacement_plan->candidates.front().linked_ranges != std::vector<ee_ida::s_idb_range>{{0x1000, 0x100c}} ||
+        replacement_plan->candidates.front().overlap != 2 ||
+        ee_ida::provisional_contiguous(replacement_plan->candidates.front()) ||
         ee_ida::plan_replacements(boundary_scan, plan_group,
             {0x9000, 0x9010}, plan_walk, fake_observe, 2) ||
         ee_ida::plan_replacements(boundary_scan, plan_group,
@@ -630,6 +630,24 @@ int main()
     {
         return 46;
     }
-    std::cout << "Replacement planner union coverage, overlaps and work limits passed\n";
+    if (replacement_plan->candidates.front().mapped_ranges !=
+            std::vector<ee_ida::s_idb_range>{{0x9000, 0x900c}} ||
+        replacement_plan->candidates.front().observed_chunks != std::set<std::uint64_t>{0x9000} ||
+        replacement_plan->uncovered_ranges != std::vector<ee_ida::s_idb_range>{{0x900c, 0x9010}})
+    {
+        return 47;
+    }
+    const auto classify = [](std::uint64_t ea) -> std::optional<ee_ida::e_database_item>
+    {
+        return ea == 0x900c ? std::optional{ee_ida::e_database_item::data} : std::nullopt;
+    };
+    const auto gaps = ee_ida::classify_gaps(*replacement_plan, classify);
+    const auto limited_gaps = ee_ida::classify_gaps(*replacement_plan, classify, 0);
+    if (gaps.data != 1 || gaps.unexamined != 0 ||
+        limited_gaps.data != 0 || limited_gaps.unexamined != 1)
+    {
+        return 48;
+    }
+    std::cout << "Replacement planner union coverage, overlaps, mapped ranges, gaps and work limits passed\n";
     return 0;
 }

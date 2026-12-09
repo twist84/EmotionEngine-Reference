@@ -13,7 +13,8 @@ struct s_replacement_range
 {
     std::uint32_t entry = 0;
     std::optional<std::uint64_t> idb_entry;
-    std::vector<s_idb_range> linked_ranges;
+    std::vector<s_idb_range> linked_ranges, mapped_ranges;
+    std::set<std::uint64_t> observed_chunks;
     std::vector<std::uint32_t> members;
     std::size_t ordinary = 0, delays = 0, rejected_delays = 0;
     std::size_t incomplete = 0, indirect_exits = 0, unverified = 0;
@@ -31,6 +32,7 @@ struct s_replacement_plan
     std::vector<s_replacement_range> candidates;
     std::size_t observed_rows = 0, covered_bytes = 0, code_bytes = 0;
     std::size_t uncovered_bytes = 0, overlapping_words = 0;
+    std::vector<s_idb_range> uncovered_ranges;
 };
 
 inline bool provisional_contiguous(const s_replacement_range& row)
@@ -134,6 +136,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             (word.parent ? delays : ordinary).insert(evidence.address);
             members.try_emplace(evidence.address, &word.candidate);
         }
+        std::set<std::uint64_t> mapped_words;
         row.ordinary = ordinary.size();
         row.delays = delays.size();
         if (!ordinary.contains(row.entry))
@@ -165,6 +168,11 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             {
                 row.affine_mapping = false;
             }
+            mapped_words.insert(*db.ea);
+            if (db.chunk)
+            {
+                row.observed_chunks.insert(*db.chunk);
+            }
             row.non_code += db.item != e_database_item::code ? 1u : 0u;
             row.data += db.item == e_database_item::data ? 1u : 0u;
             row.other_owner += db.function != group.owner ? 1u : 0u;
@@ -177,6 +185,17 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             if (db.item == e_database_item::code && db.function == group.owner)
             {
                 code.insert(*db.ea);
+            }
+        }
+        for (const auto ea : mapped_words)
+        {
+            if (!row.mapped_ranges.empty() && row.mapped_ranges.back().end == ea)
+            {
+                row.mapped_ranges.back().end = ea + 4u;
+            }
+            else
+            {
+                row.mapped_ranges.push_back({ea, ea + 4u});
             }
         }
         result.candidates.push_back(std::move(row));
@@ -192,9 +211,70 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             row.overlap += uses.at(pc) > 1 ? 1u : 0u;
         }
     }
+    auto next = chunk.begin;
+    for (const auto ea : covered)
+    {
+        if (ea > next)
+        {
+            result.uncovered_ranges.push_back({next, ea});
+        }
+        next = ea + 4u;
+    }
+    if (next < chunk.end)
+    {
+        result.uncovered_ranges.push_back({next, chunk.end});
+    }
     result.covered_bytes = covered.size() * 4u;
     result.code_bytes = code.size() * 4u;
     result.uncovered_bytes = static_cast<std::size_t>(chunk.end - chunk.begin) - result.covered_bytes;
+    return result;
+}
+
+inline constexpr std::size_t max_gap_words = 1048576;
+
+struct s_gap_classification
+{
+    std::size_t code = 0, data = 0, tail = 0, unknown = 0, unloaded = 0;
+    std::size_t unexamined = 0;
+};
+
+// Classification of aligned IDB word starts, not a claim about all four
+// bytes, ELF identity or architectural ownership. The uncovered range union
+// remains available even when the optional classification cap is reached.
+template<typename t_classify>
+s_gap_classification classify_gaps(const s_replacement_plan& plan, t_classify classify,
+    std::size_t limit = max_gap_words)
+{
+    s_gap_classification result{};
+    limit = std::min(limit, max_gap_words);
+    std::size_t examined = 0;
+    for (const auto& range : plan.uncovered_ranges)
+    {
+        for (auto ea = range.begin; ea < range.end && examined < limit; ea += 4u)
+        {
+            ++examined;
+            const auto item = classify(ea);
+            if (!item)
+            {
+                ++result.unloaded;
+            }
+            else
+            {
+                switch (*item)
+                {
+                case e_database_item::code: ++result.code; break;
+                case e_database_item::data: ++result.data; break;
+                case e_database_item::tail: ++result.tail; break;
+                case e_database_item::unknown: ++result.unknown; break;
+                }
+            }
+        }
+        if (examined == limit)
+        {
+            break;
+        }
+    }
+    result.unexamined = plan.uncovered_bytes / 4u - examined;
     return result;
 }
 }

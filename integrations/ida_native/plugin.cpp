@@ -316,6 +316,97 @@ private:
     const ee_ida::s_boundary_inventory& m_inventory;
 };
 
+constexpr int replacement_widths[] = {12, 16, 16, 16, 16, 12, 10, 10, 10, 10, 10, 10, 10, 10, 26};
+constexpr const char* replacement_headers[] =
+{
+    "ELF entry", "IDB entry", "IDA owner", "Linked first", "Linked end",
+    "Intervals", "Ordinary", "Delay", "Overlap", "Entry", "Symbols",
+    "Calls", "Frames", "Pointers", "Observation"
+};
+
+class c_replacement_chooser final : public chooser_t
+{
+public:
+    c_replacement_chooser(const ee_ida::s_replacement_plan& plan,
+        const ee_ida::s_scan& scan, const ee_ida::s_owner_group& group)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 15, replacement_widths,
+            replacement_headers, "Emotion Engine: provisional replacement ranges"),
+          m_plan(plan), m_scan(scan), m_group(group)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_plan.candidates.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& row = m_plan.candidates.at(n);
+        const auto& evidence = m_scan.rows.at(m_group.members.at(n)).evidence;
+        out->resize(15);
+        (*out)[0].sprnt("%08X", static_cast<unsigned>(row.entry));
+        (*out)[1] = "unverified";
+        if (row.idb_entry)
+        {
+            (*out)[1].sprnt("%llX", static_cast<unsigned long long>(*row.idb_entry));
+        }
+        (*out)[2].sprnt("%llX", static_cast<unsigned long long>(m_plan.owner));
+        (*out)[3] = "";
+        (*out)[4] = "";
+        if (!row.linked_ranges.empty())
+        {
+            (*out)[3].sprnt("%llX", static_cast<unsigned long long>(row.linked_ranges.front().begin));
+            (*out)[4].sprnt("%llX", static_cast<unsigned long long>(row.linked_ranges.back().end));
+        }
+        (*out)[5].sprnt("%llu", static_cast<unsigned long long>(row.linked_ranges.size()));
+        (*out)[6].sprnt("%llu", static_cast<unsigned long long>(row.ordinary));
+        (*out)[7].sprnt("%llu", static_cast<unsigned long long>(row.delays));
+        (*out)[8].sprnt("%llu", static_cast<unsigned long long>(row.overlap));
+        (*out)[9].sprnt("%llu", static_cast<unsigned long long>(evidence.elf_entries));
+        (*out)[10].sprnt("%llu", static_cast<unsigned long long>(evidence.symbols));
+        (*out)[11].sprnt("%llu", static_cast<unsigned long long>(evidence.calls));
+        (*out)[12].sprnt("%llu", static_cast<unsigned long long>(evidence.frames));
+        (*out)[13].sprnt("%llu", static_cast<unsigned long long>(evidence.pointers));
+        (*out)[14] = row.changed_owner ? "ownership changed" :
+            row.walk_error ? "walk refused" :
+            ee_ida::provisional_contiguous(row) ? "provisional contiguous" : "review required";
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+private:
+    const ee_ida::s_replacement_plan& m_plan;
+    const ee_ida::s_scan& m_scan;
+    const ee_ida::s_owner_group& m_group;
+};
+
+std::optional<ee_ida::e_database_item> classify_gap_word(std::uint64_t address)
+{
+    if (address >= static_cast<std::uint64_t>(BADADDR) ||
+        !is_loaded(static_cast<ea_t>(address)))
+    {
+        return std::nullopt;
+    }
+    const auto flags = get_flags(static_cast<ea_t>(address));
+    using enum ee_ida::e_database_item;
+    if (is_code(flags))
+    {
+        return code;
+    }
+    if (is_data(flags))
+    {
+        return data;
+    }
+    if (is_tail(flags))
+    {
+        return tail;
+    }
+    return unknown;
+}
+
 void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
 {
     const auto inventory = ee_ida::inspect_boundaries(scan, observe);
@@ -362,6 +453,7 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
         warning("Observed ownership changed; repeat the inventory.");
         return;
     }
+    std::optional<ee_ida::s_candidate> chosen_candidate;
     const auto planner_file = ee_ida::ee::elf::c_file::open(bytes);
     func_entry_info_t chunk_info;
     if (planner_file && get_func_entry_info(&chunk_info, static_cast<ea_t>(group.owner)) &&
@@ -385,7 +477,25 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                 static_cast<unsigned long long>(plan->code_bytes),
                 static_cast<unsigned long long>(plan->uncovered_bytes),
                 static_cast<unsigned long long>(plan->overlapping_words));
-            for (const auto& row : plan->candidates)
+            const auto gaps = ee_ida::classify_gaps(*plan, classify_gap_word);
+            msg("EE uncovered IDB word starts: code=%llu data=%llu tail=%llu unknown=%llu "
+                "unloaded=%llu unexamined=%llu; %llu uncovered intervals. Not ELF verification.\n",
+                static_cast<unsigned long long>(gaps.code),
+                static_cast<unsigned long long>(gaps.data),
+                static_cast<unsigned long long>(gaps.tail),
+                static_cast<unsigned long long>(gaps.unknown),
+                static_cast<unsigned long long>(gaps.unloaded),
+                static_cast<unsigned long long>(gaps.unexamined),
+                static_cast<unsigned long long>(plan->uncovered_ranges.size()));
+            c_replacement_chooser proposals(*plan, scan, group);
+            const auto proposal = proposals.choose();
+            if (proposal < 0 || static_cast<size_t>(proposal) >= proposals.get_count())
+            {
+                return;
+            }
+            const auto index = static_cast<size_t>(proposal);
+            chosen_candidate = scan.rows.at(group.members.at(index));
+            const auto& row = plan->candidates.at(index);
             {
                 msg("  ELF %08X IDB %llX: ordinary=%llu delay=%llu rejected-delay=%llu "
                     "overlap=%llu aliases=%llu incomplete=%llu indirect=%llu "
@@ -413,6 +523,16 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                         static_cast<unsigned long long>(range.begin),
                         static_cast<unsigned long long>(range.end));
                 }
+                for (const auto& range : row.mapped_ranges)
+                {
+                    msg("    verified mapped [%llX, %llX)\n",
+                        static_cast<unsigned long long>(range.begin),
+                        static_cast<unsigned long long>(range.end));
+                }
+                for (const auto chunk : row.observed_chunks)
+                {
+                    msg("    observed chunk start %llX\n", static_cast<unsigned long long>(chunk));
+                }
                 if (row.walk_error)
                 {
                     msg("    walk refusal code %d\n", static_cast<int>(*row.walk_error));
@@ -434,13 +554,17 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
     {
         msg("EE replacement inventory unavailable: original ELF or entry chunk unavailable.\n");
     }
-    c_candidate_chooser candidates(std::move(subset));
-    const auto entry = candidates.choose();
-    if (entry < 0 || static_cast<size_t>(entry) >= candidates.get_count())
+    if (!chosen_candidate)
     {
-        return;
+        c_candidate_chooser candidates(std::move(subset));
+        const auto entry = candidates.choose();
+        if (entry < 0 || static_cast<size_t>(entry) >= candidates.get_count())
+        {
+            return;
+        }
+        chosen_candidate = candidates.scan().rows.at(static_cast<size_t>(entry));
     }
-    const auto& selected = candidates.scan().rows.at(static_cast<size_t>(entry));
+    const auto& selected = *chosen_candidate;
     if (observe(selected).function != group.owner)
     {
         warning("Selected ownership changed; repeat the inventory.");
