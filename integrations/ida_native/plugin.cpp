@@ -18,6 +18,7 @@
 #include "chunk_evidence.hpp"
 #include "data_gap_evidence.hpp"
 #include "data_gap_snapshot.hpp"
+#include "data_gap_preservation.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -565,7 +566,9 @@ void report_owner_metadata(const ee_ida::s_owner_coverage& coverage, std::uint64
     }
 }
 
-void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory);
+void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory,
+    const ee_ida::s_owner_coverage& coverage, const ee_ida::s_replacement_plan& plan,
+    std::span<const std::uint8_t> bytes);
 
 void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const std::uint8_t> bytes)
 {
@@ -654,7 +657,7 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const
         msg("  %llu data observations omitted from output.\n",
             static_cast<unsigned long long>(data.items.size() - limit));
     }
-    report_data_gap_metadata(data);
+    report_data_gap_metadata(data, *coverage, plan, bytes);
 }
 
 std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t address)
@@ -720,9 +723,11 @@ std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t addre
     return result;
 }
 
-void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory)
+void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory,
+    const ee_ida::s_owner_coverage& coverage, const ee_ida::s_replacement_plan& plan,
+    std::span<const std::uint8_t> bytes)
 {
-    const auto observe = [](std::uint64_t address, ee_ida::s_idb_range range)
+    const auto observe = [&](std::uint64_t address, ee_ida::s_idb_range range)
         -> std::optional<ee_ida::s_data_snapshot_byte>
     {
         if (address >= static_cast<std::uint64_t>(BADADDR))
@@ -739,7 +744,8 @@ void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory)
         }
         const auto state = observe_snapshot_word(address);
         if (!state || !state->bytes[0] || !state->offsets[0] ||
-            to_ea(*state->offsets[0]) != address)
+            to_ea(*state->offsets[0]) != address || *state->offsets[0] >= bytes.size() ||
+            bytes[static_cast<std::size_t>(*state->offsets[0])] != *state->bytes[0])
         {
             return std::nullopt;
         }
@@ -778,6 +784,16 @@ void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory)
         msg("EE data metadata snapshot refused (%d); no preservation claim.\n",
             static_cast<int>(snapshot.error()));
         return;
+    }
+    const auto partition = ee_ida::partition_walk_chunks(plan);
+    if (partition)
+    {
+        const auto policy = ee_ida::review_data_preservation_scope(coverage, *partition, *snapshot);
+        msg("EE data preservation scope: %s.\n", ee_ida::data_preservation_review_name(policy));
+    }
+    else
+    {
+        msg("EE data preservation scope unavailable: complete candidate partition required.\n");
     }
     std::size_t interior_metadata = 0, code_refs = 0, user_refs = 0;
     for (const auto& item : snapshot->items)

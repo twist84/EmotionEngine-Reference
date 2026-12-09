@@ -19,6 +19,7 @@
 #include "chunk_evidence.hpp"
 #include "data_gap_evidence.hpp"
 #include "data_gap_snapshot.hpp"
+#include "data_gap_preservation.hpp"
 
 #include <array>
 #include <iostream>
@@ -1577,6 +1578,68 @@ int main()
             data_snapshot_result->references.size() != 2)
         {
             return 119;
+        }
+        using data_review_kind = ee_ida::e_data_preservation_review;
+        using data_change_kind = ee_ida::e_data_preservation_change;
+        ee_ida::s_owner_coverage preservation_data_coverage{};
+        preservation_data_coverage.chunks.push_back({
+            {{0xb000, 0xb010}, true, {0xb000}, 0xb000}, 12, {{0xb004, 0xb008}}});
+        ee_ida::s_chunk_partition preservation_data_partition{};
+        auto preservation_data_snapshot = *data_snapshot_result;
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_partition, preservation_data_snapshot) != data_review_kind::incomplete_inventory)
+        {
+            return 123;
+        }
+        preservation_data_snapshot.skipped_items = 0;
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_partition, preservation_data_snapshot) != data_review_kind::observed_scope ||
+            ee_ida::compare_data_preservation(preservation_data_snapshot,
+                preservation_data_snapshot) != data_change_kind::unchanged)
+        {
+            return 124;
+        }
+        auto preservation_data_conflict = preservation_data_partition;
+        ee_ida::s_candidate_chunk preservation_data_run{};
+        preservation_data_run.mapped = {0xb006, 0xb00a};
+        preservation_data_conflict.chunks.push_back(preservation_data_run);
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_conflict, preservation_data_snapshot) != data_review_kind::code_overlap)
+        {
+            return 125;
+        }
+        auto preservation_data_changed = preservation_data_snapshot;
+        preservation_data_changed.items.front().bytes[1].typed = true;
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_partition, preservation_data_changed) != data_review_kind::unsupported_type ||
+            ee_ida::compare_data_preservation(preservation_data_snapshot,
+                preservation_data_changed) != data_change_kind::bytes_or_metadata)
+        {
+            return 126;
+        }
+        preservation_data_changed = preservation_data_snapshot;
+        preservation_data_changed.references.front().code = true;
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_partition, preservation_data_changed) != data_review_kind::code_reference ||
+            ee_ida::compare_data_preservation(preservation_data_snapshot,
+                preservation_data_changed) != data_change_kind::references)
+        {
+            return 127;
+        }
+        preservation_data_changed = preservation_data_snapshot;
+        preservation_data_changed.items.clear();
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_partition, preservation_data_changed) != data_review_kind::invalid_scope ||
+            ee_ida::compare_data_preservation(preservation_data_snapshot,
+                preservation_data_changed) != data_change_kind::item_layout)
+        {
+            return 128;
+        }
+        preservation_data_partition.incomplete_entries.push_back(0x1000);
+        if (ee_ida::review_data_preservation_scope(preservation_data_coverage,
+                preservation_data_partition, preservation_data_snapshot) != data_review_kind::incomplete_partition)
+        {
+            return 129;
         }
         const auto data_snapshot_modified = [&](std::uint64_t address, ee_ida::s_idb_range bounds)
         {
