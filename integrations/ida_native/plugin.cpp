@@ -802,7 +802,7 @@ ee_ida::s_data_gap_report observe_data_gap_inventory(const ee_ida::s_owner_cover
     };
     return ee_ida::inspect_data_gap_items(coverage, observe_data_byte);
 }
- 
+
 void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const std::uint8_t> bytes)
 {
     const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
@@ -1475,7 +1475,6 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
 
 std::optional<ee_ida::s_stack_word_state> observe_stack_word(std::uint64_t owner, std::uint64_t address)
 {
-
     if (owner >= static_cast<std::uint64_t>(BADADDR) ||
         address >= static_cast<std::uint64_t>(BADADDR) - 3u)
     {
@@ -2069,7 +2068,9 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));
             const auto& row = plan->candidates.at(index);
-            report_candidate_chunks(*plan, row.entry, bytes, after && ee_ida::verify_identity(bytes);
+            report_candidate_chunks(*plan, row.entry, bytes,
+                after && ee_ida::verify_identity(bytes, after->input_size, after->digest) ==
+                    ee_ida::e_identity::match);
             const auto overlap_report = ee_ida::inspect_walk_overlaps(*plan, index);
             if (!overlap_report)
             {
