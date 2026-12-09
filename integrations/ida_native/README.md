@@ -43,15 +43,15 @@ and reference disassembly. Filter or sort using the chooser; select a row
 to navigate. Rows lacking matching initialized file-backed bytes are not
 navigable. A rebased IDB is mapped by file offsets, not assumed image base.
 
-This first version does not create functions, rename symbols, change types,
+The IDB relation, function start, chunk start and item type columns show current database observations independently of reference dispositions. Before scanning, the complete selected ELF must match the size and SHA-256 stored by the IDB loader. Missing (including all-zero) digest, wrong size or different digest refuses the scan; no override. This does not imply that the database bytes or all mappings are unchanged. Each navigated word is still checked independently.
+
+This version does not create functions, rename symbols, change types,
 add cross-references, write comments or patch instructions. The scan is
 bounded (64 MiB file, 100000 candidate budget and library default work
 limits), synchronous and main-thread only. Cancellation is available before
 the scan; the bounded scan itself is not interruptible. All evidence is
-provisional. A matching first word and inverse loader mapping do not
-authenticate the entire original ELF or prove function ownership; the
-operator must select the correct input. No guest execution or live debugger
-memory. Whole-file identity, per-entry CFG view, explicit preview/apply
+provisional. Matching original file identity and individual mapped words do not prove function ownership or whole-IDB identity. No guest execution or live debugger
+memory. Per-entry CFG view, explicit preview/apply
 actions, cross-build imports, and live IDA runtime qualification remain
 future work. SDK build and synthetic adapter tests are distinct from live IDA.
 

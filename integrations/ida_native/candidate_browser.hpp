@@ -1,5 +1,7 @@
 #pragma once
 
+#include "identity.hpp"
+
 #include <ee_reference/disassembly.hpp>
 #include <ee_reference/entry_audit.hpp>
 
@@ -20,6 +22,65 @@ inline constexpr std::size_t max_file_bytes = 64u * 1024u * 1024u;
 inline constexpr std::size_t max_candidates = 100000u;
 
 enum class e_scan_error { invalid_size, invalid_elf, not_executable, work_limit };
+
+enum class e_database_item { unknown, code, data, tail };
+enum class e_database_relation { unmapped, existing_entry, within_function, chunk_only, unowned };
+
+struct s_database_observation
+{
+    std::optional<std::uint64_t> ea;
+    std::optional<std::uint64_t> function;
+    std::optional<std::uint64_t> chunk;
+    e_database_item item = e_database_item::unknown;
+    e_database_relation relation = e_database_relation::unmapped;
+};
+
+inline s_database_observation observe_database(std::optional<std::uint64_t> ea,
+    std::optional<std::uint64_t> function, std::optional<std::uint64_t> chunk,
+    e_database_item item)
+{
+    s_database_observation result{};
+    if (ea)
+    {
+        result = {ea, function, chunk, item, e_database_relation::unowned};
+        if (function)
+        {
+            result.relation = *function == *ea ? e_database_relation::existing_entry
+                                               : e_database_relation::within_function;
+        }
+        else if (chunk)
+        {
+            result.relation = e_database_relation::chunk_only;
+        }
+    }
+    return result;
+}
+
+inline const char* relation_name(e_database_relation relation)
+{
+    switch (relation)
+    {
+    case e_database_relation::unmapped: return "unmapped / changed";
+    case e_database_relation::existing_entry: return "existing entry";
+    case e_database_relation::within_function: return "within function";
+    case e_database_relation::chunk_only: return "chunk only";
+    case e_database_relation::unowned: return "unowned";
+    }
+    return "unknown";
+}
+
+inline const char* item_name(e_database_item item)
+{
+    switch (item)
+    {
+    case e_database_item::unknown: return "unknown";
+    case e_database_item::code: return "code";
+    case e_database_item::data: return "data";
+    case e_database_item::tail: return "item tail";
+    }
+    return "unknown";
+}
+
 
 struct s_candidate
 {

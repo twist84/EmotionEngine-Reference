@@ -11,16 +11,18 @@
 #include <kernwin.hpp>
 #include <nalt.hpp>
 #include <bytes.hpp>
+#include <funcs.hpp>
 
 static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
 
 namespace
 {
-constexpr int widths[] = {12, 16, 24, 10, 10, 10, 10, 10, 12, 22, 22, 48};
+constexpr int widths[] = {12, 16, 24, 10, 10, 10, 10, 10, 12, 22, 22, 48, 22, 16, 16, 14};
 constexpr const char* headers[] =
 {
     "ELF VA", "IDB EA", "Disposition", "Entry", "Symbols", "Calls", "Frames",
-    "Leaves", "Pointers", "Pointer flow", "Selector", "Reference instruction"
+    "Leaves", "Pointers", "Pointer flow", "Selector", "Reference instruction",
+    "IDB relation", "Function start", "Chunk start", "IDB item"
 };
 
 std::optional<std::uint64_t> to_ea(std::uint64_t offset)
@@ -62,11 +64,42 @@ std::optional<std::uint64_t> mapped(const ee_ida::s_candidate& candidate)
     return ee_ida::mapped_word(candidate, to_ea, to_offset, read_byte);
 }
 
+std::optional<std::uint64_t> optional_ea(ea_t address)
+{
+    return address == BADADDR ? std::nullopt : std::optional<std::uint64_t>(address);
+}
+
+ee_ida::s_database_observation observe(const ee_ida::s_candidate& candidate)
+{
+    const auto address = mapped(candidate);
+    if (!address)
+    {
+        return {};
+    }
+    const auto ea = static_cast<ea_t>(*address);
+    const auto flags = get_flags(ea);
+    auto item = ee_ida::e_database_item::unknown;
+    if (is_code(flags))
+    {
+        item = ee_ida::e_database_item::code;
+    }
+    else if (is_data(flags))
+    {
+        item = ee_ida::e_database_item::data;
+    }
+    else if (is_tail(flags))
+    {
+        item = ee_ida::e_database_item::tail;
+    }
+    return ee_ida::observe_database(address, optional_ea(get_func_start(ea)),
+        optional_ea(get_fchunk_start(ea)), item);
+}
+
 class c_candidate_chooser final : public chooser_t
 {
 public:
     explicit c_candidate_chooser(ee_ida::s_scan scan)
-        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 12, widths, headers,
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 16, widths, headers,
                     "Emotion Engine: provisional entry candidates"),
           m_scan(std::move(scan))
     {
@@ -81,9 +114,10 @@ public:
     {
         const auto& row = m_scan.rows.at(n);
         const auto& record = row.evidence;
-        out->resize(12);
+        out->resize(16);
         (*out)[0].sprnt("%08X", static_cast<unsigned>(record.address));
-        const auto address = mapped(row);
+        const auto db = observe(row);
+        const auto address = db.ea;
         if (address)
         {
             (*out)[1].sprnt("%llX", static_cast<unsigned long long>(*address));
@@ -102,6 +136,18 @@ public:
         (*out)[9] = ee_ida::analysis::pointer_flow_evidence_name(record.pointer_flow).data();
         (*out)[10] = row.selector.c_str();
         (*out)[11] = row.instruction.c_str();
+        (*out)[12] = ee_ida::relation_name(db.relation);
+        (*out)[13] = "";
+        (*out)[14] = "";
+        if (db.function)
+        {
+            (*out)[13].sprnt("%llX", static_cast<unsigned long long>(*db.function));
+        }
+        if (db.chunk)
+        {
+            (*out)[14].sprnt("%llX", static_cast<unsigned long long>(*db.chunk));
+        }
+        (*out)[15] = ee_ida::item_name(db.item);
         if (icon != nullptr)
         {
             *icon = -1;
@@ -177,6 +223,23 @@ public:
                 return false;
             }
             const auto bytes = read_file(selected);
+            if (bytes.empty())
+            {
+                warning("Cannot read the selected ELF within the file budget.");
+                return false;
+            }
+            ee_ida::t_digest digest{};
+            const auto recorded = retrieve_input_file_sha256(digest.data())
+                ? std::optional(digest) : std::nullopt;
+            const auto identity = ee_ida::verify_identity(
+                bytes, retrieve_input_file_size(), recorded);
+            if (identity != ee_ida::e_identity::match)
+            {
+                warning("ELF identity verification refused (%d): missing input digest, "
+                        "different file size or different SHA-256.",
+                        static_cast<int>(identity));
+                return false;
+            }
             std::expected<ee_ida::s_scan, ee_ida::e_scan_error> result;
             {
                 const c_wait_box wait;
@@ -189,7 +252,7 @@ public:
                 return false;
             }
             msg("EE reference: %llu retained, %llu withheld, %llu conflicting. "
-                "IDB navigation requires a matching file-backed word; not whole-file identity.\n",
+                "Original ELF SHA-256 and size match; IDB navigation additionally checks each word.\n",
                 static_cast<unsigned long long>(result->retained),
                 static_cast<unsigned long long>(result->withheld),
                 static_cast<unsigned long long>(result->conflicts));
