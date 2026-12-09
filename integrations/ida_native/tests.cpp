@@ -11,6 +11,7 @@
 #include "reconstruction_snapshot.hpp"
 #include "reconstruction_review.hpp"
 #include "reconstruction_application.hpp"
+#include "reconstruction_preservation.hpp"
 
 #include <array>
 #include <iostream>
@@ -979,5 +980,47 @@ int main()
         }
     }
     std::cout << "Reconstruction application ordering, cancellation and partial-failure controls passed\n";
+    const std::vector<ee_ida::s_idb_range> outside_before{
+        {0xa000, 0xa010}, {0x9000, 0x9010}, {0x8000, 0x8010}};
+    const std::vector<ee_ida::s_idb_range> outside_after{
+        {0x9008, 0x9010}, {0x8000, 0x8010}, {0x9000, 0x9008}, {0xa000, 0xa010}};
+    const auto unrelated_original = ee_ida::unrelated_entries(outside_before, partition_plan.entry_chunk);
+    const auto unrelated_rebuilt = ee_ida::unrelated_entries(outside_after, partition_plan.entry_chunk);
+    auto outside_changed = outside_after;
+    outside_changed.back().end += 4u;
+    if (!unrelated_original || !unrelated_rebuilt || unrelated_original != unrelated_rebuilt ||
+        ee_ida::unrelated_entries(outside_changed, partition_plan.entry_chunk) == unrelated_original ||
+        ee_ida::unrelated_entries({{0x8ffc, 0x9004}}, partition_plan.entry_chunk))
+    {
+        return 70;
+    }
+    const auto captured_references = ee_ida::capture_partition_references({0x9000, 0x9010}, metadata_xrefs);
+    if (!captured_references || captured_references->size() != 2 ||
+        ee_ida::capture_partition_references({0x9000, 0x9010}, metadata_xrefs, 1))
+    {
+        return 71;
+    }
+    auto preserved_original = partition_snapshot.words.front();
+    preserved_original.name = "existing_label";
+    preserved_original.comment = "existing comment";
+    auto preserved_current = preserved_original;
+    preserved_current.owners.fill(0x9100);
+    preserved_current.chunks.fill(0x9100);
+    if (!ee_ida::preserved_word(preserved_original, preserved_current))
+    {
+        return 72;
+    }
+    preserved_current.comment = "changed";
+    if (ee_ida::preserved_word(preserved_original, preserved_current))
+    {
+        return 73;
+    }
+    preserved_current = preserved_original;
+    preserved_current.name.clear();
+    if (ee_ida::preserved_word(preserved_original, preserved_current))
+    {
+        return 74;
+    }
+    std::cout << "Preserved word metadata, exact directional references and unrelated range controls passed\n";
     return 0;
 }

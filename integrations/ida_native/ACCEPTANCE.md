@@ -44,3 +44,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.4.1: simulated callback application must shorten the original in place, check each subsequent range, stop at the first failure, and report attempted mutations and verified ranges; no rollback or live SDK mutation implied.
 
 - IDA10.4.2 (disposable backup only): inspect all explicit ranges; confirm No/Cancel changes nothing; after Yes verify retained original start and each new exact entry range; compare name/bytes/item/type/comment observations and inspect xrefs, unrelated functions and subsequent analysis manually. On any failure inspect/restore backup; no rollback.
+
+- IDA10.4.3: verify existing word-start labels/comments and directional reference records remain unchanged after application; compare unrelated entry ranges rather than total count alone; test changed metadata and partial-failure reports on a disposable IDB.

@@ -11,6 +11,7 @@
 #include "reconstruction_snapshot.hpp"
 #include "reconstruction_review.hpp"
 #include "reconstruction_application.hpp"
+#include "reconstruction_preservation.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -792,15 +793,13 @@ bool reconstruction_metadata_allowed(const ee_ida::s_reconstruction_snapshot& sn
     const auto& props = snapshot.entry.properties;
     if ((props[0] & ~allowed_flags) != 0 || props[1] != BADNODE ||
         props[2] != 0 || props[3] != 0 || props[4] != 0 || props[5] != 0 ||
-        props[6] != DEFCOLOR || !snapshot.entry.comment.empty() ||
-        !snapshot.entry.repeatable.empty())
+        props[6] != DEFCOLOR)
     {
         return false;
     }
     for (const auto& state : snapshot.words)
     {
-        if (state.typed || !state.comment.empty() || !state.repeatable.empty() ||
-            (state.ea != snapshot.owner && !state.name.empty()))
+        if (state.typed)
         {
             return false;
         }
@@ -818,8 +817,53 @@ bool reconstruction_metadata_allowed(const ee_ida::s_reconstruction_snapshot& sn
             }
         }
     }
-    return std::none_of(snapshot.references.begin(), snapshot.references.end(),
-        [](const auto& ref) { return ref.user || !ref.code; });
+    return true;
+}
+
+std::optional<std::vector<ee_ida::s_idb_range>> observe_unrelated_entries(
+    ee_ida::s_idb_range original)
+{
+    const auto count = get_func_qty();
+    if (count > ee_ida::max_reconstruction_functions)
+    {
+        return std::nullopt;
+    }
+    std::vector<ee_ida::s_idb_range> entries;
+    entries.reserve(count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        func_entry_info_t info;
+        if (!get_func_entry_info_by_num(&info, i))
+        {
+            return std::nullopt;
+        }
+        entries.push_back({info.start_ea, info.end_ea});
+    }
+    if (get_func_qty() != count)
+    {
+        return std::nullopt;
+    }
+    return ee_ida::unrelated_entries(std::move(entries), original);
+}
+
+std::optional<std::vector<ee_ida::s_snapshot_reference>> observe_partition_references(
+    ee_ida::s_idb_range range)
+{
+    const auto xrefs = [](std::uint64_t address, bool incoming, const auto& visit)
+    {
+        xrefblk_t ref;
+        const auto ea = static_cast<ea_t>(address);
+        for (bool valid = incoming ? ref.first_to(ea, XREF_FLOW) : ref.first_from(ea, XREF_FLOW);
+            valid; valid = incoming ? ref.next_to() : ref.next_from())
+        {
+            if (!visit(ee_ida::s_metadata_xref{ref.from, ref.to, ref.iscode, ref.user, ref.type}))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    return ee_ida::capture_partition_references(range, xrefs);
 }
 
 bool verify_reconstructed_range(ee_ida::s_idb_range range)
@@ -860,6 +904,12 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
         msg("EE reconstruction application refused: existing metadata is outside the initial preservation policy.\n");
         return false;
     }
+    const auto unrelated_before = observe_unrelated_entries(plan.entry_chunk);
+    if (!unrelated_before)
+    {
+        msg("EE reconstruction application refused: unrelated entry inventory unavailable.\n");
+        return false;
+    }
     msg("EE reconstruction preview: shorten original in place and create these exact ranges:\n");
     for (const auto& range : review.ranges)
     {
@@ -886,8 +936,10 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
             return false;
         }
         const auto current = capture_current_snapshot(plan);
+        const auto unrelated_now = observe_unrelated_entries(plan.entry_chunk);
         return current && ee_ida::compare_snapshots(snapshot, *current) ==
             ee_ida::e_snapshot_change::unchanged &&
+            unrelated_now && *unrelated_now == *unrelated_before &&
             reconstruction_metadata_allowed(*current) && auto_is_ok();
     };
     const auto shrink = [](ee_ida::s_idb_range range)
@@ -912,7 +964,11 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
     };
     const auto final_verify = [&](const auto& ranges)
     {
+        const auto unrelated_after = observe_unrelated_entries(plan.entry_chunk);
+        const auto references_after = observe_partition_references(plan.entry_chunk);
         if (get_func_qty() != function_count + ranges.size() - 1u ||
+            !unrelated_after || *unrelated_after != *unrelated_before ||
+            !references_after || *references_after != snapshot.references ||
             !std::all_of(ranges.begin(), ranges.end(), verify_reconstructed_range))
         {
             return false;
@@ -928,14 +984,7 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
         for (const auto& old : snapshot.words)
         {
             const auto now = observe_snapshot_word(old.ea);
-            if (!now || now->bytes != old.bytes || now->offsets != old.offsets ||
-                now->item_head != old.item_head || now->item_size != old.item_size ||
-                now->code_word != old.code_word || now->segment != old.segment ||
-                now->permissions != old.permissions || now->typed != old.typed ||
-                now->type != old.type || now->fields != old.fields ||
-                now->field_comments != old.field_comments || now->comment != old.comment ||
-                now->repeatable != old.repeatable ||
-                (!old.name.empty() && now->name != old.name))
+            if (!now || !ee_ida::preserved_word(old, *now))
             {
                 return false;
             }
@@ -962,8 +1011,9 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
     }
     else if (result.status == ee_ida::e_application_status::complete)
     {
-        msg("EE exact partition verified immediately after application; subsequent IDA analysis "
-            "and unrelated metadata are not qualified.\n");
+        msg("EE exact partition, scoped references, preserved word metadata and unrelated entry "
+            "ranges verified immediately after application; subsequent IDA analysis and unrelated "
+            "metadata are not qualified.\n");
     }
     return result.mutation_attempted;
 }
