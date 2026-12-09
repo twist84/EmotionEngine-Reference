@@ -1564,6 +1564,427 @@ std::optional<ee_ida::s_multichunk_observations> observe_multichunk_state(
     return result;
 }
 
+// Deliberately narrow initial live policy. Do not copy or reinterpret
+// operand representations, custom data, or manually overridden instructions.
+bool multichunk_native_metadata_allowed(const ee_ida::s_multichunk_observations& state)
+{
+    if (!reconstruction_metadata_allowed(state.database))
+    {
+        return false;
+    }
+    for (const auto& word : state.database.words)
+    {
+        const auto ea = static_cast<ea_t>(word.ea);
+        const auto flags = get_flags(ea);
+        if (is_manual_insn(ea))
+        {
+            return false;
+        }
+        for (int i = 0; i < UA_MAXOP; ++i)
+        {
+            if (is_defarg(flags, i) || is_forced_operand(ea, i) ||
+                is_invsign(ea, flags, i) || is_bnot(ea, flags, i))
+            {
+                return false;
+            }
+        }
+    }
+    for (const auto& item : state.data.items)
+    {
+        const auto ea = static_cast<ea_t>(item.range.begin);
+        const auto flags = get_flags(ea);
+        const auto size = item.range.end - item.range.begin;
+        if (!((size == 1 && is_byte(flags)) || (size == 2 && is_word(flags)) ||
+              (size == 4 && is_dword(flags)) || (size == 8 && is_qword(flags))))
+        {
+            return false;
+        }
+    }
+    return auto_is_ok();
+}
+
+std::optional<ee_ida::s_observed_chunk> observe_exact_tail(ee_ida::s_idb_range range)
+{
+    func_tail_info_t info;
+    const auto ea = static_cast<ea_t>(range.begin);
+    if (!get_func_tail_info(&info, ea) || info.start_ea != range.begin ||
+        info.end_ea != range.end || info.get_owner() == BADADDR || info.get_refqty() <= 0)
+    {
+        return std::nullopt;
+    }
+    const auto count = get_tail_referer_qty(ea);
+    if (count != static_cast<std::size_t>(info.get_refqty()) || count > ee_ida::max_tail_referers)
+    {
+        return std::nullopt;
+    }
+    ee_ida::s_observed_chunk result{range, false, {}, static_cast<std::uint64_t>(info.get_owner())};
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const auto parent = get_tail_referer(ea, i);
+        if (parent == BADADDR)
+        {
+            return std::nullopt;
+        }
+        result.owners.push_back(parent);
+    }
+    std::sort(result.owners.begin(), result.owners.end());
+    if (std::adjacent_find(result.owners.begin(), result.owners.end()) != result.owners.end() ||
+        !std::binary_search(result.owners.begin(), result.owners.end(), *result.primary))
+    {
+        return std::nullopt;
+    }
+    return result;
+}
+
+bool verify_chunk_bytes(ee_ida::s_idb_range range, std::optional<std::uint64_t> owner,
+    std::optional<std::uint64_t> chunk)
+{
+    for (auto address = range.begin; address < range.end; ++address)
+    {
+        const auto ea = static_cast<ea_t>(address);
+        if (optional_ea(get_func_start(ea)) != owner || optional_ea(get_fchunk_start(ea)) != chunk)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Explicitly experimental; no rollback. No native mutation before the
+// entire plan, primary selection and default-No confirmation are reviewed.
+template<typename t_refresh>
+bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
+    std::span<const std::uint8_t> bytes, t_refresh refresh)
+{
+    using op = ee_ida::e_multichunk_operation;
+    const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
+    if (!chunks)
+    {
+        return false;
+    }
+    const auto coverage = ee_ida::inspect_owner_coverage(plan, *chunks);
+    const auto partition = ee_ida::partition_walk_chunks(plan);
+    if (!coverage || !partition)
+    {
+        return false;
+    }
+    const auto structural = ee_ida::build_multichunk_proposal(plan, *coverage);
+    if (!structural || (structural->tails.empty() && structural->uncovered.empty()) ||
+        structural->entries.size() + structural->tails.size() + structural->uncovered.size() > 128)
+    {
+        return false;
+    }
+    const auto before = observe_multichunk_state(plan, *coverage, *partition, bytes);
+    if (!before)
+    {
+        return false;
+    }
+    const auto unrelated = observe_unrelated_entries(plan.entry_chunk);
+    const auto original_count = get_func_qty();
+    if (!unrelated)
+    {
+        return false;
+    }
+    const auto after = observe_multichunk_state(plan, *coverage, *partition, bytes);
+    if (!after)
+    {
+        return false;
+    }
+    const auto is_call = [](unsigned type) { return type == fl_CF || type == fl_CN; };
+    const auto identity = [&](const auto& state)
+    {
+        return ee_ida::verify_identity(bytes, state.database.input_size, state.database.digest) ==
+            ee_ida::e_identity::match;
+    };
+    const bool metadata_allowed = multichunk_native_metadata_allowed(*after);
+    const auto first_review = ee_ida::review_multichunk_application(plan, *coverage,
+        *before, *after, identity(*after), metadata_allowed, {}, is_call);
+    if (!first_review && first_review.error() != ee_ida::e_multichunk_gate::primary)
+    {
+        msg("EE multi-chunk application refused: %s.\n", ee_ida::multichunk_gate_name(first_review.error()));
+        return false;
+    }
+    if (ask_yn(ASKBTN_NO, "Review an EXPERIMENTAL multi-chunk reconstruction proposal? "
+        "No changes will be made until a separate final confirmation.") != ASKBTN_YES)
+    {
+        return false;
+    }
+    std::map<std::uint64_t, std::uint64_t> primaries;
+    for (const auto& tail : structural->tails)
+    {
+        if (tail.primary)
+        {
+            continue;
+        }
+        msg("EE shared tail [%llX, %llX): choose explicit primary %llX or %llX.\n",
+            static_cast<unsigned long long>(tail.range.begin), static_cast<unsigned long long>(tail.range.end),
+            static_cast<unsigned long long>(tail.parents[0]), static_cast<unsigned long long>(tail.parents[1]));
+        ea_t selected = BADADDR;
+        if (!ask_addr(&selected, "Shared-tail primary: enter one of the exact parent addresses in the output") ||
+            !std::binary_search(tail.parents.begin(), tail.parents.end(), static_cast<std::uint64_t>(selected)))
+        {
+            return false;
+        }
+        primaries.emplace(tail.range.begin, selected);
+    }
+    const auto reviewed = ee_ida::review_multichunk_application(plan, *coverage,
+        *before, *after, identity(*after), metadata_allowed, primaries, is_call);
+    if (!reviewed)
+    {
+        msg("EE multi-chunk application refused: %s.\n", ee_ida::multichunk_gate_name(reviewed.error()));
+        return false;
+    }
+    msg("EE exact multi-chunk application proposal (all ranges):\n");
+    for (const auto& entry : reviewed->entries)
+    {
+        msg("  %s [%llX, %llX)\n", entry == reviewed->retained ? "retain" : "create",
+            static_cast<unsigned long long>(entry.begin), static_cast<unsigned long long>(entry.end));
+    }
+    for (const auto& tail : reviewed->tails)
+    {
+        msg("  tail [%llX, %llX) primary=%llX\n",
+            static_cast<unsigned long long>(tail.range.begin), static_cast<unsigned long long>(tail.range.end),
+            static_cast<unsigned long long>(*tail.primary));
+        for (const auto parent : tail.parents)
+        {
+            msg("    parent %llX\n", static_cast<unsigned long long>(parent));
+        }
+    }
+    for (const auto& gap : reviewed->uncovered)
+    {
+        msg("  preserve data without function ownership [%llX, %llX)\n",
+            static_cast<unsigned long long>(gap.begin), static_cast<unsigned long long>(gap.end));
+    }
+    if (ask_yn(ASKBTN_NO, "EXPERIMENTAL: apply all exact ranges and tail parents in the output? "
+        "Use a disposable IDB backup. Failure can leave partial changes; no atomic rollback. "
+        "Immediate verification is not qualification after auto-analysis or reopening.") != ASKBTN_YES)
+    {
+        return false;
+    }
+    const auto revalidate = [&]()
+    {
+        if (!auto_is_ok() || !refresh() || get_func_qty() != original_count ||
+            observe_unrelated_entries(plan.entry_chunk) != unrelated)
+        {
+            return false;
+        }
+        const auto current = observe_multichunk_state(plan, *coverage, *partition, bytes);
+        if (!current)
+        {
+            return false;
+        }
+        const auto again = ee_ida::review_multichunk_application(plan, *coverage, *after, *current,
+            identity(*current), multichunk_native_metadata_allowed(*current), primaries, is_call);
+        return again && *again == *reviewed;
+    };
+    std::map<std::uint64_t, ee_ida::s_observed_chunk> attached;
+    const auto preserved_code = [&](ee_ida::s_idb_range range)
+    {
+        for (auto address = range.begin; address < range.end; address += 4u)
+        {
+            const auto index = static_cast<std::size_t>((address - plan.owner) / 4u);
+            const auto now = observe_snapshot_word(address);
+            if (index >= after->database.words.size() || !now ||
+                !ee_ida::preserved_word(after->database.words[index], *now))
+            {
+                return false;
+            }
+            for (unsigned i = 1; i < 4u; ++i)
+            {
+                if (has_interior_metadata(address + i))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+    const auto ready = [&](const ee_ida::s_multichunk_step& step)
+    {
+        if (!preserved_code(step.range))
+        {
+            return false;
+        }
+        if (step.operation == op::shrink)
+        {
+            return verify_reconstructed_range(reviewed->original);
+        }
+        if (step.operation == op::create)
+        {
+            return verify_chunk_bytes(step.range, {}, {});
+        }
+        const auto found = attached.find(step.range.begin);
+        if (found == attached.end())
+        {
+            return verify_chunk_bytes(step.range, {}, {});
+        }
+        return observe_exact_tail(step.range) == found->second &&
+            !std::binary_search(found->second.owners.begin(), found->second.owners.end(), step.parent);
+    };
+    const auto apply = [](const ee_ida::s_multichunk_step& step)
+    {
+        switch (step.operation)
+        {
+        case op::shrink:
+            return set_func_end(static_cast<ea_t>(step.range.begin), static_cast<ea_t>(step.range.end));
+        case op::create:
+            return add_func(static_cast<ea_t>(step.range.begin), static_cast<ea_t>(step.range.end));
+        case op::attach:
+            return append_func_tail_ea(static_cast<ea_t>(step.parent),
+                static_cast<ea_t>(step.range.begin), static_cast<ea_t>(step.range.end));
+        }
+        return false;
+    };
+    const auto verify = [&](const ee_ida::s_multichunk_step& step)
+    {
+        if (step.operation != op::attach)
+        {
+            return verify_reconstructed_range(step.range) && preserved_code(step.range);
+        }
+        auto [found, inserted] = attached.try_emplace(step.range.begin,
+            ee_ida::s_observed_chunk{step.range, false, {}, step.parent});
+        (void)inserted;
+        found->second.owners.push_back(step.parent);
+        std::sort(found->second.owners.begin(), found->second.owners.end());
+        return observe_exact_tail(step.range) == found->second &&
+            verify_chunk_bytes(step.range, found->second.primary, step.range.begin) &&
+            preserved_code(step.range);
+    };
+    const auto final = [&](const ee_ida::s_multichunk_proposal& proposal)
+    {
+        if (get_func_qty() != original_count + proposal.entries.size() - 1u ||
+            observe_unrelated_entries(plan.entry_chunk) != unrelated ||
+            observe_partition_references(plan.entry_chunk) != after->database.references)
+        {
+            return false;
+        }
+        for (const auto& entry : proposal.entries)
+        {
+            func_entry_info_t info;
+            if (!get_func_entry_info(&info, static_cast<ea_t>(entry.begin), GFI_ALL) ||
+                info.start_ea != entry.begin || info.end_ea != entry.end ||
+                !verify_chunk_bytes(entry, entry.begin, entry.begin) || !preserved_code(entry))
+            {
+                return false;
+            }
+            auto current = observe_owner_chunks(entry.begin, entry);
+            const auto expected = ee_ida::expected_multichunk_inventory(proposal, entry.begin);
+            if (!current || !expected)
+            {
+                return false;
+            }
+            for (auto& chunk : *current)
+            {
+                std::sort(chunk.owners.begin(), chunk.owners.end());
+            }
+            std::sort(current->begin(), current->end(), [](const auto& a, const auto& b)
+                { return a.range.begin < b.range.begin; });
+            if (*current != *expected)
+            {
+                return false;
+            }
+            if (entry == proposal.retained)
+            {
+                ee_ida::s_snapshot_entry metadata{};
+                metadata.properties = {info.get_flags(), info.get_frame_id(), info.get_frsize(),
+                    info.get_frregs(), info.get_argsize(), info.get_fpd(), info.get_color()};
+                metadata.name = info.get_name();
+                metadata.comment = info.get_cmt();
+                metadata.repeatable = info.get_cmt_rpt();
+                if (!ee_ida::preserved_entry(after->database.entry, metadata, reconstruction_analysis_flags))
+                {
+                    return false;
+                }
+            }
+        }
+        for (const auto& tail : proposal.tails)
+        {
+            if (!verify_chunk_bytes(tail.range, tail.primary, tail.range.begin) || !preserved_code(tail.range))
+            {
+                return false;
+            }
+        }
+        for (const auto& gap : proposal.uncovered)
+        {
+            if (!verify_chunk_bytes(gap, {}, {}))
+            {
+                return false;
+            }
+        }
+        // Recapture the original data coordinates, not new function gaps.
+        ee_ida::s_data_gap_report fixed{};
+        for (const auto& item : after->data.items)
+        {
+            fixed.items.push_back({item.range, ee_ida::e_data_gap_status::observed_data,
+                item.bytes.front().offset});
+        }
+        const auto data_now = observe_data_gap_snapshot(fixed, bytes);
+        if (!data_now || ee_ida::compare_data_preservation(after->data, *data_now) !=
+            ee_ida::e_data_preservation_change::unchanged)
+        {
+            return false;
+        }
+        const auto retained_frame = observe_frame_inventory(plan.owner);
+        if (!retained_frame || *retained_frame != after->frame)
+        {
+            return false;
+        }
+        // Newly created functions are not allowed to silently acquire
+        // frame metadata during the immediate verified scope.
+        for (const auto& entry : proposal.entries)
+        {
+            const auto state = observe_frame_inventory(entry.begin);
+            if (!state || state->frame_id || state->locals || state->saved || state->purged_args ||
+                state->frame_pointer_delta || !state->points.empty() || !state->regvars.empty() ||
+                !state->labels.empty())
+            {
+                return false;
+            }
+        }
+        for (const auto& stack : after->stacks)
+        {
+            const auto candidate = std::find_if(plan.candidates.begin(), plan.candidates.end(),
+                [&](const auto& row) { return row.entry == stack.entry; });
+            if (candidate == plan.candidates.end() || !candidate->idb_entry)
+            {
+                return false;
+            }
+            for (const auto& word : stack.words)
+            {
+                if (observe_stack_word(*candidate->idb_entry, word.ea) != word.state)
+                {
+                    return false;
+                }
+            }
+        }
+        return auto_is_ok();
+    };
+    const auto result = ee_ida::apply_multichunk_proposal(*reviewed, true, revalidate,
+        ready, apply, verify, final);
+    msg("EE multi-chunk application: %s; mutation attempted=%d verified steps=%llu.\n",
+        ee_ida::multichunk_result_name(result.status), static_cast<int>(result.mutation_attempted),
+        static_cast<unsigned long long>(result.verified_steps));
+    if (result.failed_step)
+    {
+        msg("  stopped at operation=%d [%llX, %llX) parent=%llX\n",
+            static_cast<int>(result.failed_step->operation),
+            static_cast<unsigned long long>(result.failed_step->range.begin),
+            static_cast<unsigned long long>(result.failed_step->range.end),
+            static_cast<unsigned long long>(result.failed_step->parent));
+    }
+    if (result.mutation_attempted && result.status != ee_ida::e_multichunk_result::complete)
+    {
+        warning("Multi-chunk application stopped after a mutation attempt or verification unavailable. "
+            "The IDB may be partially changed. Inspect or restore the backup; no rollback was attempted.");
+    }
+    else if (result.status == ee_ida::e_multichunk_result::complete)
+    {
+        msg("EE immediate scoped partition, data, references, frame/stack observations and unrelated "
+            "entry ranges verified. Subsequent analysis, reopened IDB and unrelated metadata unqualified.\n");
+    }
+    return result.mutation_attempted;
+}
+
 void report_multichunk_gate(const ee_ida::s_replacement_plan& plan,
     const ee_ida::s_owner_coverage& coverage, const ee_ida::s_chunk_partition& partition,
     std::span<const std::uint8_t> bytes, bool identity_matches)
@@ -1575,7 +1996,7 @@ void report_multichunk_gate(const ee_ida::s_replacement_plan& plan,
         msg("EE multi-chunk native evidence unavailable; inspection only.\n");
         return;
     }
-    const bool supported_metadata = reconstruction_metadata_allowed(after->database);
+    const bool supported_metadata = multichunk_native_metadata_allowed(*after);
     const auto review = ee_ida::review_multichunk_application(plan, coverage, *before, *after,
         identity_matches, supported_metadata, {},
         [](unsigned type) { return type == fl_CF || type == fl_CN; });
@@ -2064,6 +2485,17 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                     msg("EE reconstruction refused: %s.\n",
                         ee_ida::reconstruction_refusal_name(reason));
                 }
+            }
+            const auto refresh_multi = [&]()
+            {
+                c_boundary_observer fresh_observer;
+                const auto fresh = ee_ida::plan_replacements(scan, group,
+                    plan->entry_chunk, walk, std::ref(fresh_observer));
+                return fresh && *fresh == *plan;
+            };
+            if (offer_multichunk_reconstruction(*plan, bytes, refresh_multi))
+            {
+                return;
             }
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));

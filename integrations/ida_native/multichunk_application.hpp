@@ -226,6 +226,34 @@ std::expected<s_multichunk_proposal, e_multichunk_gate> review_multichunk_applic
     return *proposal;
 }
 
+// Expected per-parent inventory after every successful operation, sorted by
+// address. Shared tails have the same complete parent set for each parent.
+inline std::optional<std::vector<s_observed_chunk>> expected_multichunk_inventory(
+    const s_multichunk_proposal& proposal, std::uint64_t parent)
+{
+    const auto entry = std::find_if(proposal.entries.begin(), proposal.entries.end(),
+        [parent](const auto& range) { return range.begin == parent; });
+    if (entry == proposal.entries.end() || proposal.tails.size() > max_owner_chunks)
+    {
+        return std::nullopt;
+    }
+    std::vector<s_observed_chunk> result{{*entry, true, {parent}, parent}};
+    for (const auto& tail : proposal.tails)
+    {
+        if (std::binary_search(tail.parents.begin(), tail.parents.end(), parent))
+        {
+            if (!tail.primary || result.size() >= max_owner_chunks)
+            {
+                return std::nullopt;
+            }
+            result.push_back({tail.range, false, tail.parents, tail.primary});
+        }
+    }
+    std::sort(result.begin(), result.end(), [](const auto& a, const auto& b)
+        { return a.range.begin < b.range.begin; });
+    return result;
+}
+
 enum class e_multichunk_operation { shrink, create, attach };
 struct s_multichunk_step
 {
@@ -236,6 +264,22 @@ struct s_multichunk_step
 };
 
 enum class e_multichunk_result { refused, stale, precondition, operation_failed, verification_failed, final_failed, complete };
+inline const char* multichunk_result_name(e_multichunk_result value)
+{
+    using enum e_multichunk_result;
+    switch (value)
+    {
+    case refused: return "refused or not confirmed";
+    case stale: return "revalidation failed";
+    case precondition: return "operation precondition failed";
+    case operation_failed: return "SDK operation failed";
+    case verification_failed: return "operation verification failed";
+    case final_failed: return "final scoped verification failed or unavailable";
+    case complete: return "immediate scoped verification complete";
+    }
+    return "unknown";
+}
+
 struct s_multichunk_result
 {
     e_multichunk_result status = e_multichunk_result::refused;

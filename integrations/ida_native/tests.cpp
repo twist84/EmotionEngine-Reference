@@ -1358,6 +1358,17 @@ int main()
         }
         auto multichunk_resolved = *multichunk_preview;
         multichunk_resolved.tails.front().primary = 0x9040;
+        const auto multi_expected_first = ee_ida::expected_multichunk_inventory(multichunk_resolved, 0x9000);
+        const auto multi_expected_second = ee_ida::expected_multichunk_inventory(multichunk_resolved, 0x9040);
+        if (!multi_expected_first || !multi_expected_second || multi_expected_first->size() != 2 ||
+            multi_expected_second->size() != 2 || multi_expected_first->back() != multi_expected_second->back() ||
+            multi_expected_first->back().primary != 0x9040 ||
+            multi_expected_first->back().owners != std::vector<std::uint64_t>{0x9000, 0x9040} ||
+            ee_ida::expected_multichunk_inventory(*multichunk_preview, 0x9000) ||
+            ee_ida::expected_multichunk_inventory(multichunk_resolved, 0x9990))
+        {
+            return 158;
+        }
         using multi_status = ee_ida::e_multichunk_result;
         using multi_op = ee_ida::e_multichunk_operation;
         std::vector<ee_ida::s_multichunk_step> multi_steps;
