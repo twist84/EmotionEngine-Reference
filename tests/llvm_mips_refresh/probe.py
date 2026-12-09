@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import struct
 
 OLD = "35809df27db6549d657b67e8c84a4df88cae6cf5"
 NEW = "00510f03a57c9b917d34dcc97796c224e829cea4"
@@ -11,6 +12,28 @@ NEW = "00510f03a57c9b917d34dcc97796c224e829cea4"
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def text_section_indices(obj):
+    # Inspector Q records expose sh_name offsets, not resolved strings.
+    data = obj.read_bytes()
+    if data[:6] != b"\x7fELF\x01\x01" or len(data) < 52:
+        raise ValueError("expected ELF32 little-endian object")
+    offset = struct.unpack_from("<I", data, 32)[0]
+    stride, count, strings = struct.unpack_from("<HHH", data, 46)
+    if stride != 40 or not 0 < strings < count or offset + stride * count > len(data):
+        raise ValueError("invalid section directory")
+    sections = [struct.unpack_from("<10I", data, offset + i * stride)
+                for i in range(count)]
+    table = sections[strings]
+    if table[1] != 3 or table[4] + table[5] > len(data):
+        raise ValueError("invalid section names")
+    names = data[table[4]:table[4] + table[5]]
+    indices = {i: s[0] for i, s in enumerate(sections)
+               if s[0] < len(names) and names[s[0]:].split(b"\0", 1)[0] == b".text"}
+    if len(indices) != 1:
+        raise ValueError("expected unique .text")
+    return indices
 
 
 def main():
@@ -115,7 +138,10 @@ def main():
         if inspected.returncode:
             continue
         rows = [line.split("\t") for line in inspected.stdout.decode("ascii").splitlines()]
-        text_ids = {int(row[1]) for row in rows if row[0] == "Q" and row[2] == ".text"}
+        text_ids = text_section_indices(obj)
+        require(all(any(row[0] == "Q" and int(row[1]) == index and
+                        int(row[2]) == offset for row in rows)
+                    for index, offset in text_ids.items()), name + ": section identity mismatch")
         words = [(int(row[2]), int(row[3], 16)) for row in rows
                  if row[0] == "W" and int(row[1]) in text_ids]
         symbols = {(int(row[1]), int(row[2])): bytes.fromhex(row[6]).decode("ascii")
