@@ -1466,6 +1466,11 @@ int main()
         {
             return 155;
         }
+        if (std::string_view(ee_ida::multichunk_gate_name(ee_ida::e_multichunk_gate::primary)) !=
+            "explicit shared-tail primary selection required")
+        {
+            return 157;
+        }
         auto multi_changed = multi_observed;
         multi_changed.frame.labels.push_back({0x9000, "named"});
         using multi_gate = ee_ida::e_multichunk_gate;

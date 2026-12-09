@@ -23,6 +23,7 @@
 #include "frame_review.hpp"
 #include "stack_observation.hpp"
 #include "multichunk_plan.hpp"
+#include "multichunk_application.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -768,6 +769,40 @@ void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory,
     const ee_ida::s_owner_coverage& coverage, const ee_ida::s_replacement_plan& plan,
     std::span<const std::uint8_t> bytes);
 
+ee_ida::s_data_gap_report observe_data_gap_inventory(const ee_ida::s_owner_coverage& coverage,
+    std::span<const std::uint8_t> bytes)
+{
+    const auto observe_data_byte = [&](std::uint64_t address)
+        -> std::optional<ee_ida::s_data_gap_byte>
+    {
+        if (address >= static_cast<std::uint64_t>(BADADDR))
+        {
+            return std::nullopt;
+        }
+        const auto ea = static_cast<ea_t>(address);
+        const auto head = get_item_head(ea);
+        if (head == BADADDR)
+        {
+            return std::nullopt;
+        }
+        ee_ida::s_data_gap_byte result{};
+        result.head = head;
+        result.size = get_item_size(head);
+        result.value = read_byte(address);
+        result.offset = to_offset(address);
+        result.owner = optional_ea(get_func_start(ea));
+        result.chunk = optional_ea(get_fchunk_start(ea));
+        result.data_head = ea == head && is_data(get_flags(head));
+        result.data_member = is_data(get_flags(head)) &&
+            (ea == head || is_tail(get_flags(ea)));
+        result.original_match = result.value && result.offset &&
+            *result.offset < bytes.size() &&
+            to_ea(*result.offset) == address && bytes[static_cast<std::size_t>(*result.offset)] == *result.value;
+        return result;
+    };
+    return ee_ida::inspect_data_gap_items(coverage, observe_data_byte);
+}
+ 
 void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const std::uint8_t> bytes)
 {
     const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
@@ -810,35 +845,7 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const
     }
     report_owner_metadata(*coverage, plan.owner);
     report_frame_inventory(*coverage, plan.owner);
-    const auto observe_data_byte = [&](std::uint64_t address)
-        -> std::optional<ee_ida::s_data_gap_byte>
-    {
-        if (address >= static_cast<std::uint64_t>(BADADDR))
-        {
-            return std::nullopt;
-        }
-        const auto ea = static_cast<ea_t>(address);
-        const auto head = get_item_head(ea);
-        if (head == BADADDR)
-        {
-            return std::nullopt;
-        }
-        ee_ida::s_data_gap_byte result{};
-        result.head = head;
-        result.size = get_item_size(head);
-        result.value = read_byte(address);
-        result.offset = to_offset(address);
-        result.owner = optional_ea(get_func_start(ea));
-        result.chunk = optional_ea(get_fchunk_start(ea));
-        result.data_head = ea == head && is_data(get_flags(head));
-        result.data_member = is_data(get_flags(head)) &&
-            (ea == head || is_tail(get_flags(ea)));
-        result.original_match = result.value && result.offset &&
-            *result.offset < bytes.size() &&
-            to_ea(*result.offset) == address && bytes[static_cast<std::size_t>(*result.offset)] == *result.value;
-        return result;
-    };
-    const auto data = ee_ida::inspect_data_gap_items(*coverage, observe_data_byte);
+    const auto data = observe_data_gap_inventory(*coverage, bytes);
     msg("EE embedded data inventory: %llu observations, %llu byte visits, budget complete=%d. "
         "No detachment or xref preservation authorization.\n",
         static_cast<unsigned long long>(data.items.size()),
@@ -922,9 +929,8 @@ std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t addre
     return result;
 }
 
-void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory,
-    const ee_ida::s_owner_coverage& coverage, const ee_ida::s_replacement_plan& plan,
-    std::span<const std::uint8_t> bytes)
+std::expected<ee_ida::s_data_gap_snapshot, ee_ida::e_snapshot_error>
+observe_data_gap_snapshot(const ee_ida::s_data_gap_report& inventory, std::span<const std::uint8_t> bytes)
 {
     const auto observe = [&](std::uint64_t address, ee_ida::s_idb_range range)
         -> std::optional<ee_ida::s_data_snapshot_byte>
@@ -976,8 +982,15 @@ void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory,
         }
         return true;
     };
-    const auto snapshot = ee_ida::capture_data_gap_snapshot(inventory, observe, xrefs,
+    return ee_ida::capture_data_gap_snapshot(inventory, observe, xrefs,
         [] { return auto_is_ok(); });
+}
+
+void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory,
+    const ee_ida::s_owner_coverage& coverage, const ee_ida::s_replacement_plan& plan,
+    std::span<const std::uint8_t> bytes)
+{
+    const auto snapshot = observe_data_gap_snapshot(inventory, bytes);
     if (!snapshot)
     {
         msg("EE data metadata snapshot refused (%d); no preservation claim.\n",
@@ -1460,7 +1473,127 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
     return result.mutation_attempted;
 }
 
-void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32_t selected)
+std::optional<ee_ida::s_stack_word_state> observe_stack_word(std::uint64_t owner, std::uint64_t address)
+{
+
+    if (owner >= static_cast<std::uint64_t>(BADADDR) ||
+        address >= static_cast<std::uint64_t>(BADADDR) - 3u)
+    {
+        return std::nullopt;
+    }
+    const auto func_ea = static_cast<ea_t>(owner);
+    const auto ea = static_cast<ea_t>(address);
+    const auto flags = get_flags(ea);
+    insn_t instruction;
+    if (!is_loaded(ea) || !is_code(flags) || get_item_head(ea) != ea ||
+        get_item_size(ea) != 4 || decode_insn(&instruction, ea) != 4)
+    {
+        return std::nullopt;
+    }
+    ee_ida::s_stack_word_state state{};
+    state.before = static_cast<std::int64_t>(get_func_spd(func_ea, ea));
+    state.effective = static_cast<std::int64_t>(get_func_effective_spd(func_ea, ea));
+    state.change = static_cast<std::int64_t>(get_func_sp_delta(func_ea, ea));
+    static_assert(UA_MAXOP <= 64);
+    for (int i = 0; i < UA_MAXOP; ++i)
+    {
+        if (is_stkvar(flags, i))
+        {
+            state.marked_operands |= std::uint64_t{1} << i;
+        }
+    }
+    return state;
+}
+
+// Collect the same bounded native observations used by diagnostics. This
+// function does not choose a shared primary or authorize an IDB operation.
+std::optional<ee_ida::s_multichunk_observations> observe_multichunk_state(
+    const ee_ida::s_replacement_plan& plan, const ee_ida::s_owner_coverage& coverage,
+    const ee_ida::s_chunk_partition& partition, std::span<const std::uint8_t> bytes)
+{
+    if (!auto_is_ok())
+    {
+        return std::nullopt;
+    }
+    const auto database = capture_current_snapshot(plan);
+    const auto frame = observe_frame_inventory(plan.owner);
+    if (!database || !frame || database->input_size != bytes.size())
+    {
+        return std::nullopt;
+    }
+    // Recheck original byte mappings for all code AND data, not only the
+    // candidate entry words. The caller separately verifies input identity.
+    for (const auto& word : database->words)
+    {
+        for (unsigned i = 0; i < 4u; ++i)
+        {
+            if (!word.bytes[i] || !word.offsets[i] || *word.offsets[i] >= bytes.size() ||
+                to_ea(*word.offsets[i]) != word.ea + i ||
+                bytes[static_cast<std::size_t>(*word.offsets[i])] != *word.bytes[i])
+            {
+                return std::nullopt;
+            }
+        }
+    }
+    const auto inventory = observe_data_gap_inventory(coverage, bytes);
+    const auto data = observe_data_gap_snapshot(inventory, bytes);
+    if (!data)
+    {
+        return std::nullopt;
+    }
+    ee_ida::s_multichunk_observations result{};
+    result.database = *database;
+    result.frame = *frame;
+    result.data = *data;
+    std::size_t budget = ee_ida::max_plan_rows;
+    for (const auto& candidate : plan.candidates)
+    {
+        auto stack = ee_ida::observe_candidate_stack(coverage, partition, plan.owner,
+            candidate.entry, observe_stack_word, [] { return auto_is_ok(); },
+            std::min(budget, ee_ida::max_stack_observation_words));
+        if (!stack || stack->words.size() > budget)
+        {
+            return std::nullopt;
+        }
+        budget -= stack->words.size();
+        result.stacks.push_back(std::move(*stack));
+    }
+    if (!auto_is_ok())
+    {
+        return std::nullopt;
+    }
+    return result;
+}
+
+void report_multichunk_gate(const ee_ida::s_replacement_plan& plan,
+    const ee_ida::s_owner_coverage& coverage, const ee_ida::s_chunk_partition& partition,
+    std::span<const std::uint8_t> bytes, bool identity_matches)
+{
+    const auto before = observe_multichunk_state(plan, coverage, partition, bytes);
+    const auto after = observe_multichunk_state(plan, coverage, partition, bytes);
+    if (!before || !after)
+    {
+        msg("EE multi-chunk native evidence unavailable; inspection only.\n");
+        return;
+    }
+    const bool supported_metadata = reconstruction_metadata_allowed(after->database);
+    const auto review = ee_ida::review_multichunk_application(plan, coverage, *before, *after,
+        identity_matches, supported_metadata, {},
+        [](unsigned type) { return type == fl_CF || type == fl_CN; });
+    if (!review)
+    {
+        msg("EE multi-chunk native gate: %s; no application.\n",
+            ee_ida::multichunk_gate_name(review.error()));
+    }
+    else
+    {
+        msg("EE multi-chunk scoped native evidence matched; operand and unrelated-state "
+            "qualification and confirmation still required. No application.\n");
+    }
+}
+
+void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32_t selected,
+    std::span<const std::uint8_t> bytes, bool identity_matches)
 {
     auto partition = ee_ida::partition_walk_chunks(plan);
     if (!partition && partition.error() == ee_ida::e_chunk_partition_error::incomplete_walk)
@@ -1544,6 +1677,10 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
                 static_cast<unsigned long long>(total - 128));
         }
     }
+    if (multi)
+    {
+        report_multichunk_gate(plan, *coverage, *partition, bytes, identity_matches);
+    }
     const auto frame_state = observe_frame_inventory(plan.owner);
     if (frame_state)
     {
@@ -1576,37 +1713,7 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
         msg("EE candidate frame scope unavailable.\n");
     }
     const auto stack_state = ee_ida::observe_candidate_stack(*coverage, *partition, plan.owner,
-        selected, [](std::uint64_t owner, std::uint64_t address)
-            -> std::optional<ee_ida::s_stack_word_state>
-        {
-            if (owner >= static_cast<std::uint64_t>(BADADDR) ||
-                address >= static_cast<std::uint64_t>(BADADDR) - 3u)
-            {
-                return std::nullopt;
-            }
-            const auto func_ea = static_cast<ea_t>(owner);
-            const auto ea = static_cast<ea_t>(address);
-            const auto flags = get_flags(ea);
-            insn_t instruction;
-            if (!is_loaded(ea) || !is_code(flags) || get_item_head(ea) != ea ||
-                get_item_size(ea) != 4 || decode_insn(&instruction, ea) != 4)
-            {
-                return std::nullopt;
-            }
-            ee_ida::s_stack_word_state state{};
-            state.before = static_cast<std::int64_t>(get_func_spd(func_ea, ea));
-            state.effective = static_cast<std::int64_t>(get_func_effective_spd(func_ea, ea));
-            state.change = static_cast<std::int64_t>(get_func_sp_delta(func_ea, ea));
-            static_assert(UA_MAXOP <= 64);
-            for (int i = 0; i < UA_MAXOP; ++i)
-            {
-                if (is_stkvar(flags, i))
-                {
-                    state.marked_operands |= std::uint64_t{1} << i;
-                }
-            }
-            return state;
-        }, [] { return auto_is_ok(); });
+        selected, observe_stack_word, [] { return auto_is_ok(); });
     if (!stack_state)
     {
         msg("EE candidate stack observations refused (%d).\n", static_cast<int>(stack_state.error()));
@@ -1962,7 +2069,7 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));
             const auto& row = plan->candidates.at(index);
-            report_candidate_chunks(*plan, row.entry);
+            report_candidate_chunks(*plan, row.entry, bytes, after && ee_ida::verify_identity(bytes);
             const auto overlap_report = ee_ida::inspect_walk_overlaps(*plan, index);
             if (!overlap_report)
             {

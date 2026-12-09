@@ -20,6 +20,24 @@ enum class e_multichunk_gate
     structural, stale, identity, data, frame, stack, code, reference, primary
 };
 
+inline const char* multichunk_gate_name(e_multichunk_gate value)
+{
+    using enum e_multichunk_gate;
+    switch (value)
+    {
+    case structural: return "structural proposal refused";
+    case stale: return "scoped observations changed";
+    case identity: return "input identity or original ownership differs";
+    case data: return "data preservation scope incomplete or conflicting";
+    case frame: return "existing or unsupported frame/metadata";
+    case stack: return "missing or nonzero stack observations";
+    case code: return "code byte, mapping or ownership mismatch";
+    case reference: return "unsupported crossing reference";
+    case primary: return "explicit shared-tail primary selection required";
+    }
+    return "unknown";
+}
+
 // Pure review; caller must additionally qualify native operand metadata,
 // input identity, original file bytes and all unrelated IDB state. No native
 // mutation is connected to this interface.

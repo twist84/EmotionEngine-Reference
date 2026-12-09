@@ -89,3 +89,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.6.1: inspect exact retained/new entries, private/shared tails and uncovered ranges. Refuse weak/incomplete/competing candidates, existing tails, unverified ownership and unsupported shared regions. Shared primary is undecided. No expanded mutation authorization.
 
 - IDA11.6.2: verify stable scoped observations, explicit shared primary, exact step order, default refusal, stale state and partial failure reporting in synthetic callbacks. Native operation and metadata qualification still required; no new live mutation authorization.
+
+- IDA11.6.3.1: inspect named native gate refusals, original byte mapping checks and stable all-candidate stack/data/frame observations. No automatic primary or multi-chunk mutation.
