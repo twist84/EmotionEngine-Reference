@@ -18,6 +18,23 @@ struct s_flow_row
     analysis::e_ee_boundary boundary_kind = analysis::e_ee_boundary::missing;
 };
 
+struct s_walk_edge
+{
+    std::uint32_t target = 0;
+    analysis::e_ee_edge kind = analysis::e_ee_edge::linear;
+    bool executes_delay = false, traversed = false;
+    bool operator==(const s_walk_edge&) const = default;
+};
+
+struct s_walk_control
+{
+    std::uint32_t pc = 0;
+    std::optional<std::uint32_t> delay;
+    bool exact_return = false;
+    std::vector<s_walk_edge> successors;
+    bool operator==(const s_walk_control&) const = default;
+};
+
 struct s_flow_report
 {
     std::vector<s_flow_row> rows;
@@ -27,6 +44,7 @@ struct s_flow_report
     bool relationships_requested = false;
     std::size_t relationship_unobserved = 0;
     std::size_t ordinary = 0, delays = 0;
+    std::vector<s_walk_control> control;
 };
 
 inline const char* boundary_name(analysis::e_ee_boundary value)
@@ -114,6 +132,10 @@ inline std::expected<s_flow_report, analysis::e_ee_flow_error> inspect_candidate
     std::set<std::uint32_t> delay_pcs;
     for (const auto& node : flow->nodes)
     {
+        s_walk_control control{};
+        control.pc = node.pc;
+        control.exact_return = node.boundary == e_ee_boundary::indirect &&
+            node.word == 0x03e00008u;
         std::string edges;
         for (const auto& edge : node.successors)
         {
@@ -121,6 +143,8 @@ inline std::expected<s_flow_report, analysis::e_ee_flow_error> inspect_candidate
             {
                 edges += "; ";
             }
+            control.successors.push_back({edge.target, edge.kind, edge.executes_delay,
+                traversed_ee_edge(edge.kind, policy)});
             edges += edge_name(edge.kind);
             edges += " " + ee::hex_word(edge.target);
             edges += traversed_ee_edge(edge.kind, policy) ? " [walk]" : " [not walked]";
@@ -146,12 +170,16 @@ inline std::expected<s_flow_report, analysis::e_ee_flow_error> inspect_candidate
             if (accepted)
             {
                 delay_pcs.insert(*node.delay_pc);
+                control.delay = node.delay_pc;
             }
             result.rows.push_back({flow_word(file, *node.delay_pc, node.delay_word),
                 accepted ? "delay" : "delay observation", boundary_name(node.boundary),
                 {}, node.pc, accepted, node.boundary});
         }
+        result.control.push_back(std::move(control));
     }
+    std::sort(result.control.begin(), result.control.end(),
+        [](const auto& a, const auto& b) { return a.pc < b.pc; });
     result.delays = delay_pcs.size();
     if (include_relationships)
     {

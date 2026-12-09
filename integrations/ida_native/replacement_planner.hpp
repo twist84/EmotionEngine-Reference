@@ -25,6 +25,7 @@ struct s_replacement_range
     std::set<std::uint64_t> observed_chunks;
     std::vector<std::uint32_t> members;
     std::vector<s_walk_member> member_observations;
+    std::vector<s_walk_control> control;
     std::size_t ordinary = 0, delays = 0, rejected_delays = 0;
     std::size_t incomplete = 0, indirect_exits = 0, unverified = 0;
     std::size_t non_code = 0, data = 0, other_owner = 0, outside_chunk = 0;
@@ -121,6 +122,13 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
         {
             return std::unexpected(analysis::e_discovery_error::work_limit);
         }
+        if (report->control.size() > report->rows.size() ||
+            std::any_of(report->control.begin(), report->control.end(),
+                [](const auto& node) { return node.successors.size() > 3u; }))
+        {
+            return std::unexpected(analysis::e_discovery_error::work_limit);
+        }
+        row.control = report->control;
         result.observed_rows += report->rows.size();
         std::set<std::uint32_t> ordinary, delays;
         std::map<std::uint32_t, const s_candidate*> members;

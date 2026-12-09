@@ -13,6 +13,7 @@
 #include "reconstruction_application.hpp"
 #include "reconstruction_preservation.hpp"
 #include "overlap_browser.hpp"
+#include "overlap_shape.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -1285,6 +1286,25 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                         static_cast<int>(peer.peer_contains_selected_entry),
                         static_cast<int>(peer.peer_incomplete),
                         static_cast<unsigned long long>(peer.omitted_runs));
+                    const auto peer_candidate = std::find_if(plan->candidates.begin(),
+                        plan->candidates.end(), [&](const auto& candidate)
+                        {
+                            return candidate.entry == peer.entry;
+                        });
+                    if (peer_candidate != plan->candidates.end())
+                    {
+                        const auto shape = ee_ida::classify_overlap_shape(row, *peer_candidate);
+                        msg("    shape: %s; common ordinary=%llu common returns=%llu "
+                            "ingress selected/peer=%llu/%llu containment selected/peer=%d/%d. "
+                            "Structural evidence only.\n",
+                            ee_ida::overlap_shape_name(shape.kind),
+                            static_cast<unsigned long long>(shape.common_ordinary),
+                            static_cast<unsigned long long>(shape.common_returns),
+                            static_cast<unsigned long long>(shape.selected_ingress),
+                            static_cast<unsigned long long>(shape.peer_ingress),
+                            static_cast<int>(shape.selected_contains_peer_walk),
+                            static_cast<int>(shape.peer_contains_selected_walk));
+                    }
                     for (const auto& run : peer.runs)
                     {
                         msg("    common ELF [%llX, %llX) %s / %s",

@@ -63,3 +63,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA version/OS/DPI; ELF digest; scenario; pre-review counts; selected outcome (refused/cancelled/applied/partial); immediate verification; post-auto-analysis verification; reopen result; unexpected changes. Until observed, each result is pending.
 
 - IDA11.1: select a candidate with overlapping walks; compare exact common linked/IDB ranges, ordinary/delay membership and entry containment against both walks. Record incomplete peers and omitted runs. No new mutation authorization.
+
+- IDA11.2: inspect selected/peer overlap shape and ingress, exact return and containment counts; distinguish observed ordinary-entry reachability from a common closed exit region. Verify no ownership inferred from address order and no new application eligibility.

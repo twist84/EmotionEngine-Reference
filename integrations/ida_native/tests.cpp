@@ -13,6 +13,7 @@
 #include "reconstruction_application.hpp"
 #include "reconstruction_preservation.hpp"
 #include "overlap_browser.hpp"
+#include "overlap_shape.hpp"
 
 #include <array>
 #include <iostream>
@@ -1204,5 +1205,72 @@ int main()
         }
     }
     std::cout << "Exact shared-PC overlap, role, mapping and report-limit controls passed\n";
+    {
+        using edge_kind = ee_ida::analysis::e_ee_edge;
+        using shape_kind = ee_ida::e_overlap_shape;
+        const auto make_exit_walk = [](std::uint32_t entry_pc)
+        {
+            ee_ida::s_replacement_range candidate{};
+            candidate.entry = entry_pc;
+            candidate.members = {entry_pc, entry_pc + 4u, 0x1100, 0x1104, 0x1108};
+            for (const auto pc : candidate.members)
+            {
+                const bool is_delay = pc == entry_pc + 4u || pc == 0x1108;
+                candidate.member_observations.push_back({pc, !is_delay, is_delay, pc + 0x8000u});
+            }
+            candidate.control = {
+                {entry_pc, entry_pc + 4u, false, {{0x1100, edge_kind::taken, true, true}}},
+                {0x1100, {}, false, {{0x1104, edge_kind::linear, false, true}}},
+                {0x1104, 0x1108, true, {}}
+            };
+            return candidate;
+        };
+        const auto first_walk = make_exit_walk(0x1000);
+        const auto second_walk = make_exit_walk(0x1040);
+        const auto shared_exit = ee_ida::classify_overlap_shape(first_walk, second_walk);
+        if (shared_exit.kind != shape_kind::shared_exit_region || shared_exit.common_ordinary != 2 ||
+            shared_exit.common_returns != 1 || shared_exit.selected_ingress != 1 ||
+            shared_exit.peer_ingress != 1)
+        {
+            return 90;
+        }
+        auto alternate_walk = second_walk;
+        alternate_walk.entry = 0x1100;
+        alternate_walk.members.erase(alternate_walk.members.begin(), alternate_walk.members.begin() + 2);
+        alternate_walk.member_observations.erase(alternate_walk.member_observations.begin(),
+            alternate_walk.member_observations.begin() + 2);
+        alternate_walk.control.erase(alternate_walk.control.begin());
+        const auto alternate_shape = ee_ida::classify_overlap_shape(first_walk, alternate_walk);
+        if (alternate_shape.kind != shape_kind::selected_reaches_peer ||
+            !alternate_shape.selected_contains_peer_walk ||
+            ee_ida::classify_overlap_shape(alternate_walk, first_walk).kind != shape_kind::peer_reaches_selected)
+        {
+            return 91;
+        }
+        auto conflicting_walk = second_walk;
+        conflicting_walk.member_observations.back().mapped = 0xa000;
+        if (ee_ida::classify_overlap_shape(first_walk, conflicting_walk).kind != shape_kind::conflicting)
+        {
+            return 92;
+        }
+        auto incomplete_control = second_walk;
+        incomplete_control.control.pop_back();
+        if (ee_ida::classify_overlap_shape(first_walk, incomplete_control).kind != shape_kind::incomplete)
+        {
+            return 93;
+        }
+        auto cyclic_left = first_walk;
+        auto cyclic_right = second_walk;
+        for (auto* candidate : {&cyclic_left, &cyclic_right})
+        {
+            candidate->control.back().exact_return = false;
+            candidate->control.back().successors = {{0x1100, edge_kind::taken, true, true}};
+        }
+        if (ee_ida::classify_overlap_shape(cyclic_left, cyclic_right).kind != shape_kind::unresolved)
+        {
+            return 94;
+        }
+    }
+    std::cout << "Structured shared-exit and alternate-entry evidence controls passed\n";
     return 0;
 }
