@@ -39,8 +39,7 @@ Open a little-endian MIPS ELF in IDA, invoke **Edit > Plugins > Emotion
 Engine Reference: discovery**, and select the original linked ELF. The
 chooser shows linked virtual address, IDB navigation address, retain/withhold/
 conflict disposition, independent discovery counts, pointer flow, selector
-and reference disassembly. Filter or sort using the chooser; select a row
-to navigate. Rows lacking matching initialized file-backed bytes are not
+and reference disassembly. Filter or sort using the chooser; select a row to choose Navigate or Inspect flow. Inspect flow opens a separate searchable list of ordinary words and delay observations, with boundary, raw word, parent, successors, nontraversed call targets, provisional return continuations and indirect hints. A 256-node bounded walk refuses rather than showing partial results on exhaustion. Optional shared-membership analysis runs the library's bounded relationship pass across all retained entries, logging shared ordinary/delay counts, incoming/outgoing candidate relations and provisional direct/indirect thunk evidence. It can independently refuse without suppressing a successful single-entry report. Rows lacking matching initialized file-backed bytes are not
 navigable. A rebased IDB is mapped by file offsets, not assumed image base.
 
 The IDB relation, function start, chunk start and item type columns show current database observations independently of reference dispositions. Before scanning, the complete selected ELF must match the size and SHA-256 stored by the IDB loader. Missing (including all-zero) digest, wrong size or different digest refuses the scan; no override. This does not imply that the database bytes or all mappings are unchanged. Each navigated word is still checked independently.
@@ -51,7 +50,7 @@ bounded (64 MiB file, 100000 candidate budget and library default work
 limits), synchronous and main-thread only. Cancellation is available before
 the scan; the bounded scan itself is not interruptible. All evidence is
 provisional. Matching original file identity and individual mapped words do not prove function ownership or whole-IDB identity. No guest execution or live debugger
-memory. Per-entry CFG view, explicit preview/apply
+memory. Explicit preview/apply
 actions, cross-build imports, and live IDA runtime qualification remain
 future work. SDK build and synthetic adapter tests are distinct from live IDA.
 

@@ -1,4 +1,4 @@
-#include "candidate_browser.hpp"
+#include "flow_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -144,5 +144,58 @@ int main()
         return 8;
     }
     std::cout << "SHA-256 known-answer, ELF identity and database relationship controls passed\n";
+    const auto file = ee_ida::ee::elf::c_file::open(bytes);
+    if (!file)
+    {
+        return 9;
+    }
+    const auto flow = ee_ida::inspect_candidate(*file, 0x1000, *scan, true);
+    if (!flow || flow->ordinary != 2 || flow->delays != 2 || flow->rows.size() != 4 ||
+        !flow->relationship || flow->relationship_error ||
+        flow->relationship->ordinary != 2 || flow->relationship->delays != 2 ||
+        flow->rows.front().edges.find("call target") == std::string::npos ||
+        flow->rows.front().edges.find("[not walked]") == std::string::npos ||
+        flow->rows.front().edges.find("possible return") == std::string::npos ||
+        !flow->rows[1].accepted_delay || flow->rows[1].parent != 0x1000 ||
+        flow->rows[1].candidate.evidence.file_offset != 260)
+    {
+        return 10;
+    }
+    const auto limited = ee_ida::inspect_candidate(*file, 0x1000, *scan, false, 1);
+    const auto budget = ee_ida::inspect_candidate(*file, 0x1000, *scan, false, 256, 1);
+    if (limited || limited.error() != ee_ida::analysis::e_ee_flow_error::node_limit ||
+        budget || budget.error() != ee_ida::analysis::e_ee_flow_error::mapping_limit ||
+        ee_ida::inspect_candidate(*file, 0x1010, *scan, false))
+    {
+        return 11;
+    }
+    auto thunk_bytes = bytes;
+    put(thunk_bytes, 256, 0x08000402); // J 0x1008
+    const auto thunk_file = ee_ida::ee::elf::c_file::open(thunk_bytes);
+    const auto thunk_scan = ee_ida::scan(thunk_bytes);
+    if (!thunk_file || !thunk_scan)
+    {
+        return 12;
+    }
+    const auto thunk = ee_ida::inspect_candidate(*thunk_file, 0x1000, *thunk_scan, true);
+    if (!thunk || !thunk->relationship || thunk->relationship->thunk_transfer != 0x1000 ||
+        thunk->relationship->thunk_target != 0x1008 || thunk->relationship->thunk_indirect)
+    {
+        return 13;
+    }
+    auto complex_bytes = bytes;
+    put(complex_bytes, 260, 0x08000402);
+    const auto complex_file = ee_ida::ee::elf::c_file::open(complex_bytes);
+    if (!complex_file)
+    {
+        return 14;
+    }
+    const auto complex = ee_ida::inspect_candidate(*complex_file, 0x1000, *scan, false);
+    if (!complex || complex->rows.size() != 2 || complex->delays != 0 ||
+        complex->rows[1].accepted_delay || complex->rows[1].membership != "delay observation")
+    {
+        return 15;
+    }
+    std::cout << "Bounded flow, call/return, delay, thunk and refusal controls passed\n";
     return 0;
 }

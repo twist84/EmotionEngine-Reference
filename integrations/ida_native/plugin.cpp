@@ -1,4 +1,4 @@
-#include "candidate_browser.hpp"
+#include "flow_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -160,9 +160,156 @@ public:
         return address ? static_cast<ea_t>(*address) : BADADDR;
     }
 
+    const ee_ida::s_scan& scan() const
+    {
+        return m_scan;
+    }
+
 private:
     ee_ida::s_scan m_scan;
 };
+
+constexpr int flow_widths[] = {12, 16, 22, 18, 12, 12, 36, 72};
+constexpr const char* flow_headers[] =
+{
+    "ELF PC", "IDB EA", "Membership", "Boundary", "Delay parent", "Word",
+    "Reference instruction", "Successors / hints"
+};
+
+class c_flow_chooser final : public chooser_t
+{
+public:
+    explicit c_flow_chooser(const ee_ida::s_flow_report& report)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 8, flow_widths, flow_headers,
+            "Emotion Engine: candidate control flow"), m_report(report)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_report.rows.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& row = m_report.rows.at(n);
+        const auto& evidence = row.candidate.evidence;
+        out->resize(8);
+        (*out)[0].sprnt("%08X", static_cast<unsigned>(evidence.address));
+        const auto ea = mapped(row.candidate);
+        (*out)[1] = "unverified";
+        if (ea)
+        {
+            (*out)[1].sprnt("%llX", static_cast<unsigned long long>(*ea));
+        }
+        (*out)[2] = row.membership.c_str();
+        (*out)[3] = row.boundary.c_str();
+        (*out)[4] = "";
+        if (row.parent)
+        {
+            (*out)[4].sprnt("%08X", static_cast<unsigned>(*row.parent));
+        }
+        (*out)[5] = "";
+        if (evidence.first_word)
+        {
+            (*out)[5].sprnt("%08X", static_cast<unsigned>(*evidence.first_word));
+        }
+        (*out)[6] = row.candidate.instruction.c_str();
+        (*out)[7] = row.edges.c_str();
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+    ea_t idaapi get_ea(size_t n) const override
+    {
+        const auto address = mapped(m_report.rows.at(n).candidate);
+        return address ? static_cast<ea_t>(*address) : BADADDR;
+    }
+
+private:
+    const ee_ida::s_flow_report& m_report;
+};
+
+void show_flow(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan,
+    std::uint32_t entry)
+{
+    const auto file = ee_ida::ee::elf::c_file::open(bytes);
+    if (!file)
+    {
+        warning("Original ELF snapshot cannot be parsed.");
+        return;
+    }
+    const int shared = ask_yn(ASKBTN_NO,
+        "Also compute bounded shared memberships across all retained candidates? "
+        "This may take longer than a single flow inspection.");
+    if (shared == ASKBTN_CANCEL)
+    {
+        return;
+    }
+    const auto report = ee_ida::inspect_candidate(*file, entry, scan, shared == ASKBTN_YES);
+    if (!report)
+    {
+        warning("Candidate control-flow inspection refused (%d). No partial walk.",
+            static_cast<int>(report.error()));
+        return;
+    }
+    msg("EE flow %08X: %llu ordinary PCs, %llu accepted delay PCs. "
+        "Provisional walks, not function ownership.\n",
+        static_cast<unsigned>(entry), static_cast<unsigned long long>(report->ordinary),
+        static_cast<unsigned long long>(report->delays));
+    if (report->relationship)
+    {
+        const auto& walk = *report->relationship;
+        msg("Shared ordinary=%llu, shared delay=%llu; candidate entry relationships=%llu.\n",
+            static_cast<unsigned long long>(walk.shared_ordinary),
+            static_cast<unsigned long long>(walk.shared_delays),
+            static_cast<unsigned long long>(report->related_entries.size()));
+        if (walk.thunk_transfer)
+        {
+            msg("Provisional %s thunk transfer at %08X.\n",
+                walk.thunk_indirect ? "indirect" : "direct",
+                static_cast<unsigned>(*walk.thunk_transfer));
+        }
+        if (walk.thunk_target)
+        {
+            msg("Thunk mapped target hint: %08X\n", static_cast<unsigned>(*walk.thunk_target));
+        }
+        if (walk.thunk_slot)
+        {
+            msg("Thunk linked slot: %08X\n", static_cast<unsigned>(*walk.thunk_slot));
+        }
+        if (walk.thunk_linked_raw)
+        {
+            msg("Thunk linked raw word: %08X\n", static_cast<unsigned>(*walk.thunk_linked_raw));
+        }
+        if (walk.thunk_linked_target)
+        {
+            msg("Thunk linked target hint: %08X\n", static_cast<unsigned>(*walk.thunk_linked_target));
+        }
+    }
+    else if (report->relationships_requested)
+    {
+        msg("Shared memberships unavailable: candidate not retained or relationship budget refused.\n");
+    }
+    for (const auto& relation : report->related_entries)
+    {
+        msg("Candidate relation %08X -> %08X (%s).\n", static_cast<unsigned>(relation.from),
+            static_cast<unsigned>(relation.to),
+            relation.kind == ee_ida::analysis::e_entry_relation::ordinary_entry ? "ordinary" : "delay");
+    }
+    c_flow_chooser chooser(*report);
+    const auto row = chooser.choose();
+    if (row >= 0 && static_cast<size_t>(row) < chooser.get_count())
+    {
+        const auto ea = chooser.get_ea(static_cast<size_t>(row));
+        if (ea != BADADDR)
+        {
+            jumpto(ea);
+        }
+    }
+}
 
 std::vector<std::uint8_t> read_file(const char* path)
 {
@@ -265,7 +412,19 @@ public:
             const auto row = chooser.choose();
             if (row >= 0 && static_cast<size_t>(row) < chooser.get_count())
             {
-                const auto address = chooser.get_ea(static_cast<size_t>(row));
+                const auto index = static_cast<size_t>(row);
+                const int action = ask_buttons("Inspect flow", "Navigate", "Cancel",
+                    ASKBTN_YES, "Selected provisional entry. Choose an inspection action.");
+                if (action == ASKBTN_YES)
+                {
+                    show_flow(bytes, chooser.scan(), chooser.scan().rows.at(index).evidence.address);
+                    return true;
+                }
+                if (action != ASKBTN_NO)
+                {
+                    return true;
+                }
+                const auto address = chooser.get_ea(index);
                 if (address != BADADDR)
                 {
                     jumpto(address);
