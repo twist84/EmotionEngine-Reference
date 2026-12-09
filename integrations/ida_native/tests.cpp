@@ -10,6 +10,7 @@
 #include "owner_metadata.hpp"
 #include "reconstruction_snapshot.hpp"
 #include "reconstruction_review.hpp"
+#include "reconstruction_application.hpp"
 
 #include <array>
 #include <iostream>
@@ -834,17 +835,17 @@ int main()
     partition_plan.code_bytes = 16;
     for (unsigned i = 0; i < 2; ++i)
     {
-        ee_ida::s_replacement_range row{};
-        row.entry = 0x1000 + i * 8u;
-        row.idb_entry = 0x9000 + i * 8u;
-        row.linked_ranges.push_back({row.entry, row.entry + 8u});
-        row.mapped_ranges.push_back({*row.idb_entry, *row.idb_entry + 8u});
-        row.members = {row.entry, row.entry + 4u};
-        row.ordinary = 1;
-        row.delays = 1;
-        row.corroborated = true;
-        row.exact_return = true;
-        partition_plan.candidates.push_back(row);
+        ee_ida::s_replacement_range partition_candidate{};
+        partition_candidate.entry = 0x1000 + i * 8u;
+        partition_candidate.idb_entry = 0x9000 + i * 8u;
+        partition_candidate.linked_ranges.push_back({partition_candidate.entry, partition_candidate.entry + 8u});
+        partition_candidate.mapped_ranges.push_back({*partition_candidate.idb_entry, *partition_candidate.idb_entry + 8u});
+        partition_candidate.members = {partition_candidate.entry, partition_candidate.entry + 4u};
+        partition_candidate.ordinary = 1;
+        partition_candidate.delays = 1;
+        partition_candidate.corroborated = true;
+        partition_candidate.exact_return = true;
+        partition_plan.candidates.push_back(partition_candidate);
     }
     ee_ida::s_reconstruction_snapshot partition_snapshot{};
     partition_snapshot.owner = 0x9000;
@@ -904,5 +905,79 @@ int main()
         return 66;
     }
     std::cout << "Conservative reconstruction partition and refusal controls passed\n";
+    const auto application_review = assess(partition_plan, partition_snapshot);
+    using e_application_status = ee_ida::e_application_status;
+    const auto simulate_application = [&](bool confirmed, bool fresh, int failure)
+    {
+        std::vector<ee_ida::s_idb_range> simulated{{0x9000, 0x9010}};
+        unsigned mutation_calls = 0;
+        const auto shrink_original = [&](ee_ida::s_idb_range range)
+        {
+            ++mutation_calls;
+            simulated.front() = range;
+            return failure != 1;
+        };
+        const auto is_unoccupied = [&](ee_ida::s_idb_range range)
+        {
+            return failure != 3 && std::none_of(simulated.begin(), simulated.end(),
+                [&](const auto& existing)
+                {
+                    return existing.begin < range.end && range.begin < existing.end;
+                });
+        };
+        const auto create_range = [&](ee_ida::s_idb_range range)
+        {
+            ++mutation_calls;
+            simulated.push_back(range);
+            return failure != 4;
+        };
+        const auto verify_range = [&](ee_ida::s_idb_range range)
+        {
+            return !(failure == 2 && range.begin == 0x9000) &&
+                !(failure == 5 && range.begin == 0x9008) &&
+                std::find(simulated.begin(), simulated.end(), range) != simulated.end();
+        };
+        const auto verify_all = [&](const auto& ranges)
+        {
+            return failure != 6 && ranges == simulated;
+        };
+        const auto applied = ee_ida::apply_reviewed_partition(application_review,
+            partition_plan.entry_chunk, confirmed, [&] { return fresh; },
+            shrink_original, is_unoccupied, create_range, verify_range, verify_all);
+        return std::pair{applied, mutation_calls};
+    };
+    const auto [application_success, success_calls] = simulate_application(true, true, 0);
+    if (application_success.status != e_application_status::complete ||
+        application_success.verified_ranges != 2 || success_calls != 2 ||
+        !application_success.mutation_attempted || application_success.failed_range)
+    {
+        return 67;
+    }
+    const auto [application_cancel, cancel_calls] = simulate_application(false, true, 0);
+    const auto [application_stale, stale_calls] = simulate_application(true, false, 0);
+    if (application_cancel.status != e_application_status::refused || cancel_calls != 0 ||
+        application_stale.status != e_application_status::stale || stale_calls != 0 ||
+        application_cancel.mutation_attempted || application_stale.mutation_attempted)
+    {
+        return 68;
+    }
+    constexpr std::array failure_statuses{e_application_status::shrink_failed,
+        e_application_status::shrink_unverified, e_application_status::occupied,
+        e_application_status::create_failed, e_application_status::create_unverified,
+        e_application_status::final_unverified};
+    for (std::size_t i = 0; i < failure_statuses.size(); ++i)
+    {
+        const auto [application_failure, failure_calls] =
+            simulate_application(true, true, static_cast<int>(i + 1u));
+        if (application_failure.status != failure_statuses[i] ||
+            !application_failure.mutation_attempted ||
+            failure_calls != (i < 3u ? 1u : 2u) ||
+            application_failure.verified_ranges != (i < 2u ? 0u : i < 5u ? 1u : 2u) ||
+            application_failure.failed_range.has_value() != (i != 5u))
+        {
+            return 69;
+        }
+    }
+    std::cout << "Reconstruction application ordering, cancellation and partial-failure controls passed\n";
     return 0;
 }

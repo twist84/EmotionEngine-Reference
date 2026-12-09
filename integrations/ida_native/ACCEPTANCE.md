@@ -40,3 +40,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.3.4: compare unchanged scoped observations and changed names/bytes/references/chunks across a preview; verify incomplete captures are explicitly read-only. Live mutation remains unqualified.
 
 - IDA10.3.5: confirm exact exclusive partitions receive a reviewable proposal, while gaps, overlap, shared chunks, changed bytes, invalid code heads and non-call boundary references refuse. No application action yet.
+
+- IDA10.4.1: simulated callback application must shorten the original in place, check each subsequent range, stop at the first failure, and report attempted mutations and verified ranges; no rollback or live SDK mutation implied.
