@@ -3532,8 +3532,8 @@ public:
         const auto* processor = get_ph();
         if (processor != nullptr && processor->id == PLFM_MIPS)
         {
-            m_processor_hook = hook_event_listener(HT_IDP, &m_processor_listener, &PLUGIN);
-            m_database_hook = hook_event_listener(HT_IDB, &m_database_listener, &PLUGIN);
+            m_processor_hook = hook_event_listener(HT_IDP, &m_processor_listener);
+            m_database_hook = hook_event_listener(HT_IDB, &m_database_listener);
             if (m_processor_hook && m_database_hook)
             {
                 m_trace.record(ee_ida::e_analysis_event::attached);
