@@ -69,6 +69,21 @@ navigable. A rebased IDB is mapped by file offsets, not assumed image base.
 
 The IDB relation, function start, chunk start and item type columns show current database observations independently of reference dispositions. Before scanning, the complete selected ELF must match the size and SHA-256 stored by the IDB loader. Missing (including all-zero) digest, wrong size or different digest refuses the scan; no override. This does not imply that the database bytes or all mappings are unchanged. Each navigated word is still checked independently.
 
+### Function boundary reconciliation (IDA10.1, read-only)
+
+From ELF analysis select Entry and boundary views, then Function boundary
+reconciliation. The bounded inventory groups retained, byte-verified
+candidate entries by observed IDA function start. Groups with interior
+entries are sorted by corroborated interior count (ELF entry, symbol,
+direct call or frame evidence), then total interior count. The displayed
+entry chunk extent is not the total size of a function with tails. Select
+an owner, then a candidate to inspect its bounded walk with per-word
+current owner, chunk and item classification. Unverified, unowned,
+chunk-only and excluded entries are separately counted. A shared tail may
+have other owners not represented by the current owner query. This is
+diagnostic evidence, not a split plan or proof of distinct functions.
+No function or instruction modification is performed by this view.
+
 ### Indirect evidence (read-only)
 
 After input identity verification choose **Other ELF views**, then **Indirect evidence**. The bounded scan uses the reference's linked-load and

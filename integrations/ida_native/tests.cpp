@@ -4,6 +4,7 @@
 #include "reference_browser.hpp"
 #include "comparison_browser.hpp"
 #include "action_dialog.hpp"
+#include "boundary_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -526,6 +527,72 @@ int main()
     {
         return 43;
     }
-    std::cout << "All nine action forms preserve full labels and cancellation semantics\n";
+    std::cout << "All action forms preserve full labels and cancellation semantics\n";
+    ee_ida::s_scan boundary_scan{};
+    for (unsigned i = 0; i < 7; ++i)
+    {
+        auto candidate = scan->rows.front();
+        candidate.evidence.address = 0x1000u + i * 4u;
+        candidate.evidence.disposition = ee_ida::analysis::e_entry_disposition::retain_candidate;
+        candidate.evidence.elf_entries = i == 1 ? 1u : 0u;
+        candidate.evidence.symbols = 0;
+        candidate.evidence.calls = 0;
+        candidate.evidence.frames = 0;
+        boundary_scan.rows.push_back(candidate);
+    }
+    const auto fake_observe = [](const ee_ida::s_candidate& candidate)
+    {
+        using ee_ida::e_database_item;
+        const auto pc = candidate.evidence.address;
+        const auto ea = std::uint64_t{pc} + 0x8000;
+        if (pc == 0x1018)
+        {
+            return ee_ida::s_database_observation{};
+        }
+        if (pc == 0x1014)
+        {
+            return ee_ida::observe_database(ea, {}, 0x9014, e_database_item::data);
+        }
+        if (pc == 0x1010)
+        {
+            return ee_ida::observe_database(ea, {}, {}, e_database_item::unknown);
+        }
+        const std::uint64_t owner = pc == 0x100c ? 0x8f00 : 0x9000;
+        return ee_ida::observe_database(ea, owner, owner, e_database_item::code);
+    };
+    const auto inventory_result = ee_ida::inspect_boundaries(boundary_scan, fake_observe);
+    if (!inventory_result || inventory_result->retained != 7 ||
+        inventory_result->owned != 4 || inventory_result->interior != 3 ||
+        inventory_result->unverified != 1 || inventory_result->chunk_only != 1 ||
+        inventory_result->unowned != 1 || inventory_result->groups.size() != 2 ||
+        inventory_result->groups.front().owner != 0x9000 ||
+        inventory_result->groups.front().entry != 1 ||
+        inventory_result->groups.front().interior != 2 ||
+        inventory_result->groups.front().corroborated_interior != 1 ||
+        ee_ida::inspect_boundaries(boundary_scan, fake_observe, 6))
+    {
+        return 44;
+    }
+    ee_ida::s_flow_report ownership_flow{};
+    for (const auto& candidate : boundary_scan.rows)
+    {
+        ee_ida::s_flow_row member{};
+        member.candidate = candidate;
+        ownership_flow.rows.push_back(member);
+    }
+    ownership_flow.rows.push_back(ownership_flow.rows.front());
+    auto rejected = ownership_flow.rows.front();
+    rejected.parent = 0x1000;
+    rejected.accepted_delay = false;
+    ownership_flow.rows.push_back(rejected);
+    const auto ownership = ee_ida::inspect_walk_ownership(ownership_flow, 0x9000, fake_observe);
+    if (ownership.same_owner != 3 || ownership.other_owner != 1 ||
+        ownership.unowned != 1 || ownership.chunk_only != 1 ||
+        ownership.unverified != 1 || ownership.non_code != 2 ||
+        ownership.delay_observations != 1)
+    {
+        return 45;
+    }
+    std::cout << "Boundary grouping, rebased ownership, deduplication and limit controls passed\n";
     return 0;
 }

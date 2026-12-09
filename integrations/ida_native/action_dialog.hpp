@@ -12,7 +12,7 @@ namespace ee_ida
 enum class e_action_dialog
 {
     operation, reference_view, elf_view, other_elf_view, entry_action,
-    indirect_navigation, instruction_domain, vu_unit, reference_kind
+    indirect_navigation, instruction_domain, vu_unit, reference_kind, entry_views
 };
 
 struct s_action_dialog
@@ -21,13 +21,13 @@ struct s_action_dialog
     bool cancel_default = false;
 };
 
-inline constexpr std::array<s_action_dialog, 9> action_dialogs{{
+inline constexpr std::array<s_action_dialog, 10> action_dialogs{{
     {"Emotion Engine Reference", "Choose a reference operation.",
         "ELF analysis", "Reference views"},
     {"Reference views", "Choose a reference view.",
         "Inspect instructions", "Hardware / ABI"},
     {"ELF analysis", "Select a reference analysis view.",
-        "Entry candidates", "Other ELF views"},
+        "Entry and boundary views", "Other ELF views"},
     {"Other ELF views", "Choose a linked ELF analysis view.",
         "Indirect evidence", "Cross-build matches"},
     {"Entry candidate", "Selected provisional entry. Choose an inspection action.",
@@ -40,7 +40,9 @@ inline constexpr std::array<s_action_dialog, 9> action_dialogs{{
     {"VU micro-memory", "Select VU micro-memory unit.",
         "VU0", "VU1"},
     {"Reference metadata", "Select source-scoped metadata. No hardware access or IDB changes.",
-        "Hardware", "ABI"}
+        "Hardware", "ABI"},
+    {"Entry and boundary views", "Select a read-only inventory or entry candidate browser.",
+        "Entry candidates", "Function boundary reconciliation"}
 }};
 
 inline const s_action_dialog& action_dialog(e_action_dialog dialog)

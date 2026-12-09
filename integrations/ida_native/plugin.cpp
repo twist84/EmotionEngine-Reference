@@ -4,6 +4,7 @@
 #include "reference_browser.hpp"
 #include "comparison_browser.hpp"
 #include "action_dialog.hpp"
+#include "boundary_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -191,18 +192,18 @@ private:
     ee_ida::s_scan m_scan;
 };
 
-constexpr int flow_widths[] = {12, 16, 22, 18, 12, 12, 36, 72};
+constexpr int flow_widths[] = {12, 16, 22, 18, 12, 12, 36, 72, 16, 16, 14};
 constexpr const char* flow_headers[] =
 {
     "ELF PC", "IDB EA", "Membership", "Boundary", "Delay parent", "Word",
-    "Reference instruction", "Successors / hints"
+    "Reference instruction", "Successors / hints", "IDB owner", "IDB chunk", "IDB item"
 };
 
 class c_flow_chooser final : public chooser_t
 {
 public:
     explicit c_flow_chooser(const ee_ida::s_flow_report& report)
-        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 8, flow_widths, flow_headers,
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 11, flow_widths, flow_headers,
             "Emotion Engine: candidate control flow"), m_report(report)
     {
     }
@@ -216,7 +217,7 @@ public:
     {
         const auto& row = m_report.rows.at(n);
         const auto& evidence = row.candidate.evidence;
-        out->resize(8);
+        out->resize(11);
         (*out)[0].sprnt("%08X", static_cast<unsigned>(evidence.address));
         const auto ea = mapped(row.candidate);
         (*out)[1] = "unverified";
@@ -238,6 +239,18 @@ public:
         }
         (*out)[6] = row.candidate.instruction.c_str();
         (*out)[7] = row.edges.c_str();
+        const auto db = observe(row.candidate);
+        (*out)[8] = "";
+        (*out)[9] = "";
+        if (db.function)
+        {
+            (*out)[8].sprnt("%llX", static_cast<unsigned long long>(*db.function));
+        }
+        if (db.chunk)
+        {
+            (*out)[9].sprnt("%llX", static_cast<unsigned long long>(*db.chunk));
+        }
+        (*out)[10] = ee_ida::item_name(db.item);
         if (icon != nullptr)
         {
             *icon = -1;
@@ -253,6 +266,147 @@ public:
 private:
     const ee_ida::s_flow_report& m_report;
 };
+
+constexpr int boundary_widths[] = {16, 16, 16, 14, 16, 24};
+constexpr const char* boundary_headers[] =
+{
+    "IDA function", "Entry chunk end", "Entry chunk bytes", "At entry",
+    "Interior entries", "Corroborated interior"
+};
+
+class c_boundary_chooser final : public chooser_t
+{
+public:
+    explicit c_boundary_chooser(const ee_ida::s_boundary_inventory& inventory)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 6, boundary_widths, boundary_headers,
+            "Emotion Engine: observed function boundary conflicts"), m_inventory(inventory)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_inventory.groups.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& group = m_inventory.groups.at(n);
+        out->resize(6);
+        (*out)[0].sprnt("%llX", static_cast<unsigned long long>(group.owner));
+        (*out)[1] = "unavailable";
+        (*out)[2] = "";
+        func_entry_info_t info;
+        if (get_func_entry_info(&info, static_cast<ea_t>(group.owner)) &&
+            info.start_ea == group.owner && info.end_ea >= info.start_ea)
+        {
+            (*out)[1].sprnt("%llX", static_cast<unsigned long long>(info.end_ea));
+            (*out)[2].sprnt("%llu", static_cast<unsigned long long>(info.end_ea - info.start_ea));
+        }
+        (*out)[3].sprnt("%llu", static_cast<unsigned long long>(group.entry));
+        (*out)[4].sprnt("%llu", static_cast<unsigned long long>(group.interior));
+        (*out)[5].sprnt("%llu", static_cast<unsigned long long>(group.corroborated_interior));
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+private:
+    const ee_ida::s_boundary_inventory& m_inventory;
+};
+
+void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
+{
+    const auto inventory = ee_ida::inspect_boundaries(scan, observe);
+    if (!inventory)
+    {
+        warning("Boundary inventory budget exceeded; no partial report.");
+        return;
+    }
+    msg("EE boundary inventory: retained=%llu, owned=%llu, interior=%llu, "
+        "unowned=%llu, chunk-only=%llu, unverified=%llu, excluded=%llu, observed owners=%llu. "
+        "These are provisional observations, not distinct functions.\n",
+        static_cast<unsigned long long>(inventory->retained),
+        static_cast<unsigned long long>(inventory->owned),
+        static_cast<unsigned long long>(inventory->interior),
+        static_cast<unsigned long long>(inventory->unowned),
+        static_cast<unsigned long long>(inventory->chunk_only),
+        static_cast<unsigned long long>(inventory->unverified),
+        static_cast<unsigned long long>(inventory->excluded),
+        static_cast<unsigned long long>(inventory->groups.size()));
+    if (inventory->groups.empty())
+    {
+        info("No verified retained interior entries observed in existing IDA functions.");
+        return;
+    }
+    c_boundary_chooser owners(*inventory);
+    const auto chosen = owners.choose();
+    if (chosen < 0 || static_cast<size_t>(chosen) >= owners.get_count())
+    {
+        return;
+    }
+    const auto& group = inventory->groups.at(static_cast<size_t>(chosen));
+    ee_ida::s_scan subset{};
+    for (const auto index : group.members)
+    {
+        const auto& candidate = scan.rows.at(index);
+        const auto current = observe(candidate);
+        if (current.function == group.owner)
+        {
+            subset.rows.push_back(candidate);
+        }
+    }
+    if (subset.rows.empty())
+    {
+        warning("Observed ownership changed; repeat the inventory.");
+        return;
+    }
+    c_candidate_chooser candidates(std::move(subset));
+    const auto entry = candidates.choose();
+    if (entry < 0 || static_cast<size_t>(entry) >= candidates.get_count())
+    {
+        return;
+    }
+    const auto& selected = candidates.scan().rows.at(static_cast<size_t>(entry));
+    if (observe(selected).function != group.owner)
+    {
+        warning("Selected ownership changed; repeat the inventory.");
+        return;
+    }
+    const auto file = ee_ida::ee::elf::c_file::open(bytes);
+    if (!file)
+    {
+        warning("Original ELF snapshot cannot be parsed.");
+        return;
+    }
+    const auto flow = ee_ida::inspect_candidate(*file, selected.evidence.address, scan, false);
+    if (!flow)
+    {
+        warning("Selected bounded walk refused (%d). No partial walk.", static_cast<int>(flow.error()));
+        return;
+    }
+    const auto ownership = ee_ida::inspect_walk_ownership(*flow, group.owner, observe);
+    msg("EE walk ownership: same=%llu, other=%llu, unowned=%llu, chunk-only=%llu, "
+        "unverified=%llu, non-code=%llu, rejected delay observations=%llu. "
+        "Shared tails may have additional owners. No database changes.\n",
+        static_cast<unsigned long long>(ownership.same_owner),
+        static_cast<unsigned long long>(ownership.other_owner),
+        static_cast<unsigned long long>(ownership.unowned),
+        static_cast<unsigned long long>(ownership.chunk_only),
+        static_cast<unsigned long long>(ownership.unverified),
+        static_cast<unsigned long long>(ownership.non_code),
+        static_cast<unsigned long long>(ownership.delay_observations));
+    c_flow_chooser chooser(*flow);
+    const auto word = chooser.choose();
+    if (word >= 0 && static_cast<size_t>(word) < chooser.get_count())
+    {
+        const auto ea = chooser.get_ea(static_cast<size_t>(word));
+        if (ea != BADADDR)
+        {
+            jumpto(ea);
+        }
+    }
+}
 
 ee_ida::s_word_state observe_word(const ee_ida::s_candidate& word)
 {
@@ -1106,6 +1260,16 @@ public:
                 return true;
             }
             if (mode != ASKBTN_YES)
+            {
+                return true;
+            }
+            const auto entry_view = choose_action(ee_ida::e_action_dialog::entry_views);
+            if (entry_view == ASKBTN_NO)
+            {
+                show_boundaries(bytes, *result);
+                return true;
+            }
+            if (entry_view != ASKBTN_YES)
             {
                 return true;
             }

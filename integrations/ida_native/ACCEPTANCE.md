@@ -8,7 +8,7 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | MIPS R5900 (Sony Playstation2) little endian | Operation dialog opens regardless of processor variant short name |
 | Big-endian MIPS or non-MIPS | Refused with processor name, family ID and endianness diagnostic |
 | Cancel every dialog | No mutation or crash |
-| All nine operation selection forms at normal and scaled Windows DPI | Full action captions visible on separate radio rows; standard OK/Cancel; select each action and verify routing; Escape never dispatches an action |
+| All operation selection forms at normal and scaled Windows DPI | Full action captions visible on separate radio rows; standard OK/Cancel; select each action and verify routing; Escape never dispatches an action |
 | Correct original ELF | Candidate chooser opens |
 | Wrong ELF / missing digest | Analysis refused |
 | Rebased IDB | File-offset navigation selects correct matching word |
@@ -17,6 +17,7 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | Function creation, No | No function changes |
 | Function creation, Yes on eligible disposable fixture | Exactly requested function bounds, no existing function deletion |
 | Function overlap or data | Creation refused |
+| Boundary reconciliation on oversized function | Interior retained candidates grouped by observed owner; selected walk reports owner/chunk/item; no mutation |
 | Any retained relationship walk omitted due to node limit or empty ordinary membership | Read-only inspection available; creation refused |
 | Indirect view | Invalid slots retained, navigation checks bytes |
 | Instruction view | EE/COP2 and VU literal/pair interpretation; PC independent of IDB address |

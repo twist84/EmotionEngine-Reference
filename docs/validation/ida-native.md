@@ -39,3 +39,5 @@ Status: Build and package accepted; live IDA acceptance pending. The owner must 
 Follow-up workflow-only correction: the previous RPATH/RUNPATH grep expression used double escaping and could miss the prohibited tags. The accepted binaries were independently inspected, so their acceptance is unaffected. The corrected expression uses literal parenthesis character classes; the new workflow run is not yet qualified.
 
 Post-acceptance owner UI report: long custom action captions clipped in live IDA. All nine custom action-button dialogs replaced with native radio groups and standard OK/Cancel. No analysis or mutation-policy changes. Form serialization and return-routing controls added; SDK CI and live layout retest pending.
+
+Dialog fix e0c455d: SDK 48325633065 (Windows 148379825935, Linux 148379826415) passed 1/1 each; standalone 48325632954 job 148379827113 passed 168/168 and 816/816 with both consumers. Live DPI retest outstanding. IDA10.1 adds read-only boundary inventory and bounded ownership walk, with synthetic controls; CI pending.
