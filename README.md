@@ -68,7 +68,7 @@ The next layer includes provisional [COP2 operand data](data/isa/cop2-operands.j
 
 The library also supports local installation and `find_package(EmotionEngineReference 0.1 CONFIG REQUIRED)`. The [consumer documentation](docs/library.md#downstream-package-use) describes the version contract and CMake targets. Standalone inspection tools: `ee-disasm`, `ee-elf`, `ee-hw`, `ee-mwo3`, `ee-toolchain`, `ee-fingerprint`, `ee-data-flow`.
 
-[Optional read-only IDAPython bridge](integrations/ida/README.md) · [Versioned disassembly interchange](docs/interchange.md).
+[Optional native IDA 9.4 plugin](integrations/ida_native/README.md) · [Optional read-only IDAPython bridge](integrations/ida/README.md) · [Versioned disassembly interchange](docs/interchange.md).
 
 ## Current implementation status
 

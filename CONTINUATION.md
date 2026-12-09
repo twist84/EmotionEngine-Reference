@@ -63,3 +63,7 @@ Stop the outgoing-call workstream at scoped acceptance. No additional matching c
 If local Git unavailable, verify exact tracked-source CI archive revision and digest before building. Prefer GCC 14.2/Ninja Release. Recheck legacy parity after shared inspection changes. [Private regression procedure](docs/analysis/sdbz-discovery-regression.md) records existing retail baselines. Never publish proprietary executables, captured code or private address inventories.
 
 No production repository changes, mandatory third-party dependencies, licence selection or upstream submissions.
+
+## Owner-requested native IDA 9.4 plugin
+
+Initial optional native consumer in `integrations/ida_native`, pinned public SDK 9.4.0 SDK.1 2a9143f2. Direct bounded mixed-WAX audit and disassembly, modal chooser, bidirectional file offset/first-word navigation guard. No IDB writes or changes to the library/old IDAPython bridge. Optional SDK build and original synthetic adapter tests pending actual CI; live IDA untested. N7.5/N7.6 remain separate, N8 skipped.

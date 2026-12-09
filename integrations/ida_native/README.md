@@ -1,0 +1,63 @@
+# Emotion Engine Reference — native IDA 9.4 plugin
+
+An optional C++23 consumer of the independent reference library. It is not an
+IDA processor module, loader, debugger plugin or replacement MIPS decoder.
+The existing IDAPython bridge is unchanged.
+
+## Build
+
+Pin the public [IDA SDK 9.4.0 SDK.1](https://github.com/HexRaysSA/ida-sdk/tree/2a9143f2f4abd7f54fe20d1e40fb68391d19c4cb)
+(`IDA_SDK_VERSION == 940`). No earlier SDK compatibility layer.
+
+From a Visual Studio Developer Command Prompt with CMake 3.25+, Ninja and
+a C++23-capable compiler:
+
+```cmd
+git clone --branch v9.4.0-sdk.1 https://github.com/HexRaysSA/ida-sdk.git C:\Dev\ida-sdk-9.4
+set IDASDK=C:\Dev\ida-sdk-9.4
+cmake -S integrations/ida_native -B build-ida -G Ninja -DCMAKE_BUILD_TYPE=Release -DIDABIN=%CD%\build-ida\out
+cmake --build build-ida
+ctest --test-dir build-ida --output-on-failure
+```
+
+Copy only the resulting plugin DLL from `build-ida/out/plugins` into
+`%APPDATA%\Hex-Rays\IDA Pro\plugins` and restart IDA 9.4.
+Linux uses the same configure/build commands with IDASDK set in the shell
+and the resulting SO in the user's IDA plugins directory. No IDA SDK is
+required for the ordinary reference library or its installed package.
+
+SDK-free adapter tests:
+```sh
+cmake -S integrations/ida_native -B build-ida-core -G Ninja -DEE_IDA_BUILD_PLUGIN=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build-ida-core
+ctest --test-dir build-ida-core --output-on-failure
+```
+
+## Usage
+
+Open a little-endian MIPS ELF in IDA, invoke **Edit > Plugins > Emotion
+Engine Reference: discovery**, and select the original linked ELF. The
+chooser shows linked virtual address, IDB navigation address, retain/withhold/
+conflict disposition, independent discovery counts, pointer flow, selector
+and reference disassembly. Filter or sort using the chooser; select a row
+to navigate. Rows lacking matching initialized file-backed bytes are not
+navigable. A rebased IDB is mapped by file offsets, not assumed image base.
+
+This first version does not create functions, rename symbols, change types,
+add cross-references, write comments or patch instructions. The scan is
+bounded (64 MiB file, 100000 candidate budget and library default work
+limits), synchronous and main-thread only. Cancellation is available before
+the scan; the bounded scan itself is not interruptible. All evidence is
+provisional. A matching first word and inverse loader mapping do not
+authenticate the entire original ELF or prove function ownership; the
+operator must select the correct input. No guest execution or live debugger
+memory. Whole-file identity, per-entry CFG view, explicit preview/apply
+actions, cross-build imports, and live IDA runtime qualification remain
+future work. SDK build and synthetic adapter tests are distinct from live IDA.
+
+## SDK contract
+
+The pinned 9.4 SDK's `src/include/pro.h`, `kernwin.hpp`, `loader.hpp`,
+`bytes.hpp`, `nalt.hpp`, `idp.hpp` and out-of-tree CMake documentation
+were reviewed. The SDK is not vendored. No new reference-library API is
+required.

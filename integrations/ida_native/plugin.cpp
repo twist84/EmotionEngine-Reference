@@ -1,0 +1,247 @@
+#include "candidate_browser.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <limits>
+#include <utility>
+
+#include <ida.hpp>
+#include <idp.hpp>
+#include <loader.hpp>
+#include <kernwin.hpp>
+#include <nalt.hpp>
+#include <bytes.hpp>
+
+static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
+
+namespace
+{
+constexpr int widths[] = {12, 16, 24, 10, 10, 10, 10, 10, 12, 22, 22, 48};
+constexpr const char* headers[] =
+{
+    "ELF VA", "IDB EA", "Disposition", "Entry", "Symbols", "Calls", "Frames",
+    "Leaves", "Pointers", "Pointer flow", "Selector", "Reference instruction"
+};
+
+std::optional<std::uint64_t> to_ea(std::uint64_t offset)
+{
+    if (offset > static_cast<std::uint64_t>(std::numeric_limits<qoff64_t>::max()))
+    {
+        return std::nullopt;
+    }
+    const auto address = get_fileregion_ea(static_cast<qoff64_t>(offset));
+    return address == BADADDR ? std::nullopt : std::optional<std::uint64_t>(address);
+}
+
+std::optional<std::uint64_t> to_offset(std::uint64_t address)
+{
+    if (address >= static_cast<std::uint64_t>(BADADDR))
+    {
+        return std::nullopt;
+    }
+    const auto offset = get_fileregion_offset(static_cast<ea_t>(address));
+    return offset < 0 ? std::nullopt : std::optional<std::uint64_t>(offset);
+}
+
+std::optional<std::uint8_t> read_byte(std::uint64_t address)
+{
+    if (address >= static_cast<std::uint64_t>(BADADDR))
+    {
+        return std::nullopt;
+    }
+    const auto ea = static_cast<ea_t>(address);
+    if (!is_loaded(ea) || nbits(ea) != 8)
+    {
+        return std::nullopt;
+    }
+    return get_db_byte(ea);
+}
+
+std::optional<std::uint64_t> mapped(const ee_ida::s_candidate& candidate)
+{
+    return ee_ida::mapped_word(candidate, to_ea, to_offset, read_byte);
+}
+
+class c_candidate_chooser final : public chooser_t
+{
+public:
+    explicit c_candidate_chooser(ee_ida::s_scan scan)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 12, widths, headers,
+                    "Emotion Engine: provisional entry candidates"),
+          m_scan(std::move(scan))
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_scan.rows.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& row = m_scan.rows.at(n);
+        const auto& record = row.evidence;
+        out->resize(12);
+        (*out)[0].sprnt("%08X", static_cast<unsigned>(record.address));
+        const auto address = mapped(row);
+        if (address)
+        {
+            (*out)[1].sprnt("%llX", static_cast<unsigned long long>(*address));
+        }
+        else
+        {
+            (*out)[1] = "unverified";
+        }
+        (*out)[2] = ee_ida::analysis::entry_disposition_name(record.disposition).data();
+        (*out)[3].sprnt("%llu", static_cast<unsigned long long>(record.elf_entries));
+        (*out)[4].sprnt("%llu", static_cast<unsigned long long>(record.symbols));
+        (*out)[5].sprnt("%llu", static_cast<unsigned long long>(record.calls));
+        (*out)[6].sprnt("%llu", static_cast<unsigned long long>(record.frames));
+        (*out)[7].sprnt("%llu", static_cast<unsigned long long>(record.leaves));
+        (*out)[8].sprnt("%llu", static_cast<unsigned long long>(record.pointers));
+        (*out)[9] = ee_ida::analysis::pointer_flow_evidence_name(record.pointer_flow).data();
+        (*out)[10] = row.selector.c_str();
+        (*out)[11] = row.instruction.c_str();
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+    ea_t idaapi get_ea(size_t n) const override
+    {
+        const auto address = mapped(m_scan.rows.at(n));
+        return address ? static_cast<ea_t>(*address) : BADADDR;
+    }
+
+private:
+    ee_ida::s_scan m_scan;
+};
+
+std::vector<std::uint8_t> read_file(const char* path)
+{
+    std::ifstream stream(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
+    if (!stream)
+    {
+        return {};
+    }
+    const auto size = stream.tellg();
+    if (size <= 0 || size > static_cast<std::streamoff>(ee_ida::max_file_bytes))
+    {
+        return {};
+    }
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    stream.seekg(0);
+    stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!stream)
+    {
+        return {};
+    }
+    return bytes;
+}
+
+class c_wait_box final
+{
+public:
+    c_wait_box()
+    {
+        show_wait_box("HIDECANCEL\nAnalysing linked ELF entry evidence...");
+    }
+
+    ~c_wait_box()
+    {
+        hide_wait_box();
+    }
+
+    c_wait_box(const c_wait_box&) = delete;
+    c_wait_box& operator=(const c_wait_box&) = delete;
+};
+
+class c_plugin final : public plugmod_t
+{
+public:
+    bool idaapi run(size_t) override
+    {
+        try
+        {
+            if (inf_is_be() || inf_get_procname() != "mips")
+            {
+                warning("Emotion Engine Reference requires a little-endian MIPS database.");
+                return false;
+            }
+            char path[4096]{};
+            get_input_file_path(path, sizeof(path));
+            const char* selected = ask_file(false, path, "Select the original linked PS2 ELF");
+            if (selected == nullptr)
+            {
+                return false;
+            }
+            const auto bytes = read_file(selected);
+            std::expected<ee_ida::s_scan, ee_ida::e_scan_error> result;
+            {
+                const c_wait_box wait;
+                result = ee_ida::scan(bytes);
+            }
+            if (!result)
+            {
+                warning("Emotion Engine Reference: invalid, unsupported or over-budget ELF (%d).",
+                        static_cast<int>(result.error()));
+                return false;
+            }
+            msg("EE reference: %llu retained, %llu withheld, %llu conflicting. "
+                "IDB navigation requires a matching file-backed word; not whole-file identity.\n",
+                static_cast<unsigned long long>(result->retained),
+                static_cast<unsigned long long>(result->withheld),
+                static_cast<unsigned long long>(result->conflicts));
+            if (result->rows.empty())
+            {
+                info("No provisional entry candidates.");
+                return true;
+            }
+            c_candidate_chooser chooser(std::move(*result));
+            const auto row = chooser.choose();
+            if (row >= 0 && static_cast<size_t>(row) < chooser.get_count())
+            {
+                const auto address = chooser.get_ea(static_cast<size_t>(row));
+                if (address != BADADDR)
+                {
+                    jumpto(address);
+                }
+                else
+                {
+                    warning("Selected word does not match an initialized IDB file mapping.");
+                }
+            }
+            return true;
+        }
+        catch (const std::exception& error)
+        {
+            warning("Emotion Engine Reference: %s", error.what());
+            return false;
+        }
+        catch (...)
+        {
+            warning("Emotion Engine Reference: unexpected analysis failure.");
+            return false;
+        }
+    }
+};
+
+plugmod_t* idaapi init()
+{
+    return new c_plugin;
+}
+}
+
+plugin_t PLUGIN =
+{
+    IDP_INTERFACE_VERSION,
+    PLUGIN_MULTI,
+    init,
+    nullptr,
+    nullptr,
+    "Browse native PS2 ELF discovery evidence without changing the IDB",
+    nullptr,
+    "Emotion Engine Reference: discovery",
+    nullptr
+};

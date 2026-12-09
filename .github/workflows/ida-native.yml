@@ -1,0 +1,42 @@
+name: Optional IDA 9.4 native integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ida-native.yml'
+      - 'integrations/ida_native/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: HexRaysSA/ida-sdk
+          ref: 2a9143f2f4abd7f54fe20d1e40fb68391d19c4cb
+          path: ida-sdk
+          persist-credentials: false
+      - name: Verify SDK and build native integration
+        run: |
+          set -eu
+          test "$(git -C ida-sdk rev-parse HEAD)" = 2a9143f2f4abd7f54fe20d1e40fb68391d19c4cb
+          export IDASDK="$PWD/ida-sdk"
+          cmake -S integrations/ida_native -B "$RUNNER_TEMP/ida-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DIDABIN="$RUNNER_TEMP/ida-out"
+          cmake --build "$RUNNER_TEMP/ida-build" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/ida-build" --output-on-failure --no-tests=error
+          test -f "$RUNNER_TEMP/ida-out/plugins/ee_reference_ida.so"
+          sha256sum "$RUNNER_TEMP/ida-out/plugins/ee_reference_ida.so"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ee-reference-ida-9.4-linux
+          path: ${{ runner.temp }}/ida-out/plugins/ee_reference_ida.so
+          if-no-files-found: error
