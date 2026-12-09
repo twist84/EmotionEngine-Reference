@@ -17,6 +17,7 @@
 #include "chunk_partition.hpp"
 #include "chunk_review.hpp"
 #include "chunk_evidence.hpp"
+#include "data_gap_evidence.hpp"
 
 #include <array>
 #include <iostream>
@@ -1475,5 +1476,65 @@ int main()
         }
     }
     std::cout << "Read-only candidate chunk partition and missing-chunk controls passed\n";
+    {
+        using gap_status = ee_ida::e_data_gap_status;
+        ee_ida::s_owner_coverage data_gap_fixture{};
+        data_gap_fixture.chunks.push_back({{{0xa000, 0xa010}, true, {0xa000}, 0xa000},
+            12, {{0xa004, 0xa008}}});
+        const auto data_gap_observer = [](std::uint64_t address)
+            -> std::optional<ee_ida::s_data_gap_byte>
+        {
+            return ee_ida::s_data_gap_byte{0xa004, 4, std::uint8_t{0x42},
+                address - 0xa000, 0xa000, 0xa000, address == 0xa004, true, true};
+        };
+        const auto data_gap_result = ee_ida::inspect_data_gap_items(data_gap_fixture, data_gap_observer);
+        if (!data_gap_result.complete || data_gap_result.examined_bytes != 4 ||
+            data_gap_result.items.size() != 1 ||
+            data_gap_result.items.front().status != gap_status::observed_data)
+        {
+            return 114;
+        }
+        const auto changed_data_gap = [&](std::uint64_t address)
+        {
+            auto state = data_gap_observer(address);
+            state->original_match = address != 0xa006;
+            return state;
+        };
+        if (ee_ida::inspect_data_gap_items(data_gap_fixture, changed_data_gap).items.front().status !=
+            gap_status::mapping_mismatch ||
+            ee_ida::inspect_data_gap_items(data_gap_fixture, data_gap_observer, 3).complete)
+        {
+            return 115;
+        }
+        auto crossing_data_gap = data_gap_fixture;
+        crossing_data_gap.chunks.front().gaps.front().end = 0xa007;
+        if (ee_ida::inspect_data_gap_items(crossing_data_gap, data_gap_observer).items.front().status !=
+            gap_status::crosses_gap)
+        {
+            return 116;
+        }
+        auto shared_data_gap = data_gap_fixture;
+        shared_data_gap.chunks.front().chunk.owners.push_back(0xa020);
+        if (ee_ida::inspect_data_gap_items(shared_data_gap, data_gap_observer).items.front().status !=
+            gap_status::shared_owner)
+        {
+            return 117;
+        }
+        const auto missing_data_gap = [&](std::uint64_t address)
+        {
+            auto state = data_gap_observer(address);
+            if (address == 0xa005)
+            {
+                state->value.reset();
+            }
+            return state;
+        };
+        if (ee_ida::inspect_data_gap_items(data_gap_fixture, missing_data_gap).items.front().status !=
+            gap_status::unavailable)
+        {
+            return 118;
+        }
+    }
+    std::cout << "Embedded data item extent, mapping and budget controls passed\n";
     return 0;
 }

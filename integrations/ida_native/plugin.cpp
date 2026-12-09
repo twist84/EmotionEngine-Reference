@@ -16,6 +16,7 @@
 #include "overlap_shape.hpp"
 #include "chunk_review.hpp"
 #include "chunk_evidence.hpp"
+#include "data_gap_evidence.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -563,7 +564,7 @@ void report_owner_metadata(const ee_ida::s_owner_coverage& coverage, std::uint64
     }
 }
 
-void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
+void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const std::uint8_t> bytes)
 {
     const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
     if (!chunks)
@@ -604,6 +605,52 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
         }
     }
     report_owner_metadata(*coverage, plan.owner);
+    const auto observe_data_byte = [&](std::uint64_t address)
+        -> std::optional<ee_ida::s_data_gap_byte>
+    {
+        if (address >= static_cast<std::uint64_t>(BADADDR))
+        {
+            return std::nullopt;
+        }
+        const auto ea = static_cast<ea_t>(address);
+        const auto head = get_item_head(ea);
+        if (head == BADADDR)
+        {
+            return std::nullopt;
+        }
+        ee_ida::s_data_gap_byte result{};
+        result.head = head;
+        result.size = get_item_size(head);
+        result.value = read_byte(address);
+        result.offset = to_offset(address);
+        result.owner = optional_ea(get_func_start(ea));
+        result.chunk = optional_ea(get_fchunk_start(ea));
+        result.data_head = ea == head && is_data(get_flags(head));
+        result.data_member = is_data(get_flags(head)) &&
+            (ea == head || is_tail(get_flags(ea)));
+        result.original_match = result.value && result.offset &&
+            *result.offset < bytes.size() &&
+            to_ea(*result.offset) == address && bytes[static_cast<std::size_t>(*result.offset)] == *result.value;
+        return result;
+    };
+    const auto data = ee_ida::inspect_data_gap_items(*coverage, observe_data_byte);
+    msg("EE embedded data inventory: %llu observations, %llu byte visits, budget complete=%d. "
+        "No detachment or xref preservation authorization.\n",
+        static_cast<unsigned long long>(data.items.size()),
+        static_cast<unsigned long long>(data.examined_bytes), static_cast<int>(data.complete));
+    const auto limit = std::min(data.items.size(), std::size_t{128});
+    for (std::size_t i = 0; i < limit; ++i)
+    {
+        const auto& item = data.items[i];
+        msg("  data candidate IDB [%llX, %llX): %s\n",
+            static_cast<unsigned long long>(item.range.begin),
+            static_cast<unsigned long long>(item.range.end), ee_ida::data_gap_status_name(item.status));
+    }
+    if (limit < data.items.size())
+    {
+        msg("  %llu data observations omitted from output.\n",
+            static_cast<unsigned long long>(data.items.size() - limit));
+    }
 }
 
 std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t address)
@@ -1335,7 +1382,7 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                 static_cast<unsigned long long>(plan->code_bytes),
                 static_cast<unsigned long long>(plan->uncovered_bytes),
                 static_cast<unsigned long long>(plan->overlapping_words));
-            report_owner_chunks(*plan);
+            report_owner_chunks(*plan, bytes);
             const auto gaps = ee_ida::classify_gaps(*plan, classify_gap_word);
             msg("EE uncovered IDB word starts: code=%llu data=%llu tail=%llu unknown=%llu "
                 "unloaded=%llu unexamined=%llu; %llu uncovered intervals. Not ELF verification.\n",

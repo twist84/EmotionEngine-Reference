@@ -17,14 +17,14 @@ struct s_walk_member
     bool operator==(const s_walk_member&) const = default;
 };
 
-struct s_walk_ownership
+struct s_walk_word_ownership
 {
     std::uint32_t pc = 0;
     std::optional<std::uint64_t> mapped, primary, chunk;
     e_database_item item = e_database_item::unknown;
     bool complete = false;
     std::vector<std::uint64_t> parents;
-    bool operator==(const s_walk_ownership&) const = default;
+    bool operator==(const s_walk_word_ownership&) const = default;
 };
 
 struct s_replacement_range
@@ -36,7 +36,7 @@ struct s_replacement_range
     std::vector<std::uint32_t> members;
     std::vector<s_walk_member> member_observations;
     std::vector<s_walk_control> control;
-    std::vector<s_walk_ownership> ownership;
+    std::vector<s_walk_word_ownership> ownership;
     std::size_t ordinary = 0, delays = 0, rejected_delays = 0;
     std::size_t incomplete = 0, indirect_exits = 0, unverified = 0;
     std::size_t non_code = 0, data = 0, other_owner = 0, outside_chunk = 0;
@@ -208,7 +208,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
                 row.linked_ranges.push_back({pc, end});
             }
             const auto db = boundary_observation(observe(*word));
-            s_walk_ownership ownership{};
+            s_walk_word_ownership ownership{};
             ownership.pc = pc;
             ownership.mapped = db.ea;
             ownership.primary = db.function;

@@ -14,7 +14,7 @@ struct s_chunk_delay_evidence
 struct s_chunk_word_evidence
 {
     std::uint32_t pc = 0;
-    std::optional<s_walk_ownership> observed;
+    std::optional<s_walk_word_ownership> observed;
     std::size_t missing = 0;
     bool disagreement = false;
 };
@@ -83,7 +83,7 @@ inline std::expected<s_chunk_evidence, e_chunk_partition_error> inspect_chunk_ev
             return std::unexpected(e_chunk_partition_error::work_limit);
         }
         work_limit -= walk.ownership.size() + run.words.size();
-        std::map<std::uint32_t, const s_walk_ownership*> observed;
+        std::map<std::uint32_t, const s_walk_word_ownership*> observed;
         for (const auto& item : walk.ownership)
         {
             if (indices.contains(item.pc) && !observed.emplace(item.pc, &item).second)

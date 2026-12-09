@@ -222,3 +222,8 @@ IDA11.3.3 initial partial-membership fallback retains verified mapped observatio
 ### Exact per-walk chunk evidence (IDA11.3.4)
 
 IDA11.3.4 retains exact per-walk mapped word ownership observations (item, primary, chunk, parent set, completeness; aggregate parent budget 262144), including incomplete observations. Selected-run evidence reports per-candidate accepted delay-parent associations, cross-run pairs, absent associations and missing/conflicting existing ownership observations without merging candidate and IDB parents. Evidence work capped at 262144 units per run, eight displayed runs and 512 delay rows with omissions explicit. Synthetic shared delay, conflicting primary, missing association and work-limit controls. No new mutation eligibility. CI pending; next qualify IDA11.3 and proceed to IDA11.4 embedded data preservation.
+
+
+### Embedded data item inventory (IDA11.4.1)
+
+IDA11.4.1 starts read-only embedded data inventory for uncovered regions of all validated selected-owner chunks. Verify complete IDB item extents within a gap, data head/tail membership per byte, loaded byte, contiguous original file offsets, reciprocal mapping and exact original bytes, observed owner/chunk and shared parent count. Explicit refusal for unavailable bytes, partial/cross-gap items, inconsistent membership/mapping/ownership and shared chunks. Bounds 262144 byte visits, 4096 observations, 128 output rows. Synthetic positive, crossing, byte mismatch, missing byte, shared and budget controls. No data detachment, cross-reference/metadata preservation claim or mutation authorization. CI pending; next IDA11.4.2 exact byte-level data references and metadata evidence.
