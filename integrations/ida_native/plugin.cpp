@@ -17,6 +17,7 @@
 #include "chunk_review.hpp"
 #include "chunk_evidence.hpp"
 #include "data_gap_evidence.hpp"
+#include "data_gap_snapshot.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -564,6 +565,8 @@ void report_owner_metadata(const ee_ida::s_owner_coverage& coverage, std::uint64
     }
 }
 
+void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory);
+
 void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const std::uint8_t> bytes)
 {
     const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
@@ -651,6 +654,7 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const
         msg("  %llu data observations omitted from output.\n",
             static_cast<unsigned long long>(data.items.size() - limit));
     }
+    report_data_gap_metadata(data);
 }
 
 std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t address)
@@ -714,6 +718,109 @@ std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t addre
         result.field_comments = copy(comments);
     }
     return result;
+}
+
+void report_data_gap_metadata(const ee_ida::s_data_gap_report& inventory)
+{
+    const auto observe = [](std::uint64_t address, ee_ida::s_idb_range range)
+        -> std::optional<ee_ida::s_data_snapshot_byte>
+    {
+        if (address >= static_cast<std::uint64_t>(BADADDR))
+        {
+            return std::nullopt;
+        }
+        const auto ea = static_cast<ea_t>(address);
+        const auto head = get_item_head(ea);
+        if (head != range.begin || !is_data(get_flags(head)) ||
+            get_item_size(head) != range.end - range.begin ||
+            (ea != head && !is_tail(get_flags(ea))))
+        {
+            return std::nullopt;
+        }
+        const auto state = observe_snapshot_word(address);
+        if (!state || !state->bytes[0] || !state->offsets[0] ||
+            to_ea(*state->offsets[0]) != address)
+        {
+            return std::nullopt;
+        }
+        ee_ida::s_data_snapshot_byte result{};
+        result.ea = address;
+        result.flags = state->flags[0];
+        result.value = *state->bytes[0];
+        result.offset = *state->offsets[0];
+        result.typed = state->typed;
+        result.name = state->name;
+        result.comment = state->comment;
+        result.repeatable = state->repeatable;
+        result.type = state->type;
+        result.fields = state->fields;
+        result.field_comments = state->field_comments;
+        return result;
+    };
+    const auto xrefs = [](std::uint64_t address, bool incoming, const auto& visit)
+    {
+        xrefblk_t ref;
+        const auto ea = static_cast<ea_t>(address);
+        for (bool valid = incoming ? ref.first_to(ea, XREF_FLOW) : ref.first_from(ea, XREF_FLOW);
+            valid; valid = incoming ? ref.next_to() : ref.next_from())
+        {
+            if (!visit(ee_ida::s_metadata_xref{ref.from, ref.to, ref.iscode, ref.user, ref.type}))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    const auto snapshot = ee_ida::capture_data_gap_snapshot(inventory, observe, xrefs,
+        [] { return auto_is_ok(); });
+    if (!snapshot)
+    {
+        msg("EE data metadata snapshot refused (%d); no preservation claim.\n",
+            static_cast<int>(snapshot.error()));
+        return;
+    }
+    std::size_t interior_metadata = 0, code_refs = 0, user_refs = 0;
+    for (const auto& item : snapshot->items)
+    {
+        for (const auto& byte : item.bytes)
+        {
+            if (byte.ea != item.range.begin &&
+                (!byte.name.empty() || !byte.comment.empty() || !byte.repeatable.empty() || byte.typed))
+            {
+                ++interior_metadata;
+            }
+        }
+    }
+    for (const auto& reference : snapshot->references)
+    {
+        code_refs += reference.code ? 1u : 0u;
+        user_refs += reference.user ? 1u : 0u;
+    }
+    msg("EE data metadata: items=%llu skipped=%llu inventory complete=%d "
+        "interior metadata bytes=%llu directional xrefs=%llu code=%llu user=%llu. "
+        "Exact scoped observations only.\n",
+        static_cast<unsigned long long>(snapshot->items.size()),
+        static_cast<unsigned long long>(snapshot->skipped_items),
+        static_cast<int>(snapshot->inventory_complete),
+        static_cast<unsigned long long>(interior_metadata),
+        static_cast<unsigned long long>(snapshot->references.size()),
+        static_cast<unsigned long long>(code_refs),
+        static_cast<unsigned long long>(user_refs));
+    const auto limit = std::min(snapshot->references.size(), std::size_t{128});
+    for (std::size_t i = 0; i < limit; ++i)
+    {
+        const auto& reference = snapshot->references[i];
+        msg("  %s %llX -> %llX type=%u code=%d user=%d\n",
+            reference.incoming ? "incoming" : "outgoing",
+            static_cast<unsigned long long>(reference.from),
+            static_cast<unsigned long long>(reference.to), reference.type,
+            static_cast<int>(reference.code), static_cast<int>(reference.user));
+    }
+    if (limit < snapshot->references.size())
+    {
+        msg("  %llu data reference rows omitted.\n",
+            static_cast<unsigned long long>(snapshot->references.size() - limit));
+    }
 }
 
 std::expected<ee_ida::s_reconstruction_snapshot, ee_ida::e_snapshot_error>

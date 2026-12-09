@@ -75,3 +75,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.3.4: inspect per-entry delay associations and missing/conflicting existing ownership observations. Verify cross-run delays remain explicit, output bounds are reported, and no primary is selected or rewritten.
 
 - IDA11.4.1: inspect all owner-chunk gaps; verify full data-item extents, byte mappings and observed ownership rather than word-start classification. Refuse cross-gap items, unavailable bytes, conflicting mapping/ownership and shared chunks. Do not detach or redefine data.
+
+- IDA11.4.2: inspect interior-byte metadata counts and exact directional reference rows for fully observed items; verify skipped items, incomplete inventory, busy analysis and bounded refusal are visible. No data modification or preservation guarantee.

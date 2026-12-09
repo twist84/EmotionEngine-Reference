@@ -18,6 +18,7 @@
 #include "chunk_review.hpp"
 #include "chunk_evidence.hpp"
 #include "data_gap_evidence.hpp"
+#include "data_gap_snapshot.hpp"
 
 #include <array>
 #include <iostream>
@@ -1536,5 +1537,88 @@ int main()
         }
     }
     std::cout << "Embedded data item extent, mapping and budget controls passed\n";
+    {
+        ee_ida::s_data_gap_report data_snapshot_fixture{};
+        data_snapshot_fixture.items = {
+            {{0xb004, 0xb008}, ee_ida::e_data_gap_status::observed_data, 4},
+            {{0xb008, 0xb00c}, ee_ida::e_data_gap_status::crosses_gap, {}}};
+        const auto data_snapshot_observe = [](std::uint64_t address, ee_ida::s_idb_range)
+            -> std::optional<ee_ida::s_data_snapshot_byte>
+        {
+            ee_ida::s_data_snapshot_byte state{};
+            state.ea = address;
+            state.offset = address - 0xb000;
+            state.value = 0x42;
+            if (address == 0xb005)
+            {
+                state.comment = "interior comment";
+            }
+            return state;
+        };
+        const auto data_snapshot_xrefs = [](std::uint64_t address, bool incoming, const auto& visit)
+        {
+            if (incoming && address == 0xb006)
+            {
+                return visit(ee_ida::s_metadata_xref{0xc000, address, false, true, 1});
+            }
+            if (!incoming && address == 0xb005)
+            {
+                return visit(ee_ida::s_metadata_xref{address, 0xc004, false, false, 2});
+            }
+            return true;
+        };
+        const auto data_snapshot_idle = [] { return true; };
+        const auto data_snapshot_result = ee_ida::capture_data_gap_snapshot(data_snapshot_fixture,
+            data_snapshot_observe, data_snapshot_xrefs, data_snapshot_idle);
+        if (!data_snapshot_result || data_snapshot_result->items.size() != 1 ||
+            data_snapshot_result->skipped_items != 1 ||
+            data_snapshot_result->items.front().bytes.size() != 4 ||
+            data_snapshot_result->items.front().bytes[1].comment != "interior comment" ||
+            data_snapshot_result->references.size() != 2)
+        {
+            return 119;
+        }
+        const auto data_snapshot_modified = [&](std::uint64_t address, ee_ida::s_idb_range bounds)
+        {
+            auto state = data_snapshot_observe(address, bounds);
+            if (address == 0xb005)
+            {
+                state->comment = "modified comment";
+            }
+            return state;
+        };
+        const auto data_snapshot_second = ee_ida::capture_data_gap_snapshot(data_snapshot_fixture,
+            data_snapshot_modified, data_snapshot_xrefs, data_snapshot_idle);
+        if (!data_snapshot_second || *data_snapshot_second == *data_snapshot_result)
+        {
+            return 120;
+        }
+        if (ee_ida::capture_data_gap_snapshot(data_snapshot_fixture, data_snapshot_observe,
+                data_snapshot_xrefs, data_snapshot_idle, 3) ||
+            ee_ida::capture_data_gap_snapshot(data_snapshot_fixture, data_snapshot_observe,
+                data_snapshot_xrefs, data_snapshot_idle, 4, 1) ||
+            ee_ida::capture_data_gap_snapshot(data_snapshot_fixture, data_snapshot_observe,
+                data_snapshot_xrefs, data_snapshot_idle, 4, 2, 1) ||
+            ee_ida::capture_data_gap_snapshot(data_snapshot_fixture, data_snapshot_observe,
+                data_snapshot_xrefs, [] { return false; }))
+        {
+            return 121;
+        }
+        const auto data_snapshot_wrong_offset = [&](std::uint64_t address, ee_ida::s_idb_range bounds)
+        {
+            auto state = data_snapshot_observe(address, bounds);
+            if (address == 0xb007)
+            {
+                ++state->offset;
+            }
+            return state;
+        };
+        if (ee_ida::capture_data_gap_snapshot(data_snapshot_fixture, data_snapshot_wrong_offset,
+                data_snapshot_xrefs, data_snapshot_idle))
+        {
+            return 122;
+        }
+    }
+    std::cout << "Embedded data byte metadata and directional reference controls passed\n";
     return 0;
 }
