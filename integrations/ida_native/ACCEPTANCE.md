@@ -83,3 +83,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.5.1: inspect frame presence, frame parts (byte offsets), member offsets/sizes (bits), signed cumulative SP change points and register variable lifetimes. Verify refusal of incomplete or inconsistent observations, report limits, and retain existing frames unchanged.
 
 - IDA11.5.2: distinguish SP point run interiors from ambiguous boundaries, exact local-label membership and intersecting/shared/crossing register-variable lifetimes. Do not infer new frames or compatible stack state from old-owner metadata. No expanded mutation eligibility.
+
+- IDA11.5.3: inspect old-owner SP values and stack-variable marks for mapped code and delay slots; require exact scope and metadata comparison, refuse incomplete capture and do not infer a compatible guest frame from identical IDA values. No expanded mutation authorization.

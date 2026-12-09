@@ -21,6 +21,7 @@
 #include "data_gap_preservation.hpp"
 #include "frame_inventory.hpp"
 #include "frame_review.hpp"
+#include "stack_observation.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -40,6 +41,7 @@
 #include <segment.hpp>
 #include <typeinf.hpp>
 #include <frame.hpp>
+#include <ua.hpp>
 #include <xref.hpp>
 
 static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
@@ -1512,6 +1514,85 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
     else
     {
         msg("EE candidate frame scope unavailable.\n");
+    }
+    const auto stack_state = ee_ida::observe_candidate_stack(*coverage, *partition, plan.owner,
+        selected, [](std::uint64_t owner, std::uint64_t address)
+            -> std::optional<ee_ida::s_stack_word_state>
+        {
+            if (owner >= static_cast<std::uint64_t>(BADADDR) ||
+                address >= static_cast<std::uint64_t>(BADADDR) - 3u)
+            {
+                return std::nullopt;
+            }
+            const auto func_ea = static_cast<ea_t>(owner);
+            const auto ea = static_cast<ea_t>(address);
+            const auto flags = get_flags(ea);
+            insn_t instruction;
+            if (!is_loaded(ea) || !is_code(flags) || get_item_head(ea) != ea ||
+                get_item_size(ea) != 4 || decode_insn(&instruction, ea) != 4)
+            {
+                return std::nullopt;
+            }
+            ee_ida::s_stack_word_state state{};
+            state.before = static_cast<std::int64_t>(get_func_spd(func_ea, ea));
+            state.effective = static_cast<std::int64_t>(get_func_effective_spd(func_ea, ea));
+            state.change = static_cast<std::int64_t>(get_func_sp_delta(func_ea, ea));
+            static_assert(UA_MAXOP <= 64);
+            for (int i = 0; i < UA_MAXOP; ++i)
+            {
+                if (is_stkvar(flags, i))
+                {
+                    state.marked_operands |= std::uint64_t{1} << i;
+                }
+            }
+            return state;
+        }, [] { return auto_is_ok(); });
+    if (!stack_state)
+    {
+        msg("EE candidate stack observations refused (%d).\n", static_cast<int>(stack_state.error()));
+    }
+    else
+    {
+        msg("EE candidate stack observations: words=%llu missing=%llu nonzero SP=%llu "
+            "stack-variable marks=%llu shared marked words=%llu complete partition=%d. "
+            "Old-owner IDA observations only; zero is not guest stack proof.\n",
+            static_cast<unsigned long long>(stack_state->words.size()),
+            static_cast<unsigned long long>(stack_state->missing),
+            static_cast<unsigned long long>(stack_state->nonzero),
+            static_cast<unsigned long long>(stack_state->marked),
+            static_cast<unsigned long long>(stack_state->shared_marked),
+            static_cast<int>(stack_state->complete_partition));
+        std::size_t detail = 0, omitted = 0;
+        for (const auto& word : stack_state->words)
+        {
+            if (word.state && word.state->before == 0 && word.state->effective == 0 &&
+                word.state->change == 0 && word.state->marked_operands == 0)
+            {
+                continue;
+            }
+            if (detail == 128)
+            {
+                ++omitted;
+                continue;
+            }
+            ++detail;
+            if (!word.state)
+            {
+                msg("  stack observation unavailable at IDB %llX\n",
+                    static_cast<unsigned long long>(word.ea));
+                continue;
+            }
+            msg("  stack IDB %llX before=%lld effective=%lld change=%lld operand mask=%llX shared=%d\n",
+                static_cast<unsigned long long>(word.ea),
+                static_cast<long long>(word.state->before),
+                static_cast<long long>(word.state->effective),
+                static_cast<long long>(word.state->change),
+                static_cast<unsigned long long>(word.state->marked_operands), static_cast<int>(word.shared));
+        }
+        if (omitted != 0)
+        {
+            msg("  %llu stack observation rows omitted.\n", static_cast<unsigned long long>(omitted));
+        }
     }
     const auto review = ee_ida::review_selected_chunks(plan, *partition, *coverage, selected);
     if (!review)

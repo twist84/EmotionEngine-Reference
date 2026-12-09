@@ -22,6 +22,7 @@
 #include "data_gap_preservation.hpp"
 #include "frame_inventory.hpp"
 #include "frame_review.hpp"
+#include "stack_observation.hpp"
 
 #include <array>
 #include <iostream>
@@ -1798,5 +1799,81 @@ int main()
         }
     }
     std::cout << "Candidate frame scope, boundary and local label controls passed\n";
+    {
+        ee_ida::s_owner_coverage stack_fixture_coverage{};
+        stack_fixture_coverage.chunks.push_back({
+            {{0xf000, 0xf010}, true, {0xf000}, 0xf000}, 16, {}});
+        ee_ida::s_frame_inventory stack_fixture_frame{};
+        stack_fixture_frame.owner = 0xf000;
+        ee_ida::s_chunk_partition stack_fixture_partition{};
+        ee_ida::s_candidate_chunk stack_fixture_run{};
+        stack_fixture_run.mapped = {0xf004, 0xf00c};
+        stack_fixture_run.parents = {0x1000, 0x2000};
+        stack_fixture_run.words = {{0x1004, true, false, 0xf004}, {0x1008, false, true, 0xf008}};
+        stack_fixture_partition.chunks.push_back(stack_fixture_run);
+        const auto stack_fixture_observe = [](std::uint64_t owner, std::uint64_t address)
+            -> std::optional<ee_ida::s_stack_word_state>
+        {
+            if (owner != 0xf000)
+            {
+                return std::nullopt;
+            }
+            return address == 0xf004 ? ee_ida::s_stack_word_state{-16, -16, 0, 2} :
+                ee_ida::s_stack_word_state{};
+        };
+        const auto stack_fixture_idle = [] { return true; };
+        const auto stack_fixture_result = ee_ida::observe_candidate_stack(stack_fixture_coverage,
+            stack_fixture_partition, 0xf000, 0x1000, stack_fixture_observe, stack_fixture_idle);
+        using stack_compare_kind = ee_ida::e_frame_preservation_change;
+        if (!stack_fixture_result || stack_fixture_result->words.size() != 2 ||
+            stack_fixture_result->missing != 0 || stack_fixture_result->nonzero != 1 ||
+            stack_fixture_result->marked != 1 || stack_fixture_result->shared_marked != 1 ||
+            ee_ida::compare_frame_preservation(stack_fixture_frame, stack_fixture_frame,
+                *stack_fixture_result, *stack_fixture_result) != stack_compare_kind::unchanged)
+        {
+            return 140;
+        }
+        auto stack_fixture_changed = *stack_fixture_result;
+        stack_fixture_changed.words.front().state->effective = -32;
+        if (ee_ida::compare_frame_preservation(stack_fixture_frame, stack_fixture_frame,
+                *stack_fixture_result, stack_fixture_changed) != stack_compare_kind::stack_observations)
+        {
+            return 141;
+        }
+        stack_fixture_changed = *stack_fixture_result;
+        stack_fixture_changed.words.front().state.reset();
+        if (ee_ida::compare_frame_preservation(stack_fixture_frame, stack_fixture_frame,
+                *stack_fixture_result, stack_fixture_changed) != stack_compare_kind::incomplete_scope)
+        {
+            return 142;
+        }
+        auto stack_fixture_frame_changed = stack_fixture_frame;
+        stack_fixture_frame_changed.labels.push_back({0xf004, "new_label"});
+        if (ee_ida::compare_frame_preservation(stack_fixture_frame, stack_fixture_frame_changed,
+                *stack_fixture_result, *stack_fixture_result) != stack_compare_kind::frame_metadata ||
+            ee_ida::observe_candidate_stack(stack_fixture_coverage, stack_fixture_partition,
+                0xf000, 0x1000, stack_fixture_observe, stack_fixture_idle, 1) ||
+            ee_ida::observe_candidate_stack(stack_fixture_coverage, stack_fixture_partition,
+                0xf000, 0x1000, stack_fixture_observe, [] { return false; }))
+        {
+            return 143;
+        }
+        stack_fixture_partition.incomplete_entries.push_back(0x2000);
+        const auto stack_fixture_partial = ee_ida::observe_candidate_stack(stack_fixture_coverage,
+            stack_fixture_partition, 0xf000, 0x1000, stack_fixture_observe, stack_fixture_idle);
+        if (!stack_fixture_partial || stack_fixture_partial->complete_partition ||
+            ee_ida::compare_frame_preservation(stack_fixture_frame, stack_fixture_frame,
+                *stack_fixture_result, *stack_fixture_partial) != stack_compare_kind::incomplete_scope)
+        {
+            return 144;
+        }
+        stack_fixture_partition.chunks.front().words.back().mapped = 0xf00c;
+        if (ee_ida::observe_candidate_stack(stack_fixture_coverage, stack_fixture_partition,
+                0xf000, 0x1000, stack_fixture_observe, stack_fixture_idle))
+        {
+            return 145;
+        }
+    }
+    std::cout << "Old-owner stack operand observations and frame comparison controls passed\n";
     return 0;
 }
