@@ -30,3 +30,5 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 Record actual observed results, including refusal cases and any IDA-generated secondary changes. SDK compilation, binary exports and synthetic adapter tests do not satisfy this checklist. Owner's initial live smoke test on Windows reached the plugin but exposed a false processor rejection for little-endian R5900. The processor-family predicate was corrected; repeat the smoke test with the new binary. Full runtime acceptance remains pending.
 
 - IDA10.2: select an oversized existing owner; check the replacement chooser, output-window linked and mapped intervals, uncovered word-start classification, separate ordinary/delay counts, overlap and entry-chunk union coverage, including refusals. Confirm no IDB mutations. Full shared-chunk and reconstruction qualification remain open.
+
+- IDA10.3 initial: compare entry/tail ranges and all parent addresses with IDA's chunk views; check that shared tails count once and gaps between chunks are excluded. Confirm refusal does not modify the database.

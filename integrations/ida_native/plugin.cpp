@@ -6,6 +6,7 @@
 #include "action_dialog.hpp"
 #include "boundary_browser.hpp"
 #include "replacement_planner.hpp"
+#include "chunk_inventory.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -407,6 +408,101 @@ std::optional<ee_ida::e_database_item> classify_gap_word(std::uint64_t address)
     return unknown;
 }
 
+std::optional<std::vector<ee_ida::s_observed_chunk>> observe_owner_chunks(
+    std::uint64_t owner, ee_ida::s_idb_range entry)
+{
+    if (owner >= static_cast<std::uint64_t>(BADADDR))
+    {
+        return std::nullopt;
+    }
+    function_tail_iterator_t iterator;
+    if (!iterator.set(static_cast<ea_t>(owner)))
+    {
+        return std::nullopt;
+    }
+    std::vector<ee_ida::s_observed_chunk> chunks;
+    chunks.push_back({entry, true, {owner}, owner});
+    std::size_t referers = 1;
+    for (bool valid = iterator.first(); valid; valid = iterator.next())
+    {
+        if (chunks.size() >= ee_ida::max_owner_chunks)
+        {
+            return std::nullopt;
+        }
+        range_t bounds;
+        iterator.chunk(&bounds);
+        func_tail_info_t tail;
+        if (!get_func_tail_info(&tail, bounds.start_ea) ||
+            tail.start_ea != bounds.start_ea || tail.end_ea != bounds.end_ea ||
+            tail.get_owner() == BADADDR)
+        {
+            return std::nullopt;
+        }
+        const auto count = get_tail_referer_qty(bounds.start_ea);
+        if (count == 0 || count > ee_ida::max_tail_referers - referers ||
+            tail.get_refqty() < 0 || count != static_cast<size_t>(tail.get_refqty()))
+        {
+            return std::nullopt;
+        }
+        ee_ida::s_observed_chunk chunk{{bounds.start_ea, bounds.end_ea}, false, {},
+            static_cast<std::uint64_t>(tail.get_owner())};
+        for (size_t i = 0; i < count; ++i)
+        {
+            const auto parent = get_tail_referer(bounds.start_ea, i);
+            if (parent == BADADDR)
+            {
+                return std::nullopt;
+            }
+            chunk.owners.push_back(parent);
+        }
+        referers += count;
+        chunks.push_back(std::move(chunk));
+    }
+    return chunks;
+}
+
+void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
+{
+    const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
+    if (!chunks)
+    {
+        msg("EE full owner inventory unavailable: chunk/referer snapshot refused.\n");
+        return;
+    }
+    const auto coverage = ee_ida::inspect_owner_coverage(plan, *chunks);
+    if (!coverage)
+    {
+        msg("EE full owner coverage refused (%d). Entry-chunk inventory only.\n",
+            static_cast<int>(coverage.error()));
+        return;
+    }
+    msg("EE all observed owner chunks: %llu chunks, %llu bytes, %llu covered, "
+        "%llu uncovered, %llu shared chunks (%llu shared bytes, %llu covered). "
+        "Coverage is mapped-word union, not exclusive ownership.\n",
+        static_cast<unsigned long long>(coverage->chunks.size()),
+        static_cast<unsigned long long>(coverage->bytes),
+        static_cast<unsigned long long>(coverage->covered),
+        static_cast<unsigned long long>(coverage->bytes - coverage->covered),
+        static_cast<unsigned long long>(coverage->shared_chunks),
+        static_cast<unsigned long long>(coverage->shared_bytes),
+        static_cast<unsigned long long>(coverage->shared_covered));
+    for (const auto& row : coverage->chunks)
+    {
+        msg("  %s [%llX, %llX) covered=%llu gaps=%llu primary=%llX parents=%llu\n",
+            row.chunk.entry ? "entry" : "tail",
+            static_cast<unsigned long long>(row.chunk.range.begin),
+            static_cast<unsigned long long>(row.chunk.range.end),
+            static_cast<unsigned long long>(row.covered),
+            static_cast<unsigned long long>(row.gaps.size()),
+            static_cast<unsigned long long>(*row.chunk.primary),
+            static_cast<unsigned long long>(row.chunk.owners.size()));
+        for (const auto parent : row.chunk.owners)
+        {
+            msg("    parent %llX\n", static_cast<unsigned long long>(parent));
+        }
+    }
+}
+
 void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
 {
     const auto inventory = ee_ida::inspect_boundaries(scan, observe);
@@ -471,12 +567,13 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
         {
             msg("EE replacement inventory: owner=%llX, entry chunk coverage=%llu, "
                 "same-owner code=%llu, uncovered=%llu bytes, overlapping linked words=%llu. "
-                "Other chunks not inventoried; no changes.\n",
+                "Entry-chunk view; no changes.\n",
                 static_cast<unsigned long long>(plan->owner),
                 static_cast<unsigned long long>(plan->covered_bytes),
                 static_cast<unsigned long long>(plan->code_bytes),
                 static_cast<unsigned long long>(plan->uncovered_bytes),
                 static_cast<unsigned long long>(plan->overlapping_words));
+            report_owner_chunks(*plan);
             const auto gaps = ee_ida::classify_gaps(*plan, classify_gap_word);
             msg("EE uncovered IDB word starts: code=%llu data=%llu tail=%llu unknown=%llu "
                 "unloaded=%llu unexamined=%llu; %llu uncovered intervals. Not ELF verification.\n",

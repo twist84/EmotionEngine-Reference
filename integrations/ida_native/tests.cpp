@@ -6,6 +6,7 @@
 #include "action_dialog.hpp"
 #include "boundary_browser.hpp"
 #include "replacement_planner.hpp"
+#include "chunk_inventory.hpp"
 
 #include <array>
 #include <iostream>
@@ -649,5 +650,36 @@ int main()
         return 48;
     }
     std::cout << "Replacement planner union coverage, overlaps, mapped ranges, gaps and work limits passed\n";
+    auto chunk_plan = *replacement_plan;
+    chunk_plan.candidates.front().mapped_ranges.push_back({0x9020, 0x9028});
+    chunk_plan.candidates.back().mapped_ranges.push_back({0x9024, 0x9030});
+    const std::vector<ee_ida::s_observed_chunk> observed_chunks{
+        {{0x9020, 0x902c}, false, {0x9100, 0x9000}, 0x9100},
+        {{0x9000, 0x9010}, true, {0x9000}, 0x9000},
+        {{0x9040, 0x9048}, false, {0x9000}, 0x9000}
+    };
+    const auto chunk_coverage = ee_ida::inspect_owner_coverage(chunk_plan, observed_chunks);
+    if (!chunk_coverage || chunk_coverage->bytes != 36 || chunk_coverage->covered != 24 ||
+        chunk_coverage->shared_chunks != 1 || chunk_coverage->shared_bytes != 12 ||
+        chunk_coverage->shared_covered != 12 ||
+        chunk_coverage->chunks.back().gaps != std::vector<ee_ida::s_idb_range>{{0x9040, 0x9048}})
+    {
+        return 49;
+    }
+    auto invalid_chunks = observed_chunks;
+    invalid_chunks.front().owners = {0x9100};
+    if (ee_ida::inspect_owner_coverage(chunk_plan, invalid_chunks).error() !=
+        ee_ida::e_chunk_error::invalid_owners)
+    {
+        return 50;
+    }
+    invalid_chunks = observed_chunks;
+    invalid_chunks.back().range = {0x900c, 0x9014};
+    const auto overlapping_chunks = ee_ida::inspect_owner_coverage(chunk_plan, invalid_chunks);
+    if (overlapping_chunks || overlapping_chunks.error() != ee_ida::e_chunk_error::overlapping_chunks)
+    {
+        return 51;
+    }
+    std::cout << "All-chunk union coverage and shared-tail owner controls passed\n";
     return 0;
 }
