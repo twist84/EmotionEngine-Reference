@@ -9,6 +9,7 @@
 #include "chunk_inventory.hpp"
 #include "owner_metadata.hpp"
 #include "reconstruction_snapshot.hpp"
+#include "reconstruction_review.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -610,6 +611,7 @@ std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t addre
     const auto ea = static_cast<ea_t>(address);
     result.item_head = get_item_head(ea);
     result.item_size = get_item_size(ea);
+    result.code_word = is_code(get_flags(ea));
     for (unsigned i = 0; i < 4u; ++i)
     {
         result.bytes[i] = read_byte(ea + i);
@@ -623,6 +625,7 @@ std::optional<ee_ida::s_snapshot_word> observe_snapshot_word(std::uint64_t addre
     {
         result.segment = ee_ida::s_idb_range{segment.start_ea, segment.end_ea};
         result.permissions = segment.get_perm();
+        result.executable = (result.permissions & SEGPERM_EXEC) != 0;
     }
     qstring value;
     if (get_ea_name(&value, ea, GN_NOT_DUMMY) > 0)
@@ -881,9 +884,9 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
             {
                 return;
             }
+            const auto after = capture_current_snapshot(*plan);
             if (before)
             {
-                const auto after = capture_current_snapshot(*plan);
                 if (!after)
                 {
                     warning("Reconstruction observation unavailable after review; repeat the inventory.");
@@ -897,6 +900,41 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                     return;
                 }
                 msg("EE scoped owner snapshot unchanged across chooser review; not mutation authorization.\n");
+            }
+            const auto review = ee_ida::review_reconstruction(*plan,
+                before ? &*before : nullptr, after ? &*after : nullptr,
+                after && ee_ida::verify_identity(bytes, after->input_size, after->digest) ==
+                    ee_ida::e_identity::match,
+                [](unsigned type) { return type == fl_CF || type == fl_CN; });
+            if (review.reviewable())
+            {
+                // Re-run bounded walks using fresh ownership and byte mappings.
+                c_boundary_observer recheck_observer;
+                const auto refreshed = ee_ida::plan_replacements(scan, group,
+                    plan->entry_chunk, walk, std::ref(recheck_observer));
+                if (refreshed && *refreshed == *plan && auto_is_ok())
+                {
+                    msg("EE conservative reconstruction proposal: %llu disjoint ranges; "
+                        "named=%llu typed=%llu commented=%llu user-xref visits=%llu. "
+                        "Metadata preservation and explicit application not implemented.\n",
+                        static_cast<unsigned long long>(review.ranges.size()),
+                        static_cast<unsigned long long>(review.named),
+                        static_cast<unsigned long long>(review.typed),
+                        static_cast<unsigned long long>(review.commented),
+                        static_cast<unsigned long long>(review.user_xrefs));
+                }
+                else
+                {
+                    msg("EE reconstruction refused: bounded plan changed or auto-analysis active.\n");
+                }
+            }
+            else
+            {
+                for (const auto reason : review.refusals)
+                {
+                    msg("EE reconstruction refused: %s.\n",
+                        ee_ida::reconstruction_refusal_name(reason));
+                }
             }
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));

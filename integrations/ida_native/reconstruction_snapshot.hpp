@@ -18,7 +18,7 @@ struct s_snapshot_word
     std::optional<s_idb_range> segment;
     unsigned permissions = 0;
     std::string name, comment, repeatable, type, fields, field_comments;
-    bool typed = false;
+    bool typed = false, code_word = false, executable = false;
     bool operator==(const s_snapshot_word&) const = default;
 };
 

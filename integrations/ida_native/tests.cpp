@@ -9,6 +9,7 @@
 #include "chunk_inventory.hpp"
 #include "owner_metadata.hpp"
 #include "reconstruction_snapshot.hpp"
+#include "reconstruction_review.hpp"
 
 #include <array>
 #include <iostream>
@@ -826,5 +827,82 @@ int main()
         return 61;
     }
     std::cout << "Scoped snapshot exact-change and budget controls passed\n";
+    ee_ida::s_replacement_plan partition_plan{};
+    partition_plan.owner = 0x9000;
+    partition_plan.entry_chunk = {0x9000, 0x9010};
+    partition_plan.covered_bytes = 16;
+    partition_plan.code_bytes = 16;
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        ee_ida::s_replacement_range row{};
+        row.entry = 0x1000 + i * 8u;
+        row.idb_entry = 0x9000 + i * 8u;
+        row.linked_ranges.push_back({row.entry, row.entry + 8u});
+        row.mapped_ranges.push_back({*row.idb_entry, *row.idb_entry + 8u});
+        row.members = {row.entry, row.entry + 4u};
+        row.ordinary = 1;
+        row.delays = 1;
+        row.corroborated = true;
+        row.exact_return = true;
+        partition_plan.candidates.push_back(row);
+    }
+    ee_ida::s_reconstruction_snapshot partition_snapshot{};
+    partition_snapshot.owner = 0x9000;
+    partition_snapshot.chunks.push_back({{0x9000, 0x9010}, true, {0x9000}, 0x9000});
+    for (std::uint64_t ea = 0x9000; ea < 0x9010; ea += 4u)
+    {
+        ee_ida::s_snapshot_word word{};
+        word.ea = ea;
+        word.item_head = ea;
+        word.item_size = 4;
+        word.code_word = true;
+        word.executable = true;
+        word.segment = ee_ida::s_idb_range{0x9000, 0xa000};
+        for (unsigned i = 0; i < 4; ++i)
+        {
+            word.bytes[i] = 0;
+            word.offsets[i] = ea - 0x9000 + i;
+            word.owners[i] = 0x9000;
+            word.chunks[i] = 0x9000;
+        }
+        partition_snapshot.words.push_back(word);
+    }
+    partition_snapshot.references.push_back({0x9000, 0x9008, false, true, false, 17});
+    const auto is_call = [](unsigned type) { return type == 17; };
+    const auto assess = [&](const auto& proposal, const auto& state)
+    {
+        return ee_ida::review_reconstruction(proposal, &state, &state, true, is_call);
+    };
+    if (!assess(partition_plan, partition_snapshot).reviewable())
+    {
+        return 62;
+    }
+    auto conflicting_partition = partition_plan;
+    conflicting_partition.candidates.back().other_entries = 1;
+    if (assess(conflicting_partition, partition_snapshot).reviewable())
+    {
+        return 63;
+    }
+    conflicting_partition = partition_plan;
+    conflicting_partition.candidates.back().mapped_ranges.front().begin += 4u;
+    if (assess(conflicting_partition, partition_snapshot).reviewable())
+    {
+        return 64;
+    }
+    auto conflicting_snapshot = partition_snapshot;
+    conflicting_snapshot.references.front().type = 21;
+    if (assess(partition_plan, conflicting_snapshot).reviewable())
+    {
+        return 65;
+    }
+    conflicting_snapshot = partition_snapshot;
+    conflicting_snapshot.words.back().owners[3] = 0x9100;
+    if (assess(partition_plan, conflicting_snapshot).reviewable() ||
+        ee_ida::review_reconstruction(partition_plan, nullptr, &partition_snapshot,
+            true, is_call).reviewable())
+    {
+        return 66;
+    }
+    std::cout << "Conservative reconstruction partition and refusal controls passed\n";
     return 0;
 }

@@ -24,6 +24,7 @@ struct s_replacement_range
     bool corroborated = false, exact_return = false, changed_owner = false;
     bool affine_mapping = true;
     std::optional<analysis::e_ee_flow_error> walk_error;
+    bool operator==(const s_replacement_range&) const = default;
 };
 
 struct s_replacement_plan
@@ -34,6 +35,7 @@ struct s_replacement_plan
     std::size_t observed_rows = 0, covered_bytes = 0, code_bytes = 0;
     std::size_t uncovered_bytes = 0, overlapping_words = 0;
     std::vector<s_idb_range> uncovered_ranges;
+    bool operator==(const s_replacement_plan&) const = default;
 };
 
 inline bool provisional_contiguous(const s_replacement_range& row)

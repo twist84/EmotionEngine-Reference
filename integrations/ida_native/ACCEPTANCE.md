@@ -38,3 +38,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.3.3: compare owner metadata and sampled word-start names/types/comments, executable segments, exact code heads and directional references against the IDB. Check incomplete inventory limits and auto-analysis state; do not infer mutation safety.
 
 - IDA10.3.4: compare unchanged scoped observations and changed names/bytes/references/chunks across a preview; verify incomplete captures are explicitly read-only. Live mutation remains unqualified.
+
+- IDA10.3.5: confirm exact exclusive partitions receive a reviewable proposal, while gaps, overlap, shared chunks, changed bytes, invalid code heads and non-call boundary references refuse. No application action yet.
