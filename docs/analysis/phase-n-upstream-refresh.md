@@ -13,7 +13,7 @@ Owner-authorised on 2026-12-08 after outgoing diagnostic acceptance at 5727d25. 
 | N5 | ps2n: version 0.10 execution and compilation lifecycle |
 | N6 | BozoEngine: R3000A and shared lifting changes, distinguish PS1 scope |
 | N7 | Play! and own-project ELF/interface deltas; low-priority other changed sources |
-| N8 | Reconcile exact revisions, evidence, directed tests and acceptance |
+| N8 | Separate consolidation-wide reconciliation — skipped by owner on 2026-12-09; finish at N7.6 |
 
 No mandatory third-party dependency, production changes or physical hardware prerequisite. Use pinned source review and original synthetic comparisons; never infer hardware correctness from a peer title-specific workaround.
 
@@ -472,3 +472,5 @@ Disposition: source inspection supports preserving the native separation of arit
 ### N7.4.2 — Optional executable discriminator implementation
 
 N7.4.1 metadata 48309033420 job 148320957357 actual logs verified: 78 transcript identities, 234 indexed references, 1272/1273 offline comparisons, known RSQRT retained. Optional `peer-pcsx2-vu-mac.yml` authenticates both full pinned VUops.cpp and unchanged VU.h/VUops.h blobs before extracting unchanged descriptor and normal/forced retirement functions in runner temporary storage. Original adapter enumerates 95 descriptor names, four masks, two values each for Fd/Fs/Ft (3040 rows per revision/build), and 192 retirement observations (16 marker combinations, one/two queued entries, three elapsed times, normal/forced). Actual add helper ORs upper/lower descriptor markers; queue accounting and flag values are supplied. Distinct snapshots and wrap at slot three exercise publication and ring order, not guest arithmetic or hardware timing. Independent verifier checks descriptor coordinates, ACC read and full VIwrite, VF fields and chronological flag results; exact Release/sanitizer parity required. No peer source in artifacts, no native changes. Direct local GitHub DNS unavailable; execution pending CI. Native raw-pair controls and independent archive verification remain pending.
+
+Owner scope decision (2026-12-09): skip N8. N7.4 and N7.5 retain their directed qualification and evidence requirements; N7.6 closes N7 and Phase N using those scoped results. Do not initiate a separate consolidation-wide reconciliation, redundant regression sweep or replacement phase. Previously accepted stages and residuals remain unchanged.
