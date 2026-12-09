@@ -1258,15 +1258,15 @@ int main()
         }
         chunk_input.owner = 0x9000;
         chunk_input.entry_chunk = {0x9000, 0x9008};
-        const auto chunk_coverage = ee_ida::inspect_owner_coverage(chunk_input,
+        const auto partition_fixture_coverage = ee_ida::inspect_owner_coverage(chunk_input,
             {{{0x9000, 0x9008}, true, {0x9000}, 0x9000},
              {{0x9100, 0x9108}, false, {0x9040, 0x9000}, 0x9040}});
-        if (!chunk_coverage)
+        if (!partition_fixture_coverage)
         {
             return 103;
         }
         const auto selected_chunks = ee_ida::review_selected_chunks(chunk_input, *chunks,
-            *chunk_coverage, 0x1000);
+            *partition_fixture_coverage, 0x1000);
         if (!selected_chunks || selected_chunks->total_rows != 2 ||
             selected_chunks->rows.size() != 2 ||
             selected_chunks->rows[0].shape != ee_ida::e_candidate_chunk_shape::exclusive_entry ||
@@ -1276,14 +1276,14 @@ int main()
             selected_chunks->rows[1].pieces[0].observed != std::optional<std::size_t>{1} ||
             selected_chunks->rows[1].pieces[1].observed ||
             selected_chunks->rows[1].pieces[1].range != ee_ida::s_idb_range{0x9108, 0x910c} ||
-            chunk_coverage->chunks[1].chunk.primary != 0x9040)
+            partition_fixture_coverage->chunks[1].chunk.primary != 0x9040)
         {
             return 104;
         }
         const auto limited_chunks = ee_ida::review_selected_chunks(chunk_input, *chunks,
-            *chunk_coverage, 0x1000, ee_ida::max_chunk_review_work, 1);
+            *partition_fixture_coverage, 0x1000, ee_ida::max_chunk_review_work, 1);
         if (!limited_chunks || limited_chunks->omitted_rows != 1 ||
-            ee_ida::review_selected_chunks(chunk_input, *chunks, *chunk_coverage, 0x1000, 1))
+            ee_ida::review_selected_chunks(chunk_input, *chunks, *partition_fixture_coverage, 0x1000, 1))
         {
             return 105;
         }
@@ -1339,7 +1339,7 @@ int main()
             return 100;
         }
         const auto alternate_review = ee_ida::review_selected_chunks(alternate_chunk_input,
-            *alternate_chunks, *chunk_coverage, 0x1000);
+            *alternate_chunks, *partition_fixture_coverage, 0x1000);
         if (!alternate_review ||
             alternate_review->rows.back().shape != ee_ida::e_candidate_chunk_shape::alternate_entry_hypothesis)
         {
@@ -1374,6 +1374,38 @@ int main()
             incomplete_chunks.error() != ee_ida::e_chunk_partition_error::incomplete_walk)
         {
             return 101;
+        }
+        const auto partial_chunk_fixture = ee_ida::partition_walk_chunks(incomplete_chunk_input,
+            ee_ida::max_plan_rows, true);
+        if (!partial_chunk_fixture ||
+            partial_chunk_fixture->incomplete_entries != std::vector<std::uint32_t>{0x1040} ||
+            partial_chunk_fixture->chunks.back().parents != std::vector<std::uint32_t>{0x1000, 0x1040})
+        {
+            return 109;
+        }
+        const auto partial_chunk_fixture_review = ee_ida::review_selected_chunks(incomplete_chunk_input,
+            *partial_chunk_fixture, *partition_fixture_coverage, 0x1000);
+        if (!partial_chunk_fixture_review || partial_chunk_fixture_review->rows.size() != 2 ||
+            std::any_of(partial_chunk_fixture_review->rows.begin(), partial_chunk_fixture_review->rows.end(),
+                [](const auto& item)
+                {
+                    return item.shape != ee_ida::e_candidate_chunk_shape::partial_membership;
+                }))
+        {
+            return 110;
+        }
+        auto empty_peer_fixture = chunk_input;
+        empty_peer_fixture.candidates.back().members.clear();
+        empty_peer_fixture.candidates.back().member_observations.clear();
+        empty_peer_fixture.candidates.back().control.clear();
+        const auto empty_peer_partition = ee_ida::partition_walk_chunks(empty_peer_fixture,
+            ee_ida::max_plan_rows, true);
+        if (!empty_peer_partition ||
+            empty_peer_partition->incomplete_entries != std::vector<std::uint32_t>{0x1040} ||
+            empty_peer_partition->chunks.back().parents != std::vector<std::uint32_t>{0x1000} ||
+            ee_ida::partition_walk_chunks(broken_chunk_input, ee_ida::max_plan_rows, true))
+        {
+            return 111;
         }
         auto conflicting_walk = second_walk;
         conflicting_walk.member_observations.back().mapped = 0xa000;

@@ -1092,7 +1092,11 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
 
 void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32_t selected)
 {
-    const auto partition = ee_ida::partition_walk_chunks(plan);
+    auto partition = ee_ida::partition_walk_chunks(plan);
+    if (!partition && partition.error() == ee_ida::e_chunk_partition_error::incomplete_walk)
+    {
+        partition = ee_ida::partition_walk_chunks(plan, ee_ida::max_plan_rows, true);
+    }
     if (!partition)
     {
         msg("EE candidate chunk partition refused: %s; incomplete peers remain unresolved.\n",
@@ -1124,6 +1128,23 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
         static_cast<unsigned long long>(review->total_rows),
         static_cast<unsigned long long>(partition->chunks.size()),
         static_cast<unsigned long long>(review->omitted_rows));
+    if (!partition->incomplete_entries.empty())
+    {
+        msg("EE partial membership: %llu incomplete candidate walks; all run parent sets "
+            "are observations only, not complete proposals.\n",
+            static_cast<unsigned long long>(partition->incomplete_entries.size()));
+        const auto count = std::min(partition->incomplete_entries.size(), std::size_t{128});
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            msg("  incomplete ELF entry %08X\n",
+                static_cast<unsigned>(partition->incomplete_entries[i]));
+        }
+        if (count < partition->incomplete_entries.size())
+        {
+            msg("  %llu incomplete entries omitted from output.\n",
+                static_cast<unsigned long long>(partition->incomplete_entries.size() - count));
+        }
+    }
     std::size_t parent_budget = 512, piece_budget = 512;
     for (const auto& item : review->rows)
     {

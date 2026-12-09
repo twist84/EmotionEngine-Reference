@@ -11,7 +11,7 @@ inline constexpr std::size_t max_chunk_report_runs = 128;
 enum class e_candidate_chunk_shape
 {
     exclusive_entry, exclusive_continuation, shared_exit_hypothesis,
-    alternate_entry_hypothesis, unresolved
+    alternate_entry_hypothesis, unresolved, partial_membership
 };
 
 inline const char* candidate_chunk_shape_name(e_candidate_chunk_shape shape)
@@ -24,6 +24,7 @@ inline const char* candidate_chunk_shape_name(e_candidate_chunk_shape shape)
     case shared_exit_hypothesis: return "shared-exit hypothesis";
     case alternate_entry_hypothesis: return "alternate-entry/transfer hypothesis";
     case unresolved: return "unresolved shared membership";
+    case partial_membership: return "partial group membership; parent completeness unknown";
     }
     return "unknown";
 }
@@ -96,7 +97,11 @@ inline std::expected<s_selected_chunk_review, e_chunk_partition_error> review_se
         }
         s_candidate_chunk_review review{};
         review.chunk_index = i;
-        if (chunk.parents.size() == 1u)
+        if (!partition.incomplete_entries.empty())
+        {
+            review.shape = e_candidate_chunk_shape::partial_membership;
+        }
+        else if (chunk.parents.size() == 1u)
         {
             review.shape = chunk.entries.empty() ? e_candidate_chunk_shape::exclusive_continuation :
                 e_candidate_chunk_shape::exclusive_entry;

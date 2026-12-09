@@ -40,11 +40,13 @@ struct s_chunk_partition
 {
     std::vector<s_candidate_chunk> chunks;
     std::vector<s_idb_range> uncovered_ranges;
+    std::vector<std::uint32_t> incomplete_entries;
     bool operator==(const s_chunk_partition&) const = default;
 };
 
 inline std::expected<s_chunk_partition, e_chunk_partition_error> partition_walk_chunks(
-    const s_replacement_plan& plan, std::size_t row_limit = max_plan_rows)
+    const s_replacement_plan& plan, std::size_t row_limit = max_plan_rows,
+    bool allow_partial = false)
 {
     using enum e_chunk_partition_error;
     if (plan.candidates.empty())
@@ -63,6 +65,7 @@ inline std::expected<s_chunk_partition, e_chunk_partition_error> partition_walk_
         std::vector<std::uint32_t> parents;
     };
     std::size_t total = 0;
+    s_chunk_partition result{};
     std::set<std::uint32_t> entries;
     std::map<std::uint32_t, s_word_membership> words;
     std::map<std::uint64_t, std::uint32_t> reverse_mapping;
@@ -82,10 +85,31 @@ inline std::expected<s_chunk_partition, e_chunk_partition_error> partition_walk_
         t_control_index control;
         if (!index_control(candidate, members, control))
         {
-            return std::unexpected(incomplete_walk);
+            if (!allow_partial || candidate.members.size() != candidate.member_observations.size())
+            {
+                return std::unexpected(incomplete_walk);
+            }
+            // A failed graph validation may leave partially filled indexes.
+            // Rebuild solely from exact observations; never infer reachability.
+            members.clear();
+            result.incomplete_entries.push_back(candidate.entry);
+            for (std::size_t i = 0; i < candidate.members.size(); ++i)
+            {
+                const auto& member = candidate.member_observations[i];
+                if (member.pc != candidate.members[i] || (member.pc & 3u) != 0 ||
+                    walk_role(member) == 0 || walk_role(member) == 3 ||
+                    !members.emplace(member.pc, &member).second)
+                {
+                    return std::unexpected(incomplete_walk);
+                }
+            }
         }
         for (const auto& [pc, member] : members)
         {
+            if (!member->mapped && allow_partial)
+            {
+                continue;
+            }
             if (!member->mapped || (*member->mapped & 3u) != 0 ||
                 *member->mapped > UINT64_MAX - 4u)
             {
@@ -109,7 +133,7 @@ inline std::expected<s_chunk_partition, e_chunk_partition_error> partition_walk_
             observation.parents.push_back(candidate.entry);
         }
     }
-    s_chunk_partition result{};
+    std::sort(result.incomplete_entries.begin(), result.incomplete_entries.end());
     result.uncovered_ranges = plan.uncovered_ranges;
     for (auto& [pc, observation] : words)
     {
