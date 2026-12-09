@@ -40,6 +40,8 @@ ctest --test-dir build-ida-core --output-on-failure
 
 ## Usage
 
+Operation selection uses native IDA radio groups with full action labels on separate lines and standard OK/Cancel buttons. Select an action, then OK (or Cancel/Esc to leave). Existing Yes/No mutation confirmations are unchanged and default to No. No custom long button captions are used.
+
 The initial operation dialog offers **ELF analysis** or **Reference views**.
 Reference views offers **Inspect instructions** or **Hardware / ABI**.
 Instruction inspection uses the current initialized static IDB bytes, not a

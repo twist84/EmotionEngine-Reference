@@ -3,6 +3,7 @@
 #include "instruction_browser.hpp"
 #include "reference_browser.hpp"
 #include "comparison_browser.hpp"
+#include "action_dialog.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -24,6 +25,20 @@ static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
 
 namespace
 {
+int choose_action(ee_ida::e_action_dialog dialog)
+{
+    const auto form = ee_ida::action_form(ee_ida::action_dialog(dialog));
+    ushort selection = 0;
+    const auto accepted = ask_form(form.c_str(), &selection);
+    switch (ee_ida::action_result(accepted, selection))
+    {
+    case ee_ida::e_action_result::first: return ASKBTN_YES;
+    case ee_ida::e_action_result::second: return ASKBTN_NO;
+    case ee_ida::e_action_result::cancelled: return ASKBTN_CANCEL;
+    }
+    return ASKBTN_CANCEL;
+}
+
 constexpr int widths[] = {12, 16, 24, 10, 10, 10, 10, 10, 12, 22, 22, 48, 22, 16, 16, 14};
 constexpr const char* headers[] =
 {
@@ -570,9 +585,7 @@ void show_indirect(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& sc
         return;
     }
     const auto& row = report->rows.at(static_cast<size_t>(chosen));
-    const auto action = ask_buttons("Target", "Slot", "Cancel", ASKBTN_CANCEL,
-        "Navigate to the selected linked target or raw table slot? "
-        "Shift+Enter in the chooser navigates to the transfer instruction.");
+    const auto action = choose_action(ee_ida::e_action_dialog::indirect_navigation);
     if (action != ASKBTN_YES && action != ASKBTN_NO)
     {
         return;
@@ -656,15 +669,14 @@ void show_instructions()
 {
     namespace ee = ee_ida::ee;
     auto mode = ee_ida::e_instruction_mode::ee;
-    const auto domain = ask_buttons("EE / COP2", "VU micro", "Cancel", ASKBTN_YES,
-        "Choose the instruction domain. Selection is explicit; data is not inferred to be code.");
+    const auto domain = choose_action(ee_ida::e_action_dialog::instruction_domain);
     if (domain == ASKBTN_CANCEL)
     {
         return;
     }
     if (domain == ASKBTN_NO)
     {
-        const auto unit = ask_buttons("VU0", "VU1", "Cancel", ASKBTN_YES, "Select VU micro-memory unit.");
+        const auto unit = choose_action(ee_ida::e_action_dialog::vu_unit);
         if (unit == ASKBTN_CANCEL)
         {
             return;
@@ -761,8 +773,7 @@ private:
 
 void show_reference()
 {
-    const auto mode = ask_buttons("Hardware", "ABI", "Cancel", ASKBTN_YES,
-        "Select source-scoped reference metadata. No hardware access or IDB changes.");
+    const auto mode = choose_action(ee_ida::e_action_dialog::reference_kind);
     if (mode == ASKBTN_CANCEL)
     {
         return;
@@ -1021,12 +1032,10 @@ public:
                     name.c_str(), static_cast<int>(family), big_endian ? "yes" : "no");
                 return false;
             }
-            const auto task = ask_buttons("ELF analysis", "Reference views", "Cancel",
-                ASKBTN_YES, "Choose a reference operation.");
+            const auto task = choose_action(ee_ida::e_action_dialog::operation);
             if (task == ASKBTN_NO)
             {
-                const auto view = ask_buttons("Inspect instructions", "Hardware / ABI", "Cancel",
-                    ASKBTN_YES, "Choose a reference view.");
+                const auto view = choose_action(ee_ida::e_action_dialog::reference_view);
                 if (view == ASKBTN_YES)
                 {
                     show_instructions();
@@ -1082,12 +1091,10 @@ public:
                 static_cast<unsigned long long>(result->retained),
                 static_cast<unsigned long long>(result->withheld),
                 static_cast<unsigned long long>(result->conflicts));
-            const auto mode = ask_buttons("Entry candidates", "Other ELF views", "Cancel",
-                ASKBTN_YES, "Select a reference analysis view.");
+            const auto mode = choose_action(ee_ida::e_action_dialog::elf_view);
             if (mode == ASKBTN_NO)
             {
-                const auto view = ask_buttons("Indirect evidence", "Cross-build matches", "Cancel",
-                    ASKBTN_YES, "Choose a linked ELF analysis view.");
+                const auto view = choose_action(ee_ida::e_action_dialog::other_elf_view);
                 if (view == ASKBTN_YES)
                 {
                     show_indirect(bytes, *result);
@@ -1112,8 +1119,7 @@ public:
             if (row >= 0 && static_cast<size_t>(row) < chooser.get_count())
             {
                 const auto index = static_cast<size_t>(row);
-                const int action = ask_buttons("Inspect flow", "Navigate", "Cancel",
-                    ASKBTN_YES, "Selected provisional entry. Choose an inspection action.");
+                const int action = choose_action(ee_ida::e_action_dialog::entry_action);
                 if (action == ASKBTN_YES)
                 {
                     show_flow(bytes, chooser.scan(), chooser.scan().rows.at(index));

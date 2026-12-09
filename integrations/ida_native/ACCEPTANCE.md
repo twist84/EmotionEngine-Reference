@@ -8,6 +8,7 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | MIPS R5900 (Sony Playstation2) little endian | Operation dialog opens regardless of processor variant short name |
 | Big-endian MIPS or non-MIPS | Refused with processor name, family ID and endianness diagnostic |
 | Cancel every dialog | No mutation or crash |
+| All nine operation selection forms at normal and scaled Windows DPI | Full action captions visible on separate radio rows; standard OK/Cancel; select each action and verify routing; Escape never dispatches an action |
 | Correct original ELF | Candidate chooser opens |
 | Wrong ELF / missing digest | Analysis refused |
 | Rebased IDB | File-offset navigation selects correct matching word |

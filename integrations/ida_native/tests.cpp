@@ -3,6 +3,7 @@
 #include "instruction_browser.hpp"
 #include "reference_browser.hpp"
 #include "comparison_browser.hpp"
+#include "action_dialog.hpp"
 
 #include <array>
 #include <iostream>
@@ -502,5 +503,29 @@ int main()
         return 40;
     }
     std::cout << "Cross-build walk serialization, one-to-one matching and name refusal controls passed\n";
+    for (const auto& dialog : ee_ida::action_dialogs)
+    {
+        const auto form = ee_ida::action_form(dialog);
+        if (form.find(std::string(dialog.title) + "\n\n\n") == std::string::npos ||
+            form.find(dialog.prompt) == std::string::npos ||
+            form.find("<" + std::string(dialog.first) + ":R>\n<" +
+                std::string(dialog.second) + ":R>>\n") == std::string::npos ||
+            form.find("BUTTON YES") != std::string::npos ||
+            form.find("BUTTON NO") != std::string::npos ||
+            (form.find("BUTTON CANCEL* Cancel") != std::string::npos) != dialog.cancel_default)
+        {
+            return 42;
+        }
+    }
+    using ee_ida::e_action_result;
+    if (ee_ida::action_result(1, 0) != e_action_result::first ||
+        ee_ida::action_result(1, 1) != e_action_result::second ||
+        ee_ida::action_result(1, 2) != e_action_result::cancelled ||
+        ee_ida::action_result(0, 0) != e_action_result::cancelled ||
+        ee_ida::action_result(-1, 1) != e_action_result::cancelled)
+    {
+        return 43;
+    }
+    std::cout << "All nine action forms preserve full labels and cancellation semantics\n";
     return 0;
 }
