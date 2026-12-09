@@ -1,0 +1,69 @@
+name: Optional pinned PCSX2 VU MAC retirement comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-pcsx2-vu-mac.yml'
+      - 'tests/pcsx2_vu_mac_peer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: PCSX2/pcsx2
+          ref: ed0665a5cbd3166bd9b1b5a4a50d5f7722b7f880
+          path: peer-old
+          persist-credentials: false
+          sparse-checkout: |
+            pcsx2/VUops.cpp
+            pcsx2/VUops.h
+            pcsx2/VU.h
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: PCSX2/pcsx2
+          ref: 8173f53eccd41abf89b64aa7302441d3c71ab57f
+          path: peer-new
+          persist-credentials: false
+          sparse-checkout: |
+            pcsx2/VUops.cpp
+            pcsx2/VUops.h
+            pcsx2/VU.h
+          sparse-checkout-cone-mode: false
+      - name: Authenticate, compile and compare pinned source excerpts
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/vu-mac-evidence"
+          mkdir -p "$evidence"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/gcc.txt"
+          clang++ --version > "$evidence/clang.txt"
+          for variant in old new; do
+            build="$RUNNER_TEMP/vu-mac-$variant"
+            python3 -W error tests/pcsx2_vu_mac_peer/extract.py "$variant" "peer-$variant" "$build" "$evidence"
+            c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -I"$build" tests/pcsx2_vu_mac_peer/probe.cpp -o "$build/release"
+            clang++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -I"$build" tests/pcsx2_vu_mac_peer/probe.cpp -o "$build/sanitizer"
+            "$build/release" > "$evidence/$variant-release.csv"
+            "$build/sanitizer" > "$evidence/$variant-sanitizer.csv"
+            git -C "peer-$variant" diff --exit-code
+          done
+          python3 -W error tests/pcsx2_vu_mac_peer/verify.py "$evidence"
+          (cd "$evidence" && sha256sum *.csv *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: pcsx2-vu-mac-evidence
+          path: ${{ runner.temp }}/vu-mac-evidence
+          retention-days: 7
+          if-no-files-found: error
