@@ -35,6 +35,21 @@ ctest --test-dir build-ida-core --output-on-failure
 
 ## Usage
 
+The initial operation dialog offers **ELF analysis** or **Inspect instructions**.
+Instruction inspection uses the current initialized static IDB bytes, not a
+linked ELF snapshot or debugger memory. Explicitly choose EE/COP2, VU0 or
+VU1, word-aligned IDB start, 1–4096 words/pairs and the architectural byte PC.
+For rebased EE images supply the linked PC; VU micro-memory PCs are independent
+of the IDB address. The full extent must fit the selected architectural
+address space. The searchable list exposes raw words, decoded domains,
+selector/support status, reference disassembly, operand access, effect hints,
+review flags and VU I/E/M/D/T control bits. VU pairs use little-endian lower/upper
+memory order; the I bit preserves the lower literal. Selecting a row prints
+versioned instruction metadata and rechecks the complete word/pair before
+navigation. No instruction creation, processor replacement, or inference that
+selected bytes are code. The ELF analysis branch retains SHA-256 verification.
+
+
 Open a little-endian MIPS ELF in IDA, invoke **Edit > Plugins > Emotion
 Engine Reference: discovery**, and select the original linked ELF. The
 chooser shows linked virtual address, IDB navigation address, retain/withhold/

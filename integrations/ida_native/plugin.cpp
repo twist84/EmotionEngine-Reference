@@ -1,5 +1,6 @@
 #include "function_preview.hpp"
 #include "indirect_browser.hpp"
+#include "instruction_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -577,6 +578,143 @@ void show_indirect(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& sc
     jumpto(static_cast<ea_t>(*ea));
 }
 
+constexpr int instruction_widths[] = {16, 12, 14, 12, 26, 48, 24, 12, 64, 48, 10};
+constexpr const char* instruction_headers[] =
+{
+    "IDB EA", "Guest PC", "Domain", "Raw", "Selector", "Reference instruction",
+    "Support", "VU controls", "Operands / access", "Effect hints", "Review"
+};
+
+class c_instruction_chooser final : public chooser_t
+{
+public:
+    explicit c_instruction_chooser(const ee_ida::s_instruction_report& report)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 11, instruction_widths, instruction_headers,
+            "Emotion Engine: instruction inspection"), m_report(report)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_report.rows.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        namespace ee = ee_ida::ee;
+        const auto& row = m_report.rows.at(n);
+        const auto& decoded = row.disassembly.decoded;
+        out->resize(11);
+        (*out)[0].sprnt("%llX", static_cast<unsigned long long>(row.ea));
+        (*out)[1].sprnt("%08X", static_cast<unsigned>(row.pc));
+        (*out)[2] = decoded.instruction ? ee::domain_name(decoded.instruction->domain).data()
+            : decoded.status == ee::e_selector_status::literal ? "literal" : "unknown";
+        (*out)[3].sprnt("%08X", static_cast<unsigned>(decoded.raw));
+        (*out)[4] = ee::selector_status_name(decoded.status).data();
+        (*out)[5] = row.disassembly.text.c_str();
+        (*out)[6] = "";
+        (*out)[7] = "";
+        (*out)[8] = ee_ida::instruction_operands_text(decoded).c_str();
+        (*out)[9] = "";
+        (*out)[10] = "";
+        if (row.pair_controls)
+        {
+            (*out)[7].sprnt("%02X", static_cast<unsigned>(*row.pair_controls));
+        }
+        if (decoded.instruction)
+        {
+            (*out)[6] = ee::support_status_name(ee::observed_support(*decoded.instruction, decoded.raw)).data();
+            (*out)[9] = std::string(decoded.instruction->effect_hints).c_str();
+            (*out)[10] = decoded.instruction->review_required ? "yes" : "no";
+        }
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+    ea_t idaapi get_ea(size_t n) const override
+    {
+        const auto& row = m_report.rows.at(n);
+        return ee_ida::instruction_snapshot_matches(row, read_byte)
+            ? static_cast<ea_t>(row.ea) : BADADDR;
+    }
+
+private:
+    const ee_ida::s_instruction_report& m_report;
+};
+
+void show_instructions()
+{
+    namespace ee = ee_ida::ee;
+    auto mode = ee_ida::e_instruction_mode::ee;
+    const auto domain = ask_buttons("EE / COP2", "VU micro", "Cancel", ASKBTN_YES,
+        "Choose the instruction domain. Selection is explicit; data is not inferred to be code.");
+    if (domain == ASKBTN_CANCEL)
+    {
+        return;
+    }
+    if (domain == ASKBTN_NO)
+    {
+        const auto unit = ask_buttons("VU0", "VU1", "Cancel", ASKBTN_YES, "Select VU micro-memory unit.");
+        if (unit == ASKBTN_CANCEL)
+        {
+            return;
+        }
+        mode = unit == ASKBTN_YES ? ee_ida::e_instruction_mode::vu0 : ee_ida::e_instruction_mode::vu1;
+    }
+    const bool scalar = mode == ee_ida::e_instruction_mode::ee;
+    ea_t start = get_screen_ea();
+    if (start == BADADDR)
+    {
+        start = 0;
+    }
+    if (!ask_addr(&start, "First initialized IDB byte (word aligned)"))
+    {
+        return;
+    }
+    sval_t count = 1;
+    if (!ask_long(&count, scalar ? "Number of EE words (1-4096)" : "Number of VU pairs (1-4096)") ||
+        count < 1 || count > static_cast<sval_t>(ee_ida::max_instruction_records))
+    {
+        return;
+    }
+    ea_t pc = scalar && start <= 0xffffffffULL ? start : 0;
+    if (!ask_addr(&pc, scalar ? "Explicit linked EE PC (confirm or correct for rebased IDB)"
+                            : "Explicit VU micro-memory BYTE PC (not the IDB address)") ||
+        pc > 0xffffffffULL)
+    {
+        return;
+    }
+    const auto report = ee_ida::inspect_instructions(mode, start,
+        static_cast<std::size_t>(count), static_cast<std::uint32_t>(pc), read_byte);
+    if (!report)
+    {
+        warning("Instruction range refused (%d): invalid alignment, guest extent, budget or missing byte.",
+            static_cast<int>(report.error()));
+        return;
+    }
+    c_instruction_chooser chooser(*report);
+    const auto chosen = chooser.choose();
+    if (chosen < 0 || static_cast<size_t>(chosen) >= chooser.get_count())
+    {
+        return;
+    }
+    const auto& row = report->rows.at(static_cast<size_t>(chosen));
+    if (!ee_ida::instruction_snapshot_matches(row, read_byte))
+    {
+        warning("The selected IDB word or pair changed after inspection.");
+        return;
+    }
+    msg("EE reference instruction metadata: %s\n",
+        ee::disassembly_json(row.disassembly, row.pc).c_str());
+    if (row.pair_controls)
+    {
+        msg("VU upper control bits (I/E/M/D/T): %02X\n", static_cast<unsigned>(*row.pair_controls));
+    }
+    jumpto(static_cast<ea_t>(row.ea));
+}
+
 class c_plugin final : public plugmod_t
 {
 public:
@@ -588,6 +726,17 @@ public:
             {
                 warning("Emotion Engine Reference requires a little-endian MIPS database.");
                 return false;
+            }
+            const auto task = ask_buttons("ELF analysis", "Inspect instructions", "Cancel",
+                ASKBTN_YES, "Choose a reference operation.");
+            if (task == ASKBTN_NO)
+            {
+                show_instructions();
+                return true;
+            }
+            if (task != ASKBTN_YES)
+            {
+                return true;
             }
             char path[4096]{};
             get_input_file_path(path, sizeof(path));

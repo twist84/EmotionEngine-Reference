@@ -1,5 +1,6 @@
 #include "function_preview.hpp"
 #include "indirect_browser.hpp"
+#include "instruction_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -353,5 +354,57 @@ int main()
         return 26;
     }
     std::cout << "Linked indirect scan, absolute/relative slot projection and refusal controls passed\n";
+    std::array<std::uint8_t, 16> instruction_bytes{};
+    put(instruction_bytes, 0, 0x4a000000); // COP2 macro
+    put(instruction_bytes, 4, 0x00210008); // JR with outside-support bits
+    put(instruction_bytes, 8, 0xffffffff);
+    put(instruction_bytes, 12, 0x80000000); // I bit: lower is literal
+    const auto instruction_read = [&](std::uint64_t ea) -> std::optional<std::uint8_t>
+    {
+        if (ea < 0x2000 || ea - 0x2000 >= instruction_bytes.size())
+        {
+            return {};
+        }
+        return instruction_bytes[static_cast<std::size_t>(ea - 0x2000)];
+    };
+    using ee_ida::e_instruction_mode;
+    using ee_ida::e_instruction_error;
+    const auto scalar = ee_ida::inspect_instructions(e_instruction_mode::ee, 0x2000, 2, 0x1000, instruction_read);
+    if (!scalar || scalar->rows.size() != 2 ||
+        scalar->rows[0].disassembly.decoded.instruction == nullptr ||
+        scalar->rows[0].disassembly.decoded.instruction->domain != ee_ida::ee::e_domain::cop2_macro ||
+        scalar->rows[1].disassembly.decoded.status != ee_ida::ee::e_selector_status::outside_observed_support ||
+        scalar->rows[1].pc != 0x1004 ||
+        ee_ida::instruction_operands_text(scalar->rows[0].disassembly.decoded).empty())
+    {
+        return 27;
+    }
+    const auto vu = ee_ida::inspect_instructions(e_instruction_mode::vu0, 0x2008, 1, 0xff8, instruction_read);
+    if (!vu || vu->rows.size() != 2 || vu->rows[0].ea != 0x200c ||
+        vu->rows[1].ea != 0x2008 || vu->rows[1].pc != 0xff8 ||
+        vu->rows[1].pair_controls != 16 ||
+        vu->rows[1].disassembly.decoded.status != ee_ida::ee::e_selector_status::literal ||
+        !ee_ida::instruction_snapshot_matches(vu->rows[1], instruction_read))
+    {
+        return 28;
+    }
+    const auto vu1 = ee_ida::inspect_instructions(e_instruction_mode::vu1, 0x2008, 1, 0x3ff8, instruction_read);
+    const auto out_of_range = ee_ida::inspect_instructions(e_instruction_mode::vu0, 0x2008, 1, 0x1000, instruction_read);
+    const auto truncated = ee_ida::inspect_instructions(e_instruction_mode::vu1, 0x200c, 1, 0, instruction_read);
+    const auto overflow = ee_ida::inspect_instructions(e_instruction_mode::ee, 0x2000, 2, 0xfffffffcu, instruction_read);
+    const auto over_budget = ee_ida::inspect_instructions(e_instruction_mode::ee, 0x2000, 4097, 0, instruction_read);
+    if (!vu1 || out_of_range || out_of_range.error() != e_instruction_error::invalid_pc ||
+        truncated || truncated.error() != e_instruction_error::unavailable_byte ||
+        overflow || overflow.error() != e_instruction_error::invalid_pc ||
+        over_budget || over_budget.error() != e_instruction_error::work_limit)
+    {
+        return 29;
+    }
+    instruction_bytes[15] = 0;
+    if (ee_ida::instruction_snapshot_matches(vu->rows[1], instruction_read))
+    {
+        return 30;
+    }
+    std::cout << "EE/COP2 and VU instruction inspection, literal, extent and snapshot controls passed\n";
     return 0;
 }
