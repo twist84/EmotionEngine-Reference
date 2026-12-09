@@ -24,6 +24,7 @@
 #include "frame_review.hpp"
 #include "stack_observation.hpp"
 #include "multichunk_plan.hpp"
+#include "multichunk_application.hpp"
 
 #include <array>
 #include <iostream>
@@ -1354,6 +1355,128 @@ int main()
         if (!multichunk_reverse_preview || *multichunk_reverse_preview != *multichunk_preview)
         {
             return 151;
+        }
+        auto multichunk_resolved = *multichunk_preview;
+        multichunk_resolved.tails.front().primary = 0x9040;
+        using multi_status = ee_ida::e_multichunk_result;
+        using multi_op = ee_ida::e_multichunk_operation;
+        std::vector<ee_ida::s_multichunk_step> multi_steps;
+        const auto multi_yes = [] { return true; };
+        const auto multi_step_yes = [](const auto&) { return true; };
+        const auto multi_apply = [&](const ee_ida::s_multichunk_step& step)
+        {
+            multi_steps.push_back(step);
+            return true;
+        };
+        const auto multi_result = ee_ida::apply_multichunk_proposal(multichunk_resolved, true,
+            multi_yes, multi_step_yes, multi_apply, multi_step_yes, multi_step_yes);
+        if (multi_result.status != multi_status::complete || multi_result.verified_steps != 4 ||
+            !multi_result.mutation_attempted || multi_steps.size() != 4 ||
+            multi_steps[0].operation != multi_op::shrink ||
+            multi_steps[1].operation != multi_op::create ||
+            multi_steps[2].operation != multi_op::attach || multi_steps[2].parent != 0x9040 ||
+            multi_steps[3].parent != 0x9000)
+        {
+            return 152;
+        }
+        multi_steps.clear();
+        if (ee_ida::apply_multichunk_proposal(*multichunk_preview, true, multi_yes,
+                multi_step_yes, multi_apply, multi_step_yes, multi_step_yes).status != multi_status::refused ||
+            ee_ida::apply_multichunk_proposal(multichunk_resolved, false, multi_yes,
+                multi_step_yes, multi_apply, multi_step_yes, multi_step_yes).mutation_attempted ||
+            ee_ida::apply_multichunk_proposal(multichunk_resolved, true, [] { return false; },
+                multi_step_yes, multi_apply, multi_step_yes, multi_step_yes).status != multi_status::stale ||
+            !multi_steps.empty())
+        {
+            return 153;
+        }
+        const auto multi_failure = ee_ida::apply_multichunk_proposal(multichunk_resolved, true,
+            multi_yes, multi_step_yes, multi_apply, [](const auto& step)
+            {
+                return step.operation != multi_op::attach;
+            }, multi_step_yes);
+        if (multi_failure.status != multi_status::verification_failed ||
+            multi_failure.verified_steps != 2 || !multi_failure.mutation_attempted ||
+            !multi_failure.failed_step || multi_failure.failed_step->parent != 0x9040 ||
+            multi_steps.size() != 3)
+        {
+            return 154;
+        }
+        ee_ida::s_multichunk_observations multi_observed{};
+        multi_observed.database.owner = multichunk_fixture.owner;
+        multi_observed.database.input_size = 0x1000;
+        multi_observed.database.digest[0] = 1;
+        multi_observed.database.chunks = {multichunk_coverage->chunks.front().chunk};
+        multi_observed.frame.owner = multichunk_fixture.owner;
+        multi_observed.data.inventory_complete = true;
+        for (const auto& gap : multichunk_preview->uncovered)
+        {
+            ee_ida::s_data_item_snapshot multi_data_item{};
+            multi_data_item.range = gap;
+            for (auto ea = gap.begin; ea < gap.end; ++ea)
+            {
+                ee_ida::s_data_snapshot_byte multi_byte{};
+                multi_byte.ea = ea;
+                multi_byte.offset = ea - 0x9000;
+                multi_data_item.bytes.push_back(multi_byte);
+            }
+            multi_observed.data.items.push_back(std::move(multi_data_item));
+        }
+        for (auto ea = multichunk_fixture.owner; ea < multichunk_fixture.entry_chunk.end; ea += 4)
+        {
+            ee_ida::s_snapshot_word multi_word{};
+            multi_word.ea = ea;
+            multi_word.item_head = ea;
+            multi_word.item_size = 4;
+            multi_word.code_word = std::none_of(multichunk_preview->uncovered.begin(),
+                multichunk_preview->uncovered.end(), [ea](const auto& gap)
+                {
+                    return gap.begin <= ea && ea < gap.end;
+                });
+            multi_word.executable = true;
+            multi_word.segment = multichunk_fixture.entry_chunk;
+            for (unsigned j = 0; j < 4; ++j)
+            {
+                multi_word.bytes[j] = 0;
+                multi_word.offsets[j] = ea + j - 0x9000;
+                multi_word.owners[j] = 0x9000;
+                multi_word.chunks[j] = 0x9000;
+            }
+            multi_observed.database.words.push_back(multi_word);
+        }
+        for (const auto& walk : multichunk_fixture.candidates)
+        {
+            ee_ida::s_candidate_stack_observation multi_stack{};
+            multi_stack.owner = multichunk_fixture.owner;
+            multi_stack.entry = walk.entry;
+            multi_stack.complete_partition = true;
+            for (const auto& member : walk.member_observations)
+            {
+                multi_stack.words.push_back({*member.mapped, ee_ida::s_stack_word_state{}, member.pc >= 0x1100});
+            }
+            multi_observed.stacks.push_back(std::move(multi_stack));
+        }
+        const auto multi_is_call = [](unsigned) { return false; };
+        const std::map<std::uint64_t, std::uint64_t> multi_primary_choice{{0x9100, 0x9040}};
+        const auto multi_review = ee_ida::review_multichunk_application(multichunk_fixture,
+            *multichunk_coverage, multi_observed, multi_observed, true, true, multi_primary_choice, multi_is_call);
+        if (!multi_review || *multi_review != multichunk_resolved ||
+            ee_ida::review_multichunk_application(multichunk_fixture, *multichunk_coverage,
+                multi_observed, multi_observed, true, true, {}, multi_is_call))
+        {
+            return 155;
+        }
+        auto multi_changed = multi_observed;
+        multi_changed.frame.labels.push_back({0x9000, "named"});
+        using multi_gate = ee_ida::e_multichunk_gate;
+        const auto multi_stale = ee_ida::review_multichunk_application(multichunk_fixture,
+            *multichunk_coverage, multi_observed, multi_changed, true, true, multi_primary_choice, multi_is_call);
+        const auto multi_frame_refused = ee_ida::review_multichunk_application(multichunk_fixture,
+            *multichunk_coverage, multi_changed, multi_changed, true, true, multi_primary_choice, multi_is_call);
+        if (multi_stale || multi_stale.error() != multi_gate::stale ||
+            multi_frame_refused || multi_frame_refused.error() != multi_gate::frame)
+        {
+            return 156;
         }
         auto exact_evidence_fixture = chunk_input;
         for (auto& fixture_walk : exact_evidence_fixture.candidates)

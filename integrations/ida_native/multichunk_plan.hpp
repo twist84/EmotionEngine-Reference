@@ -53,10 +53,10 @@ struct s_multichunk_proposal
 // separate prerequisites; success here never authorizes mutation.
 inline std::expected<s_multichunk_proposal, e_multichunk_plan_error> build_multichunk_proposal(
     const s_replacement_plan& plan, const s_owner_coverage& coverage,
-    std::size_t work_limit = max_plan_rows)
+    std::size_t budget = max_plan_rows)
 {
     using enum e_multichunk_plan_error;
-    work_limit = std::min(work_limit, max_plan_rows);
+    budget = std::min(budget, max_plan_rows);
     if (coverage.chunks.size() != 1 || !coverage.chunks.front().chunk.entry ||
         coverage.chunks.front().chunk.range != plan.entry_chunk ||
         coverage.chunks.front().chunk.owners != std::vector<std::uint64_t>{plan.owner} ||
@@ -82,12 +82,12 @@ inline std::expected<s_multichunk_proposal, e_multichunk_plan_error> build_multi
         {
             return std::unexpected(candidate_evidence);
         }
-        if (walk.member_observations.size() > work_limit ||
-            walk.control.size() > work_limit - walk.member_observations.size())
+        if (walk.member_observations.size() > budget ||
+            walk.control.size() > budget - walk.member_observations.size())
         {
             return std::unexpected(work_limit);
         }
-        work_limit -= walk.member_observations.size() + walk.control.size();
+        budget -= walk.member_observations.size() + walk.control.size();
         for (std::size_t i = 0; i < walk.ownership.size(); ++i)
         {
             const auto& member = walk.member_observations[i];
@@ -199,11 +199,11 @@ inline std::expected<s_multichunk_proposal, e_multichunk_plan_error> build_multi
             const auto& left = *walks.at(run->parents[0]);
             const auto& right = *walks.at(run->parents[1]);
             const auto cost = left.member_observations.size() + right.member_observations.size();
-            if (cost > work_limit)
+            if (cost > budget)
             {
                 return std::unexpected(work_limit);
             }
-            work_limit -= cost;
+            budget -= cost;
             if (classify_overlap_shape(left, right).kind != e_overlap_shape::shared_exit_region)
             {
                 return std::unexpected(shared_region);
