@@ -1,4 +1,5 @@
 #include "function_preview.hpp"
+#include "indirect_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -294,5 +295,63 @@ int main()
         return 21;
     }
     std::cout << "Selective function preview and database refusal controls passed\n";
+    auto indirect_bytes = bytes;
+    put(indirect_bytes, 68, 32);
+    put(indirect_bytes, 72, 32);
+    put(indirect_bytes, 132, 7); // WAX
+    put(indirect_bytes, 144, 32);
+    put(indirect_bytes, 256, 0x3c080000); // LUI T0,0
+    put(indirect_bytes, 260, 0x8d081018); // LW T0,0x1018(T0)
+    put(indirect_bytes, 264, 0x01000008); // JR T0
+    put(indirect_bytes, 268, 0);
+    put(indirect_bytes, 272, 0x03e00008);
+    put(indirect_bytes, 276, 0);
+    put(indirect_bytes, 280, 0x1010);
+    put(indirect_bytes, 284, 0xffffffff);
+    const auto indirect_file = ee_ida::ee::elf::c_file::open(indirect_bytes);
+    const auto indirect_scan = ee_ida::scan(indirect_bytes);
+    if (!indirect_file || !indirect_scan)
+    {
+        return 22;
+    }
+    const auto indirect = ee_ida::inspect_indirect(*indirect_file, *indirect_scan);
+    if (!indirect || indirect->linked_loads != 1 || indirect->rows.size() != 1 ||
+        indirect->targets.mapped_slots != 1 || indirect->targets.invalid_slots != 0)
+    {
+        return 23;
+    }
+    const auto& slot = indirect->rows.front();
+    if (slot.jump_pc != 0x1008 || slot.slot.slot_address != 0x1018 ||
+        slot.slot.raw != 0x1010 || slot.slot_word.evidence.file_offset != 280 ||
+        slot.target_word.evidence.file_offset != 272 || !slot.target_index ||
+        indirect->targets.records.at(*slot.target_index).loaded_slots != 1 ||
+        indirect->targets.records.at(*slot.target_index).raw_pointer_slots != 1)
+    {
+        return 24;
+    }
+    ee_ida::analysis::s_indirect_evidence projected{};
+    const auto absolute = ee_ida::analysis::inspect_jump_table(*indirect_file, 0x1018, 2,
+        ee_ida::analysis::e_table_encoding::absolute32);
+    const auto relative = ee_ida::analysis::inspect_jump_table(*indirect_file, 0x101c, 1,
+        ee_ida::analysis::e_table_encoding::signed_relative32, 0x1011);
+    if (!absolute || !relative)
+    {
+        return 25;
+    }
+    projected.switches.sites.push_back({0x1000, 0x1010, 0x1008, 256, 0, {}, {}, *absolute});
+    projected.switches.sites.push_back({0x1000, 0x1010, 0x1008, 256, 0, {}, {}, *relative});
+    const auto mixed = ee_ida::project_indirect(*indirect_file, projected, {}, *indirect_scan);
+    if (!mixed || mixed->absolute_switches != 1 || mixed->relative_switches != 1 ||
+        mixed->rows.size() != 3 || mixed->targets.mapped_slots != 2 ||
+        mixed->targets.invalid_slots != 1 || mixed->rows[1].slot.raw != 0xffffffff ||
+        mixed->rows[1].target_index || mixed->rows[1].target_word.evidence.file_offset ||
+        mixed->rows[2].slot.target != 0x1010 || mixed->rows[2].slot.displacement != -1 ||
+        mixed->rows[2].relative_base != 0x1011 || mixed->targets.records.size() != 1 ||
+        mixed->targets.records.front().relative_slots != 1 ||
+        ee_ida::project_indirect(*indirect_file, projected, {}, *indirect_scan, 2))
+    {
+        return 26;
+    }
+    std::cout << "Linked indirect scan, absolute/relative slot projection and refusal controls passed\n";
     return 0;
 }

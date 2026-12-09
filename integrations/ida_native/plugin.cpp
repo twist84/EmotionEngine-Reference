@@ -1,4 +1,5 @@
 #include "function_preview.hpp"
+#include "indirect_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -441,6 +442,141 @@ public:
     c_wait_box& operator=(const c_wait_box&) = delete;
 };
 
+constexpr int indirect_widths[] = {18, 12, 12, 12, 12, 12, 12, 22, 16, 24, 12, 12, 12, 12, 12};
+constexpr const char* indirect_headers[] =
+{
+    "Kind", "Start", "Jump PC", "Slot VA", "Raw word", "Target VA", "Relative base",
+    "Target status", "Target IDB EA", "Entry disposition", "Load total", "Switch total",
+    "Pointer total", "Array total", "Family total"
+};
+
+class c_indirect_chooser final : public chooser_t
+{
+public:
+    explicit c_indirect_chooser(const ee_ida::s_indirect_report& report)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 15, indirect_widths, indirect_headers,
+            "Emotion Engine: linked indirect observations"), m_report(report)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_report.rows.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& row = m_report.rows.at(n);
+        out->resize(15);
+        (*out)[0] = ee_ida::indirect_kind_name(row.kind);
+        (*out)[1].sprnt("%08X", static_cast<unsigned>(row.start));
+        (*out)[2].sprnt("%08X", static_cast<unsigned>(row.jump_pc));
+        (*out)[3].sprnt("%08X", static_cast<unsigned>(row.slot.slot_address));
+        (*out)[4].sprnt("%08X", static_cast<unsigned>(row.slot.raw));
+        (*out)[5] = "";
+        (*out)[6] = "";
+        if (row.slot.target)
+        {
+            (*out)[5].sprnt("%08X", static_cast<unsigned>(*row.slot.target));
+        }
+        if (row.relative_base)
+        {
+            (*out)[6].sprnt("%08X", static_cast<unsigned>(*row.relative_base));
+        }
+        (*out)[7] = ee_ida::analysis::table_target_status_name(row.slot.status).data();
+        (*out)[8] = "unverified";
+        const auto target_ea = mapped(row.target_word);
+        if (target_ea)
+        {
+            (*out)[8].sprnt("%llX", static_cast<unsigned long long>(*target_ea));
+        }
+        for (size_t i = 9; i < 15; ++i)
+        {
+            (*out)[i] = "";
+        }
+        if (row.target_index)
+        {
+            const auto& target = m_report.targets.records.at(*row.target_index);
+            (*out)[9] = target.entry_disposition
+                ? ee_ida::analysis::entry_disposition_name(*target.entry_disposition).data()
+                : "outside entry audit";
+            (*out)[10].sprnt("%llu", static_cast<unsigned long long>(target.loaded_slots));
+            (*out)[11].sprnt("%llu", static_cast<unsigned long long>(target.switch_slots));
+            (*out)[12].sprnt("%llu", static_cast<unsigned long long>(target.raw_pointer_slots));
+            (*out)[13].sprnt("%llu", static_cast<unsigned long long>(target.array_slots));
+            (*out)[14].sprnt("%llu", static_cast<unsigned long long>(target.family_slots));
+        }
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+    ea_t idaapi get_ea(size_t n) const override
+    {
+        const auto address = mapped(m_report.rows.at(n).source_word);
+        return address ? static_cast<ea_t>(*address) : BADADDR;
+    }
+
+private:
+    const ee_ida::s_indirect_report& m_report;
+};
+
+void show_indirect(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
+{
+    const auto file = ee_ida::ee::elf::c_file::open(bytes);
+    if (!file)
+    {
+        warning("Original ELF snapshot cannot be parsed.");
+        return;
+    }
+    std::expected<ee_ida::s_indirect_report, ee_ida::analysis::e_discovery_error> report;
+    {
+        const c_wait_box wait;
+        report = ee_ida::inspect_indirect(*file, scan);
+    }
+    if (!report)
+    {
+        warning("Indirect evidence scan refused (%d). No partial report.", static_cast<int>(report.error()));
+        return;
+    }
+    msg("EE indirect: %llu linked loads, %llu absolute switches, %llu relative switches; "
+        "%llu mapped and %llu invalid slots; %llu distinct targets, %llu outside entry audit.\n",
+        static_cast<unsigned long long>(report->linked_loads),
+        static_cast<unsigned long long>(report->absolute_switches),
+        static_cast<unsigned long long>(report->relative_switches),
+        static_cast<unsigned long long>(report->targets.mapped_slots),
+        static_cast<unsigned long long>(report->targets.invalid_slots),
+        static_cast<unsigned long long>(report->targets.records.size()),
+        static_cast<unsigned long long>(report->targets.additional_targets));
+    if (report->rows.empty())
+    {
+        info("No bounded linked indirect transfer observations.");
+        return;
+    }
+    c_indirect_chooser chooser(*report);
+    const auto chosen = chooser.choose();
+    if (chosen < 0 || static_cast<size_t>(chosen) >= chooser.get_count())
+    {
+        return;
+    }
+    const auto& row = report->rows.at(static_cast<size_t>(chosen));
+    const auto action = ask_buttons("Target", "Slot", "Cancel", ASKBTN_CANCEL,
+        "Navigate to the selected linked target or raw table slot? "
+        "Shift+Enter in the chooser navigates to the transfer instruction.");
+    if (action != ASKBTN_YES && action != ASKBTN_NO)
+    {
+        return;
+    }
+    const auto ea = mapped(action == ASKBTN_YES ? row.target_word : row.slot_word);
+    if (!ea)
+    {
+        warning("Selected word has no matching initialized IDB mapping.");
+        return;
+    }
+    jumpto(static_cast<ea_t>(*ea));
+}
+
 class c_plugin final : public plugmod_t
 {
 public:
@@ -494,6 +630,17 @@ public:
                 static_cast<unsigned long long>(result->retained),
                 static_cast<unsigned long long>(result->withheld),
                 static_cast<unsigned long long>(result->conflicts));
+            const auto mode = ask_buttons("Entry candidates", "Indirect evidence", "Cancel",
+                ASKBTN_YES, "Select a reference analysis view.");
+            if (mode == ASKBTN_NO)
+            {
+                show_indirect(bytes, *result);
+                return true;
+            }
+            if (mode != ASKBTN_YES)
+            {
+                return true;
+            }
             if (result->rows.empty())
             {
                 info("No provisional entry candidates.");
