@@ -1022,5 +1022,59 @@ int main()
         return 74;
     }
     std::cout << "Preserved word metadata, exact directional references and unrelated range controls passed\n";
+    using e_preservation_refusal = ee_ida::e_preservation_refusal;
+    auto policy_snapshot = partition_snapshot;
+    policy_snapshot.entry.properties[1] = 0xffff;
+    policy_snapshot.entry.properties[6] = 0xffffffff;
+    const auto no_interior = [](std::uint64_t) { return false; };
+    const auto policy = [&](const auto& input)
+    {
+        return ee_ida::inspect_preservation_policy(input, 3, 0xffff, 0xffffffff, no_interior);
+    };
+    if (policy(policy_snapshot))
+    {
+        return 75;
+    }
+    policy_snapshot.entry.properties[2] = 16;
+    const auto frame_refusal = policy(policy_snapshot);
+    if (!frame_refusal || frame_refusal->reason != e_preservation_refusal::frame ||
+        frame_refusal->ea != 0x9000)
+    {
+        return 76;
+    }
+    policy_snapshot.entry.properties[2] = 0;
+    policy_snapshot.words.back().typed = true;
+    const auto type_refusal = policy(policy_snapshot);
+    if (!type_refusal || type_refusal->reason != e_preservation_refusal::type ||
+        type_refusal->ea != 0x900c)
+    {
+        return 77;
+    }
+    policy_snapshot.words.back().typed = false;
+    const auto interior_refusal = ee_ida::inspect_preservation_policy(policy_snapshot,
+        3, 0xffff, 0xffffffff, [](std::uint64_t ea) { return ea == 0x9005; });
+    if (!interior_refusal || interior_refusal->reason != e_preservation_refusal::interior_metadata ||
+        interior_refusal->ea != 0x9005)
+    {
+        return 78;
+    }
+    auto retained_observation = policy_snapshot.entry;
+    retained_observation.properties[0] = 3;
+    if (!ee_ida::preserved_entry(policy_snapshot.entry, retained_observation, 3))
+    {
+        return 79;
+    }
+    retained_observation.properties[0] = 4;
+    if (ee_ida::preserved_entry(policy_snapshot.entry, retained_observation, 3))
+    {
+        return 80;
+    }
+    retained_observation = policy_snapshot.entry;
+    retained_observation.properties[1] = 0x1234;
+    if (ee_ida::preserved_entry(policy_snapshot.entry, retained_observation, 3))
+    {
+        return 81;
+    }
+    std::cout << "Address-specific metadata refusal and retained-entry preservation controls passed\n";
     return 0;
 }

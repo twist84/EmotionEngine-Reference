@@ -73,6 +73,77 @@ std::optional<std::vector<s_snapshot_reference>> capture_partition_references(
     return result;
 }
 
+enum class e_preservation_refusal
+{
+    function_flags, frame, color, type, interior_metadata
+};
+
+struct s_preservation_refusal
+{
+    e_preservation_refusal reason;
+    std::uint64_t ea;
+};
+
+inline const char* preservation_refusal_name(e_preservation_refusal reason)
+{
+    using enum e_preservation_refusal;
+    switch (reason)
+    {
+    case function_flags: return "unsupported function flags";
+    case frame: return "existing frame or stack metadata";
+    case color: return "non-default function color";
+    case type: return "existing type information";
+    case interior_metadata: return "metadata or reference at a non-word-start byte";
+    }
+    return "unknown";
+}
+
+template<typename t_interior>
+std::optional<s_preservation_refusal> inspect_preservation_policy(
+    const s_reconstruction_snapshot& snapshot, std::uint64_t allowed_flags,
+    std::uint64_t absent_frame, std::uint64_t default_color, t_interior has_interior_metadata)
+{
+    using enum e_preservation_refusal;
+    const auto& props = snapshot.entry.properties;
+    if ((props[0] & ~allowed_flags) != 0)
+    {
+        return s_preservation_refusal{function_flags, snapshot.owner};
+    }
+    if (props[1] != absent_frame || props[2] != 0 || props[3] != 0 ||
+        props[4] != 0 || props[5] != 0)
+    {
+        return s_preservation_refusal{frame, snapshot.owner};
+    }
+    if (props[6] != default_color)
+    {
+        return s_preservation_refusal{color, snapshot.owner};
+    }
+    for (const auto& state : snapshot.words)
+    {
+        if (state.typed)
+        {
+            return s_preservation_refusal{type, state.ea};
+        }
+        for (unsigned i = 1; i < 4u; ++i)
+        {
+            if (has_interior_metadata(state.ea + i))
+            {
+                return s_preservation_refusal{interior_metadata, state.ea + i};
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+inline bool preserved_entry(const s_snapshot_entry& before, const s_snapshot_entry& after,
+    std::uint64_t analysis_flags)
+{
+    return (before.properties[0] & ~analysis_flags) == (after.properties[0] & ~analysis_flags) &&
+        std::equal(before.properties.begin() + 1, before.properties.end(), after.properties.begin() + 1) &&
+        before.name == after.name && before.comment == after.comment &&
+        before.repeatable == after.repeatable;
+}
+
 inline bool preserved_word(const s_snapshot_word& old, const s_snapshot_word& now)
 {
     return old.ea == now.ea && old.bytes == now.bytes && old.offsets == now.offsets &&

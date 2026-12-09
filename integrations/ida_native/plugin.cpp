@@ -787,37 +787,31 @@ private:
 };
 
 // Initial live policy: refuse known metadata that cannot yet be preserved.
+inline constexpr std::uint64_t reconstruction_analysis_flags =
+    FUNC_NORET_PENDING | FUNC_SP_READY | FUNC_PROLOG_OK;
+
+bool has_interior_metadata(std::uint64_t address)
+{
+    const auto ea = static_cast<ea_t>(address);
+    qstring comment;
+    tinfo_t type;
+    xrefblk_t ref;
+    return has_any_name(get_flags(ea)) || get_tinfo(&type, ea) ||
+        get_cmt(&comment, ea, false) > 0 || get_cmt(&comment, ea, true) > 0 ||
+        ref.first_to(ea, XREF_FLOW) || ref.first_from(ea, XREF_FLOW);
+}
+
 bool reconstruction_metadata_allowed(const ee_ida::s_reconstruction_snapshot& snapshot)
 {
-    constexpr std::uint64_t allowed_flags = FUNC_NORET_PENDING | FUNC_SP_READY | FUNC_PROLOG_OK;
-    const auto& props = snapshot.entry.properties;
-    if ((props[0] & ~allowed_flags) != 0 || props[1] != BADNODE ||
-        props[2] != 0 || props[3] != 0 || props[4] != 0 || props[5] != 0 ||
-        props[6] != DEFCOLOR)
+    const auto refusal = ee_ida::inspect_preservation_policy(snapshot,
+        reconstruction_analysis_flags, BADNODE, DEFCOLOR, has_interior_metadata);
+    if (refusal)
     {
-        return false;
+        msg("EE reconstruction metadata refusal at %llX: %s.\n",
+            static_cast<unsigned long long>(refusal->ea),
+            ee_ida::preservation_refusal_name(refusal->reason));
     }
-    for (const auto& state : snapshot.words)
-    {
-        if (state.typed)
-        {
-            return false;
-        }
-        for (unsigned i = 1; i < 4u; ++i)
-        {
-            const auto ea = static_cast<ea_t>(state.ea + i);
-            qstring comment;
-            tinfo_t type;
-            xrefblk_t ref;
-            if (has_any_name(get_flags(ea)) || get_tinfo(&type, ea) ||
-                get_cmt(&comment, ea, false) > 0 || get_cmt(&comment, ea, true) > 0 ||
-                ref.first_to(ea, XREF_FLOW) || ref.first_from(ea, XREF_FLOW))
-            {
-                return false;
-            }
-        }
-    }
-    return true;
+    return !refusal;
 }
 
 std::optional<std::vector<ee_ida::s_idb_range>> observe_unrelated_entries(
@@ -901,7 +895,6 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
 {
     if (!review.reviewable() || !reconstruction_metadata_allowed(snapshot))
     {
-        msg("EE reconstruction application refused: existing metadata is outside the initial preservation policy.\n");
         return false;
     }
     const auto unrelated_before = observe_unrelated_entries(plan.entry_chunk);
@@ -910,6 +903,7 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
         msg("EE reconstruction application refused: unrelated entry inventory unavailable.\n");
         return false;
     }
+    const auto function_count = get_func_qty();
     msg("EE reconstruction preview: shorten original in place and create these exact ranges:\n");
     for (const auto& range : review.ranges)
     {
@@ -928,32 +922,68 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
     {
         return false;
     }
-    const auto function_count = get_func_qty();
     const auto revalidate = [&]()
     {
         if (!auto_is_ok() || !refresh())
         {
+            msg("EE application revalidation: auto-analysis active or bounded plan changed.\n");
             return false;
         }
         const auto current = capture_current_snapshot(plan);
+        if (!current)
+        {
+            msg("EE application revalidation: scoped snapshot unavailable (%d).\n",
+                static_cast<int>(current.error()));
+            return false;
+        }
+        const auto change = ee_ida::compare_snapshots(snapshot, *current);
+        if (change != ee_ida::e_snapshot_change::unchanged)
+        {
+            msg("EE application revalidation: snapshot changed (%d).\n", static_cast<int>(change));
+            return false;
+        }
         const auto unrelated_now = observe_unrelated_entries(plan.entry_chunk);
-        return current && ee_ida::compare_snapshots(snapshot, *current) ==
-            ee_ida::e_snapshot_change::unchanged &&
-            unrelated_now && *unrelated_now == *unrelated_before &&
-            reconstruction_metadata_allowed(*current) && auto_is_ok();
+        if (!unrelated_now || *unrelated_now != *unrelated_before || get_func_qty() != function_count)
+        {
+            msg("EE application revalidation: unrelated entry inventory changed or unavailable.\n");
+            return false;
+        }
+        return reconstruction_metadata_allowed(*current) && auto_is_ok();
     };
     const auto shrink = [](ee_ida::s_idb_range range)
     {
         return set_func_end(static_cast<ea_t>(range.begin), static_cast<ea_t>(range.end));
     };
-    const auto unoccupied = [](ee_ida::s_idb_range range)
+    const auto unoccupied = [&](ee_ida::s_idb_range range)
     {
         for (auto address = range.begin; address < range.end; ++address)
         {
             const auto ea = static_cast<ea_t>(address);
             if (get_func_start(ea) != BADADDR || get_fchunk_start(ea) != BADADDR)
             {
+                msg("EE replacement range occupied at %llX.\n", static_cast<unsigned long long>(address));
                 return false;
+            }
+        }
+        for (auto address = range.begin; address < range.end; address += 4u)
+        {
+            const auto index = static_cast<size_t>((address - plan.entry_chunk.begin) / 4u);
+            const auto now = observe_snapshot_word(address);
+            if (index >= snapshot.words.size() || !now ||
+                !ee_ida::preserved_word(snapshot.words[index], *now))
+            {
+                msg("EE replacement word changed before creation at %llX.\n",
+                    static_cast<unsigned long long>(address));
+                return false;
+            }
+            for (unsigned i = 1; i < 4u; ++i)
+            {
+                if (has_interior_metadata(address + i))
+                {
+                    msg("EE unexpected interior-byte metadata before creation at %llX.\n",
+                        static_cast<unsigned long long>(address + i));
+                    return false;
+                }
             }
         }
         return true;
@@ -967,18 +997,42 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
         const auto unrelated_after = observe_unrelated_entries(plan.entry_chunk);
         const auto references_after = observe_partition_references(plan.entry_chunk);
         if (get_func_qty() != function_count + ranges.size() - 1u ||
-            !unrelated_after || *unrelated_after != *unrelated_before ||
-            !references_after || *references_after != snapshot.references ||
-            !std::all_of(ranges.begin(), ranges.end(), verify_reconstructed_range))
+            !unrelated_after || *unrelated_after != *unrelated_before)
         {
+            msg("EE final verification: unrelated function entry inventory differs.\n");
             return false;
+        }
+        if (!references_after || *references_after != snapshot.references)
+        {
+            msg("EE final verification: scoped cross-reference inventory differs or unavailable.\n");
+            return false;
+        }
+        for (const auto& range : ranges)
+        {
+            if (!verify_reconstructed_range(range))
+            {
+                msg("EE final verification: ownership/boundary differs at %llX.\n",
+                    static_cast<unsigned long long>(range.begin));
+                return false;
+            }
         }
         func_entry_info_t retained;
         if (!get_func_entry_info(&retained, static_cast<ea_t>(plan.owner), GFI_ALL) ||
-            snapshot.entry.name != retained.get_name() ||
-            snapshot.entry.comment != retained.get_cmt() ||
-            snapshot.entry.repeatable != retained.get_cmt_rpt())
+            retained.start_ea != plan.owner)
         {
+            msg("EE final verification: retained entry unavailable.\n");
+            return false;
+        }
+        ee_ida::s_snapshot_entry retained_metadata{};
+        retained_metadata.properties = {retained.get_flags(), retained.get_frame_id(),
+            retained.get_frsize(), retained.get_frregs(), retained.get_argsize(),
+            retained.get_fpd(), retained.get_color()};
+        retained_metadata.name = retained.get_name();
+        retained_metadata.comment = retained.get_cmt();
+        retained_metadata.repeatable = retained.get_cmt_rpt();
+        if (!ee_ida::preserved_entry(snapshot.entry, retained_metadata, reconstruction_analysis_flags))
+        {
+            msg("EE final verification: retained function metadata differs.\n");
             return false;
         }
         for (const auto& old : snapshot.words)
@@ -986,7 +1040,18 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
             const auto now = observe_snapshot_word(old.ea);
             if (!now || !ee_ida::preserved_word(old, *now))
             {
+                msg("EE final verification: word observation changed at %llX.\n",
+                    static_cast<unsigned long long>(old.ea));
                 return false;
+            }
+            for (unsigned i = 1; i < 4u; ++i)
+            {
+                if (has_interior_metadata(old.ea + i))
+                {
+                    msg("EE final verification: unexpected interior-byte metadata at %llX.\n",
+                        static_cast<unsigned long long>(old.ea + i));
+                    return false;
+                }
             }
         }
         return true;
@@ -1014,6 +1079,10 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
         msg("EE exact partition, scoped references, preserved word metadata and unrelated entry "
             "ranges verified immediately after application; subsequent IDA analysis and unrelated "
             "metadata are not qualified.\n");
+        if (!auto_is_ok())
+        {
+            msg("EE auto-analysis is pending; re-inspect the reconstructed functions after it finishes.\n");
+        }
     }
     return result.mutation_attempted;
 }
