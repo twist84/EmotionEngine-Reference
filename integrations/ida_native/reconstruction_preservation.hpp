@@ -101,7 +101,8 @@ inline const char* preservation_refusal_name(e_preservation_refusal reason)
 template<typename t_interior>
 std::optional<s_preservation_refusal> inspect_preservation_policy(
     const s_reconstruction_snapshot& snapshot, std::uint64_t allowed_flags,
-    std::uint64_t absent_frame, std::uint64_t default_color, t_interior has_interior_metadata)
+    std::uint64_t absent_frame, std::uint64_t default_color, t_interior has_interior_metadata,
+    bool separate_data_scope = false)
 {
     using enum e_preservation_refusal;
     const auto& props = snapshot.entry.properties;
@@ -123,6 +124,11 @@ std::optional<s_preservation_refusal> inspect_preservation_policy(
         if (state.typed)
         {
             return s_preservation_refusal{type, state.ea};
+        }
+        // Multi-chunk callers separately verify every byte of the fixed data scope.
+        if (separate_data_scope && !state.code_word)
+        {
+            continue;
         }
         for (unsigned i = 1; i < 4u; ++i)
         {

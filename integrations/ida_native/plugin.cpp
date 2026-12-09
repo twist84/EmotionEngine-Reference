@@ -1187,10 +1187,11 @@ bool has_interior_metadata(std::uint64_t address)
         ref.first_to(ea, XREF_FLOW) || ref.first_from(ea, XREF_FLOW);
 }
 
-bool reconstruction_metadata_allowed(const ee_ida::s_reconstruction_snapshot& snapshot)
+bool reconstruction_metadata_allowed(const ee_ida::s_reconstruction_snapshot& snapshot,
+    bool separate_data_scope = false)
 {
     const auto refusal = ee_ida::inspect_preservation_policy(snapshot,
-        reconstruction_analysis_flags, BADNODE, DEFCOLOR, has_interior_metadata);
+        reconstruction_analysis_flags, BADNODE, DEFCOLOR, has_interior_metadata, separate_data_scope);
     if (refusal)
     {
         msg("EE reconstruction metadata refusal at %llX: %s.\n",
@@ -1568,7 +1569,7 @@ std::optional<ee_ida::s_multichunk_observations> observe_multichunk_state(
 // operand representations, custom data, or manually overridden instructions.
 bool multichunk_native_metadata_allowed(const ee_ida::s_multichunk_observations& state)
 {
-    if (!reconstruction_metadata_allowed(state.database))
+    if (!reconstruction_metadata_allowed(state.database, true))
     {
         return false;
     }

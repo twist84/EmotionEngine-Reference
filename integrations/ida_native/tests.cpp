@@ -1072,6 +1072,19 @@ int main()
     {
         return 78;
     }
+    auto data_policy_snapshot = policy_snapshot;
+    data_policy_snapshot.words[1].code_word = false;
+    const auto data_interior = [](std::uint64_t ea) { return ea == 0x9005; };
+    if (!ee_ida::inspect_preservation_policy(data_policy_snapshot, 3, 0xffff, 0xffffffff, data_interior) ||
+        ee_ida::inspect_preservation_policy(data_policy_snapshot, 3, 0xffff, 0xffffffff, data_interior, true))
+    {
+        return 78;
+    }
+    data_policy_snapshot.words[1].code_word = true;
+    if (!ee_ida::inspect_preservation_policy(data_policy_snapshot, 3, 0xffff, 0xffffffff, data_interior, true))
+    {
+        return 78;
+    }
     auto retained_observation = policy_snapshot.entry;
     retained_observation.properties[0] = 3;
     if (!ee_ida::preserved_entry(policy_snapshot.entry, retained_observation, 3))
