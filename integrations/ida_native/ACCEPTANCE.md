@@ -16,6 +16,7 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | Function creation, No | No function changes |
 | Function creation, Yes on eligible disposable fixture | Exactly requested function bounds, no existing function deletion |
 | Function overlap or data | Creation refused |
+| Any retained relationship walk omitted due to node limit or empty ordinary membership | Read-only inspection available; creation refused |
 | Indirect view | Invalid slots retained, navigation checks bytes |
 | Instruction view | EE/COP2 and VU literal/pair interpretation; PC independent of IDB address |
 | Hardware and ABI views | Source scopes and unknowns retained, no database edits |

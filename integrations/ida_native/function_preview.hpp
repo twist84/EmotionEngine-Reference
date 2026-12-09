@@ -57,6 +57,7 @@ inline std::expected<s_function_preview, e_preview_error> preview_function(
         return std::unexpected(weak_evidence);
     }
     if (!report.relationships_requested || report.relationship_error || !report.relationship ||
+        report.relationship_unobserved != 0 ||
         report.relationship->entry != evidence.address || report.relationship->node_limited)
     {
         return std::unexpected(relationship_unavailable);

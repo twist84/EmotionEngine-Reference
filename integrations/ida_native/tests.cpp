@@ -282,6 +282,13 @@ int main()
     incomplete_report.rows.front().boundary_kind = ee_ida::analysis::e_ee_boundary::stop;
     auto no_relationship = *simple;
     no_relationship.relationship.reset();
+    auto omitted_relationship = *simple;
+    omitted_relationship.relationship_unobserved = 1;
+    const auto omitted_refusal = ee_ida::preview_function(one.rows.front(), one, omitted_relationship);
+    if (omitted_refusal || omitted_refusal.error() != ee_ida::e_preview_error::relationship_unavailable)
+    {
+        return 41;
+    }
     auto another_entry = one;
     auto interior = one.rows.front();
     interior.evidence.address = 0x1004;

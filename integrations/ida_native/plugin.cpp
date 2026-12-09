@@ -350,6 +350,11 @@ void show_flow(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan,
         "Provisional walks, not function ownership.\n",
         static_cast<unsigned>(entry), static_cast<unsigned long long>(report->ordinary),
         static_cast<unsigned long long>(report->delays));
+    if (report->relationship_unobserved != 0)
+    {
+        msg("Shared membership analysis omitted %llu candidate walks; creation preview is unavailable.\n",
+            static_cast<unsigned long long>(report->relationship_unobserved));
+    }
     if (report->relationship)
     {
         const auto& walk = *report->relationship;

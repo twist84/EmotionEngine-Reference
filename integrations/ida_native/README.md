@@ -26,7 +26,7 @@ ctest --test-dir build-ida --output-on-failure
 Copy only the resulting plugin DLL from `build-ida/out/plugins` into
 `%APPDATA%\Hex-Rays\IDA Pro\plugins` and restart IDA 9.4.
 Linux uses the same configure/build commands with IDASDK set in the shell
-and the resulting SO in the user's IDA plugins directory. No IDA SDK is
+and the resulting SO in the user's IDA plugins directory. IDA supplies libida.so; the plugin does not embed the SDK stub directory in its runtime search path. No IDA SDK is
 required for the ordinary reference library or its installed package.
 
 SDK-free adapter tests:
@@ -83,7 +83,7 @@ object-dependent dispatch, vtable or writable-slot assignment analysis.
 
 ### Selective creation (opt-in)
 
-After inspecting a candidate with the optional shared-membership pass, choose the creation preview. Only a retained ELF-entry, symbol, direct-call or frame candidate with a complete contiguous bounded walk, an exact JR RA return, no observed shared memberships, related entries, thunk, other interior retained entry, incomplete boundary or unsupported indirect exit qualifies. Every word must map bidirectionally and match the original file, be an existing four-byte code head, belong to one executable segment, and have no existing function or chunk on any byte. Auto-analysis must be idle. The explicit half-open IDB range is shown for confirmation (default No), then all current database checks are repeated before a single add_func call with explicit bounds. IDA's returned function bounds are checked; failures or differing bounds require manual review, not automatic rollback. These bounded observations cannot prove absence of unobserved shared code, and IDA may perform its own subsequent analysis. Save an IDB backup before using creation. No automatic bulk creation, forced instruction decoding, function deletion, typing, cross-reference addition, commenting or patching is performed by the plugin. The scan is
+After inspecting a candidate with the optional shared-membership pass, choose the creation preview. Only a retained ELF-entry, symbol, direct-call or frame candidate with a complete contiguous bounded walk, an exact JR RA return, no omitted (node-limited or empty) relationship walks, no observed shared memberships, related entries, thunk, other interior retained entry, incomplete boundary or unsupported indirect exit qualifies. Every word must map bidirectionally and match the original file, be an existing four-byte code head, belong to one executable segment, and have no existing function or chunk on any byte. Auto-analysis must be idle. The explicit half-open IDB range is shown for confirmation (default No), then all current database checks are repeated before a single add_func call with explicit bounds. IDA's returned function bounds are checked; failures or differing bounds require manual review, not automatic rollback. These bounded observations cannot prove absence of unobserved shared code, and IDA may perform its own subsequent analysis. Save an IDB backup before using creation. No automatic bulk creation, forced instruction decoding, function deletion, typing, cross-reference addition, commenting or patching is performed by the plugin. The scan is
 bounded (64 MiB file, 100000 candidate budget and library default work
 limits), synchronous and main-thread only. Cancellation is available before
 the scan; the bounded scan itself is not interruptible. All evidence is

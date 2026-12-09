@@ -25,6 +25,7 @@ struct s_flow_report
     std::vector<analysis::s_entry_relation> related_entries;
     std::optional<analysis::e_discovery_error> relationship_error;
     bool relationships_requested = false;
+    std::size_t relationship_unobserved = 0;
     std::size_t ordinary = 0, delays = 0;
 };
 
@@ -164,6 +165,13 @@ inline std::expected<s_flow_report, analysis::e_ee_flow_error> inspect_candidate
             max_nodes, mapping_budget);
         if (relationships)
         {
+            for (const auto& walk : relationships->walks)
+            {
+                if (walk.node_limited || walk.ordinary == 0)
+                {
+                    ++result.relationship_unobserved;
+                }
+            }
             for (const auto& walk : relationships->walks)
             {
                 if (walk.entry == entry)
