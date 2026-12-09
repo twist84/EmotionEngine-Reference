@@ -21,7 +21,7 @@ IDA9.1 commit [4584fd0](https://github.com/twist84/EmotionEngine-Reference/commi
 
 [SDK run 48323726043](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48323726043): Windows job 148372975719 and Linux job 148372975096 both linked and passed 1/1 adapter CTest, verified PLUGIN export and uploaded their package. Linux CI also checked no RPATH/RUNPATH.
 
-Standalone Linux 48323726023 job 148372975394 still in progress at inspection; final log verification outstanding.
+Standalone Linux [48323726023](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48323726023) job 148372975394 passed actual logs: 168/168 CTest, historical scalar/MMI 816/816 and both package consumers.
 
 Both packages independently downloaded and inspected locally: exact archive digest against GitHub metadata, ZIP CRC, binary digest against manifest, five expected package members, BUILD.txt reference/SDK identities, Release/x64 provenance, PE32+/ELF64 little-endian x86-64 headers and PLUGIN export. Linux readelf dynamic table independently confirms no RPATH/RUNPATH, with libida.so, libstdc++.so.6, libgcc_s.so.1 and libc.so.6 dependencies. Windows objdump confirms ida.dll and MSVC/UCRT dependencies. No binary was executed locally.
 
@@ -30,4 +30,10 @@ Both packages independently downloaded and inspected locally: exact archive dige
 | Windows x64 | [16295351071](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48323726043/artifacts/16295351071) | ec8c7d7dc441c316496ed2c3b43a618f71a139a749b8ce739f2594540cfd4b4f | 38a556433e55aa216265cd5703e45ce86065d4aa28712357868f2eb1f1edfc38 |
 | Linux x64 | [16296641069](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48323726043/artifacts/16296641069) | b2432d73b43fb5b8ddaa853b927a8f084f4719885a3603b79f42da6915272a73 | a73599d7cfd46c0d46e9cd2ddf8bab8070e7aafe76c116b286cd907f5ce1981e |
 
-Status: Both SDK packages qualified; integrated gate pending. The owner must retest the corrected R5900 gate and complete the [live acceptance checklist](../../integrations/ida_native/ACCEPTANCE.md) with a licensed installation and disposable IDB. No live mutation or complete runtime claim. Ordinary library Windows gate remains deferred. Giant-function splitting, bulk migration and donor IDB import are not implemented. No private executable or IDB distribution.
+## IDA9.3 terminal build acceptance
+
+Both SDK builds, synthetic adapter tests, package checks and integrated Linux validation passed for executable baseline 4584fd0879061dc213b5ac40fe68cc6441f754b8. Rechecked both archive hashes, CRC, provenance and binary SHA-256 against the recorded ledger; independently inspected Linux dynamic dependencies and absence of RPATH/RUNPATH, and Windows PLUGIN export. No new binary execution. IDA1–9 build/package workstream is accepted within this scope; no further implementation batch is required for this initial scope.
+
+Status: Build and package accepted; live IDA acceptance pending. The owner must retest the corrected R5900 gate and complete the [live acceptance checklist](../../integrations/ida_native/ACCEPTANCE.md) with a licensed installation and disposable IDB. No live mutation or complete runtime claim. Ordinary library Windows gate remains deferred. Giant-function splitting, bulk migration and donor IDB import are not implemented. No private executable or IDB distribution.
+
+Follow-up workflow-only correction: the previous RPATH/RUNPATH grep expression used double escaping and could miss the prohibited tags. The accepted binaries were independently inspected, so their acceptance is unaffected. The corrected expression uses literal parenthesis character classes; the new workflow run is not yet qualified.

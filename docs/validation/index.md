@@ -960,4 +960,4 @@ N7.4 scoped acceptance: corrected [peer 48309995157](https://github.com/twist84/
 
 ## Native IDA 9.4 integration
 
-[Dedicated qualification ledger](ida-native.md): IDA1–8 accepted in build/synthetic scope. IDA9.2 both x64 packages independently verified at 4584fd0. Standalone Linux 48323726023 job 148372975394 still in progress at inspection; final log verification outstanding. Live acceptance remains separate.
+[Dedicated qualification ledger](ida-native.md): IDA1–8 accepted in build/synthetic scope. IDA9.3 build/package accepted; both x64 packages independently verified at 4584fd0. Standalone Linux [48323726023](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48323726023) job 148372975394 passed actual logs: 168/168 CTest, historical scalar/MMI 816/816 and both package consumers. Live acceptance remains separate.

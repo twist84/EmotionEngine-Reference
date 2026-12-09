@@ -200,4 +200,4 @@ Acceptance: exact old/new identities, source-versus-execution evidence, original
 
 ## Optional native IDA 9.4 integration
 
-IDA1–8 build-qualified; IDA9.2 both sdk packages qualified; integrated gate pending. See [qualification ledger](validation/ida-native.md) and [plugin documentation](../integrations/ida_native/README.md). Live smoke retest and mutation qualification require a licensed IDA installation and disposable IDB. Function-boundary reconstruction is not included; no automatic splitting or deletion.
+IDA1–8 build-qualified; IDA9.3 build and package accepted; live IDA acceptance pending. See [qualification ledger](validation/ida-native.md) and [plugin documentation](../integrations/ida_native/README.md). Live smoke retest and mutation qualification require a licensed IDA installation and disposable IDB. Function-boundary reconstruction is not included; no automatic splitting or deletion.

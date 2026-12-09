@@ -55,7 +55,7 @@ jobs:
           grep -E 'GLOBAL.*DEFAULT.*PLUGIN$' symbols.txt
           rm symbols.txt
           readelf -d ee_reference_ida.so > dynamic.txt
-          if grep -E '\\((RPATH|RUNPATH)\\)' dynamic.txt; then exit 1; fi
+          if grep -E '[(](RPATH|RUNPATH)[)]' dynamic.txt; then exit 1; fi
           rm dynamic.txt
       - name: Verify SDK, build and package Windows
         if: runner.os == 'Windows'
