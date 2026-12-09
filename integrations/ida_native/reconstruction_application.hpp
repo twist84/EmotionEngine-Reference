@@ -10,6 +10,24 @@ enum class e_application_status
     create_failed, create_unverified, final_unverified, complete
 };
 
+inline const char* application_status_name(e_application_status value)
+{
+    using enum e_application_status;
+    switch (value)
+    {
+    case refused: return "not confirmed or invalid partition";
+    case stale: return "pre-application revalidation failed";
+    case shrink_failed: return "IDA refused shortening the original";
+    case shrink_unverified: return "retained boundary could not be verified";
+    case occupied: return "replacement range not verified unoccupied";
+    case create_failed: return "IDA refused replacement creation";
+    case create_unverified: return "replacement boundary could not be verified";
+    case final_unverified: return "final partition or observed metadata differs";
+    case complete: return "verified partition";
+    }
+    return "unknown";
+}
+
 struct s_application_result
 {
     e_application_status status = e_application_status::refused;

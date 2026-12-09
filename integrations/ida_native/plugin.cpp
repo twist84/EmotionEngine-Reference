@@ -10,6 +10,7 @@
 #include "owner_metadata.hpp"
 #include "reconstruction_snapshot.hpp"
 #include "reconstruction_review.hpp"
+#include "reconstruction_application.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -784,6 +785,189 @@ private:
     std::size_t m_referers = 0;
 };
 
+// Initial live policy: refuse known metadata that cannot yet be preserved.
+bool reconstruction_metadata_allowed(const ee_ida::s_reconstruction_snapshot& snapshot)
+{
+    constexpr std::uint64_t allowed_flags = FUNC_NORET_PENDING | FUNC_SP_READY | FUNC_PROLOG_OK;
+    const auto& props = snapshot.entry.properties;
+    if ((props[0] & ~allowed_flags) != 0 || props[1] != BADNODE ||
+        props[2] != 0 || props[3] != 0 || props[4] != 0 || props[5] != 0 ||
+        props[6] != DEFCOLOR || !snapshot.entry.comment.empty() ||
+        !snapshot.entry.repeatable.empty())
+    {
+        return false;
+    }
+    for (const auto& state : snapshot.words)
+    {
+        if (state.typed || !state.comment.empty() || !state.repeatable.empty() ||
+            (state.ea != snapshot.owner && !state.name.empty()))
+        {
+            return false;
+        }
+        for (unsigned i = 1; i < 4u; ++i)
+        {
+            const auto ea = static_cast<ea_t>(state.ea + i);
+            qstring comment;
+            tinfo_t type;
+            xrefblk_t ref;
+            if (has_any_name(get_flags(ea)) || get_tinfo(&type, ea) ||
+                get_cmt(&comment, ea, false) > 0 || get_cmt(&comment, ea, true) > 0 ||
+                ref.first_to(ea, XREF_FLOW) || ref.first_from(ea, XREF_FLOW))
+            {
+                return false;
+            }
+        }
+    }
+    return std::none_of(snapshot.references.begin(), snapshot.references.end(),
+        [](const auto& ref) { return ref.user || !ref.code; });
+}
+
+bool verify_reconstructed_range(ee_ida::s_idb_range range)
+{
+    func_entry_info_t info;
+    if (!get_func_entry_info(&info, static_cast<ea_t>(range.begin)) ||
+        info.start_ea != range.begin || info.end_ea != range.end)
+    {
+        return false;
+    }
+    const auto chunks = observe_owner_chunks(range.begin, range);
+    if (!chunks || chunks->size() != 1 || !chunks->front().entry ||
+        chunks->front().range != range ||
+        chunks->front().owners != std::vector<std::uint64_t>{range.begin})
+    {
+        return false;
+    }
+    for (auto address = range.begin; address < range.end; ++address)
+    {
+        const auto ea = static_cast<ea_t>(address);
+        if (get_func_start(ea) != range.begin || get_fchunk_start(ea) != range.begin)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Returns true when a mutation was attempted, so the caller never resumes
+// browsing the pre-application plan after a partial or successful change.
+template<typename t_refresh>
+bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
+    const ee_ida::s_reconstruction_review& review,
+    const ee_ida::s_reconstruction_snapshot& snapshot, t_refresh refresh)
+{
+    if (!review.reviewable() || !reconstruction_metadata_allowed(snapshot))
+    {
+        msg("EE reconstruction application refused: existing metadata is outside the initial preservation policy.\n");
+        return false;
+    }
+    msg("EE reconstruction preview: shorten original in place and create these exact ranges:\n");
+    for (const auto& range : review.ranges)
+    {
+        msg("  %s [%llX, %llX)\n", range.begin == plan.owner ? "retain" : "create",
+            static_cast<unsigned long long>(range.begin),
+            static_cast<unsigned long long>(range.end));
+    }
+    if (ask_yn(ASKBTN_NO,
+        "EXPERIMENTAL: reconstruct the entire reviewed owner [%llX, %llX) into %llu functions? "
+        "Review every exact range in the output window. The original entry is retained, "
+        "but IDA may change analysis, local metadata, or references. Use a disposable IDB backup. "
+        "There is no atomic rollback; a failed operation may leave a partial partition.",
+        static_cast<unsigned long long>(plan.entry_chunk.begin),
+        static_cast<unsigned long long>(plan.entry_chunk.end),
+        static_cast<unsigned long long>(review.ranges.size())) != ASKBTN_YES)
+    {
+        return false;
+    }
+    const auto function_count = get_func_qty();
+    const auto revalidate = [&]()
+    {
+        if (!auto_is_ok() || !refresh())
+        {
+            return false;
+        }
+        const auto current = capture_current_snapshot(plan);
+        return current && ee_ida::compare_snapshots(snapshot, *current) ==
+            ee_ida::e_snapshot_change::unchanged &&
+            reconstruction_metadata_allowed(*current) && auto_is_ok();
+    };
+    const auto shrink = [](ee_ida::s_idb_range range)
+    {
+        return set_func_end(static_cast<ea_t>(range.begin), static_cast<ea_t>(range.end));
+    };
+    const auto unoccupied = [](ee_ida::s_idb_range range)
+    {
+        for (auto address = range.begin; address < range.end; ++address)
+        {
+            const auto ea = static_cast<ea_t>(address);
+            if (get_func_start(ea) != BADADDR || get_fchunk_start(ea) != BADADDR)
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    const auto create = [](ee_ida::s_idb_range range)
+    {
+        return add_func(static_cast<ea_t>(range.begin), static_cast<ea_t>(range.end));
+    };
+    const auto final_verify = [&](const auto& ranges)
+    {
+        if (get_func_qty() != function_count + ranges.size() - 1u ||
+            !std::all_of(ranges.begin(), ranges.end(), verify_reconstructed_range))
+        {
+            return false;
+        }
+        func_entry_info_t retained;
+        if (!get_func_entry_info(&retained, static_cast<ea_t>(plan.owner), GFI_ALL) ||
+            snapshot.entry.name != retained.get_name() ||
+            snapshot.entry.comment != retained.get_cmt() ||
+            snapshot.entry.repeatable != retained.get_cmt_rpt())
+        {
+            return false;
+        }
+        for (const auto& old : snapshot.words)
+        {
+            const auto now = observe_snapshot_word(old.ea);
+            if (!now || now->bytes != old.bytes || now->offsets != old.offsets ||
+                now->item_head != old.item_head || now->item_size != old.item_size ||
+                now->code_word != old.code_word || now->segment != old.segment ||
+                now->permissions != old.permissions || now->typed != old.typed ||
+                now->type != old.type || now->fields != old.fields ||
+                now->field_comments != old.field_comments || now->comment != old.comment ||
+                now->repeatable != old.repeatable ||
+                (!old.name.empty() && now->name != old.name))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    const auto result = ee_ida::apply_reviewed_partition(review, plan.entry_chunk, true,
+        revalidate, shrink, unoccupied, create, verify_reconstructed_range, final_verify);
+    msg("EE reconstruction: %s; mutation attempted=%d; verified ranges=%llu/%llu.\n",
+        ee_ida::application_status_name(result.status),
+        static_cast<int>(result.mutation_attempted),
+        static_cast<unsigned long long>(result.verified_ranges),
+        static_cast<unsigned long long>(review.ranges.size()));
+    if (result.failed_range)
+    {
+        msg("  stopped at [%llX, %llX)\n",
+            static_cast<unsigned long long>(result.failed_range->begin),
+            static_cast<unsigned long long>(result.failed_range->end));
+    }
+    if (result.mutation_attempted && result.status != ee_ida::e_application_status::complete)
+    {
+        warning("Reconstruction stopped after a mutation attempt. The IDB may be partially changed. "
+            "Inspect or restore your backup before retrying. No rollback was attempted.");
+    }
+    else if (result.status == ee_ida::e_application_status::complete)
+    {
+        msg("EE exact partition verified immediately after application; subsequent IDA analysis "
+            "and unrelated metadata are not qualified.\n");
+    }
+    return result.mutation_attempted;
+}
+
 void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
 {
     c_boundary_observer inventory_observer;
@@ -916,12 +1100,23 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                 {
                     msg("EE conservative reconstruction proposal: %llu disjoint ranges; "
                         "named=%llu typed=%llu commented=%llu user-xref visits=%llu. "
-                        "Metadata preservation and explicit application not implemented.\n",
+                        "Initial experimental application requires further metadata checks and confirmation.\n",
                         static_cast<unsigned long long>(review.ranges.size()),
                         static_cast<unsigned long long>(review.named),
                         static_cast<unsigned long long>(review.typed),
                         static_cast<unsigned long long>(review.commented),
                         static_cast<unsigned long long>(review.user_xrefs));
+                    const auto refresh = [&]()
+                    {
+                        c_boundary_observer fresh_observer;
+                        const auto fresh = ee_ida::plan_replacements(scan, group,
+                            plan->entry_chunk, walk, std::ref(fresh_observer));
+                        return fresh && *fresh == *plan;
+                    };
+                    if (offer_reconstruction(*plan, review, *after, refresh))
+                    {
+                        return;
+                    }
                 }
                 else
                 {

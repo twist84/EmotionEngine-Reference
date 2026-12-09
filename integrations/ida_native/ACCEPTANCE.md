@@ -42,3 +42,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.3.5: confirm exact exclusive partitions receive a reviewable proposal, while gaps, overlap, shared chunks, changed bytes, invalid code heads and non-call boundary references refuse. No application action yet.
 
 - IDA10.4.1: simulated callback application must shorten the original in place, check each subsequent range, stop at the first failure, and report attempted mutations and verified ranges; no rollback or live SDK mutation implied.
+
+- IDA10.4.2 (disposable backup only): inspect all explicit ranges; confirm No/Cancel changes nothing; after Yes verify retained original start and each new exact entry range; compare name/bytes/item/type/comment observations and inspect xrefs, unrelated functions and subsequent analysis manually. On any failure inspect/restore backup; no rollback.
