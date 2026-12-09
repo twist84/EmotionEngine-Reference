@@ -6,6 +6,9 @@ The existing IDAPython bridge is unchanged.
 
 ## Build
 
+CI packages x64 Windows and Linux Release builds separately, with plugin-only binaries, SHA-256, build provenance and the live acceptance checklist. Download the matching successful workflow artifact; SDK stubs and proprietary IDA files are not distributed in the package. Verify the checksum before installing. A successful SDK build does not establish live runtime compatibility.
+
+
 Pin the public [IDA SDK 9.4.0 SDK.1](https://github.com/HexRaysSA/ida-sdk/tree/2a9143f2f4abd7f54fe20d1e40fb68391d19c4cb)
 (`IDA_SDK_VERSION == 940`). No earlier SDK compatibility layer.
 
@@ -62,8 +65,7 @@ The IDB relation, function start, chunk start and item type columns show current
 
 ### Indirect evidence (read-only)
 
-After input identity verification choose **Indirect evidence** instead of
-Entry candidates. The bounded scan uses the reference's linked-load and
+After input identity verification choose **Other ELF views**, then **Indirect evidence**. The bounded scan uses the reference's linked-load and
 guarded absolute/relative switch recognizers, with no assumed GP. Every raw
 slot remains visible including invalid targets. Target totals are aggregate
 counts over all observations of that destination (not per-row proof):
@@ -79,13 +81,13 @@ object-dependent dispatch, vtable or writable-slot assignment analysis.
 
 ### Selective creation (opt-in)
 
-After inspecting a candidate with the optional shared-membership pass, choose the creation preview. Only a retained ELF-entry, symbol, direct-call or frame candidate with a complete contiguous bounded walk, an exact JR RA return, no observed shared memberships, related entries, thunk, other interior retained entry, incomplete boundary or unsupported indirect exit qualifies. Every word must map bidirectionally and match the original file, be an existing four-byte code head, belong to one executable segment, and have no existing function or chunk on any byte. Auto-analysis must be idle. The explicit half-open IDB range is shown for confirmation (default No), then all current database checks are repeated before a single add_func call with explicit bounds. IDA's returned function bounds are checked; failures or differing bounds require manual review, not automatic rollback. These bounded observations cannot prove absence of unobserved shared code, and IDA may perform its own subsequent analysis. Save an IDB backup before using creation. No automatic bulk creation, forced instruction decoding, function deletion, renaming, typing, cross-reference addition, commenting or patching is performed by the plugin. The scan is
+After inspecting a candidate with the optional shared-membership pass, choose the creation preview. Only a retained ELF-entry, symbol, direct-call or frame candidate with a complete contiguous bounded walk, an exact JR RA return, no observed shared memberships, related entries, thunk, other interior retained entry, incomplete boundary or unsupported indirect exit qualifies. Every word must map bidirectionally and match the original file, be an existing four-byte code head, belong to one executable segment, and have no existing function or chunk on any byte. Auto-analysis must be idle. The explicit half-open IDB range is shown for confirmation (default No), then all current database checks are repeated before a single add_func call with explicit bounds. IDA's returned function bounds are checked; failures or differing bounds require manual review, not automatic rollback. These bounded observations cannot prove absence of unobserved shared code, and IDA may perform its own subsequent analysis. Save an IDB backup before using creation. No automatic bulk creation, forced instruction decoding, function deletion, typing, cross-reference addition, commenting or patching is performed by the plugin. The scan is
 bounded (64 MiB file, 100000 candidate budget and library default work
 limits), synchronous and main-thread only. Cancellation is available before
 the scan; the bounded scan itself is not interruptible. All evidence is
 provisional. Matching original file identity and individual mapped words do not prove function ownership or whole-IDB identity. No guest execution or live debugger
-memory. Cross-build imports, and live IDA runtime qualification remain
-future work. SDK build and synthetic adapter tests are distinct from live IDA.
+memory. Donor IDB import and live IDA runtime qualification remain
+future work. See [live acceptance checklist](ACCEPTANCE.md). SDK build and synthetic adapter tests are distinct from live IDA.
 
 ### Hardware and ABI reference (read-only)
 

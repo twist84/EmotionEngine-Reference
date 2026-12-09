@@ -1,0 +1,25 @@
+# IDA 9.4 live acceptance checklist
+
+Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposable copy of an IDB. Record plugin SHA-256, reference and SDK commits, IDA exact version, platform, loader and input ELF SHA-256. Do not publish retail inputs, IDBs or private addresses.
+
+| Check | Expected observation |
+| --- | --- |
+| Load and open plugin | Menu entry appears; no loader/link errors |
+| Cancel every dialog | No mutation or crash |
+| Correct original ELF | Candidate chooser opens |
+| Wrong ELF / missing digest | Analysis refused |
+| Rebased IDB | File-offset navigation selects correct matching word |
+| Changed or uninitialized word | Navigation refused |
+| Flow inspection | Ordinary and delay observations separate; bounded refusal |
+| Function creation, No | No function changes |
+| Function creation, Yes on eligible disposable fixture | Exactly requested function bounds, no existing function deletion |
+| Function overlap or data | Creation refused |
+| Indirect view | Invalid slots retained, navigation checks bytes |
+| Instruction view | EE/COP2 and VU literal/pair interpretation; PC independent of IDB address |
+| Hardware and ABI views | Source scopes and unknowns retained, no database edits |
+| Cross-build view | Exact and normalized matches distinct; ambiguity counted |
+| Name migration, No | No change |
+| Name migration, Yes on eligible disposable fixture | One exact name; user name/collision refused |
+| Close and reopen IDB | Plugin remains usable; no stale chooser references |
+
+Record actual observed results, including refusal cases and any IDA-generated secondary changes. SDK compilation, binary exports and synthetic adapter tests do not satisfy this checklist. No runtime acceptance has yet been performed.
