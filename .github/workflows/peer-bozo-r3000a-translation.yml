@@ -1,0 +1,60 @@
+name: Optional pinned BozoEngine R3000A translation comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-bozo-r3000a-translation.yml'
+      - 'tests/bozo_translation_peer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  translation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: TheBozos/BozoEngine
+          ref: 41269d320d86714af40e2df57c3066c54173d6a1
+          path: peer-bozo
+          persist-credentials: false
+          sparse-checkout: |
+            recompiler/src
+            runtime/ps1/include
+            tools/ps1
+            tests/ps1
+      - name: Authenticate exact candidate and build standalone profile
+        run: |
+          set -eu
+          test "$(git -C peer-bozo rev-parse HEAD)" = 41269d320d86714af40e2df57c3066c54173d6a1
+          test "$(git -C peer-bozo hash-object recompiler/src/r3000a.cpp)" = 19511ed4d9ede11be19c7faebbe4bd770a386363
+          test "$(git -C peer-bozo hash-object recompiler/src/r3000a.h)" = c3da6a26f42c2992abc179f876a9b89fd1a8e913
+          test "$(git -C peer-bozo hash-object runtime/ps1/include/bozo/ps1/recomp.h)" = 0aad9f128b9e8309b10cb1dbc701689bde6b2599
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Ipeer-bozo/recompiler/src tests/bozo_translation_peer/driver.cpp -c -o "$RUNNER_TEMP/profile-driver.o"
+          c++ -std=c++23 -O2 -Ipeer-bozo/recompiler/src peer-bozo/recompiler/src/r3000a.cpp "$RUNNER_TEMP/profile-driver.o" -o "$RUNNER_TEMP/bozo-profile"
+          mkdir -p "$RUNNER_TEMP/bozo-translation-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/bozo-translation-evidence/reference-revision.txt"
+          git -C peer-bozo rev-parse HEAD > "$RUNNER_TEMP/bozo-translation-evidence/peer-revision.txt"
+          sha256sum "$RUNNER_TEMP/bozo-profile" > "$RUNNER_TEMP/bozo-translation-evidence/tool.sha256"
+      - name: Execute original synthetic translations
+        run: python3 -W error tests/bozo_translation_peer/probe.py --tool "$RUNNER_TEMP/bozo-profile" --peer "$PWD/peer-bozo" --output "$RUNNER_TEMP/bozo-translation-evidence"
+      - name: Run upstream same-lineage translation parity
+        run: |
+          set -eu
+          python3 peer-bozo/tests/ps1/test_r3000a_profile.py "$RUNNER_TEMP/bozo-profile" "$PWD/peer-bozo" "$RUNNER_TEMP/bozo-translation-evidence/upstream" > "$RUNNER_TEMP/bozo-translation-evidence/upstream.txt" 2>&1 || { cat "$RUNNER_TEMP/bozo-translation-evidence/upstream.txt"; exit 1; }
+          cat "$RUNNER_TEMP/bozo-translation-evidence/upstream.txt"
+          git -C peer-bozo diff --exit-code
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: bozo-translation-evidence
+          path: ${{ runner.temp }}/bozo-translation-evidence
+          retention-days: 7
+          if-no-files-found: error
