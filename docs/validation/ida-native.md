@@ -125,3 +125,14 @@ IDA11.6.4.1 first correction: multi-chunk metadata preflight separates non-code 
 IDA11.6.4.1 data policy correction ad973be SDK 48370803403 (Windows 148542194362, Linux 148542195048) passed native 1/1 each; standalone 48370803248 (148542195002) passed 168/168, historical 816/816 and both consumers. Actual logs inspected. Operand policy correction reuses the existing default-operand/manual-instruction predicate in per-step and final code verification, and checks actual scalar data heads before and after application (including non-word-aligned heads). No claim of full operand metadata export or migration. CI pending; live controls and pending-analysis disposition outstanding.
 
 IDA11.6.4.1 operand correction 984f2d8 SDK 48371967184 (Windows 148546317111, Linux 148546317708) passed native 1/1 each; standalone 48371967308 (148546317219) passed 168/168, historical 816/816 and both consumers. Actual logs inspected. Next correction introduces explicit analysis-pending final disposition after all individually verified steps, without forcing auto-analysis or reusing a stale plan. Final preservation checks remain required; pending is not acceptance. Synthetic pending and failed final controls. CI pending.
+
+## IDA11.6.4 final implementation acceptance
+
+Final native 980f22b08fae95b2089fea9ddd5f57da7f28d398: SDK 48372991141 Windows 148550010818 and Linux 148550011385 native 1/1 each; standalone 48372991009 job 148550010978 168/168, historical 816/816, both consumers. Actual logs inspected. Archives independently downloaded, SHA-256 and ZIP CRC verified, internal binary digest checked and BUILD.txt matched exact reference/SDK, Release/platform and live_ida_tested=false.
+
+| Platform | Artifact | Archive SHA-256 | Binary SHA-256 |
+| --- | --- | --- | --- |
+| Windows | 16318109629 | da4cad137aa5d053a3b46ea5c8d06e5eaf086c53572712f31fb983b9dfa22c66 | f725dfecf4a671f3c4ac0cf2a90450e71b2ea404e4be9c77de76c61103a5763b |
+| Linux | 16318512769 | 52c73c8951fc81c94daf6318c1489eb71fd8a803590e15cd4f123ce71f48537c | 62efd3f6ee088d2cc9c4eab73cb2c1ebc7d88483adb11b1e240231f772a042da |
+
+IDA11 implementation and SDK/library/package qualification complete at 980f22b08fae95b2089fea9ddd5f57da7f28d398. Licensed live mutation, settled analysis and reopen qualification remain outstanding, not blockers to owner-approved read-only IDA12.1. No automatic mutation on plugin load. See integration ACCEPTANCE.md for the live procedure. Source review covered ordered mutation, exact parent/range checks, fixed data scope, operand policy, stale state and pending analysis; synthetic controls do not establish live SDK semantics. No further speculative refactoring justified before licensed observations.

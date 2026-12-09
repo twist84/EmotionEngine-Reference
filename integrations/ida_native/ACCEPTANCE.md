@@ -93,3 +93,22 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.6.3.1: inspect named native gate refusals, original byte mapping checks and stable all-candidate stack/data/frame observations. No automatic primary or multi-chunk mutation.
 
 - IDA11.6.3.2: disposable IDB only; verify default-No refusal, explicit shared primary, exact retained/new entry and referer inventories, fixed data bytes/metadata/xrefs, failure-stop and immediate verification. Reinspect after auto-analysis and reopening; no rollback guarantee or unrelated metadata qualification.
+
+## IDA11.6.4 — Disposable-IDB live qualification
+
+Status: implementation/SDK/package accepted; licensed execution outstanding. Use exact revision 980f22b08fae95b2089fea9ddd5f57da7f28d398 from native workflow 48372991141. Check BUILD.txt and SHA256SUMS.txt; close IDA before replacing the DLL/SO. Keep the original plugin and untouched database. Create a separate disposable copy for each confirmed mutation or alternative shared primary. Use original PS2 ELF, correct little-endian R5900 processor, and idle analysis. In Entry and boundary views > Function boundary reconciliation select an oversized owner; capture output and exact before ranges, parents, data items, refs, frame/operand metadata and unrelated entry ranges. Do not force an ineligible owner to pass.
+
+| Case | Required observation |
+| --- | --- |
+| Default-No or Cancel at review/final prompt | No mutation; unchanged entry/chunk inventory |
+| Eligible contiguous partition | Original entry retained; exact new entry ranges |
+| Eligible private non-contiguous tail | Exact tail range and sole parent |
+| Eligible two-parent shared return tail | Both referers, exact primary, no extra parent |
+| Alternate shared primary | Repeat from untouched copy; selected other primary retained |
+| Embedded scalar data | Fixed item addresses, extents, bytes, names/comments and directional refs unchanged; no function ownership |
+| Existing unsupported frame or operand metadata | Explicit refusal, no mutation |
+| Immediate result | Record verified steps and exact disposition; pending analysis is not final success |
+| After analysis settles | Independently compare all original proposal ranges, parents, data, references and metadata; record changes |
+| Save/close/reopen | Repeat comparisons; record any secondary changes |
+
+If no eligible specimen is found, record unavailable rather than pass. On partial failure or pending final checks, do not apply the old plan again. Restore the untouched copy if needed. Report platform, IDA version, reference/SDK revision, case, before/after ranges and status; keep retail bytes and IDBs private. The previously observed oversized owner with existing frame metadata is a refusal control, not an eligible shared-return demonstration. No rollback, complete unrelated metadata preservation or automatic deferred verification is promised.
