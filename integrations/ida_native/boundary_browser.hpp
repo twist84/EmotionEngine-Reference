@@ -16,7 +16,7 @@ struct s_boundary_observation : s_database_observation
 
 inline s_boundary_observation boundary_observation(s_database_observation db)
 {
-    return {db, {}, true};
+    return {db, {}, !db.function || db.chunk.has_value()};
 }
 
 inline s_boundary_observation boundary_observation(s_boundary_observation db)

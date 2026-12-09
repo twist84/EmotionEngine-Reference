@@ -65,3 +65,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.1: select a candidate with overlapping walks; compare exact common linked/IDB ranges, ordinary/delay membership and entry containment against both walks. Record incomplete peers and omitted runs. No new mutation authorization.
 
 - IDA11.2: inspect selected/peer overlap shape and ingress, exact return and containment counts; distinguish observed ordinary-entry reachability from a common closed exit region. Verify no ownership inferred from address order and no new application eligibility.
+
+- IDA11.3.1: synthetic core must preserve exact linked/mapped runs and sorted candidate parent sets, split at entries, refuse incomplete or conflicting observations, and treat a missing owner chunk as incomplete. Chooser integration remains pending; no new IDB mutation authorization.

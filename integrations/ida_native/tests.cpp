@@ -14,6 +14,7 @@
 #include "reconstruction_preservation.hpp"
 #include "overlap_browser.hpp"
 #include "overlap_shape.hpp"
+#include "chunk_partition.hpp"
 
 #include <array>
 #include <iostream>
@@ -1234,6 +1235,55 @@ int main()
         {
             return 90;
         }
+        // The partition preserves candidate membership; it does not select
+        // a primary owner or authorize a new function.
+        ee_ida::s_replacement_plan chunk_input{};
+        chunk_input.candidates = {first_walk, second_walk};
+        chunk_input.uncovered_ranges = {{0x9008, 0x9040}};
+        const auto chunks = ee_ida::partition_walk_chunks(chunk_input);
+        if (!chunks || chunks->chunks.size() != 3 ||
+            chunks->chunks[0].linked.begin != 0x1000 ||
+            chunks->chunks[0].linked.end != 0x1008 ||
+            chunks->chunks[1].parents != std::vector<std::uint32_t>{0x1040} ||
+            chunks->chunks[2].linked.begin != 0x1100 ||
+            chunks->chunks[2].mapped.begin != 0x9100 ||
+            chunks->chunks[2].parents != std::vector<std::uint32_t>{0x1000, 0x1040} ||
+            chunks->chunks[2].words.size() != 3 ||
+            chunks->chunks[2].words.back().ordinary ||
+            !chunks->chunks[2].words.back().delay ||
+            chunks->uncovered_ranges != chunk_input.uncovered_ranges)
+        {
+            return 95;
+        }
+        auto reversed_chunk_input = chunk_input;
+        std::reverse(reversed_chunk_input.candidates.begin(), reversed_chunk_input.candidates.end());
+        const auto reversed_chunks = ee_ida::partition_walk_chunks(reversed_chunk_input);
+        if (!reversed_chunks || *reversed_chunks != *chunks)
+        {
+            return 96;
+        }
+        const auto exhausted_chunks = ee_ida::partition_walk_chunks(chunk_input, 9);
+        if (exhausted_chunks ||
+            exhausted_chunks.error() != ee_ida::e_chunk_partition_error::work_limit)
+        {
+            return 97;
+        }
+        auto broken_chunk_input = chunk_input;
+        broken_chunk_input.candidates.back().member_observations.back().mapped = 0xa000;
+        const auto mismapped_chunks = ee_ida::partition_walk_chunks(broken_chunk_input);
+        if (mismapped_chunks ||
+            mismapped_chunks.error() != ee_ida::e_chunk_partition_error::mapping_conflict)
+        {
+            return 98;
+        }
+        auto third_chunk_input = chunk_input;
+        third_chunk_input.candidates.push_back(make_exit_walk(0x1080));
+        const auto third_chunks = ee_ida::partition_walk_chunks(third_chunk_input);
+        if (!third_chunks || third_chunks->chunks.size() != 4 ||
+            third_chunks->chunks.back().parents.size() != 3)
+        {
+            return 99;
+        }
         auto alternate_walk = second_walk;
         alternate_walk.entry = 0x1100;
         alternate_walk.members.erase(alternate_walk.members.begin(), alternate_walk.members.begin() + 2);
@@ -1246,6 +1296,23 @@ int main()
             ee_ida::classify_overlap_shape(alternate_walk, first_walk).kind != shape_kind::peer_reaches_selected)
         {
             return 91;
+        }
+        auto alternate_chunk_input = chunk_input;
+        alternate_chunk_input.candidates = {first_walk, alternate_walk};
+        const auto alternate_chunks = ee_ida::partition_walk_chunks(alternate_chunk_input);
+        if (!alternate_chunks || alternate_chunks->chunks.size() != 2 ||
+            alternate_chunks->chunks.back().entries != std::vector<std::uint32_t>{0x1100} ||
+            alternate_chunks->chunks.back().parents.size() != 2)
+        {
+            return 100;
+        }
+        auto incomplete_chunk_input = chunk_input;
+        incomplete_chunk_input.candidates.back().control.pop_back();
+        const auto incomplete_chunks = ee_ida::partition_walk_chunks(incomplete_chunk_input);
+        if (incomplete_chunks ||
+            incomplete_chunks.error() != ee_ida::e_chunk_partition_error::incomplete_walk)
+        {
+            return 101;
         }
         auto conflicting_walk = second_walk;
         conflicting_walk.member_observations.back().mapped = 0xa000;
@@ -1272,5 +1339,14 @@ int main()
         }
     }
     std::cout << "Structured shared-exit and alternate-entry evidence controls passed\n";
+    {
+        const auto missing_chunk = ee_ida::boundary_observation(
+            ee_ida::observe_database(0x9004, 0x9000, {}, ee_ida::e_database_item::code));
+        if (missing_chunk.complete || ee_ida::belongs_to(missing_chunk, 0x9000))
+        {
+            return 102;
+        }
+    }
+    std::cout << "Read-only candidate chunk partition and missing-chunk controls passed\n";
     return 0;
 }
