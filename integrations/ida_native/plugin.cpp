@@ -1,6 +1,7 @@
 #include "function_preview.hpp"
 #include "indirect_browser.hpp"
 #include "instruction_browser.hpp"
+#include "reference_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -715,6 +716,94 @@ void show_instructions()
     jumpto(static_cast<ea_t>(row.ea));
 }
 
+constexpr int reference_widths[] = {24, 30, 22, 44, 90};
+constexpr const char* reference_headers[] = {"Category", "Name", "Location / size", "Evidence", "Details"};
+
+class c_reference_chooser final : public chooser_t
+{
+public:
+    explicit c_reference_chooser(const std::vector<ee_ida::s_reference_row>& rows)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 5, reference_widths, reference_headers,
+            "Emotion Engine: reference metadata"), m_rows(rows)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_rows.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& row = m_rows.at(n);
+        out->resize(5);
+        (*out)[0] = row.category.c_str();
+        (*out)[1] = row.name.c_str();
+        (*out)[2] = row.location.c_str();
+        (*out)[3] = row.evidence.c_str();
+        (*out)[4] = row.details.c_str();
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+private:
+    const std::vector<ee_ida::s_reference_row>& m_rows;
+};
+
+void show_reference()
+{
+    const auto mode = ask_buttons("Hardware", "ABI", "Cancel", ASKBTN_YES,
+        "Select source-scoped reference metadata. No hardware access or IDB changes.");
+    if (mode == ASKBTN_CANCEL)
+    {
+        return;
+    }
+    const auto rows = mode == ASKBTN_YES ? ee_ida::hardware_reference() : ee_ida::abi_reference();
+    c_reference_chooser chooser(rows);
+    const auto chosen = chooser.choose();
+    if (chosen < 0 || static_cast<size_t>(chosen) >= chooser.get_count())
+    {
+        return;
+    }
+    const auto& row = rows.at(static_cast<size_t>(chosen));
+    msg("EE reference: %s | %s | %s | %s | %s\n", row.category.c_str(), row.name.c_str(),
+        row.location.c_str(), row.evidence.c_str(), row.details.c_str());
+    if (!row.layout)
+    {
+        return;
+    }
+    std::optional<ee_ida::ee::s_u128> value;
+    const auto decode = ask_yn(ASKBTN_NO, "Interpret explicitly selected initialized static IDB bytes "
+        "using this layout? No live hardware access.");
+    if (decode == ASKBTN_CANCEL)
+    {
+        return;
+    }
+    if (decode == ASKBTN_YES)
+    {
+        ea_t start = get_screen_ea();
+        if (start == BADADDR)
+        {
+            start = 0;
+        }
+        if (!ask_addr(&start, "First byte of caller-selected little-endian register value"))
+        {
+            return;
+        }
+        value = ee_ida::read_layout_value(*row.layout, start, read_byte);
+        if (!value)
+        {
+            warning("Register value unavailable: invalid width or missing initialized byte.");
+            return;
+        }
+    }
+    const auto fields = ee_ida::field_reference(*row.layout, value);
+    c_reference_chooser field_chooser(fields);
+    field_chooser.choose();
+}
+
 class c_plugin final : public plugmod_t
 {
 public:
@@ -727,11 +816,20 @@ public:
                 warning("Emotion Engine Reference requires a little-endian MIPS database.");
                 return false;
             }
-            const auto task = ask_buttons("ELF analysis", "Inspect instructions", "Cancel",
+            const auto task = ask_buttons("ELF analysis", "Reference views", "Cancel",
                 ASKBTN_YES, "Choose a reference operation.");
             if (task == ASKBTN_NO)
             {
-                show_instructions();
+                const auto view = ask_buttons("Inspect instructions", "Hardware / ABI", "Cancel",
+                    ASKBTN_YES, "Choose a reference view.");
+                if (view == ASKBTN_YES)
+                {
+                    show_instructions();
+                }
+                else if (view == ASKBTN_NO)
+                {
+                    show_reference();
+                }
                 return true;
             }
             if (task != ASKBTN_YES)

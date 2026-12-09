@@ -35,7 +35,8 @@ ctest --test-dir build-ida-core --output-on-failure
 
 ## Usage
 
-The initial operation dialog offers **ELF analysis** or **Inspect instructions**.
+The initial operation dialog offers **ELF analysis** or **Reference views**.
+Reference views offers **Inspect instructions** or **Hardware / ABI**.
 Instruction inspection uses the current initialized static IDB bytes, not a
 linked ELF snapshot or debugger memory. Explicitly choose EE/COP2, VU0 or
 VU1, word-aligned IDB start, 1–4096 words/pairs and the architectural byte PC.
@@ -85,6 +86,22 @@ the scan; the bounded scan itself is not interruptible. All evidence is
 provisional. Matching original file identity and individual mapped words do not prove function ownership or whole-IDB identity. No guest execution or live debugger
 memory. Cross-build imports, and live IDA runtime qualification remain
 future work. SDK build and synthetic adapter tests are distinct from live IDA.
+
+### Hardware and ABI reference (read-only)
+
+The searchable hardware catalogue separates source-observed MMIO names,
+COP0 and VU control slots, observed MMIO policies, primary register
+inventory (manual edition and pages, masks, access and unresolved width
+or conditions), GS index spaces and field layouts. Select a layout to
+browse fields, optionally decoding caller-selected initialized IDB bytes
+as a little-endian value of up to 128 bits. Unknown masks remain unknown;
+no actual MMIO access, bus transaction or inferred register use.
+
+The ABI catalogue keeps Ghidra EE and generic EABI32/EABI64 type sizes
+separate, alongside the observed Ghidra argument and unaffected-register
+sets, stack alignment, slot limits and CCC DBX mappings (including
+unsupported indices). No calling convention or type is applied to the
+database. These are source-scoped observations, not a universal EE ABI.
 
 ## SDK contract
 

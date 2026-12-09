@@ -1,6 +1,7 @@
 #include "function_preview.hpp"
 #include "indirect_browser.hpp"
 #include "instruction_browser.hpp"
+#include "reference_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -406,5 +407,48 @@ int main()
         return 30;
     }
     std::cout << "EE/COP2 and VU instruction inspection, literal, extent and snapshot controls passed\n";
+    const auto hardware = ee_ida::hardware_reference();
+    const auto find_row = [](const auto& rows, std::string_view category, std::string_view name)
+    {
+        return std::find_if(rows.begin(), rows.end(), [&](const auto& row)
+        {
+            return row.category == category && row.name == name;
+        });
+    };
+    const auto mmio = find_row(hardware, "EE MMIO", "D_STAT");
+    const auto primary = find_row(hardware, "EE MMIO", "dmac.STAT");
+    const auto layout = find_row(hardware, "Field layout", "dmac_tag");
+    if (mmio == hardware.end() || mmio->location != "0x1000e010" ||
+        primary == hardware.end() || primary->evidence.find("primary EE-HW") == std::string::npos ||
+        layout == hardware.end() || !layout->layout || layout->layout->width != 128)
+    {
+        return 31;
+    }
+    const auto raw_layout = ee_ida::read_layout_value(*layout->layout, 0x2000, instruction_read);
+    const auto missing_layout = ee_ida::read_layout_value(*layout->layout, 0x2004, instruction_read);
+    if (!raw_layout || missing_layout ||
+        raw_layout->low != 0x002100084a000000ULL || raw_layout->high != 0xffffffffULL)
+    {
+        return 32;
+    }
+    const auto fields = ee_ida::field_reference(*layout->layout, raw_layout);
+    if (fields.size() != ee_ida::ee::register_fields(*layout->layout).size() ||
+        fields.empty() || fields.front().details == "not supplied / unavailable")
+    {
+        return 33;
+    }
+    const auto abi = ee_ida::abi_reference();
+    const auto pointer = find_row(abi, "Ghidra EE", "pointer");
+    const auto eabi64 = find_row(abi, "Generic EABI64", "pointer");
+    const auto dbx = find_row(abi, "CCC DBX", "38");
+    const auto unsupported_dbx = find_row(abi, "CCC DBX", "32");
+    if (pointer == abi.end() || pointer->location != "4 bytes" ||
+        eabi64 == abi.end() || eabi64->location != "8 bytes" ||
+        dbx == abi.end() || dbx->location != "f0" ||
+        unsupported_dbx == abi.end() || unsupported_dbx->location != "unsupported")
+    {
+        return 34;
+    }
+    std::cout << "Hardware evidence, field decoding and scoped ABI/DBX controls passed\n";
     return 0;
 }
