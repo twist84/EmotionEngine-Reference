@@ -932,4 +932,6 @@ N5.2 Linux 48186954175 passed 168/168, historical 816/816 and both consumers; me
 
 N4 initial 48185932897 compiler builds completed; report parser failure (numeric sh_name vs string) corrected. Both archives independently verified, raw ELF evidence confirms expected candidate controls, rerun required. N5.3 ordinary Linux 48188058676 passed 168/168, 816/816 and consumers; metadata 48188272473 passed.
 
-N5.4 optional authenticated Linux publication helper probe queued, 144 cases per build, exact report parity required; no real loader or worker execution.
+N5.4 optional [48291973654](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48291973654) job 148261527255 passed actual 144/144 Release and sanitizer, artifact 16277691689 independently verified 288 rows, exact parity. Linux 48291973630 passed actual 168/168 CTest, historical 816/816 and both consumers. No real loader or worker execution.
+
+N4 corrected [48291759383](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48291759383) both cache jobs passed; actual reports and artifacts 16278686437/16277701756 independently verified all 26 fixture outcomes, tool and object/assembly identities unchanged from initial run. Linux 48291759282 passed actual 168/168 CTest, 816/816 and both consumers. N4 scoped accepted.
