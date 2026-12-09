@@ -1051,10 +1051,11 @@ int main()
         return 77;
     }
     policy_snapshot.words.back().typed = false;
-    const auto interior_refusal = ee_ida::inspect_preservation_policy(policy_snapshot,
+    const auto interior_metadata_refusal = ee_ida::inspect_preservation_policy(policy_snapshot,
         3, 0xffff, 0xffffffff, [](std::uint64_t ea) { return ea == 0x9005; });
-    if (!interior_refusal || interior_refusal->reason != e_preservation_refusal::interior_metadata ||
-        interior_refusal->ea != 0x9005)
+    if (!interior_metadata_refusal ||
+        interior_metadata_refusal->reason != e_preservation_refusal::interior_metadata ||
+        interior_metadata_refusal->ea != 0x9005)
     {
         return 78;
     }
@@ -1076,5 +1077,72 @@ int main()
         return 81;
     }
     std::cout << "Address-specific metadata refusal and retained-entry preservation controls passed\n";
+    {
+        ee_ida::s_reconstruction_review multi_review{};
+        multi_review.ranges = {{0x1000, 0x1010}, {0x1010, 0x1020}, {0x1020, 0x1030}};
+        const ee_ida::s_idb_range multi_original{0x1000, 0x1030};
+        const auto run_multi = [&](const ee_ida::s_reconstruction_review& proposal,
+            bool refuse_last_creation)
+        {
+            std::vector<ee_ida::s_idb_range> actual{multi_original};
+            std::vector<std::uint64_t> attempted;
+            const auto result_multi = ee_ida::apply_reviewed_partition(proposal, multi_original,
+                true, [] { return true; },
+                [&](ee_ida::s_idb_range requested)
+                {
+                    attempted.push_back(requested.begin);
+                    actual.front() = requested;
+                    return true;
+                },
+                [&](ee_ida::s_idb_range requested)
+                {
+                    return std::none_of(actual.begin(), actual.end(), [&](const auto& existing)
+                    {
+                        return existing.begin < requested.end && requested.begin < existing.end;
+                    });
+                },
+                [&](ee_ida::s_idb_range requested)
+                {
+                    attempted.push_back(requested.begin);
+                    if (refuse_last_creation && requested.begin == 0x1020)
+                    {
+                        return false;
+                    }
+                    actual.push_back(requested);
+                    return true;
+                },
+                [&](ee_ida::s_idb_range requested)
+                {
+                    return std::find(actual.begin(), actual.end(), requested) != actual.end();
+                },
+                [&](const auto& expected_ranges) { return actual == expected_ranges; });
+            return std::tuple{result_multi, attempted, actual};
+        };
+        const auto [multi_success, multi_calls, multi_actual] = run_multi(multi_review, false);
+        if (multi_success.status != e_application_status::complete ||
+            multi_success.verified_ranges != 3 || multi_actual != multi_review.ranges ||
+            multi_calls != std::vector<std::uint64_t>{0x1000, 0x1010, 0x1020})
+        {
+            return 82;
+        }
+        const auto [multi_partial, partial_calls, partial_actual] = run_multi(multi_review, true);
+        if (multi_partial.status != e_application_status::create_failed ||
+            multi_partial.verified_ranges != 2 || !multi_partial.mutation_attempted ||
+            multi_partial.failed_range != multi_review.ranges.back() ||
+            partial_calls != multi_calls || partial_actual.size() != 2)
+        {
+            return 83;
+        }
+        auto invalid_multi = multi_review;
+        invalid_multi.ranges[1].begin += 4u;
+        const auto [invalid_result, invalid_calls, invalid_actual] = run_multi(invalid_multi, false);
+        if (invalid_result.status != e_application_status::refused ||
+            invalid_result.mutation_attempted || !invalid_calls.empty() ||
+            invalid_actual != std::vector<ee_ida::s_idb_range>{multi_original})
+        {
+            return 84;
+        }
+    }
+    std::cout << "Three-range reconstruction, late partial failure and gap refusal passed\n";
     return 0;
 }

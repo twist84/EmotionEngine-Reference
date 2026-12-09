@@ -17,7 +17,7 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | Function creation, No | No function changes |
 | Function creation, Yes on eligible disposable fixture | Exactly requested function bounds, no existing function deletion |
 | Function overlap or data | Creation refused |
-| Boundary reconciliation on oversized function | Interior retained candidates grouped by observed owner; selected walk reports owner/chunk/item; no mutation |
+| Boundary reconciliation on oversized function | Interior retained candidates grouped by observed owner; selected walk reports owner/chunk/item; no mutation before explicit reconstruction confirmation |
 | Any retained relationship walk omitted due to node limit or empty ordinary membership | Read-only inspection available; creation refused |
 | Indirect view | Invalid slots retained, navigation checks bytes |
 | Instruction view | EE/COP2 and VU literal/pair interpretation; PC independent of IDB address |
@@ -48,3 +48,16 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.4.3: verify existing word-start labels/comments and directional reference records remain unchanged after application; compare unrelated entry ranges rather than total count alone; test changed metadata and partial-failure reports on a disposable IDB.
 
 - IDA10.4.4: inspect refusal address/reason; test No/Cancel, stale state and successful partition on a disposable IDB; check retained function metadata, pre-create observations and explicit immediate versus pending-auto-analysis reporting.
+
+## IDA10.5 — Consolidated live reconstruction acceptance
+
+**Status: pending licensed IDA execution.** SDK jobs compile, run synthetic tests, check exports and package the DLL/SO. They do not execute IDA.
+
+1. Use the Windows-x64 or Linux-x64 artifact from the exact successful native workflow run. Check BUILD.txt (reference and SDK commits, platform, configuration, live_ida_tested=false) and SHA256SUMS.txt. Close IDA before replacing the plugin; keep the old binary. Create a disposable copy of the IDB, not just a second open view of the original.
+2. Open the original input with the correct R5900 little-endian processor and wait for IDA auto-analysis to complete. Verify the operation radio rows at your normal DPI and a scaled DPI. Use Entry and boundary views > Function boundary reconciliation and select an oversized owner.
+3. Record original entry bounds, chunk count, candidate count, coverage, gap/overlap counts, scoped metadata and reference counts. Select a proposal, inspect the exact ranges and any refusal messages. No or Cancel must leave all functions unchanged. A refusal is a valid outcome, not a successful split.
+4. For a genuinely eligible exclusive contiguous partition, repeat the review, read every retained/created range in the output window, and explicitly select Yes. Record immediate application status, verified range count, any stopped range and each diagnostic. Do not retry on a partially modified IDB: restore the disposable baseline first.
+5. On immediate success, inspect all new functions and the original entry in the Functions window. Verify exact ranges, no overlap, original name/comments, labels, instruction bytes and reference endpoints; compare unrelated functions. After auto-analysis completes, repeat the observations and reopen the IDB to check persistence. Immediate verification alone is not final live qualification.
+6. Exercise a refusal case (gaps/shared tails/frame/type metadata) and a cancellation case. For failure-path testing use a disposable synthetic fixture; do not deliberately corrupt a retail IDB. Report the first diagnostic and whether a mutation was attempted. Do not publish retail ELF files, IDBs, or private address inventories.
+
+Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA version/OS/DPI; ELF digest; scenario; pre-review counts; selected outcome (refused/cancelled/applied/partial); immediate verification; post-auto-analysis verification; reopen result; unexpected changes. Until observed, each result is pending.
