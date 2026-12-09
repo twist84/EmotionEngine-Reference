@@ -103,6 +103,28 @@ sets, stack alignment, slot limits and CCC DBX mappings (including
 unsupported indices). No calling convention or type is applied to the
 database. These are source-scoped observations, not a universal EE ABI.
 
+### Cross-build comparison and selective ELF symbol migration
+
+From ELF analysis choose Other ELF views, then Cross-build matches. Select
+a different linked donor ELF. The native adapter reuses the CLI's exact
+complete-walk serializer with the same incomplete-boundary rejection and
+256-node walk policy. Each image has independent mapping/key budgets.
+Only one-to-one normalized shape groups are displayed; ambiguous groups
+are counted, not expanded. Raw equality remains distinct from normalized
+shape equality. Limited/incomplete candidates are excluded and counted;
+uniqueness is relative to eligible observations, not semantic identity.
+
+A rename preview is offered only for an exact match of at least four words,
+non-pointer-only entries, return observations without unresolved nonlinking
+transfers, and a unique conservative ASCII STT_FUNC name from a defined
+executable donor section. Missing, malformed or ambiguous symbol metadata
+leaves the comparison read-only. No donor IDB import or fuzzy-match rename.
+All local walk words must match current IDB bytes and belong to one existing
+function at the selected entry. Busy auto-analysis, user names and name
+collisions refuse migration. Explicit confirmation defaults to No, and all
+database checks repeat before one exact set_name call (no force). Back up
+the IDB; no automatic bulk migration or type transfer.
+
 ## SDK contract
 
 The pinned 9.4 SDK's `src/include/pro.h`, `kernwin.hpp`, `loader.hpp`,

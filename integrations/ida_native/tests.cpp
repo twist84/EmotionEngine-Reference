@@ -2,6 +2,7 @@
 #include "indirect_browser.hpp"
 #include "instruction_browser.hpp"
 #include "reference_browser.hpp"
+#include "comparison_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -450,5 +451,49 @@ int main()
         return 34;
     }
     std::cout << "Hardware evidence, field decoding and scoped ABI/DBX controls passed\n";
+    const auto inventory = ee_ida::comparison_inventory(*file, *scan);
+    if (!inventory || inventory->eligible == 0 ||
+        ee_ida::comparison_inventory(*file, *scan, 0) ||
+        ee_ida::comparison_inventory(*file, *scan, 16000000, 0))
+    {
+        return 35;
+    }
+    ee_ida::s_comparison_inventory left{}, right{};
+    left.groups[{1, 2, 3}].push_back({0x1000, {1, 2, 3, 4}, false, true});
+    right.groups[{1, 2, 3}].push_back({0x2000, {1, 2, 3, 4}, false, true});
+    auto matches = ee_ida::compare_inventories(left, right);
+    if (matches.matches.size() != 1 || !matches.matches.front().exact ||
+        !matches.matches.front().rename_candidate)
+    {
+        return 36;
+    }
+    right.groups.begin()->second.front().raw[0] = 5;
+    matches = ee_ida::compare_inventories(left, right);
+    if (matches.matches.size() != 1 || matches.matches.front().exact ||
+        matches.matches.front().rename_candidate)
+    {
+        return 37;
+    }
+    right.groups.begin()->second.push_back({0x3000, {1, 2, 3, 4}, false, true});
+    matches = ee_ida::compare_inventories(left, right);
+    if (!matches.matches.empty() || matches.ambiguous_groups != 1)
+    {
+        return 38;
+    }
+    ee_ida::s_donor_names donor_symbols{};
+    donor_symbols.by_entry[0x2000].insert("donor_name");
+    donor_symbols.by_name["donor_name"].insert(0x2000);
+    if (ee_ida::unique_donor_name(donor_symbols, 0x2000) != "donor_name" ||
+        ee_ida::simple_symbol("bad name") || ee_ida::simple_symbol("1bad") ||
+        !ee_ida::simple_symbol("_valid_23"))
+    {
+        return 39;
+    }
+    donor_symbols.by_name["donor_name"].insert(0x3000);
+    if (ee_ida::unique_donor_name(donor_symbols, 0x2000))
+    {
+        return 40;
+    }
+    std::cout << "Cross-build walk serialization, one-to-one matching and name refusal controls passed\n";
     return 0;
 }

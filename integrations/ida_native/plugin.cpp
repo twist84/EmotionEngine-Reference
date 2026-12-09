@@ -2,6 +2,7 @@
 #include "indirect_browser.hpp"
 #include "instruction_browser.hpp"
 #include "reference_browser.hpp"
+#include "comparison_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -15,6 +16,7 @@
 #include <nalt.hpp>
 #include <bytes.hpp>
 #include <funcs.hpp>
+#include <name.hpp>
 #include <auto.hpp>
 #include <segment.hpp>
 
@@ -804,6 +806,187 @@ void show_reference()
     field_chooser.choose();
 }
 
+constexpr int cross_widths[] = {12, 12, 10, 20, 36, 18};
+constexpr const char* cross_headers[] =
+{
+    "Local ELF VA", "Donor ELF VA", "Words", "Match", "Donor symbol", "Rename preview"
+};
+
+class c_cross_chooser final : public chooser_t
+{
+public:
+    c_cross_chooser(const ee_ida::s_cross_report& report, const ee_ida::s_donor_names& names)
+        : chooser_t(CH_MODAL | CH_KEEP | CH_QFLT, 6, cross_widths, cross_headers,
+            "Emotion Engine: cross-build candidate matches"), m_report(report), m_names(names)
+    {
+    }
+
+    size_t idaapi get_count() const override
+    {
+        return m_report.matches.size();
+    }
+
+    void idaapi get_row(qstrvec_t* out, int* icon, chooser_item_attrs_t*, size_t n) const override
+    {
+        const auto& row = m_report.matches.at(n);
+        const auto name = ee_ida::unique_donor_name(m_names, row.donor);
+        out->resize(6);
+        (*out)[0].sprnt("%08X", static_cast<unsigned>(row.local));
+        (*out)[1].sprnt("%08X", static_cast<unsigned>(row.donor));
+        (*out)[2].sprnt("%llu", static_cast<unsigned long long>(row.words));
+        (*out)[3] = row.exact ? "exact words + shape" : "normalized shape";
+        (*out)[4] = name ? name->c_str() : "";
+        (*out)[5] = row.rename_candidate && name ? "eligible to preview" : "read only";
+        if (icon != nullptr)
+        {
+            *icon = -1;
+        }
+    }
+
+private:
+    const ee_ida::s_cross_report& m_report;
+    const ee_ida::s_donor_names& m_names;
+};
+
+void show_cross_build(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
+{
+    const auto path = ask_file(false, "*.elf", "Select a separate linked donor PS2 ELF");
+    if (path == nullptr)
+    {
+        return;
+    }
+    const auto donor_bytes = read_file(path);
+    const auto local_file = ee_ida::ee::elf::c_file::open(bytes);
+    const auto donor_file = ee_ida::ee::elf::c_file::open(donor_bytes);
+    if (!local_file || !donor_file || ee_ida::sha256(bytes) == ee_ida::sha256(donor_bytes))
+    {
+        warning("Cross-build comparison requires two different valid linked ELF images.");
+        return;
+    }
+    const auto donor_scan = ee_ida::scan(donor_bytes);
+    if (!donor_scan)
+    {
+        warning("Donor discovery refused.");
+        return;
+    }
+    std::expected<ee_ida::s_comparison_inventory, ee_ida::analysis::e_discovery_error> local, donor;
+    {
+        const c_wait_box wait;
+        local = ee_ida::comparison_inventory(*local_file, scan);
+        donor = ee_ida::comparison_inventory(*donor_file, *donor_scan);
+    }
+    if (!local || !donor)
+    {
+        warning("Cross-build comparison refused; no partial inventory.");
+        return;
+    }
+    const auto report = ee_ida::compare_inventories(*local, *donor);
+    const auto names = ee_ida::donor_names(*donor_file);
+    const ee_ida::s_donor_names empty{};
+    const auto& available_names = names ? *names : empty;
+    msg("EE comparison: eligible local=%llu donor=%llu; limited local=%llu donor=%llu; "
+        "incomplete local=%llu donor=%llu; one-to-one=%llu ambiguous groups=%llu "
+        "unmatched local groups=%llu. Uniqueness is relative to eligible candidates only.\n",
+        static_cast<unsigned long long>(local->eligible), static_cast<unsigned long long>(donor->eligible),
+        static_cast<unsigned long long>(local->limited), static_cast<unsigned long long>(donor->limited),
+        static_cast<unsigned long long>(local->incomplete), static_cast<unsigned long long>(donor->incomplete),
+        static_cast<unsigned long long>(report.matches.size()),
+        static_cast<unsigned long long>(report.ambiguous_groups),
+        static_cast<unsigned long long>(report.unmatched_local_groups));
+    if (report.matches.empty())
+    {
+        info("No one-to-one candidate matches in the bounded inventory.");
+        return;
+    }
+    c_cross_chooser chooser(report, available_names);
+    const auto chosen = chooser.choose();
+    if (chosen < 0 || static_cast<size_t>(chosen) >= chooser.get_count())
+    {
+        return;
+    }
+    const auto& match = report.matches.at(static_cast<size_t>(chosen));
+    const auto name = ee_ida::unique_donor_name(available_names, match.donor);
+    const auto flow = ee_ida::inspect_candidate(*local_file, match.local, scan, false);
+    if (!flow)
+    {
+        warning("Selected local walk unavailable.");
+        return;
+    }
+    const auto verify = [&]() -> std::optional<ea_t>
+    {
+        std::optional<std::uint64_t> entry;
+        for (const auto& row : flow->rows)
+        {
+            const auto address = mapped(row.candidate);
+            if (!address)
+            {
+                return {};
+            }
+            if (!row.parent && row.candidate.evidence.address == match.local)
+            {
+                entry = address;
+            }
+        }
+        if (!entry)
+        {
+            return {};
+        }
+        const auto ea = static_cast<ea_t>(*entry);
+        if (get_func_start(ea) != ea)
+        {
+            return {};
+        }
+        for (const auto& row : flow->rows)
+        {
+            const auto address = mapped(row.candidate);
+            if (!address || get_func_start(static_cast<ea_t>(*address)) != ea)
+            {
+                return {};
+            }
+        }
+        return ea;
+    };
+    const auto address = verify();
+    if (!address)
+    {
+        warning("Local walk does not match one existing IDB function; no rename.");
+        return;
+    }
+    jumpto(*address);
+    if (!match.rename_candidate || !name)
+    {
+        return;
+    }
+    const auto can_rename = [&](ea_t ea)
+    {
+        return auto_is_ok() && !has_user_name(get_flags(ea)) &&
+            get_name_ea(BADADDR, name->c_str()) == BADADDR;
+    };
+    if (!can_rename(*address))
+    {
+        warning("Name migration refused: existing user name, name collision or busy analysis.");
+        return;
+    }
+    if (ask_yn(ASKBTN_NO, "Rename ONE existing function at %llX to %s? "
+        "Exact eligible walk match, not proven semantic identity. Save an IDB backup first.",
+        static_cast<unsigned long long>(*address), name->c_str()) != ASKBTN_YES)
+    {
+        return;
+    }
+    const auto current = verify();
+    if (!current || *current != *address || !can_rename(*current))
+    {
+        warning("Database changed after preview; no rename attempted.");
+        return;
+    }
+    if (!set_name(*current, name->c_str(), SN_CHECK | SN_NON_AUTO | SN_NOWARN))
+    {
+        warning("IDA refused the exact symbol name.");
+        return;
+    }
+    msg("EE reference: applied selected donor name %s.\n", name->c_str());
+}
+
 class c_plugin final : public plugmod_t
 {
 public:
@@ -877,11 +1060,20 @@ public:
                 static_cast<unsigned long long>(result->retained),
                 static_cast<unsigned long long>(result->withheld),
                 static_cast<unsigned long long>(result->conflicts));
-            const auto mode = ask_buttons("Entry candidates", "Indirect evidence", "Cancel",
+            const auto mode = ask_buttons("Entry candidates", "Other ELF views", "Cancel",
                 ASKBTN_YES, "Select a reference analysis view.");
             if (mode == ASKBTN_NO)
             {
-                show_indirect(bytes, *result);
+                const auto view = ask_buttons("Indirect evidence", "Cross-build matches", "Cancel",
+                    ASKBTN_YES, "Choose a linked ELF analysis view.");
+                if (view == ASKBTN_YES)
+                {
+                    show_indirect(bytes, *result);
+                }
+                else if (view == ASKBTN_NO)
+                {
+                    show_cross_build(bytes, *result);
+                }
                 return true;
             }
             if (mode != ASKBTN_YES)
