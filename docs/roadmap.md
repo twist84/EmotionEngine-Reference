@@ -192,7 +192,7 @@ Owner-authorised review of changed pinned sources, retain historical evidence re
 | N3 | parallel-ps2 GS rendering and shuffle tests | N3 accepted: 120000 upstream draws and exhaustive bounded projection checks, no native changes |
 | N4 | LLVM MIPS and delay-slot changes | N4 accepted: corrected two-revision actual compiler comparison, 26 verified fixture results |
 | N5 | ps2n 0.10 execution and compilation model | N5 accepted: coordinator/provider/publication controls, no guest execution |
-| N6 | BozoEngine R3000A/shared lifting, PS1 scope separated | N6.1 and N6.2.1 passed within scope; N6.2.2 generated-code controls queued |
+| N6 | BozoEngine R3000A/shared lifting, PS1 scope separated | N6.1/N6.2 passed scoped optional gates; N6.3 integrated reconciliation pending |
 | N7 | Play! and own projects, ELF handling and other changed sources | Planned |
 | N8 | Reconciliation, regression and justified pin dispositions | Planned |
 

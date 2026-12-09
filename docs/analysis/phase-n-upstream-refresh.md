@@ -378,3 +378,20 @@ Optional 48301162679 at 920b43f passed actual 8704/8704 each Release and ASan/UB
 ### N6.2.2 — emitted-code controls queued
 
 N6.2.1 integrated Linux 48301162269 passed actual 168/168, historical 816/816 and both consumers; metadata 48301470034 passed, logs inspected. N6.2.2 optional exact candidate standalone C++ profile and 12 original tiny PS-X EXE generated-code controls queued, Release/sanitizer parity required. Separate upstream four-fixture C++/Python translation parity; no independent architectural oracle implied by same-lineage parity. No full runtime or physical execution. Controlled adapter initializes guest registers and two RAM words, supplies inert resume/dispatch and COP0 callbacks (unexpected I/O and events abort). Test cases distinguish adjacent/separated loads, COP0 adjacent consumer, load-to-branch, taken/not-taken condition sampling, partial-load base dependency, signed and unsigned wrap, zero destination, indirect target and link ordering. Expected peer observations intentionally retain differences from architectural expectations, not blanket correctness claims. Historical pins unchanged.
+
+### N6.2.2 — executed generated-code observations
+
+N6.2.2 optional 48302211372 at 68e7084, job 148297217856 actual logs: 12/12 original generated-code observations per Release and ASan/UBSan build, exact state report parity; separate upstream four-fixture C++/Python translation parity passed. Artifact 16285140966 (41231 bytes, SHA-256 8c55f88b8f3d734b1fdf5d8668a82af5707f2a23854d9adb0bc7aee967ed3017) independently downloaded and verified: ZIP CRC, both revisions, 12 input hashes and raw instruction inventories, 12 hazard counts, all 24 selected-state rows against independently reconstructed expectations, 12 normalized same-lineage output file pairs. Actual generated code inspected. Integrated Linux 48302211426 active at inspection.
+
+| Directed control | Observed candidate behaviour |
+| --- | --- |
+| LW adjacent / separated, MFC0 adjacent | Adjacent consumer sees newly assigned 0x100 rather than prior 0x104; diagnostic count one for adjacent LW/MFC0, zero for separated LW. COP0 return supplied by adapter. |
+| LW to BEQ | One hazard, taken path produces 22, slot writes 7; delayed-old-register contrast would select fallthrough 11. |
+| Ordinary taken/not-taken | BNE selects 22, BEQ selects 11 despite slot changing compared register to equality. |
+| LWL to LWR, loaded destination used as next address base | Zero diagnostics; first LWL writes 0x100 to r8, subsequent LWR to different destination r9 reads from newly assigned address 0x100, not prior 0x104. Pair exemption is broader than a same-destination merge dependency; diagnostic absence does not establish safety. |
+| ADD/ADDI/SUB and unsigned controls | Both sequences produce 0x80000000, 0x80000000, 0x7fffffff; no exception delivery for signed overflow in generated code. |
+| Zero destination | r0 stays zero, zero read gives zero. |
+| JR indirect | Callback receives original 0x104 target despite delay changing r8 to 0x100. |
+| JALR link | Callback target 0x104, link and delay argument 0x80010008, original RA restored by guest sequence; callback supplies callee return. |
+
+These are actual executions of generated C++ against original synthetic state, not physical R3000A measurements, full CPU state comparisons or real PS1/IOP runtime. Delayed-old-register contrasts identify the distinction from architectural load-delay semantics, not a new hardware result. No claim of exception handling, branch-in-delay behavior, real COP0 or save-state correctness. Upstream four-fixture same-lineage parity compares generated output, not independent execution. Existing reference and production contracts unchanged. N6.3 final scope reconciliation after integrated Linux gate.
