@@ -7,6 +7,7 @@
 #include "boundary_browser.hpp"
 #include "replacement_planner.hpp"
 #include "chunk_inventory.hpp"
+#include "owner_metadata.hpp"
 
 #include <array>
 #include <iostream>
@@ -723,5 +724,46 @@ int main()
         return 54;
     }
     std::cout << "Non-primary membership, unknown owners and competing entry controls passed\n";
+    const auto metadata_word = [](std::uint64_t ea)
+    {
+        return ee_ida::s_word_metadata{true, ea != 0x900c, true,
+            ea == 0x9000, ea == 0x9020, ea == 0x9040};
+    };
+    const auto metadata_xrefs = [](std::uint64_t ea, bool incoming, const auto& visit)
+    {
+        if (incoming && ea == 0x9000)
+        {
+            return visit(ee_ida::s_metadata_xref{0x8000, ea, true, false, 0});
+        }
+        if (!incoming && ea == 0x9000)
+        {
+            return visit(ee_ida::s_metadata_xref{ea, 0x9020, true, true, 0});
+        }
+        if (incoming && ea == 0x9020)
+        {
+            return visit(ee_ida::s_metadata_xref{0x9000, ea, true, true, 0});
+        }
+        if (!incoming && ea == 0x9040)
+        {
+            return visit(ee_ida::s_metadata_xref{ea, 0x9030, false, false, 0});
+        }
+        return true;
+    };
+    const auto metadata = ee_ida::inspect_owner_metadata(*chunk_coverage, true,
+        metadata_word, metadata_xrefs);
+    const auto limited_metadata = ee_ida::inspect_owner_metadata(*chunk_coverage, false,
+        metadata_word, metadata_xrefs, 2, 1);
+    if (metadata.examined != 9 || metadata.unexamined != 0 || metadata.non_code != 1 ||
+        metadata.names != 1 || metadata.types != 1 || metadata.comments != 1 ||
+        metadata.incoming != 2 || metadata.outgoing != 2 || metadata.external_incoming != 1 ||
+        metadata.external_outgoing != 1 || metadata.outgoing_data != 1 ||
+        metadata.user_xrefs != 2 || !metadata.xrefs_complete || !metadata.analysis_idle ||
+        limited_metadata.examined != 2 || limited_metadata.unexamined != 7 ||
+        limited_metadata.xrefs_complete || limited_metadata.xref_visits != 1 ||
+        limited_metadata.analysis_idle)
+    {
+        return 55;
+    }
+    std::cout << "Owner metadata, cross-reference direction and limit controls passed\n";
     return 0;
 }

@@ -34,3 +34,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.3 initial: compare entry/tail ranges and all parent addresses with IDA's chunk views; check that shared tails count once and gaps between chunks are excluded. Confirm refusal does not modify the database.
 
 - IDA10.3.2: confirm shared-tail candidates appear under every reported parent and that unresolved parent sets and other retained entries are reported as conflicts. No reconstruction is authorized.
+
+- IDA10.3.3: compare owner metadata and sampled word-start names/types/comments, executable segments, exact code heads and directional references against the IDB. Check incomplete inventory limits and auto-analysis state; do not infer mutation safety.

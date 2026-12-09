@@ -7,6 +7,7 @@
 #include "boundary_browser.hpp"
 #include "replacement_planner.hpp"
 #include "chunk_inventory.hpp"
+#include "owner_metadata.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -24,6 +25,8 @@
 #include <name.hpp>
 #include <auto.hpp>
 #include <segment.hpp>
+#include <typeinf.hpp>
+#include <xref.hpp>
 
 static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
 
@@ -462,6 +465,96 @@ std::optional<std::vector<ee_ida::s_observed_chunk>> observe_owner_chunks(
     return chunks;
 }
 
+ee_ida::s_word_metadata observe_owner_word(std::uint64_t address)
+{
+    ee_ida::s_word_metadata result{};
+    if (address >= static_cast<std::uint64_t>(BADADDR) - 3u)
+    {
+        return result;
+    }
+    const auto ea = static_cast<ea_t>(address);
+    result.loaded = true;
+    for (unsigned i = 0; i < 4u; ++i)
+    {
+        result.loaded = result.loaded && is_loaded(ea + i) && nbits(ea + i) == 8;
+    }
+    const auto flags = get_flags(ea);
+    result.code_word = result.loaded && is_code(flags) && get_item_head(ea) == ea &&
+        get_item_size(ea) == 4u;
+    segment_info_t segment;
+    result.executable = get_segment_info(&segment, ea) &&
+        (segment.get_perm() & SEGPERM_EXEC) != 0 && segment.end_ea >= ea + 4u;
+    result.user_name = has_user_name(flags);
+    tinfo_t type;
+    result.typed = get_tinfo(&type, ea);
+    qstring comment;
+    result.comment = get_cmt(&comment, ea, false) > 0 || get_cmt(&comment, ea, true) > 0;
+    return result;
+}
+
+void report_owner_metadata(const ee_ida::s_owner_coverage& coverage, std::uint64_t owner)
+{
+    const auto xrefs = [](std::uint64_t address, bool incoming, const auto& visit)
+    {
+        xrefblk_t ref;
+        const auto ea = static_cast<ea_t>(address);
+        for (bool valid = incoming ? ref.first_to(ea, XREF_FLOW) : ref.first_from(ea, XREF_FLOW);
+            valid; valid = incoming ? ref.next_to() : ref.next_from())
+        {
+            if (!visit(ee_ida::s_metadata_xref{ref.from, ref.to, ref.iscode, ref.user, ref.type}))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    const auto state = ee_ida::inspect_owner_metadata(coverage, auto_is_ok(), observe_owner_word, xrefs);
+    func_entry_info_t info;
+    if (get_func_entry_info(&info, static_cast<ea_t>(owner), GFI_ALL) && info.start_ea == owner)
+    {
+        msg("EE owner metadata: name=%s flags=%llX frame=%llX local=%llu saved=%u args=%llu "
+            "comment=%d repeatable=%d.\n",
+            info.get_name(), static_cast<unsigned long long>(info.get_flags()),
+            static_cast<unsigned long long>(info.get_frame_id()),
+            static_cast<unsigned long long>(info.get_frsize()),
+            static_cast<unsigned>(info.get_frregs()),
+            static_cast<unsigned long long>(info.get_argsize()),
+            static_cast<int>(info.get_cmt()[0] != '\0'),
+            static_cast<int>(info.get_cmt_rpt()[0] != '\0'));
+    }
+    else
+    {
+        msg("EE owner entry metadata unavailable.\n");
+    }
+    msg("EE metadata word starts: examined=%llu unexamined=%llu unloaded=%llu "
+        "not-four-byte-code=%llu non-executable=%llu user-names=%llu typed=%llu comments=%llu. "
+        "Auto-analysis idle at start/end=%d/%d.\n",
+        static_cast<unsigned long long>(state.examined),
+        static_cast<unsigned long long>(state.unexamined),
+        static_cast<unsigned long long>(state.unloaded),
+        static_cast<unsigned long long>(state.non_code),
+        static_cast<unsigned long long>(state.non_executable),
+        static_cast<unsigned long long>(state.names),
+        static_cast<unsigned long long>(state.types),
+        static_cast<unsigned long long>(state.comments),
+        static_cast<int>(state.analysis_idle), static_cast<int>(auto_is_ok()));
+    msg("EE xref visits: incoming=%llu outgoing=%llu external-in=%llu external-out=%llu "
+        "data-in=%llu data-out=%llu user=%llu enumeration-complete=%d. "
+        "Word starts only; directions counted separately.\n",
+        static_cast<unsigned long long>(state.incoming),
+        static_cast<unsigned long long>(state.outgoing),
+        static_cast<unsigned long long>(state.external_incoming),
+        static_cast<unsigned long long>(state.external_outgoing),
+        static_cast<unsigned long long>(state.incoming_data),
+        static_cast<unsigned long long>(state.outgoing_data),
+        static_cast<unsigned long long>(state.user_xrefs),
+        static_cast<int>(state.xrefs_complete && state.unexamined == 0));
+    for (const auto ea : state.metadata_samples)
+    {
+        msg("    metadata observed at %llX\n", static_cast<unsigned long long>(ea));
+    }
+}
+
 void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
 {
     const auto chunks = observe_owner_chunks(plan.owner, plan.entry_chunk);
@@ -502,6 +595,7 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
             msg("    parent %llX\n", static_cast<unsigned long long>(parent));
         }
     }
+    report_owner_metadata(*coverage, plan.owner);
 }
 
 class c_boundary_observer
