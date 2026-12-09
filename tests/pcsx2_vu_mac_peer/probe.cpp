@@ -41,7 +41,12 @@ struct VURegs
     u32 macflag{}, statusflag{}, clipflag{};
 };
 
+// The unchanged upstream NOP descriptor does not consume its VU parameter.
+// Retain strict diagnostics for all original adapter code.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
 #include "peer_functions.inc"
+#pragma GCC diagnostic pop
 
 struct s_operation
 {
