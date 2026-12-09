@@ -24,6 +24,7 @@
 #include "stack_observation.hpp"
 #include "multichunk_plan.hpp"
 #include "multichunk_application.hpp"
+#include "analysis_trace.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -3482,8 +3483,112 @@ static_assert(supported_processor(PLFM_MIPS, false));
 static_assert(!supported_processor(PLFM_MIPS, true));
 static_assert(!supported_processor(PLFM_386, false));
 
+class c_analysis_listener final : public event_listener_t
+{
+public:
+    c_analysis_listener(ee_ida::c_analysis_trace& trace, bool processor)
+        : m_trace(trace), m_processor(processor)
+    {
+    }
+
+    ssize_t idaapi on_event(ssize_t code, va_list) override
+    {
+        using event = ee_ida::e_analysis_event;
+        if (m_processor)
+        {
+            switch (code)
+            {
+            case processor_t::ev_newfile: m_trace.record(event::new_file); break;
+            case processor_t::ev_oldfile: m_trace.record(event::old_file); break;
+            case processor_t::ev_may_be_func: m_trace.record(event::may_be_func); break;
+            case processor_t::ev_function_bounds: m_trace.record(event::function_bounds); break;
+            case processor_t::ev_is_switch: m_trace.record(event::is_switch); break;
+            case processor_t::ev_auto_queue_empty: m_trace.record(event::queue_empty); break;
+            default: break;
+            }
+        }
+        else
+        {
+            switch (code)
+            {
+            case idb_event::auto_empty: m_trace.record(event::auto_empty); break;
+            case idb_event::auto_empty_finally: m_trace.record(event::auto_empty_finally); break;
+            default: break;
+            }
+        }
+        return 0;
+    }
+
+private:
+    ee_ida::c_analysis_trace& m_trace;
+    bool m_processor;
+};
+
 class c_plugin final : public plugmod_t
 {
+public:
+    c_plugin() : m_processor_listener(m_trace, true), m_database_listener(m_trace, false)
+    {
+        const auto* processor = get_ph();
+        if (processor != nullptr && processor->id == PLFM_MIPS)
+        {
+            m_processor_hook = hook_event_listener(HT_IDP, &m_processor_listener, &PLUGIN);
+            m_database_hook = hook_event_listener(HT_IDB, &m_database_listener, &PLUGIN);
+            if (m_processor_hook && m_database_hook)
+            {
+                m_trace.record(ee_ida::e_analysis_event::attached);
+            }
+            else
+            {
+                detach_trace();
+            }
+        }
+    }
+
+    ~c_plugin() override
+    {
+        detach_trace();
+    }
+
+private:
+    void detach_trace()
+    {
+        if (m_processor_hook)
+        {
+            remove_event_listener(&m_processor_listener);
+            m_processor_hook = false;
+        }
+        if (m_database_hook)
+        {
+            remove_event_listener(&m_database_listener);
+            m_database_hook = false;
+        }
+    }
+
+    void report_trace() const
+    {
+        msg("EE analysis trace: processor hook=%d database hook=%d retained=%llu omitted=%llu; read only.\\n",
+            static_cast<int>(m_processor_hook), static_cast<int>(m_database_hook),
+            static_cast<unsigned long long>(m_trace.size()),
+            static_cast<unsigned long long>(m_trace.omitted()));
+        for (std::size_t i = 0; i < m_trace.counts().size(); ++i)
+        {
+            msg("  %s: %llu\\n", ee_ida::analysis_event_name(static_cast<ee_ida::e_analysis_event>(i)),
+                static_cast<unsigned long long>(m_trace.counts()[i]));
+        }
+        for (std::size_t i = 0; i < m_trace.size(); ++i)
+        {
+            msg("  event %llu: %s\\n", static_cast<unsigned long long>(i),
+                ee_ida::analysis_event_name(m_trace.events()[i]));
+        }
+    }
+
+    ee_ida::c_analysis_trace m_trace;
+    c_analysis_listener m_processor_listener;
+    c_analysis_listener m_database_listener;
+    bool m_processor_hook = false;
+    bool m_database_hook = false;
+
 public:
     bool idaapi run(size_t) override
     {
@@ -3500,6 +3605,7 @@ public:
                     name.c_str(), static_cast<int>(family), big_endian ? "yes" : "no");
                 return false;
             }
+            report_trace();
             const auto task = choose_action(ee_ida::e_action_dialog::operation);
             if (task == ASKBTN_NO)
             {
@@ -3641,7 +3747,7 @@ plugmod_t* idaapi init()
 plugin_t PLUGIN =
 {
     IDP_INTERFACE_VERSION,
-    PLUGIN_MULTI,
+    PLUGIN_MULTI | PLUGIN_PROC,
     init,
     nullptr,
     nullptr,

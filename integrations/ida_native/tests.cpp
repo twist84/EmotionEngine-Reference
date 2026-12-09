@@ -25,6 +25,7 @@
 #include "stack_observation.hpp"
 #include "multichunk_plan.hpp"
 #include "multichunk_application.hpp"
+#include "analysis_trace.hpp"
 
 #include <array>
 #include <iostream>
@@ -61,6 +62,24 @@ std::array<std::uint8_t, 320> fixture()
 
 int main()
 {
+    using trace_event = ee_ida::e_analysis_event;
+    ee_ida::c_analysis_trace trace, independent_trace;
+    trace.record(trace_event::attached);
+    trace.record(trace_event::new_file);
+    for (std::size_t i = 0; i < ee_ida::c_analysis_trace::capacity; ++i)
+    {
+        trace.record(trace_event::may_be_func);
+    }
+    trace.record(trace_event::auto_empty_finally);
+    trace.record(trace_event::count);
+    if (trace.size() != ee_ida::c_analysis_trace::capacity || trace.omitted() != 3 ||
+        trace.events()[0] != trace_event::attached || trace.events()[1] != trace_event::new_file ||
+        trace.counts()[static_cast<std::size_t>(trace_event::may_be_func)] != ee_ida::c_analysis_trace::capacity ||
+        trace.counts()[static_cast<std::size_t>(trace_event::auto_empty_finally)] != 1 ||
+        independent_trace.size() != 0 || independent_trace.omitted() != 0)
+    {
+        return 159;
+    }
     const auto bytes = fixture();
     const auto scan = ee_ida::scan(bytes);
     if (!scan || scan->rows.empty() || scan->retained == 0 ||

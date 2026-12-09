@@ -276,3 +276,7 @@ IDA11.6.3.2 connects the experimental native path only after stable full scoped 
 ### IDA11 final implementation qualification
 
 IDA11 implementation and SDK/library/package qualification complete at 980f22b08fae95b2089fea9ddd5f57da7f28d398. Licensed live mutation, settled analysis and reopen qualification remain outstanding, not blockers to owner-approved read-only IDA12.1. No automatic mutation on plugin load. The multi-chunk path separates fixed data metadata from code interiors, rechecks default operand representations and distinguishes pending analysis from final preservation verification. See [ACCEPTANCE.md](ACCEPTANCE.md) for disposable-IDB tests. Do not reapply a stale plan or assume rollback.
+
+### IDA12.1 read-only initial analysis tracing
+
+The plugin requests processor-associated loading alongside per-IDB instances. On MIPS it registers separate processor and IDB listeners; no global hook, discovery scan, analysis queue modification or callback override. Invoke the existing plugin after analysis to print hook status, event counters and the first 256 ordered event kinds before its normal menu. The trace omits addresses and filenames. A missing newfile or final event is evidence of observed coverage only, not proof that the SDK never sent it. Fresh and reopened IDB notification ordering and instance isolation require live qualification.
