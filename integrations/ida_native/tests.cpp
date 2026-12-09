@@ -12,6 +12,7 @@
 #include "reconstruction_review.hpp"
 #include "reconstruction_application.hpp"
 #include "reconstruction_preservation.hpp"
+#include "overlap_browser.hpp"
 
 #include <array>
 #include <iostream>
@@ -1144,5 +1145,64 @@ int main()
         }
     }
     std::cout << "Three-range reconstruction, late partial failure and gap refusal passed\n";
+    {
+        const auto existing_overlap = ee_ida::inspect_walk_overlaps(*replacement_plan, 0);
+        if (!existing_overlap || existing_overlap->unique_common_words != 2 ||
+            existing_overlap->peers.size() != 2)
+        {
+            return 85;
+        }
+        ee_ida::s_replacement_plan overlap_fixture{};
+        const auto make_member = [](ee_ida::s_replacement_range& candidate, std::uint32_t pc,
+            bool ordinary, bool delay, std::optional<std::uint64_t> mapped)
+        {
+            candidate.members.push_back(pc);
+            candidate.member_observations.push_back({pc, ordinary, delay, mapped});
+        };
+        ee_ida::s_replacement_range left_walk{}, right_walk{};
+        left_walk.entry = 0x1000;
+        right_walk.entry = 0x1040;
+        make_member(left_walk, 0x1000, true, false, 0x9000);
+        make_member(right_walk, 0x1040, true, false, 0x9040);
+        for (std::uint32_t i = 0; i < 19; ++i)
+        {
+            const auto pc = 0x1100 + i * 4u;
+            make_member(left_walk, pc, i != 18, i == 18, pc + 0x8000u);
+            make_member(right_walk, pc, i != 18, i == 18, pc + 0x8000u);
+        }
+        overlap_fixture.candidates = {left_walk, right_walk};
+        const auto common_tail = ee_ida::inspect_walk_overlaps(overlap_fixture, 0);
+        if (!common_tail || common_tail->unique_common_words != 19 || common_tail->peers.size() != 1 ||
+            common_tail->peers.front().ordinary_both != 18 || common_tail->peers.front().delay_both != 1 ||
+            common_tail->peers.front().runs.size() != 2 ||
+            common_tail->peers.front().runs.front().linked != ee_ida::s_idb_range{0x1100, 0x1148} ||
+            common_tail->peers.front().runs.back().mapped != ee_ida::s_idb_range{0x9148, 0x914c} ||
+            common_tail->peers.front().selected_contains_peer_entry ||
+            common_tail->peers.front().peer_contains_selected_entry)
+        {
+            return 86;
+        }
+        const auto limited_overlap = ee_ida::inspect_walk_overlaps(overlap_fixture, 0, 1);
+        if (!limited_overlap || limited_overlap->unique_common_words != 19 ||
+            limited_overlap->peers.front().omitted_runs != 1)
+        {
+            return 87;
+        }
+        overlap_fixture.candidates.back().member_observations.back().ordinary = true;
+        overlap_fixture.candidates.back().member_observations.back().mapped.reset();
+        const auto mixed_overlap = ee_ida::inspect_walk_overlaps(overlap_fixture, 0);
+        if (!mixed_overlap || mixed_overlap->peers.front().mixed_roles != 1 ||
+            mixed_overlap->peers.front().mapping_disagreement != 1 ||
+            mixed_overlap->peers.front().runs.back().mapped)
+        {
+            return 88;
+        }
+        overlap_fixture.candidates.back().members.pop_back();
+        if (ee_ida::inspect_walk_overlaps(overlap_fixture, 0))
+        {
+            return 89;
+        }
+    }
+    std::cout << "Exact shared-PC overlap, role, mapping and report-limit controls passed\n";
     return 0;
 }

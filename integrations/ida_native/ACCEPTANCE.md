@@ -61,3 +61,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 6. Exercise a refusal case (gaps/shared tails/frame/type metadata) and a cancellation case. For failure-path testing use a disposable synthetic fixture; do not deliberately corrupt a retail IDB. Report the first diagnostic and whether a mutation was attempted. Do not publish retail ELF files, IDBs, or private address inventories.
 
 Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA version/OS/DPI; ELF digest; scenario; pre-review counts; selected outcome (refused/cancelled/applied/partial); immediate verification; post-auto-analysis verification; reopen result; unexpected changes. Until observed, each result is pending.
+
+- IDA11.1: select a candidate with overlapping walks; compare exact common linked/IDB ranges, ordinary/delay membership and entry containment against both walks. Record incomplete peers and omitted runs. No new mutation authorization.

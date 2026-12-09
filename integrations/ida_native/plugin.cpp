@@ -12,6 +12,7 @@
 #include "reconstruction_review.hpp"
 #include "reconstruction_application.hpp"
 #include "reconstruction_preservation.hpp"
+#include "overlap_browser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -1253,6 +1254,54 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));
             const auto& row = plan->candidates.at(index);
+            const auto overlap_report = ee_ida::inspect_walk_overlaps(*plan, index);
+            if (!overlap_report)
+            {
+                msg("EE exact overlap report unavailable: invalid or incomplete membership inventory.\n");
+            }
+            else
+            {
+                msg("EE exact overlap: selected ELF %08X, unique shared PCs=%llu, peers=%llu, "
+                    "incomplete or empty peer walks=%llu. Candidate membership, not ownership.\n",
+                    static_cast<unsigned>(row.entry),
+                    static_cast<unsigned long long>(overlap_report->unique_common_words),
+                    static_cast<unsigned long long>(overlap_report->peers.size()),
+                    static_cast<unsigned long long>(overlap_report->unobserved_peers));
+                for (const auto& peer : overlap_report->peers)
+                {
+                    msg("  peer ELF %08X: common=%llu selected-only=%llu peer-only=%llu "
+                        "ordinary/ordinary=%llu delay/delay=%llu differing roles=%llu "
+                        "mapping missing/different=%llu selected reaches peer entry=%d "
+                        "peer reaches selected entry=%d incomplete=%d omitted runs=%llu\n",
+                        static_cast<unsigned>(peer.entry),
+                        static_cast<unsigned long long>(peer.common_words),
+                        static_cast<unsigned long long>(peer.selected_words - peer.common_words),
+                        static_cast<unsigned long long>(peer.peer_words - peer.common_words),
+                        static_cast<unsigned long long>(peer.ordinary_both),
+                        static_cast<unsigned long long>(peer.delay_both),
+                        static_cast<unsigned long long>(peer.mixed_roles),
+                        static_cast<unsigned long long>(peer.mapping_disagreement),
+                        static_cast<int>(peer.selected_contains_peer_entry),
+                        static_cast<int>(peer.peer_contains_selected_entry),
+                        static_cast<int>(peer.peer_incomplete),
+                        static_cast<unsigned long long>(peer.omitted_runs));
+                    for (const auto& run : peer.runs)
+                    {
+                        msg("    common ELF [%llX, %llX) %s / %s",
+                            static_cast<unsigned long long>(run.linked.begin),
+                            static_cast<unsigned long long>(run.linked.end),
+                            ee_ida::walk_role_name(run.selected_role),
+                            ee_ida::walk_role_name(run.peer_role));
+                        if (run.mapped)
+                        {
+                            msg(" IDB [%llX, %llX)",
+                                static_cast<unsigned long long>(run.mapped->begin),
+                                static_cast<unsigned long long>(run.mapped->end));
+                        }
+                        msg("\n");
+                    }
+                }
+            }
             {
                 msg("  ELF %08X IDB %llX: ordinary=%llu delay=%llu rejected-delay=%llu "
                     "overlap=%llu aliases=%llu incomplete=%llu indirect=%llu "

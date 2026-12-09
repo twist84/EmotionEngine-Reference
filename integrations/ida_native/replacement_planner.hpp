@@ -9,6 +9,14 @@ inline constexpr std::size_t max_plan_candidates = 512;
 inline constexpr std::size_t max_plan_rows = 262144;
 inline constexpr std::size_t max_plan_mapping_work = 32000000;
 
+struct s_walk_member
+{
+    std::uint32_t pc = 0;
+    bool ordinary = false, delay = false;
+    std::optional<std::uint64_t> mapped;
+    bool operator==(const s_walk_member&) const = default;
+};
+
 struct s_replacement_range
 {
     std::uint32_t entry = 0;
@@ -16,6 +24,7 @@ struct s_replacement_range
     std::vector<s_idb_range> linked_ranges, mapped_ranges;
     std::set<std::uint64_t> observed_chunks;
     std::vector<std::uint32_t> members;
+    std::vector<s_walk_member> member_observations;
     std::size_t ordinary = 0, delays = 0, rejected_delays = 0;
     std::size_t incomplete = 0, indirect_exits = 0, unverified = 0;
     std::size_t non_code = 0, data = 0, other_owner = 0, outside_chunk = 0;
@@ -160,6 +169,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
         for (const auto& [pc, word] : members)
         {
             row.members.push_back(pc);
+            row.member_observations.push_back({pc, ordinary.contains(pc), delays.contains(pc), {}});
             ++uses[pc];
             const auto other = retained_entries.find(pc);
             if (pc != row.entry && other != retained_entries.end())
@@ -188,6 +198,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             {
                 row.affine_mapping = false;
             }
+            row.member_observations.back().mapped = *db.ea;
             mapped_words.insert(*db.ea);
             if (db.chunk)
             {
