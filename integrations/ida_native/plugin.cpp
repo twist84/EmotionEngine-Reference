@@ -1867,11 +1867,16 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
     };
     const auto final = [&](const ee_ida::s_multichunk_proposal& proposal)
     {
+        using final_status = ee_ida::e_multichunk_final;
+        if (!auto_is_ok())
+        {
+            return final_status::analysis_pending;
+        }
         if (get_func_qty() != original_count + proposal.entries.size() - 1u ||
             observe_unrelated_entries(plan.entry_chunk) != unrelated ||
             observe_partition_references(plan.entry_chunk) != after->database.references)
         {
-            return false;
+            return final_status::failed;
         }
         for (const auto& entry : proposal.entries)
         {
@@ -1880,13 +1885,13 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
                 info.start_ea != entry.begin || info.end_ea != entry.end ||
                 !verify_chunk_bytes(entry, entry.begin, entry.begin) || !preserved_code(entry))
             {
-                return false;
+                return final_status::failed;
             }
             auto current = observe_owner_chunks(entry.begin, entry);
             const auto expected = ee_ida::expected_multichunk_inventory(proposal, entry.begin);
             if (!current || !expected)
             {
-                return false;
+                return final_status::failed;
             }
             for (auto& chunk : *current)
             {
@@ -1896,7 +1901,7 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
                 { return a.range.begin < b.range.begin; });
             if (*current != *expected)
             {
-                return false;
+                return final_status::failed;
             }
             if (entry == proposal.retained)
             {
@@ -1908,7 +1913,7 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
                 metadata.repeatable = info.get_cmt_rpt();
                 if (!ee_ida::preserved_entry(after->database.entry, metadata, reconstruction_analysis_flags))
                 {
-                    return false;
+                    return final_status::failed;
                 }
             }
         }
@@ -1916,14 +1921,14 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
         {
             if (!verify_chunk_bytes(tail.range, tail.primary, tail.range.begin) || !preserved_code(tail.range))
             {
-                return false;
+                return final_status::failed;
             }
         }
         for (const auto& gap : proposal.uncovered)
         {
             if (!verify_chunk_bytes(gap, {}, {}))
             {
-                return false;
+                return final_status::failed;
             }
         }
         // Recapture the original data coordinates, not new function gaps.
@@ -1937,19 +1942,19 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
         {
             if (!default_operand_metadata(static_cast<ea_t>(item.range.begin)))
             {
-                return false;
+                return final_status::failed;
             }
         }
         const auto data_now = observe_data_gap_snapshot(fixed, bytes);
         if (!data_now || ee_ida::compare_data_preservation(after->data, *data_now) !=
             ee_ida::e_data_preservation_change::unchanged)
         {
-            return false;
+            return final_status::failed;
         }
         const auto retained_frame = observe_frame_inventory(plan.owner);
         if (!retained_frame || *retained_frame != after->frame)
         {
-            return false;
+            return final_status::failed;
         }
         // Newly created functions are not allowed to silently acquire
         // frame metadata during the immediate verified scope.
@@ -1960,7 +1965,7 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
                 state->frame_pointer_delta || !state->points.empty() || !state->regvars.empty() ||
                 !state->labels.empty())
             {
-                return false;
+                return final_status::failed;
             }
         }
         for (const auto& stack : after->stacks)
@@ -1969,17 +1974,17 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
                 [&](const auto& row) { return row.entry == stack.entry; });
             if (candidate == plan.candidates.end() || !candidate->idb_entry)
             {
-                return false;
+                return final_status::failed;
             }
             for (const auto& word : stack.words)
             {
                 if (observe_stack_word(*candidate->idb_entry, word.ea) != word.state)
                 {
-                    return false;
+                    return final_status::failed;
                 }
             }
         }
-        return auto_is_ok();
+        return auto_is_ok() ? final_status::verified : final_status::analysis_pending;
     };
     const auto result = ee_ida::apply_multichunk_proposal(*reviewed, true, revalidate,
         ready, apply, verify, final);
@@ -1994,7 +1999,13 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
             static_cast<unsigned long long>(result.failed_step->range.end),
             static_cast<unsigned long long>(result.failed_step->parent));
     }
-    if (result.mutation_attempted && result.status != ee_ida::e_multichunk_result::complete)
+    if (result.status == ee_ida::e_multichunk_result::analysis_pending)
+    {
+        warning("All requested operations were individually verified, but auto-analysis is pending. "
+            "Final preservation remains unverified. Inspect the exact proposal after analysis settles; "
+            "do not repeat application against the old plan. No rollback was attempted.");
+    }
+    else if (result.mutation_attempted && result.status != ee_ida::e_multichunk_result::complete)
     {
         warning("Multi-chunk application stopped after a mutation attempt or verification unavailable. "
             "The IDB may be partially changed. Inspect or restore the backup; no rollback was attempted.");

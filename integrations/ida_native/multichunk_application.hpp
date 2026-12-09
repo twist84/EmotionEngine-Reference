@@ -263,7 +263,8 @@ struct s_multichunk_step
     bool operator==(const s_multichunk_step&) const = default;
 };
 
-enum class e_multichunk_result { refused, stale, precondition, operation_failed, verification_failed, final_failed, complete };
+enum class e_multichunk_result { refused, stale, precondition, operation_failed, verification_failed, final_failed, analysis_pending, complete };
+enum class e_multichunk_final { failed, analysis_pending, verified };
 inline const char* multichunk_result_name(e_multichunk_result value)
 {
     using enum e_multichunk_result;
@@ -275,6 +276,7 @@ inline const char* multichunk_result_name(e_multichunk_result value)
     case operation_failed: return "SDK operation failed";
     case verification_failed: return "operation verification failed";
     case final_failed: return "final scoped verification failed or unavailable";
+    case analysis_pending: return "all operations verified; final preservation verification pending auto-analysis";
     case complete: return "immediate scoped verification complete";
     }
     return "unknown";
@@ -386,7 +388,18 @@ s_multichunk_result apply_multichunk_proposal(const s_multichunk_proposal& propo
         ++result.verified_steps;
     }
     result.failed_step.reset();
-    result.status = final(proposal) ? status::complete : status::final_failed;
+    switch (final(proposal))
+    {
+    case e_multichunk_final::failed:
+        result.status = status::final_failed;
+        break;
+    case e_multichunk_final::analysis_pending:
+        result.status = status::analysis_pending;
+        break;
+    case e_multichunk_final::verified:
+        result.status = status::complete;
+        break;
+    }
     return result;
 }
 }

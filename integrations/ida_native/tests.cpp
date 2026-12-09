@@ -1387,13 +1387,14 @@ int main()
         std::vector<ee_ida::s_multichunk_step> multi_steps;
         const auto multi_yes = [] { return true; };
         const auto multi_step_yes = [](const auto&) { return true; };
+        const auto multi_final_yes = [](const auto&) { return ee_ida::e_multichunk_final::verified; };
         const auto multi_apply = [&](const ee_ida::s_multichunk_step& step)
         {
             multi_steps.push_back(step);
             return true;
         };
         const auto multi_result = ee_ida::apply_multichunk_proposal(multichunk_resolved, true,
-            multi_yes, multi_step_yes, multi_apply, multi_step_yes, multi_step_yes);
+            multi_yes, multi_step_yes, multi_apply, multi_step_yes, multi_final_yes);
         if (multi_result.status != multi_status::complete || multi_result.verified_steps != 4 ||
             !multi_result.mutation_attempted || multi_steps.size() != 4 ||
             multi_steps[0].operation != multi_op::shrink ||
@@ -1405,11 +1406,11 @@ int main()
         }
         multi_steps.clear();
         if (ee_ida::apply_multichunk_proposal(*multichunk_preview, true, multi_yes,
-                multi_step_yes, multi_apply, multi_step_yes, multi_step_yes).status != multi_status::refused ||
+                multi_step_yes, multi_apply, multi_step_yes, multi_final_yes).status != multi_status::refused ||
             ee_ida::apply_multichunk_proposal(multichunk_resolved, false, multi_yes,
-                multi_step_yes, multi_apply, multi_step_yes, multi_step_yes).mutation_attempted ||
+                multi_step_yes, multi_apply, multi_step_yes, multi_final_yes).mutation_attempted ||
             ee_ida::apply_multichunk_proposal(multichunk_resolved, true, [] { return false; },
-                multi_step_yes, multi_apply, multi_step_yes, multi_step_yes).status != multi_status::stale ||
+                multi_step_yes, multi_apply, multi_step_yes, multi_final_yes).status != multi_status::stale ||
             !multi_steps.empty())
         {
             return 153;
@@ -1418,11 +1419,33 @@ int main()
             multi_yes, multi_step_yes, multi_apply, [](const auto& step)
             {
                 return step.operation != multi_op::attach;
-            }, multi_step_yes);
+            }, multi_final_yes);
         if (multi_failure.status != multi_status::verification_failed ||
             multi_failure.verified_steps != 2 || !multi_failure.mutation_attempted ||
             !multi_failure.failed_step || multi_failure.failed_step->parent != 0x9040 ||
             multi_steps.size() != 3)
+        {
+            return 154;
+        }
+        multi_steps.clear();
+        const auto pending = ee_ida::apply_multichunk_proposal(multichunk_resolved, true,
+            multi_yes, multi_step_yes, multi_apply, multi_step_yes, [](const auto&)
+            {
+                return ee_ida::e_multichunk_final::analysis_pending;
+            });
+        if (pending.status != multi_status::analysis_pending || pending.verified_steps != 4 ||
+            !pending.mutation_attempted || pending.failed_step || multi_steps.size() != 4)
+        {
+            return 154;
+        }
+        multi_steps.clear();
+        const auto final_failure = ee_ida::apply_multichunk_proposal(multichunk_resolved, true,
+            multi_yes, multi_step_yes, multi_apply, multi_step_yes, [](const auto&)
+            {
+                return ee_ida::e_multichunk_final::failed;
+            });
+        if (final_failure.status != multi_status::final_failed || final_failure.verified_steps != 4 ||
+            !final_failure.mutation_attempted || final_failure.failed_step || multi_steps.size() != 4)
         {
             return 154;
         }
