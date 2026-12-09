@@ -193,7 +193,7 @@ Owner-authorised review of changed pinned sources, retain historical evidence re
 | N4 | LLVM MIPS and delay-slot changes | N4 accepted: corrected two-revision actual compiler comparison, 26 verified fixture results |
 | N5 | ps2n 0.10 execution and compilation model | N5 accepted: coordinator/provider/publication controls, no guest execution |
 | N6 | BozoEngine R3000A/shared lifting, PS1 scope separated | N6 accepted: helper, generated-code and same-lineage parity, scoped limitations retained |
-| N7 | Play! and own projects, ELF handling and other changed sources | N7.1 initial exact delta screen complete; qualification and remaining sources pending |
+| N7 | Play! and own projects, ELF handling and other changed sources | N7.1 source screen complete; N7.2 valid ELF comparison queued and parent interface reviewed |
 | N8 | Reconciliation, regression and justified pin dispositions | Planned |
 
 Acceptance: exact old/new identities, source-versus-execution evidence, original directed controls for relevant deltas; preserve historical pins and contracts. No blanket upgrades or physical claims.

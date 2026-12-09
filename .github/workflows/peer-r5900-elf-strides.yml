@@ -1,0 +1,63 @@
+name: Optional pinned R5900 ELF stride comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-r5900-elf-strides.yml'
+      - 'tests/r5900_elf_stride_peer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  elf-strides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: twist84/R5900-LLVM-IR
+          ref: 753c30508096dfe64552fef0816338d9b0e0cfe8
+          path: peer-r5900
+          persist-credentials: false
+          sparse-checkout: |
+            src/elf
+            include/ee
+            tests/elf
+      - name: Verify source identities and run upstream focused test
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/r5900-elf-evidence"
+          mkdir -p "$evidence"
+          test "$(git -C peer-r5900 rev-parse HEAD)" = 753c30508096dfe64552fef0816338d9b0e0cfe8
+          test "$(git -C peer-r5900 hash-object src/elf/elf_loader.cpp)" = d3ecd6556da7ed6d96d047449554a6b25f4c53a2
+          test "$(git -C peer-r5900 hash-object include/ee/elf_loader.h)" = 5c784d1f61462e40a7b78bfa2317731b42763765
+          test "$(git -C peer-r5900 hash-object tests/elf/elf_symbol_stride_test.cpp)" = 51b88f7e86739193a80077dad5b39420e5bc3e07
+          test "$(git hash-object include/ee_reference/elf.hpp)" = d3e610670d84882993520ca0e506566fb9231488
+          cmake -S peer-r5900/tests/elf -B "$RUNNER_TEMP/upstream-elf" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/upstream-elf" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/upstream-elf" --verbose --output-on-failure --no-tests=error > "$evidence/upstream.txt" 2>&1 || { cat "$evidence/upstream.txt"; exit 1; }
+          cat "$evidence/upstream.txt"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          git -C peer-r5900 rev-parse HEAD > "$evidence/peer-revision.txt"
+      - name: Build and compare independent valid fixture matrix
+        run: |
+          set -eu
+          evidence="$RUNNER_TEMP/r5900-elf-evidence"
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -DREFERENCE_ELF -Iinclude tests/r5900_elf_stride_peer/probe.cpp -o "$RUNNER_TEMP/native-elf"
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -Ipeer-r5900/include/ee tests/r5900_elf_stride_peer/probe.cpp peer-r5900/src/elf/elf_loader.cpp -o "$RUNNER_TEMP/candidate-elf"
+          python3 -W error tests/r5900_elf_stride_peer/verify.py --native "$RUNNER_TEMP/native-elf" --candidate "$RUNNER_TEMP/candidate-elf" --output "$evidence"
+          sha256sum "$RUNNER_TEMP/native-elf" "$RUNNER_TEMP/candidate-elf" > "$evidence/tools.sha256"
+          git -C peer-r5900 diff --exit-code
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: r5900-elf-evidence
+          path: ${{ runner.temp }}/r5900-elf-evidence
+          retention-days: 7
+          if-no-files-found: error
