@@ -1,0 +1,47 @@
+name: Optional pinned BozoEngine R3000A helper comparison
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/peer-bozo-r3000a.yml'
+      - 'tests/bozo_r3000a_peer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  helpers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Authenticate and exercise exact PS1 helper header
+        run: |
+          set -eu
+          source="$RUNNER_TEMP/bozo-r3000a"
+          evidence="$RUNNER_TEMP/bozo-r3000a-evidence"
+          mkdir -p "$source/bozo/ps1" "$evidence"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 https://raw.githubusercontent.com/TheBozos/BozoEngine/41269d320d86714af40e2df57c3066c54173d6a1/runtime/ps1/include/bozo/ps1/recomp.h -o "$source/bozo/ps1/recomp.h"
+          test "$(git hash-object "$source/bozo/ps1/recomp.h")" = 0aad9f128b9e8309b10cb1dbc701689bde6b2599
+          python3 -W error tests/bozo_r3000a_peer/verify.py generate "$evidence/inputs.tsv"
+          c++ -std=c++23 -O2 -Wall -Wextra -Wpedantic -Werror -isystem "$source" tests/bozo_r3000a_peer/probe.cpp -o "$source/probe"
+          "$source/probe" < "$evidence/inputs.tsv" > "$evidence/release.tsv"
+          python3 -W error tests/bozo_r3000a_peer/verify.py verify "$evidence/release.tsv"
+          c++ -std=c++23 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie -isystem "$source" tests/bozo_r3000a_peer/probe.cpp -o "$source/probe-sanitized"
+          "$source/probe-sanitized" < "$evidence/inputs.tsv" > "$evidence/sanitized.tsv"
+          python3 -W error tests/bozo_r3000a_peer/verify.py verify "$evidence/sanitized.tsv"
+          cmp "$evidence/release.tsv" "$evidence/sanitized.tsv"
+          sha256sum "$source/bozo/ps1/recomp.h" "$source/probe" "$source/probe-sanitized" > "$evidence/identities.sha256"
+          git rev-parse HEAD > "$evidence/reference-revision.txt"
+          c++ --version > "$evidence/compiler.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: bozo-r3000a-evidence
+          path: ${{ runner.temp }}/bozo-r3000a-evidence
+          retention-days: 7
+          if-no-files-found: error

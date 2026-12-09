@@ -367,3 +367,6 @@ N6.2 directed plan: authenticate exact candidate files and execute original boun
 
 N4/N5 final metadata [48292555245](https://github.com/twist84/EmotionEngine-Reference/actions/runs/48292555245) passed on c62386e; actual validate job 148263529274 inspected. N6.1 source screen complete within listed scope; no new peer or native execution, N6.2 pending, N6 not accepted.
 
+### N6.2.1 — bounded helper comparison queued
+
+N6.1 metadata 48300159873 passed (validate job 148289996986 actual logs inspected). N6.2.1 optional pinned full-header helper probe queued: 8704 original rows per Release and ASan/UBSan build (8192 partial-word single/pair cases, 512 division cases), independently specified byte-slice and wide-integer quotient/remainder oracle. Both full memory words, neighbouring guard bytes and HI/LO checked on every row; I/O/watch callbacks abort. Exact output parity required. No generated guest code, load-delay timing, memory-mapped device or physical execution claimed. Header blob 0aad9f128b9e8309b10cb1dbc701689bde6b2599 authenticated by workflow before compiling, no vendoring. Input matrix includes 16 edge/mixed words, all four offsets, both load and store pair orders and signed/unsigned divisor zero and signed overflow. No execution result at this checkpoint.
