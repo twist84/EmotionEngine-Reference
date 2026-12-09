@@ -5,6 +5,8 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | Check | Expected observation |
 | --- | --- |
 | Load and open plugin | Menu entry appears; no loader/link errors |
+| MIPS R5900 (Sony Playstation2) little endian | Operation dialog opens regardless of processor variant short name |
+| Big-endian MIPS or non-MIPS | Refused with processor name, family ID and endianness diagnostic |
 | Cancel every dialog | No mutation or crash |
 | Correct original ELF | Candidate chooser opens |
 | Wrong ELF / missing digest | Analysis refused |
@@ -22,4 +24,4 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | Name migration, Yes on eligible disposable fixture | One exact name; user name/collision refused |
 | Close and reopen IDB | Plugin remains usable; no stale chooser references |
 
-Record actual observed results, including refusal cases and any IDA-generated secondary changes. SDK compilation, binary exports and synthetic adapter tests do not satisfy this checklist. No runtime acceptance has yet been performed.
+Record actual observed results, including refusal cases and any IDA-generated secondary changes. SDK compilation, binary exports and synthetic adapter tests do not satisfy this checklist. Owner's initial live smoke test on Windows reached the plugin but exposed a false processor rejection for little-endian R5900. The processor-family predicate was corrected; repeat the smoke test with the new binary. Full runtime acceptance remains pending.

@@ -987,6 +987,17 @@ void show_cross_build(std::span<const std::uint8_t> bytes, const ee_ida::s_scan&
     msg("EE reference: applied selected donor name %s.\n", name->c_str());
 }
 
+// IDA's processor short name identifies the selected variant, not the
+// processor family (e.g. little-endian R5900 is not necessarily "mips").
+constexpr bool supported_processor(int family, bool big_endian)
+{
+    return family == PLFM_MIPS && !big_endian;
+}
+
+static_assert(supported_processor(PLFM_MIPS, false));
+static_assert(!supported_processor(PLFM_MIPS, true));
+static_assert(!supported_processor(PLFM_386, false));
+
 class c_plugin final : public plugmod_t
 {
 public:
@@ -994,9 +1005,15 @@ public:
     {
         try
         {
-            if (inf_is_be() || inf_get_procname() != "mips")
+            const auto* processor = get_ph();
+            const auto family = processor != nullptr ? processor->id : -1;
+            const auto big_endian = inf_is_be();
+            if (!supported_processor(family, big_endian))
             {
-                warning("Emotion Engine Reference requires a little-endian MIPS database.");
+                const auto name = inf_get_procname();
+                warning("Emotion Engine Reference requires a little-endian MIPS database. "
+                    "Current processor: %s, family: %d, big endian: %s.",
+                    name.c_str(), static_cast<int>(family), big_endian ? "yes" : "no");
                 return false;
             }
             const auto task = ask_buttons("ELF analysis", "Reference views", "Cancel",

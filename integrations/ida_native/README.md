@@ -54,6 +54,8 @@ navigation. No instruction creation, processor replacement, or inference that
 selected bytes are code. The ELF analysis branch retains SHA-256 verification.
 
 
+The processor gate uses IDA's MIPS family ID and endianness, not the variant short name. Select MIPS R5900 (Sony Playstation2) little endian for PS2 executables.
+
 Open a little-endian MIPS ELF in IDA, invoke **Edit > Plugins > Emotion
 Engine Reference: discovery**, and select the original linked ELF. The
 chooser shows linked virtual address, IDB navigation address, retain/withhold/
