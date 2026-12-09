@@ -273,6 +273,8 @@ uses the JSON Lines CLI for explicit byte ranges. It also accepts plain
 immutable bytes without IDA. CI tests the actual CLI and a synthetic
 database byte provider; no live IDA environment is asserted or required.
 
+The optional [native IDA 9.4 integration](../integrations/ida_native/README.md) consumes C++23 interfaces directly, independently of the CLI bridge. It provides discovery, flow, indirect, instruction, hardware/ABI and cross-build browsers, plus explicitly confirmed single-function creation and donor ELF naming. See [qualification evidence](validation/ida-native.md); no live compatibility guarantee or mandatory SDK dependency.
+
 ## Static VU upload inspection
 
 `<ee_reference/vu_uploads.hpp>` reconstructs the final sparse micro-memory

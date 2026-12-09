@@ -197,3 +197,7 @@ Owner-authorised review of changed pinned sources, retain historical evidence re
 | N8 | Separate consolidation-wide reconciliation | Skipped by owner, 2026-12-09; N7.6 is the terminal checkpoint |
 
 Acceptance: exact old/new identities, source-versus-execution evidence, original directed controls for relevant deltas; preserve historical pins and contracts. No blanket upgrades or physical claims.
+
+## Optional native IDA 9.4 integration
+
+IDA1–8 build-qualified; IDA9.2 both sdk packages qualified; integrated gate pending. See [qualification ledger](validation/ida-native.md) and [plugin documentation](../integrations/ida_native/README.md). Live smoke retest and mutation qualification require a licensed IDA installation and disposable IDB. Function-boundary reconstruction is not included; no automatic splitting or deletion.

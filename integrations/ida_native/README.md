@@ -6,6 +6,8 @@ The existing IDAPython bridge is unchanged.
 
 ## Build
 
+[Build qualification and independently verified packages](../../docs/validation/ida-native.md). Live acceptance remains pending; use a disposable IDB for mutation testing.
+
 CI packages x64 Windows and Linux Release builds separately, with plugin-only binaries, SHA-256, build provenance and the live acceptance checklist. Download the matching successful workflow artifact; SDK stubs and proprietary IDA files are not distributed in the package. Verify the checksum before installing. A successful SDK build does not establish live runtime compatibility.
 
 
