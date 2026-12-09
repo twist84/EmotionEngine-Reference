@@ -1,4 +1,4 @@
-#include "flow_browser.hpp"
+#include "function_preview.hpp"
 
 #include <array>
 #include <iostream>
@@ -197,5 +197,102 @@ int main()
         return 15;
     }
     std::cout << "Bounded flow, call/return, delay, thunk and refusal controls passed\n";
+    // A separate simple body, with one ELF-entry seed and an exact return.
+    auto simple_bytes = bytes;
+    put(simple_bytes, 256, 0x27bdfff0);
+    put(simple_bytes, 260, 0x27bd0010);
+    const auto simple_file = ee_ida::ee::elf::c_file::open(simple_bytes);
+    const auto simple_scan = ee_ida::scan(simple_bytes);
+    if (!simple_file || !simple_scan || simple_scan->rows.empty())
+    {
+        return 16;
+    }
+    // Use a deliberately single-entry audit fixture for the positive policy
+    // test. The real scanner can also find an interior leaf and refuse it.
+    ee_ida::s_scan one{};
+    one.rows.push_back(simple_scan->rows.front());
+    const auto simple = ee_ida::inspect_candidate(*simple_file, 0x1000, one, true);
+    if (!simple)
+    {
+        return 17;
+    }
+    const auto plan = ee_ida::preview_function(one.rows.front(), one, *simple);
+    if (!plan || plan->entry != 0x1000 || plan->end != 0x1010 || plan->words.size() != 4)
+    {
+        return 18;
+    }
+    const auto observe = [](const ee_ida::s_candidate& word)
+    {
+        return ee_ida::s_word_state{std::uint64_t{word.evidence.address} + 0x8000, false, true, 0x9000};
+    };
+    const auto range = ee_ida::verify_preview(*plan, observe);
+    if (!range || range->begin != 0x9000 || range->end != 0x9010)
+    {
+        return 19;
+    }
+    const auto occupied = [&](const ee_ida::s_candidate& word)
+    {
+        auto state = observe(word);
+        state.occupied = word.evidence.address == 0x1004;
+        return state;
+    };
+    const auto data_item = [&](const ee_ida::s_candidate& word)
+    {
+        auto state = observe(word);
+        state.code_word = word.evidence.address != 0x100c;
+        return state;
+    };
+    const auto changed_word = [&](const ee_ida::s_candidate& word)
+    {
+        auto state = observe(word);
+        if (word.evidence.address == 0x1008)
+        {
+            state.ea.reset();
+        }
+        return state;
+    };
+    const auto split_segment = [&](const ee_ida::s_candidate& word)
+    {
+        auto state = observe(word);
+        if (word.evidence.address == 0x100c)
+        {
+            state.executable_segment = 0x900c;
+        }
+        return state;
+    };
+    using ee_ida::e_preview_error;
+    const auto occupied_result = ee_ida::verify_preview(*plan, occupied);
+    const auto data_result = ee_ida::verify_preview(*plan, data_item);
+    const auto changed_result = ee_ida::verify_preview(*plan, changed_word);
+    const auto split_result = ee_ida::verify_preview(*plan, split_segment);
+    if (occupied_result || occupied_result.error() != e_preview_error::existing_function_or_chunk ||
+        data_result || data_result.error() != e_preview_error::not_code ||
+        changed_result || changed_result.error() != e_preview_error::unmapped_or_changed ||
+        split_result || split_result.error() != e_preview_error::different_segment)
+    {
+        return 20;
+    }
+    auto shared_report = *simple;
+    shared_report.relationship->shared_ordinary = 1;
+    auto incomplete_report = *simple;
+    incomplete_report.rows.front().boundary_kind = ee_ida::analysis::e_ee_boundary::stop;
+    auto no_relationship = *simple;
+    no_relationship.relationship.reset();
+    auto another_entry = one;
+    auto interior = one.rows.front();
+    interior.evidence.address = 0x1004;
+    another_entry.rows.push_back(interior);
+    const auto shared_refusal = ee_ida::preview_function(one.rows.front(), one, shared_report);
+    const auto incomplete_refusal = ee_ida::preview_function(one.rows.front(), one, incomplete_report);
+    const auto no_relationship_refusal = ee_ida::preview_function(one.rows.front(), one, no_relationship);
+    const auto interior_refusal = ee_ida::preview_function(one.rows.front(), another_entry, *simple);
+    if (shared_refusal || shared_refusal.error() != e_preview_error::shared_or_thunk ||
+        incomplete_refusal || incomplete_refusal.error() != e_preview_error::incomplete_flow ||
+        no_relationship_refusal || no_relationship_refusal.error() != e_preview_error::relationship_unavailable ||
+        interior_refusal || interior_refusal.error() != e_preview_error::other_entry)
+    {
+        return 21;
+    }
+    std::cout << "Selective function preview and database refusal controls passed\n";
     return 0;
 }

@@ -44,14 +44,14 @@ navigable. A rebased IDB is mapped by file offsets, not assumed image base.
 
 The IDB relation, function start, chunk start and item type columns show current database observations independently of reference dispositions. Before scanning, the complete selected ELF must match the size and SHA-256 stored by the IDB loader. Missing (including all-zero) digest, wrong size or different digest refuses the scan; no override. This does not imply that the database bytes or all mappings are unchanged. Each navigated word is still checked independently.
 
-This version does not create functions, rename symbols, change types,
-add cross-references, write comments or patch instructions. The scan is
+### Selective creation (opt-in)
+
+After inspecting a candidate with the optional shared-membership pass, choose the creation preview. Only a retained ELF-entry, symbol, direct-call or frame candidate with a complete contiguous bounded walk, an exact JR RA return, no observed shared memberships, related entries, thunk, other interior retained entry, incomplete boundary or unsupported indirect exit qualifies. Every word must map bidirectionally and match the original file, be an existing four-byte code head, belong to one executable segment, and have no existing function or chunk on any byte. Auto-analysis must be idle. The explicit half-open IDB range is shown for confirmation (default No), then all current database checks are repeated before a single add_func call with explicit bounds. IDA's returned function bounds are checked; failures or differing bounds require manual review, not automatic rollback. These bounded observations cannot prove absence of unobserved shared code, and IDA may perform its own subsequent analysis. Save an IDB backup before using creation. No automatic bulk creation, forced instruction decoding, function deletion, renaming, typing, cross-reference addition, commenting or patching is performed by the plugin. The scan is
 bounded (64 MiB file, 100000 candidate budget and library default work
 limits), synchronous and main-thread only. Cancellation is available before
 the scan; the bounded scan itself is not interruptible. All evidence is
 provisional. Matching original file identity and individual mapped words do not prove function ownership or whole-IDB identity. No guest execution or live debugger
-memory. Explicit preview/apply
-actions, cross-build imports, and live IDA runtime qualification remain
+memory. Cross-build imports, and live IDA runtime qualification remain
 future work. SDK build and synthetic adapter tests are distinct from live IDA.
 
 ## SDK contract

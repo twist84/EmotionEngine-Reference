@@ -1,4 +1,4 @@
-#include "flow_browser.hpp"
+#include "function_preview.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -12,6 +12,8 @@
 #include <nalt.hpp>
 #include <bytes.hpp>
 #include <funcs.hpp>
+#include <auto.hpp>
+#include <segment.hpp>
 
 static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
 
@@ -232,9 +234,93 @@ private:
     const ee_ida::s_flow_report& m_report;
 };
 
-void show_flow(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan,
-    std::uint32_t entry)
+ee_ida::s_word_state observe_word(const ee_ida::s_candidate& word)
 {
+    ee_ida::s_word_state result{};
+    result.ea = mapped(word);
+    if (!result.ea || *result.ea > static_cast<std::uint64_t>(BADADDR) - 4u)
+    {
+        result.ea.reset();
+        return result;
+    }
+    const auto ea = static_cast<ea_t>(*result.ea);
+    for (unsigned i = 0; i < 4u; ++i)
+    {
+        if (get_func_start(ea + i) != BADADDR || get_fchunk_start(ea + i) != BADADDR)
+        {
+            result.occupied = true;
+        }
+    }
+    result.code_word = is_code(get_flags(ea)) && get_item_head(ea) == ea &&
+        get_item_size(ea) == 4u;
+    segment_info_t segment;
+    if (get_segment_info(&segment, ea) && (segment.get_perm() & SEGPERM_EXEC) != 0 &&
+        segment.end_ea >= ea + 4u)
+    {
+        result.executable_segment = segment.start_ea;
+    }
+    return result;
+}
+
+void preview_creation(const ee_ida::s_candidate& selected, const ee_ida::s_scan& scan,
+    const ee_ida::s_flow_report& report)
+{
+    const auto preview = ee_ida::preview_function(selected, scan, report);
+    if (!preview)
+    {
+        warning("Function creation refused: %s.", ee_ida::preview_error_name(preview.error()));
+        return;
+    }
+    if (!auto_is_ok())
+    {
+        warning("Function creation requires completed IDA auto-analysis.");
+        return;
+    }
+    const auto range = ee_ida::verify_preview(*preview, observe_word);
+    if (!range)
+    {
+        warning("Function creation refused: %s.", ee_ida::preview_error_name(range.error()));
+        return;
+    }
+    if (ask_yn(ASKBTN_NO, "Create ONE function at IDB [%llX, %llX), %llu already decoded words? "
+        "This is a provisional contiguous walk, not proven ownership. IDA may perform its own "
+        "analysis; save a database backup first. No instructions or existing functions will be "
+        "explicitly changed by this plugin.",
+        static_cast<unsigned long long>(range->begin),
+        static_cast<unsigned long long>(range->end),
+        static_cast<unsigned long long>(preview->words.size())) != ASKBTN_YES)
+    {
+        return;
+    }
+    const auto current = ee_ida::verify_preview(*preview, observe_word);
+    if (!auto_is_ok() || !current || *current != *range)
+    {
+        warning("Database state changed after preview; no creation attempted.");
+        return;
+    }
+    const auto begin = static_cast<ea_t>(range->begin);
+    const auto end = static_cast<ea_t>(range->end);
+    if (!add_func(begin, end))
+    {
+        warning("IDA refused the explicit function range. Inspect database state before retrying.");
+        return;
+    }
+    func_entry_info_t info;
+    if (!get_func_entry_info(&info, begin) || info.start_ea != begin || info.end_ea != end)
+    {
+        warning("IDA reported success but the resulting bounds differ. Review or undo manually.");
+        return;
+    }
+    msg("EE reference: created one function [%llX, %llX).\n",
+        static_cast<unsigned long long>(range->begin),
+        static_cast<unsigned long long>(range->end));
+    jumpto(begin);
+}
+
+void show_flow(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan,
+    const ee_ida::s_candidate& selected)
+{
+    const auto entry = selected.evidence.address;
     const auto file = ee_ida::ee::elf::c_file::open(bytes);
     if (!file)
     {
@@ -308,6 +394,11 @@ void show_flow(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan,
         {
             jumpto(ea);
         }
+    }
+    if (shared == ASKBTN_YES && ask_yn(ASKBTN_NO,
+            "Preview creation of the original selected entry as one contiguous function?") == ASKBTN_YES)
+    {
+        preview_creation(selected, scan, *report);
     }
 }
 
@@ -417,7 +508,7 @@ public:
                     ASKBTN_YES, "Selected provisional entry. Choose an inspection action.");
                 if (action == ASKBTN_YES)
                 {
-                    show_flow(bytes, chooser.scan(), chooser.scan().rows.at(index).evidence.address);
+                    show_flow(bytes, chooser.scan(), chooser.scan().rows.at(index));
                     return true;
                 }
                 if (action != ASKBTN_NO)
@@ -462,7 +553,7 @@ plugin_t PLUGIN =
     init,
     nullptr,
     nullptr,
-    "Browse native PS2 ELF discovery evidence without changing the IDB",
+    "Browse PS2 ELF discovery evidence and optionally create one reviewed function",
     nullptr,
     "Emotion Engine Reference: discovery",
     nullptr

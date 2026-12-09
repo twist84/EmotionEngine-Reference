@@ -15,6 +15,7 @@ struct s_flow_row
     std::string edges;
     std::optional<std::uint32_t> parent;
     bool accepted_delay = false;
+    analysis::e_ee_boundary boundary_kind = analysis::e_ee_boundary::missing;
 };
 
 struct s_flow_report
@@ -135,7 +136,7 @@ inline std::expected<s_flow_report, analysis::e_ee_flow_error> inspect_candidate
                 ? " [mapped, not walked]" : " [unverified, not walked]";
         }
         result.rows.push_back({flow_word(file, node.pc, node.word), "ordinary",
-            boundary_name(node.boundary), std::move(edges), {}, false});
+            boundary_name(node.boundary), std::move(edges), {}, false, node.boundary});
         result.ordinary += node.word.has_value() ? 1u : 0u;
         if (node.delay_pc)
         {
@@ -147,7 +148,7 @@ inline std::expected<s_flow_report, analysis::e_ee_flow_error> inspect_candidate
             }
             result.rows.push_back({flow_word(file, *node.delay_pc, node.delay_word),
                 accepted ? "delay" : "delay observation", boundary_name(node.boundary),
-                {}, node.pc, accepted});
+                {}, node.pc, accepted, node.boundary});
         }
     }
     result.delays = delay_pcs.size();
