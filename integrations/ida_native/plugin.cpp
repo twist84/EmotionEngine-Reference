@@ -1565,6 +1565,25 @@ std::optional<ee_ida::s_multichunk_observations> observe_multichunk_state(
     return result;
 }
 
+// Keep the same operand refusal predicate before and after native operations.
+bool default_operand_metadata(ea_t ea)
+{
+    const auto flags = get_flags(ea);
+    if (is_manual_insn(ea))
+    {
+        return false;
+    }
+    for (int i = 0; i < UA_MAXOP; ++i)
+    {
+        if (is_defarg(flags, i) || is_forced_operand(ea, i) ||
+            is_invsign(ea, flags, i) || is_bnot(ea, flags, i))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Deliberately narrow initial live policy. Do not copy or reinterpret
 // operand representations, custom data, or manually overridden instructions.
 bool multichunk_native_metadata_allowed(const ee_ida::s_multichunk_observations& state)
@@ -1575,24 +1594,18 @@ bool multichunk_native_metadata_allowed(const ee_ida::s_multichunk_observations&
     }
     for (const auto& word : state.database.words)
     {
-        const auto ea = static_cast<ea_t>(word.ea);
-        const auto flags = get_flags(ea);
-        if (is_manual_insn(ea))
+        if (!default_operand_metadata(static_cast<ea_t>(word.ea)))
         {
             return false;
-        }
-        for (int i = 0; i < UA_MAXOP; ++i)
-        {
-            if (is_defarg(flags, i) || is_forced_operand(ea, i) ||
-                is_invsign(ea, flags, i) || is_bnot(ea, flags, i))
-            {
-                return false;
-            }
         }
     }
     for (const auto& item : state.data.items)
     {
         const auto ea = static_cast<ea_t>(item.range.begin);
+        if (!default_operand_metadata(ea))
+        {
+            return false;
+        }
         const auto flags = get_flags(ea);
         const auto size = item.range.end - item.range.begin;
         if (!((size == 1 && is_byte(flags)) || (size == 2 && is_word(flags)) ||
@@ -1786,7 +1799,8 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
             const auto index = static_cast<std::size_t>((address - plan.owner) / 4u);
             const auto now = observe_snapshot_word(address);
             if (index >= after->database.words.size() || !now ||
-                !ee_ida::preserved_word(after->database.words[index], *now))
+                !ee_ida::preserved_word(after->database.words[index], *now) ||
+                !default_operand_metadata(static_cast<ea_t>(address)))
             {
                 return false;
             }
@@ -1918,6 +1932,13 @@ bool offer_multichunk_reconstruction(const ee_ida::s_replacement_plan& plan,
         {
             fixed.items.push_back({item.range, ee_ida::e_data_gap_status::observed_data,
                 item.bytes.front().offset});
+        }
+        for (const auto& item : after->data.items)
+        {
+            if (!default_operand_metadata(static_cast<ea_t>(item.range.begin)))
+            {
+                return false;
+            }
         }
         const auto data_now = observe_data_gap_snapshot(fixed, bytes);
         if (!data_now || ee_ida::compare_data_preservation(after->data, *data_now) !=
