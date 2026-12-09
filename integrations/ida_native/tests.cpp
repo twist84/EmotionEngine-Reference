@@ -15,6 +15,7 @@
 #include "overlap_browser.hpp"
 #include "overlap_shape.hpp"
 #include "chunk_partition.hpp"
+#include "chunk_review.hpp"
 
 #include <array>
 #include <iostream>
@@ -1255,6 +1256,37 @@ int main()
         {
             return 95;
         }
+        chunk_input.owner = 0x9000;
+        chunk_input.entry_chunk = {0x9000, 0x9008};
+        const auto chunk_coverage = ee_ida::inspect_owner_coverage(chunk_input,
+            {{{0x9000, 0x9008}, true, {0x9000}, 0x9000},
+             {{0x9100, 0x9108}, false, {0x9040, 0x9000}, 0x9040}});
+        if (!chunk_coverage)
+        {
+            return 103;
+        }
+        const auto selected_chunks = ee_ida::review_selected_chunks(chunk_input, *chunks,
+            *chunk_coverage, 0x1000);
+        if (!selected_chunks || selected_chunks->total_rows != 2 ||
+            selected_chunks->rows.size() != 2 ||
+            selected_chunks->rows[0].shape != ee_ida::e_candidate_chunk_shape::exclusive_entry ||
+            selected_chunks->rows[1].shape != ee_ida::e_candidate_chunk_shape::shared_exit_hypothesis ||
+            selected_chunks->rows[1].pair_checks != 1 ||
+            selected_chunks->rows[1].pieces.size() != 2 ||
+            selected_chunks->rows[1].pieces[0].observed != std::optional<std::size_t>{1} ||
+            selected_chunks->rows[1].pieces[1].observed ||
+            selected_chunks->rows[1].pieces[1].range != ee_ida::s_idb_range{0x9108, 0x910c} ||
+            chunk_coverage->chunks[1].chunk.primary != 0x9040)
+        {
+            return 104;
+        }
+        const auto limited_chunks = ee_ida::review_selected_chunks(chunk_input, *chunks,
+            *chunk_coverage, 0x1000, ee_ida::max_chunk_review_work, 1);
+        if (!limited_chunks || limited_chunks->omitted_rows != 1 ||
+            ee_ida::review_selected_chunks(chunk_input, *chunks, *chunk_coverage, 0x1000, 1))
+        {
+            return 105;
+        }
         auto reversed_chunk_input = chunk_input;
         std::reverse(reversed_chunk_input.candidates.begin(), reversed_chunk_input.candidates.end());
         const auto reversed_chunks = ee_ida::partition_walk_chunks(reversed_chunk_input);
@@ -1305,6 +1337,35 @@ int main()
             alternate_chunks->chunks.back().parents.size() != 2)
         {
             return 100;
+        }
+        const auto alternate_review = ee_ida::review_selected_chunks(alternate_chunk_input,
+            *alternate_chunks, *chunk_coverage, 0x1000);
+        if (!alternate_review ||
+            alternate_review->rows.back().shape != ee_ida::e_candidate_chunk_shape::alternate_entry_hypothesis)
+        {
+            return 106;
+        }
+        auto role_conflict_input = chunk_input;
+        ee_ida::s_replacement_range role_conflict_walk{};
+        role_conflict_walk.entry = 0x1108;
+        role_conflict_walk.members = {0x1108, 0x110c};
+        role_conflict_walk.member_observations = {
+            {0x1108, true, false, 0x9108}, {0x110c, false, true, 0x910c}};
+        role_conflict_walk.control = {{0x1108, 0x110c, true, {}}};
+        role_conflict_input.candidates = {first_walk, role_conflict_walk};
+        const auto role_conflict_chunks = ee_ida::partition_walk_chunks(role_conflict_input);
+        if (role_conflict_chunks ||
+            role_conflict_chunks.error() != ee_ida::e_chunk_partition_error::role_conflict)
+        {
+            return 107;
+        }
+        ee_ida::s_replacement_plan contiguous_chunk_input{};
+        contiguous_chunk_input.candidates = {role_conflict_walk};
+        const auto contiguous_chunks = ee_ida::partition_walk_chunks(contiguous_chunk_input);
+        if (!contiguous_chunks || contiguous_chunks->chunks.size() != 1 ||
+            contiguous_chunks->chunks.front().linked != ee_ida::s_idb_range{0x1108, 0x1110})
+        {
+            return 108;
         }
         auto incomplete_chunk_input = chunk_input;
         incomplete_chunk_input.candidates.back().control.pop_back();

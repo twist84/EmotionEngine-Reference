@@ -67,3 +67,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.2: inspect selected/peer overlap shape and ingress, exact return and containment counts; distinguish observed ordinary-entry reachability from a common closed exit region. Verify no ownership inferred from address order and no new application eligibility.
 
 - IDA11.3.1: synthetic core must preserve exact linked/mapped runs and sorted candidate parent sets, split at entries, refuse incomplete or conflicting observations, and treat a missing owner chunk as incomplete. Chooser integration remains pending; no new IDB mutation authorization.
+
+- IDA11.3.2: inspect selected-row candidate chunk runs and shared-exit/alternate-entry pair counts, separately from observed existing IDB parents and primary. Verify outside-scope intervals remain unknown, omitted output is counted and incomplete groups do not silently drop peers. No expanded mutation authorization.

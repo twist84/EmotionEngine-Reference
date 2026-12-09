@@ -12,6 +12,22 @@ enum class e_chunk_partition_error
     invalid_mapping, mapping_conflict, role_conflict
 };
 
+inline const char* chunk_partition_error_name(e_chunk_partition_error error)
+{
+    using enum e_chunk_partition_error;
+    switch (error)
+    {
+    case work_limit: return "work limit";
+    case empty_plan: return "empty plan";
+    case incomplete_walk: return "incomplete candidate walk";
+    case duplicate_entry: return "duplicate candidate entry";
+    case invalid_mapping: return "invalid mapping";
+    case mapping_conflict: return "mapping conflict";
+    case role_conflict: return "ordinary/delay role conflict";
+    }
+    return "unknown";
+}
+
 struct s_candidate_chunk
 {
     s_idb_range linked{}, mapped{};

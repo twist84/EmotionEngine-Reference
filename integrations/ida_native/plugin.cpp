@@ -14,6 +14,7 @@
 #include "reconstruction_preservation.hpp"
 #include "overlap_browser.hpp"
 #include "overlap_shape.hpp"
+#include "chunk_review.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -1089,6 +1090,108 @@ bool offer_reconstruction(const ee_ida::s_replacement_plan& plan,
     return result.mutation_attempted;
 }
 
+void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32_t selected)
+{
+    const auto partition = ee_ida::partition_walk_chunks(plan);
+    if (!partition)
+    {
+        msg("EE candidate chunk partition refused: %s; incomplete peers remain unresolved.\n",
+            ee_ida::chunk_partition_error_name(partition.error()));
+        return;
+    }
+    const auto observed = observe_owner_chunks(plan.owner, plan.entry_chunk);
+    if (!observed)
+    {
+        msg("EE candidate chunk review unavailable: existing owner inventory refused.\n");
+        return;
+    }
+    const auto coverage = ee_ida::inspect_owner_coverage(plan, *observed);
+    if (!coverage)
+    {
+        msg("EE candidate chunk review unavailable: invalid observed owner coverage.\n");
+        return;
+    }
+    const auto review = ee_ida::review_selected_chunks(plan, *partition, *coverage, selected);
+    if (!review)
+    {
+        msg("EE candidate chunk review refused: %s.\n",
+            ee_ida::chunk_partition_error_name(review.error()));
+        return;
+    }
+    msg("EE candidate chunks: ELF %08X, %llu selected runs of %llu group runs, %llu omitted. "
+        "Structural hypotheses only; no proposed primary owner or application authorization.\n",
+        static_cast<unsigned>(selected),
+        static_cast<unsigned long long>(review->total_rows),
+        static_cast<unsigned long long>(partition->chunks.size()),
+        static_cast<unsigned long long>(review->omitted_rows));
+    std::size_t parent_budget = 512, piece_budget = 512;
+    for (const auto& item : review->rows)
+    {
+        const auto& chunk = partition->chunks.at(item.chunk_index);
+        msg("  ELF [%llX, %llX) IDB [%llX, %llX): %s; candidate parents=%llu, "
+            "shared-exit pairs=%llu/%llu alternate pairs=%llu.\n",
+            static_cast<unsigned long long>(chunk.linked.begin),
+            static_cast<unsigned long long>(chunk.linked.end),
+            static_cast<unsigned long long>(chunk.mapped.begin),
+            static_cast<unsigned long long>(chunk.mapped.end),
+            ee_ida::candidate_chunk_shape_name(item.shape),
+            static_cast<unsigned long long>(chunk.parents.size()),
+            static_cast<unsigned long long>(item.shared_exit_pairs),
+            static_cast<unsigned long long>(item.pair_checks),
+            static_cast<unsigned long long>(item.alternate_pairs));
+        const auto parent_count = std::min(parent_budget, chunk.parents.size());
+        for (std::size_t i = 0; i < parent_count; ++i)
+        {
+            msg("    candidate parent ELF %08X%s\n", static_cast<unsigned>(chunk.parents[i]),
+                std::binary_search(chunk.entries.begin(), chunk.entries.end(), chunk.parents[i]) ?
+                    " (entry in run)" : "");
+        }
+        parent_budget -= parent_count;
+        if (parent_count < chunk.parents.size())
+        {
+            msg("    %llu candidate parents omitted from output.\n",
+                static_cast<unsigned long long>(chunk.parents.size() - parent_count));
+        }
+        const auto piece_count = std::min(piece_budget, item.pieces.size());
+        for (std::size_t i = 0; i < piece_count; ++i)
+        {
+            const auto& piece = item.pieces[i];
+            msg("    IDB [%llX, %llX): ",
+                static_cast<unsigned long long>(piece.range.begin),
+                static_cast<unsigned long long>(piece.range.end));
+            if (!piece.observed)
+            {
+                msg("outside selected-owner inventory; ownership unknown here.\n");
+                continue;
+            }
+            const auto& existing = coverage->chunks.at(*piece.observed).chunk;
+            msg("existing %s at %llX; observed primary=%llX parents=%llu\n",
+                existing.entry ? "entry" : "tail",
+                static_cast<unsigned long long>(existing.range.begin),
+                static_cast<unsigned long long>(*existing.primary),
+                static_cast<unsigned long long>(existing.owners.size()));
+            const auto existing_count = std::min(parent_budget, existing.owners.size());
+            for (std::size_t j = 0; j < existing_count; ++j)
+            {
+                msg("      observed IDB parent %llX\n",
+                    static_cast<unsigned long long>(existing.owners[j]));
+            }
+            parent_budget -= existing_count;
+            if (existing_count < existing.owners.size())
+            {
+                msg("      %llu observed parents omitted from output.\n",
+                    static_cast<unsigned long long>(existing.owners.size() - existing_count));
+            }
+        }
+        piece_budget -= piece_count;
+        if (piece_count < item.pieces.size())
+        {
+            msg("    %llu existing-inventory pieces omitted from output.\n",
+                static_cast<unsigned long long>(item.pieces.size() - piece_count));
+        }
+    }
+}
+
 void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
 {
     c_boundary_observer inventory_observer;
@@ -1255,6 +1358,7 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
             const auto index = static_cast<size_t>(proposal);
             chosen_candidate = scan.rows.at(group.members.at(index));
             const auto& row = plan->candidates.at(index);
+            report_candidate_chunks(*plan, row.entry);
             const auto overlap_report = ee_ida::inspect_walk_overlaps(*plan, index);
             if (!overlap_report)
             {
