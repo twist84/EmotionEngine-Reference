@@ -154,3 +154,7 @@ The pinned 9.4 SDK's `src/include/pro.h`, `kernwin.hpp`, `loader.hpp`,
 `bytes.hpp`, `nalt.hpp`, `idp.hpp` and out-of-tree CMake documentation
 were reviewed. The SDK is not vendored. No new reference-library API is
 required.
+
+### Initial replacement inventory (IDA10.2, read-only)
+
+IDA10.2 initial planner inventories bounded candidate walks for one observed entry chunk, with separate ordinary/accepted-delay membership, linked ranges, overlap counts, verified mapped coverage and same-owner code coverage. Refused walks remain visible; no mutation. Entry-chunk-only coverage, uncovered-byte classification, complete IDB range validation, all shared-tail owners and a dedicated proposal chooser remain outstanding. Selecting an owner prints the inventory to the IDA output window before opening the existing candidate browser (which retains detailed discovery evidence). Limits: 512 candidates, 262144 rows, 32 million allocated mapping-work units, 64 MiB entry chunk; no repeated all-image relationship pass. Coverage is deduplicated by mapped EA, overlaps by linked PC. A provisional contiguous label is not permission to create or split functions.

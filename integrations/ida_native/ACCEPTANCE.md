@@ -28,3 +28,5 @@ Use a licensed IDA 9.4 installation, matching x64 platform binary, and a disposa
 | Close and reopen IDB | Plugin remains usable; no stale chooser references |
 
 Record actual observed results, including refusal cases and any IDA-generated secondary changes. SDK compilation, binary exports and synthetic adapter tests do not satisfy this checklist. Owner's initial live smoke test on Windows reached the plugin but exposed a false processor rejection for little-endian R5900. The processor-family predicate was corrected; repeat the smoke test with the new binary. Full runtime acceptance remains pending.
+
+- IDA10.2: select an oversized existing owner; check output-window linked intervals, separate ordinary/delay counts, overlap and entry-chunk union coverage, including refusals. Confirm no IDB mutations. Full shared-chunk and reconstruction qualification remain open.

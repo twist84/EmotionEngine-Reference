@@ -5,6 +5,7 @@
 #include "comparison_browser.hpp"
 #include "action_dialog.hpp"
 #include "boundary_browser.hpp"
+#include "replacement_planner.hpp"
 
 #include <array>
 #include <iostream>
@@ -594,5 +595,41 @@ int main()
         return 45;
     }
     std::cout << "Boundary grouping, rebased ownership, deduplication and limit controls passed\n";
+    const auto plan_walk = [&](std::uint32_t pc)
+        -> std::expected<ee_ida::s_flow_report, ee_ida::analysis::e_ee_flow_error>
+    {
+        ee_ida::s_flow_report report{};
+        for (const auto& candidate : boundary_scan.rows)
+        {
+            if (candidate.evidence.address < pc || candidate.evidence.address > 0x1008)
+            {
+                continue;
+            }
+            ee_ida::s_flow_row member{};
+            member.candidate = candidate;
+            member.candidate.evidence.first_word = 0u;
+            member.candidate.evidence.file_offset = 0u;
+            member.boundary_kind = ee_ida::analysis::e_ee_boundary::linear;
+            report.rows.push_back(member);
+        }
+        return report;
+    };
+    const auto& plan_group = inventory_result->groups.front();
+    const auto plan = ee_ida::plan_replacements(boundary_scan, plan_group,
+        {0x9000, 0x9010}, plan_walk, fake_observe);
+    if (!plan || plan->candidates.size() != 3 || plan->observed_rows != 6 ||
+        plan->covered_bytes != 12 || plan->code_bytes != 12 ||
+        plan->uncovered_bytes != 4 || plan->overlapping_words != 2 ||
+        plan->candidates.front().linked_ranges != std::vector<ee_ida::s_idb_range>{{0x1000, 0x100c}} ||
+        plan->candidates.front().overlap != 2 ||
+        ee_ida::provisional_contiguous(plan->candidates.front()) ||
+        ee_ida::plan_replacements(boundary_scan, plan_group,
+            {0x9000, 0x9010}, plan_walk, fake_observe, 2) ||
+        ee_ida::plan_replacements(boundary_scan, plan_group,
+            {0x9000, 0x9010}, plan_walk, fake_observe, 3, 5))
+    {
+        return 46;
+    }
+    std::cout << "Replacement planner union coverage, overlaps and work limits passed\n";
     return 0;
 }

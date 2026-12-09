@@ -5,6 +5,7 @@
 #include "comparison_browser.hpp"
 #include "action_dialog.hpp"
 #include "boundary_browser.hpp"
+#include "replacement_planner.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -360,6 +361,78 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
     {
         warning("Observed ownership changed; repeat the inventory.");
         return;
+    }
+    const auto planner_file = ee_ida::ee::elf::c_file::open(bytes);
+    func_entry_info_t chunk_info;
+    if (planner_file && get_func_entry_info(&chunk_info, static_cast<ea_t>(group.owner)) &&
+        chunk_info.start_ea == group.owner && !group.members.empty())
+    {
+        const auto budget = ee_ida::max_plan_mapping_work / group.members.size();
+        const auto walk = [&](std::uint32_t pc)
+        {
+            return ee_ida::inspect_candidate(*planner_file, pc, scan, false,
+                ee_ida::max_flow_nodes, budget);
+        };
+        const auto plan = ee_ida::plan_replacements(scan, group,
+            {chunk_info.start_ea, chunk_info.end_ea}, walk, observe);
+        if (plan)
+        {
+            msg("EE replacement inventory: owner=%llX, entry chunk coverage=%llu, "
+                "same-owner code=%llu, uncovered=%llu bytes, overlapping linked words=%llu. "
+                "Other chunks not inventoried; no changes.\n",
+                static_cast<unsigned long long>(plan->owner),
+                static_cast<unsigned long long>(plan->covered_bytes),
+                static_cast<unsigned long long>(plan->code_bytes),
+                static_cast<unsigned long long>(plan->uncovered_bytes),
+                static_cast<unsigned long long>(plan->overlapping_words));
+            for (const auto& row : plan->candidates)
+            {
+                msg("  ELF %08X IDB %llX: ordinary=%llu delay=%llu rejected-delay=%llu "
+                    "overlap=%llu aliases=%llu incomplete=%llu indirect=%llu "
+                    "unverified=%llu non-code=%llu data=%llu other-owner=%llu outside=%llu; %s\n",
+                    static_cast<unsigned>(row.entry),
+                    static_cast<unsigned long long>(row.idb_entry.value_or(BADADDR)),
+                    static_cast<unsigned long long>(row.ordinary),
+                    static_cast<unsigned long long>(row.delays),
+                    static_cast<unsigned long long>(row.rejected_delays),
+                    static_cast<unsigned long long>(row.overlap),
+                    static_cast<unsigned long long>(row.ordinary_delay_aliases),
+                    static_cast<unsigned long long>(row.incomplete),
+                    static_cast<unsigned long long>(row.indirect_exits),
+                    static_cast<unsigned long long>(row.unverified),
+                    static_cast<unsigned long long>(row.non_code),
+                    static_cast<unsigned long long>(row.data),
+                    static_cast<unsigned long long>(row.other_owner),
+                    static_cast<unsigned long long>(row.outside_chunk),
+                    row.changed_owner ? "ownership changed" :
+                    row.walk_error ? "bounded walk refused" :
+                    ee_ida::provisional_contiguous(row) ? "provisional contiguous" : "review required");
+                for (const auto& range : row.linked_ranges)
+                {
+                    msg("    linked [%llX, %llX)\n",
+                        static_cast<unsigned long long>(range.begin),
+                        static_cast<unsigned long long>(range.end));
+                }
+                if (row.walk_error)
+                {
+                    msg("    walk refusal code %d\n", static_cast<int>(*row.walk_error));
+                }
+                if (!row.corroborated || !row.exact_return || !row.affine_mapping)
+                {
+                    msg("    corroborated=%d exact-return=%d affine-mapping=%d\n",
+                        static_cast<int>(row.corroborated), static_cast<int>(row.exact_return),
+                        static_cast<int>(row.affine_mapping));
+                }
+            }
+        }
+        else
+        {
+            msg("EE replacement inventory refused: invalid entry chunk or aggregate limit.\n");
+        }
+    }
+    else
+    {
+        msg("EE replacement inventory unavailable: original ELF or entry chunk unavailable.\n");
     }
     c_candidate_chooser candidates(std::move(subset));
     const auto entry = candidates.choose();
