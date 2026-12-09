@@ -10,6 +10,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <utility>
 
@@ -503,9 +504,72 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan)
     }
 }
 
+class c_boundary_observer
+{
+public:
+    ee_ida::s_boundary_observation operator()(const ee_ida::s_candidate& candidate)
+    {
+        const auto db = observe(candidate);
+        auto result = ee_ida::boundary_observation(db);
+        if (!db.ea || !db.function || !db.chunk || db.chunk == db.function)
+        {
+            return result;
+        }
+        const auto key = *db.chunk;
+        auto found = m_cache.find(key);
+        if (found == m_cache.end())
+        {
+            if (m_cache.size() >= ee_ida::max_owner_chunks)
+            {
+                result.complete = false;
+                return result;
+            }
+            std::vector<std::uint64_t> parents;
+            func_tail_info_t info;
+            if (get_func_tail_info(&info, static_cast<ea_t>(key)) &&
+                info.start_ea == key && info.get_owner() == *db.function &&
+                info.get_refqty() > 0)
+            {
+                const auto count = get_tail_referer_qty(static_cast<ea_t>(key));
+                if (count == static_cast<size_t>(info.get_refqty()) &&
+                    count <= ee_ida::max_tail_referers - m_referers)
+                {
+                    m_referers += count;
+                    for (size_t i = 0; i < count; ++i)
+                    {
+                        const auto parent = get_tail_referer(static_cast<ea_t>(key), i);
+                        if (parent == BADADDR)
+                        {
+                            parents.clear();
+                            break;
+                        }
+                        parents.push_back(parent);
+                    }
+                    std::sort(parents.begin(), parents.end());
+                    if (std::adjacent_find(parents.begin(), parents.end()) != parents.end() ||
+                        !std::binary_search(parents.begin(), parents.end(), *db.function))
+                    {
+                        parents.clear();
+                    }
+                }
+            }
+            found = m_cache.emplace(key, std::move(parents)).first;
+        }
+        result.parents = found->second;
+        result.complete = !result.parents.empty() &&
+            std::binary_search(result.parents.begin(), result.parents.end(), *db.function);
+        return result;
+    }
+
+private:
+    std::map<std::uint64_t, std::vector<std::uint64_t>> m_cache;
+    std::size_t m_referers = 0;
+};
+
 void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& scan)
 {
-    const auto inventory = ee_ida::inspect_boundaries(scan, observe);
+    c_boundary_observer inventory_observer;
+    const auto inventory = ee_ida::inspect_boundaries(scan, std::ref(inventory_observer));
     if (!inventory)
     {
         warning("Boundary inventory budget exceeded; no partial report.");
@@ -522,6 +586,11 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
         static_cast<unsigned long long>(inventory->unverified),
         static_cast<unsigned long long>(inventory->excluded),
         static_cast<unsigned long long>(inventory->groups.size()));
+    msg("EE owner memberships=%llu, shared candidate entries=%llu, unknown owner sets=%llu. "
+        "Interior count is per owner membership.\n",
+        static_cast<unsigned long long>(inventory->memberships),
+        static_cast<unsigned long long>(inventory->shared_entries),
+        static_cast<unsigned long long>(inventory->unknown_owners));
     if (inventory->groups.empty())
     {
         info("No verified retained interior entries observed in existing IDA functions.");
@@ -534,12 +603,13 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
         return;
     }
     const auto& group = inventory->groups.at(static_cast<size_t>(chosen));
+    c_boundary_observer planner_observer;
     ee_ida::s_scan subset{};
     for (const auto index : group.members)
     {
         const auto& candidate = scan.rows.at(index);
-        const auto current = observe(candidate);
-        if (current.function == group.owner)
+        const auto current = planner_observer(candidate);
+        if (ee_ida::belongs_to(current, group.owner))
         {
             subset.rows.push_back(candidate);
         }
@@ -562,7 +632,7 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                 ee_ida::max_flow_nodes, budget);
         };
         const auto plan = ee_ida::plan_replacements(scan, group,
-            {chunk_info.start_ea, chunk_info.end_ea}, walk, observe);
+            {chunk_info.start_ea, chunk_info.end_ea}, walk, std::ref(planner_observer));
         if (plan)
         {
             msg("EE replacement inventory: owner=%llX, entry chunk coverage=%llu, "
@@ -614,6 +684,12 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
                     row.changed_owner ? "ownership changed" :
                     row.walk_error ? "bounded walk refused" :
                     ee_ida::provisional_contiguous(row) ? "provisional contiguous" : "review required");
+                msg("    shared words=%llu unknown owner sets=%llu other retained entries=%llu "
+                    "corroborated other entries=%llu\n",
+                    static_cast<unsigned long long>(row.shared_words),
+                    static_cast<unsigned long long>(row.unknown_owners),
+                    static_cast<unsigned long long>(row.other_entries),
+                    static_cast<unsigned long long>(row.corroborated_other_entries));
                 for (const auto& range : row.linked_ranges)
                 {
                     msg("    linked [%llX, %llX)\n",
@@ -662,7 +738,8 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
         chosen_candidate = candidates.scan().rows.at(static_cast<size_t>(entry));
     }
     const auto& selected = *chosen_candidate;
-    if (observe(selected).function != group.owner)
+    c_boundary_observer current_observer;
+    if (!ee_ida::belongs_to(current_observer(selected), group.owner))
     {
         warning("Selected ownership changed; repeat the inventory.");
         return;
@@ -679,7 +756,10 @@ void show_boundaries(std::span<const std::uint8_t> bytes, const ee_ida::s_scan& 
         warning("Selected bounded walk refused (%d). No partial walk.", static_cast<int>(flow.error()));
         return;
     }
-    const auto ownership = ee_ida::inspect_walk_ownership(*flow, group.owner, observe);
+    const auto ownership = ee_ida::inspect_walk_ownership(*flow, group.owner, std::ref(current_observer));
+    msg("EE shared walk words=%llu, unknown owner sets=%llu.\n",
+        static_cast<unsigned long long>(ownership.shared),
+        static_cast<unsigned long long>(ownership.unknown_owners));
     msg("EE walk ownership: same=%llu, other=%llu, unowned=%llu, chunk-only=%llu, "
         "unverified=%llu, non-code=%llu, rejected delay observations=%llu. "
         "Shared tails may have additional owners. No database changes.\n",

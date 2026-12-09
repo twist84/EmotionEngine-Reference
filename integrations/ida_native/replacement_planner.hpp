@@ -20,6 +20,7 @@ struct s_replacement_range
     std::size_t incomplete = 0, indirect_exits = 0, unverified = 0;
     std::size_t non_code = 0, data = 0, other_owner = 0, outside_chunk = 0;
     std::size_t overlap = 0, ordinary_delay_aliases = 0;
+    std::size_t shared_words = 0, unknown_owners = 0, other_entries = 0, corroborated_other_entries = 0;
     bool corroborated = false, exact_return = false, changed_owner = false;
     bool affine_mapping = true;
     std::optional<analysis::e_ee_flow_error> walk_error;
@@ -43,7 +44,8 @@ inline bool provisional_contiguous(const s_replacement_range& row)
         row.incomplete == 0 && row.indirect_exits == 0 &&
         row.rejected_delays == 0 && row.unverified == 0 &&
         row.non_code == 0 && row.other_owner == 0 &&
-        row.outside_chunk == 0 && row.overlap == 0 && row.ordinary_delay_aliases == 0;
+        row.outside_chunk == 0 && row.overlap == 0 && row.ordinary_delay_aliases == 0 &&
+        row.shared_words == 0 && row.unknown_owners == 0 && row.other_entries == 0;
 }
 
 // Entry chunk only, not total multi-chunk function size. No mutation eligibility.
@@ -57,6 +59,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
     if (chunk.begin != group.owner || chunk.end <= chunk.begin ||
         (chunk.begin & 3u) != 0 || (chunk.end & 3u) != 0 ||
         chunk.end - chunk.begin > max_file_bytes ||
+        scan.rows.size() > max_candidates ||
         group.members.size() > std::min(candidate_limit, max_plan_candidates))
     {
         return std::unexpected(analysis::e_discovery_error::work_limit);
@@ -68,6 +71,15 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
     std::map<std::uint32_t, std::size_t> uses;
     std::set<std::uint64_t> covered, code;
     std::set<std::size_t> visited;
+    std::map<std::uint32_t, bool> retained_entries;
+    for (const auto& candidate : scan.rows)
+    {
+        if (candidate.evidence.disposition == analysis::e_entry_disposition::retain_candidate)
+        {
+            auto& corroborated = retained_entries[candidate.evidence.address];
+            corroborated = corroborated || corroborated_entry(candidate);
+        }
+    }
     for (const auto index : group.members)
     {
         if (index >= scan.rows.size() || !visited.insert(index).second)
@@ -78,9 +90,9 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
         s_replacement_range row{};
         row.entry = candidate.evidence.address;
         row.corroborated = corroborated_entry(candidate);
-        const auto entry_state = observe(candidate);
+        const auto entry_state = boundary_observation(observe(candidate));
         row.idb_entry = entry_state.ea;
-        row.changed_owner = !row.idb_entry || entry_state.function != group.owner ||
+        row.changed_owner = !row.idb_entry || !belongs_to(entry_state, group.owner) ||
             candidate.evidence.disposition != analysis::e_entry_disposition::retain_candidate;
         if (row.changed_owner)
         {
@@ -147,6 +159,12 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
         {
             row.members.push_back(pc);
             ++uses[pc];
+            const auto other = retained_entries.find(pc);
+            if (pc != row.entry && other != retained_entries.end())
+            {
+                ++row.other_entries;
+                row.corroborated_other_entries += other->second ? 1u : 0u;
+            }
             row.ordinary_delay_aliases += ordinary.contains(pc) && delays.contains(pc) ? 1u : 0u;
             const auto end = std::uint64_t{pc} + 4u;
             if (!row.linked_ranges.empty() && row.linked_ranges.back().end == pc)
@@ -157,7 +175,7 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             {
                 row.linked_ranges.push_back({pc, end});
             }
-            const auto db = observe(*word);
+            const auto db = boundary_observation(observe(*word));
             if (!db.ea || *db.ea > UINT64_MAX - 4u || (*db.ea & 3u) != 0)
             {
                 ++row.unverified;
@@ -175,14 +193,16 @@ std::expected<s_replacement_plan, analysis::e_discovery_error> plan_replacements
             }
             row.non_code += db.item != e_database_item::code ? 1u : 0u;
             row.data += db.item == e_database_item::data ? 1u : 0u;
-            row.other_owner += db.function != group.owner ? 1u : 0u;
+            row.shared_words += db.parents.size() > 1 ? 1u : 0u;
+            row.unknown_owners += db.complete ? 0u : 1u;
+            row.other_owner += belongs_to(db, group.owner) ? 0u : 1u;
             if (*db.ea < chunk.begin || *db.ea + 4u > chunk.end)
             {
                 ++row.outside_chunk;
                 continue;
             }
             covered.insert(*db.ea);
-            if (db.item == e_database_item::code && db.function == group.owner)
+            if (db.item == e_database_item::code && belongs_to(db, group.owner))
             {
                 code.insert(*db.ea);
             }

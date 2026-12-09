@@ -681,5 +681,47 @@ int main()
         return 51;
     }
     std::cout << "All-chunk union coverage and shared-tail owner controls passed\n";
+    const std::array<std::uint64_t, 2> shared_parents{0x9000, 0x9100};
+    const auto shared_observe = [&](const ee_ida::s_candidate& candidate)
+    {
+        auto db = ee_ida::boundary_observation(fake_observe(candidate));
+        if (candidate.evidence.address == 0x1004)
+        {
+            db.function = 0x9100;
+            db.chunk = 0x9004;
+            db.parents = shared_parents;
+        }
+        if (candidate.evidence.address == 0x1008)
+        {
+            db.complete = false;
+        }
+        return db;
+    };
+    const auto shared_inventory = ee_ida::inspect_boundaries(boundary_scan, shared_observe);
+    if (!shared_inventory || shared_inventory->shared_entries != 1 ||
+        shared_inventory->unknown_owners != 1 || shared_inventory->owned != 3 ||
+        shared_inventory->memberships != 4 || shared_inventory->interior != 3)
+    {
+        return 52;
+    }
+    const auto secondary = std::find_if(shared_inventory->groups.begin(),
+        shared_inventory->groups.end(), [](const auto& group) { return group.owner == 0x9000; });
+    if (secondary == shared_inventory->groups.end() || secondary->members.size() != 2)
+    {
+        return 53;
+    }
+    const auto shared_plan = ee_ida::plan_replacements(boundary_scan, *secondary,
+        {0x9000, 0x9010}, plan_walk, shared_observe);
+    if (!shared_plan || shared_plan->candidates.size() != 2 ||
+        shared_plan->candidates.front().shared_words != 1 ||
+        shared_plan->candidates.front().unknown_owners != 1 ||
+        shared_plan->candidates.front().other_entries != 2 ||
+        shared_plan->candidates.front().corroborated_other_entries != 1 ||
+        shared_plan->candidates.back().changed_owner ||
+        ee_ida::provisional_contiguous(shared_plan->candidates.back()))
+    {
+        return 54;
+    }
+    std::cout << "Non-primary membership, unknown owners and competing entry controls passed\n";
     return 0;
 }

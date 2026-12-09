@@ -32,3 +32,5 @@ Record actual observed results, including refusal cases and any IDA-generated se
 - IDA10.2: select an oversized existing owner; check the replacement chooser, output-window linked and mapped intervals, uncovered word-start classification, separate ordinary/delay counts, overlap and entry-chunk union coverage, including refusals. Confirm no IDB mutations. Full shared-chunk and reconstruction qualification remain open.
 
 - IDA10.3 initial: compare entry/tail ranges and all parent addresses with IDA's chunk views; check that shared tails count once and gaps between chunks are excluded. Confirm refusal does not modify the database.
+
+- IDA10.3.2: confirm shared-tail candidates appear under every reported parent and that unresolved parent sets and other retained entries are reported as conflicts. No reconstruction is authorized.
