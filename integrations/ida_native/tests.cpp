@@ -23,6 +23,7 @@
 #include "frame_inventory.hpp"
 #include "frame_review.hpp"
 #include "stack_observation.hpp"
+#include "multichunk_plan.hpp"
 
 #include <array>
 #include <iostream>
@@ -1293,6 +1294,66 @@ int main()
             ee_ida::review_selected_chunks(chunk_input, *chunks, *partition_fixture_coverage, 0x1000, 1))
         {
             return 105;
+        }
+        auto multichunk_fixture = chunk_input;
+        multichunk_fixture.entry_chunk = {0x9000, 0x910c};
+        multichunk_fixture.uncovered_ranges = {{0x9008, 0x9040}, {0x9048, 0x9100}};
+        for (auto& walk : multichunk_fixture.candidates)
+        {
+            walk.corroborated = true;
+            walk.exact_return = true;
+            walk.idb_entry = walk.entry + 0x8000u;
+            walk.mapped_ranges = {{*walk.idb_entry, *walk.idb_entry + 8u}, {0x9100, 0x910c}};
+            for (const auto& member : walk.member_observations)
+            {
+                walk.ownership.push_back({member.pc, member.mapped, 0x9000, 0x9000,
+                    ee_ida::e_database_item::code, true, {0x9000}});
+            }
+        }
+        const auto multichunk_coverage = ee_ida::inspect_owner_coverage(multichunk_fixture,
+            {{{0x9000, 0x910c}, true, {0x9000}, 0x9000}});
+        if (!multichunk_coverage)
+        {
+            return 146;
+        }
+        const auto multichunk_preview = ee_ida::build_multichunk_proposal(multichunk_fixture,
+            *multichunk_coverage);
+        if (!multichunk_preview || multichunk_preview->retained != ee_ida::s_idb_range{0x9000, 0x9008} ||
+            multichunk_preview->entries.size() != 2 || multichunk_preview->tails.size() != 1 ||
+            multichunk_preview->tails.front().range != ee_ida::s_idb_range{0x9100, 0x910c} ||
+            multichunk_preview->tails.front().parents != std::vector<std::uint64_t>{0x9000, 0x9040} ||
+            multichunk_preview->tails.front().primary ||
+            multichunk_preview->uncovered != multichunk_fixture.uncovered_ranges)
+        {
+            return 147;
+        }
+        auto multichunk_invalid_fixture = multichunk_fixture;
+        multichunk_invalid_fixture.candidates.back().corroborated = false;
+        if (ee_ida::build_multichunk_proposal(multichunk_invalid_fixture, *multichunk_coverage) ||
+            ee_ida::build_multichunk_proposal(multichunk_fixture, *partition_fixture_coverage) ||
+            ee_ida::build_multichunk_proposal(multichunk_fixture, *multichunk_coverage, 1))
+        {
+            return 148;
+        }
+        multichunk_invalid_fixture = multichunk_fixture;
+        multichunk_invalid_fixture.candidates.back().ownership.back().complete = false;
+        if (ee_ida::build_multichunk_proposal(multichunk_invalid_fixture, *multichunk_coverage))
+        {
+            return 149;
+        }
+        multichunk_invalid_fixture = multichunk_fixture;
+        multichunk_invalid_fixture.uncovered_ranges.clear();
+        if (ee_ida::build_multichunk_proposal(multichunk_invalid_fixture, *multichunk_coverage))
+        {
+            return 150;
+        }
+        auto multichunk_reverse_fixture = multichunk_fixture;
+        std::reverse(multichunk_reverse_fixture.candidates.begin(), multichunk_reverse_fixture.candidates.end());
+        const auto multichunk_reverse_preview = ee_ida::build_multichunk_proposal(multichunk_reverse_fixture,
+            *multichunk_coverage);
+        if (!multichunk_reverse_preview || *multichunk_reverse_preview != *multichunk_preview)
+        {
+            return 151;
         }
         auto exact_evidence_fixture = chunk_input;
         for (auto& fixture_walk : exact_evidence_fixture.candidates)

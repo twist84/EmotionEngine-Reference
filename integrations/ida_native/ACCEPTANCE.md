@@ -85,3 +85,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.5.2: distinguish SP point run interiors from ambiguous boundaries, exact local-label membership and intersecting/shared/crossing register-variable lifetimes. Do not infer new frames or compatible stack state from old-owner metadata. No expanded mutation eligibility.
 
 - IDA11.5.3: inspect old-owner SP values and stack-variable marks for mapped code and delay slots; require exact scope and metadata comparison, refuse incomplete capture and do not infer a compatible guest frame from identical IDA values. No expanded mutation authorization.
+
+- IDA11.6.1: inspect exact retained/new entries, private/shared tails and uncovered ranges. Refuse weak/incomplete/competing candidates, existing tails, unverified ownership and unsupported shared regions. Shared primary is undecided. No expanded mutation authorization.

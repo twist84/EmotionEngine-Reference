@@ -22,6 +22,7 @@
 #include "frame_inventory.hpp"
 #include "frame_review.hpp"
 #include "stack_observation.hpp"
+#include "multichunk_plan.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -1483,6 +1484,65 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
     {
         msg("EE candidate chunk review unavailable: invalid observed owner coverage.\n");
         return;
+    }
+    const auto multi = ee_ida::build_multichunk_proposal(plan, *coverage);
+    if (!multi)
+    {
+        msg("EE multi-chunk structural preview refused: %s.\n",
+            ee_ida::multichunk_plan_error_name(multi.error()));
+    }
+    else
+    {
+        msg("EE multi-chunk structural preview: entries=%llu tails=%llu uncovered ranges=%llu. "
+            "Data/frame/xref review and explicit confirmation still required; no application.\n",
+            static_cast<unsigned long long>(multi->entries.size()),
+            static_cast<unsigned long long>(multi->tails.size()),
+            static_cast<unsigned long long>(multi->uncovered.size()));
+        std::size_t remaining = 128;
+        for (const auto& range : multi->entries)
+        {
+            if (remaining == 0)
+            {
+                break;
+            }
+            --remaining;
+            msg("  %s entry [%llX, %llX)\n", range == multi->retained ? "retain" : "new",
+                static_cast<unsigned long long>(range.begin), static_cast<unsigned long long>(range.end));
+        }
+        for (const auto& tail : multi->tails)
+        {
+            if (remaining == 0)
+            {
+                break;
+            }
+            --remaining;
+            msg("  %s tail [%llX, %llX) parents=%llu%s\n",
+                tail.primary ? "private" : "shared hypothesis",
+                static_cast<unsigned long long>(tail.range.begin),
+                static_cast<unsigned long long>(tail.range.end),
+                static_cast<unsigned long long>(tail.parents.size()),
+                tail.primary ? "" : "; primary undecided");
+            for (const auto parent : tail.parents)
+            {
+                msg("    candidate IDB parent %llX\n", static_cast<unsigned long long>(parent));
+            }
+        }
+        for (const auto& gap : multi->uncovered)
+        {
+            if (remaining == 0)
+            {
+                break;
+            }
+            --remaining;
+            msg("  uncovered [%llX, %llX); preservation review required\n",
+                static_cast<unsigned long long>(gap.begin), static_cast<unsigned long long>(gap.end));
+        }
+        const auto total = multi->entries.size() + multi->tails.size() + multi->uncovered.size();
+        if (total > 128)
+        {
+            msg("  %llu structural preview rows omitted.\n",
+                static_cast<unsigned long long>(total - 128));
+        }
     }
     const auto frame_state = observe_frame_inventory(plan.owner);
     if (frame_state)
