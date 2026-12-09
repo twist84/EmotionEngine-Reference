@@ -79,3 +79,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.4.2: inspect interior-byte metadata counts and exact directional reference rows for fully observed items; verify skipped items, incomplete inventory, busy analysis and bounded refusal are visible. No data modification or preservation guarantee.
 
 - IDA11.4.3: verify complete fixed data scope, exact gap coverage and refusal of code overlap, unsupported types and code references. Later application must recapture the original item extents and compare byte metadata and references, independently verifying ownership changes. No expanded mutation authorization.
+
+- IDA11.5.1: inspect frame presence, frame parts (byte offsets), member offsets/sizes (bits), signed cumulative SP change points and register variable lifetimes. Verify refusal of incomplete or inconsistent observations, report limits, and retain existing frames unchanged.

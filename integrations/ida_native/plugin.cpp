@@ -19,6 +19,7 @@
 #include "data_gap_evidence.hpp"
 #include "data_gap_snapshot.hpp"
 #include "data_gap_preservation.hpp"
+#include "frame_inventory.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -37,6 +38,7 @@
 #include <auto.hpp>
 #include <segment.hpp>
 #include <typeinf.hpp>
+#include <frame.hpp>
 #include <xref.hpp>
 
 static_assert(IDA_SDK_VERSION == 940, "This plugin targets IDA 9.4 only.");
@@ -503,6 +505,176 @@ ee_ida::s_word_metadata observe_owner_word(std::uint64_t address)
     return result;
 }
 
+std::optional<ee_ida::s_frame_inventory> observe_frame_inventory(std::uint64_t owner)
+{
+    if (!auto_is_ok() || owner >= static_cast<std::uint64_t>(BADADDR))
+    {
+        return std::nullopt;
+    }
+    const auto ea = static_cast<ea_t>(owner);
+    func_entry_info_t info;
+    if (!get_func_entry_info(&info, ea) || info.start_ea != ea)
+    {
+        return std::nullopt;
+    }
+    ee_ida::s_frame_inventory result{};
+    result.owner = owner;
+    result.locals = info.get_frsize();
+    result.saved = info.get_frregs();
+    result.purged_args = info.get_argsize();
+    result.frame_pointer_delta = info.get_fpd();
+    if (info.get_frame_id() != BADNODE)
+    {
+        result.frame_id = info.get_frame_id();
+        tinfo_t frame_type;
+        udt_type_data_t members;
+        if (!get_func_frame_ea(&frame_type, ea) || !frame_type.get_udt_details(&members) ||
+            members.size() > ee_ida::max_frame_inventory_rows)
+        {
+            return std::nullopt;
+        }
+        result.total_bytes = members.total_size;
+        qtype type, fields, comments;
+        if (!frame_type.serialize(&type, &fields, &comments, 0))
+        {
+            return std::nullopt;
+        }
+        const auto copy = [](const qtype& data)
+        {
+            return data.empty() ? std::string{} :
+                std::string(reinterpret_cast<const char*>(data.begin()), data.size());
+        };
+        result.frame_type = copy(type);
+        result.fields = copy(fields);
+        result.field_comments = copy(comments);
+        constexpr frame_part_t parts[] = {FPC_LVARS, FPC_SAVREGS, FPC_RETADDR, FPC_ARGS};
+        for (std::size_t i = 0; i < result.parts.size(); ++i)
+        {
+            range_t bounds;
+            if (!get_frame_part_ea(&bounds, ea, parts[i]))
+            {
+                return std::nullopt;
+            }
+            result.parts[i] = {bounds.start_ea, bounds.end_ea};
+        }
+        for (const auto& member : members)
+        {
+            result.members.push_back({member.offset, member.size, member.tafld_bits,
+                member.name.c_str(), member.cmt.c_str(), member.is_gap(),
+                member.is_retaddr(), member.is_savregs()});
+        }
+    }
+    const auto point_count = get_func_stkpnt_qty(ea);
+    const auto regvar_count = get_func_regvar_qty(ea);
+    const auto remaining = ee_ida::max_frame_inventory_rows - result.members.size();
+    if (point_count > remaining || regvar_count > remaining - point_count)
+    {
+        return std::nullopt;
+    }
+    stkpnts_t points;
+    regvars_t regvars;
+    if ((point_count != 0 && !get_func_stkpnts(&points, ea)) || points.size() != point_count ||
+        (regvar_count != 0 && !get_func_regvars(&regvars, ea)) || regvars.size() != regvar_count)
+    {
+        return std::nullopt;
+    }
+    for (const auto& point : points)
+    {
+        result.points.push_back({point.ea, static_cast<std::int64_t>(point.spd)});
+    }
+    std::sort(result.points.begin(), result.points.end(),
+        [](const auto& a, const auto& b) { return a.ea < b.ea; });
+    for (const auto& variable : regvars)
+    {
+        result.regvars.push_back({{variable.start_ea, variable.end_ea},
+            variable.canon ? variable.canon : "", variable.user ? variable.user : "",
+            variable.cmt ? variable.cmt : ""});
+    }
+    if (!auto_is_ok() || get_func_stkpnt_qty(ea) != point_count || get_func_regvar_qty(ea) != regvar_count)
+    {
+        return std::nullopt;
+    }
+    return result;
+}
+
+void report_frame_inventory(const ee_ida::s_owner_coverage& coverage, std::uint64_t owner)
+{
+    const auto frame = observe_frame_inventory(owner);
+    if (!frame)
+    {
+        msg("EE frame inventory unavailable; frame preservation unqualified.\n");
+        return;
+    }
+    const auto status = ee_ida::validate_frame_inventory(*frame, coverage);
+    if (status != ee_ida::e_frame_inventory_status::observed)
+    {
+        msg("EE frame inventory refused (%d); frame preservation unqualified.\n", static_cast<int>(status));
+        return;
+    }
+    msg("EE frame observations: frame=%d bytes=%llu local=%llu saved=%llu purged-args=%llu "
+        "fp-delta=%llu members=%llu SP points=%llu register variables=%llu. "
+        "IDA metadata, not ABI or guest stack proof.\n",
+        static_cast<int>(frame->frame_id.has_value()),
+        static_cast<unsigned long long>(frame->total_bytes),
+        static_cast<unsigned long long>(frame->locals),
+        static_cast<unsigned long long>(frame->saved),
+        static_cast<unsigned long long>(frame->purged_args),
+        static_cast<unsigned long long>(frame->frame_pointer_delta),
+        static_cast<unsigned long long>(frame->members.size()),
+        static_cast<unsigned long long>(frame->points.size()),
+        static_cast<unsigned long long>(frame->regvars.size()));
+    constexpr const char* names[] = {"locals", "saved", "return address", "arguments"};
+    if (frame->frame_id)
+    {
+        for (std::size_t i = 0; i < frame->parts.size(); ++i)
+        {
+            msg("  frame %s offsets [%llu, %llu) bytes\n", names[i],
+                static_cast<unsigned long long>(frame->parts[i].begin),
+                static_cast<unsigned long long>(frame->parts[i].end));
+        }
+    }
+    std::size_t budget = 128;
+    for (const auto& member : frame->members)
+    {
+        if (budget == 0)
+        {
+            break;
+        }
+        --budget;
+        msg("  member %s offset=%llu size=%llu bits gap=%d return=%d saved=%d\n",
+            member.name.c_str(), static_cast<unsigned long long>(member.offset_bits),
+            static_cast<unsigned long long>(member.size_bits), static_cast<int>(member.gap),
+            static_cast<int>(member.return_address), static_cast<int>(member.saved_registers));
+    }
+    for (const auto& point : frame->points)
+    {
+        if (budget == 0)
+        {
+            break;
+        }
+        --budget;
+        msg("  SP point %llX cumulative delta=%lld\n",
+            static_cast<unsigned long long>(point.ea), static_cast<long long>(point.cumulative_delta));
+    }
+    for (const auto& variable : frame->regvars)
+    {
+        if (budget == 0)
+        {
+            break;
+        }
+        --budget;
+        msg("  register variable [%llX, %llX) %s -> %s\n",
+            static_cast<unsigned long long>(variable.range.begin),
+            static_cast<unsigned long long>(variable.range.end),
+            variable.canonical.c_str(), variable.user.c_str());
+    }
+    const auto total = frame->members.size() + frame->points.size() + frame->regvars.size();
+    if (total > 128)
+    {
+        msg("  %llu frame observation rows omitted.\n", static_cast<unsigned long long>(total - 128));
+    }
+}
+
 void report_owner_metadata(const ee_ida::s_owner_coverage& coverage, std::uint64_t owner)
 {
     const auto xrefs = [](std::uint64_t address, bool incoming, const auto& visit)
@@ -611,6 +783,7 @@ void report_owner_chunks(const ee_ida::s_replacement_plan& plan, std::span<const
         }
     }
     report_owner_metadata(*coverage, plan.owner);
+    report_frame_inventory(*coverage, plan.owner);
     const auto observe_data_byte = [&](std::uint64_t address)
         -> std::optional<ee_ida::s_data_gap_byte>
     {

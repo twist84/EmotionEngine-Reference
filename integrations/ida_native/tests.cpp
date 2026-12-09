@@ -20,6 +20,7 @@
 #include "data_gap_evidence.hpp"
 #include "data_gap_snapshot.hpp"
 #include "data_gap_preservation.hpp"
+#include "frame_inventory.hpp"
 
 #include <array>
 #include <iostream>
@@ -1683,5 +1684,64 @@ int main()
         }
     }
     std::cout << "Embedded data byte metadata and directional reference controls passed\n";
+    {
+        using frame_inventory_kind = ee_ida::e_frame_inventory_status;
+        ee_ida::s_owner_coverage frame_inventory_coverage{};
+        frame_inventory_coverage.chunks.push_back({
+            {{0xd000, 0xd020}, true, {0xd000}, 0xd000}, 32, {}});
+        ee_ida::s_frame_inventory frame_inventory_fixture{};
+        frame_inventory_fixture.owner = 0xd000;
+        if (ee_ida::validate_frame_inventory(frame_inventory_fixture, frame_inventory_coverage) !=
+            frame_inventory_kind::observed)
+        {
+            return 130;
+        }
+        frame_inventory_fixture.frame_id = 1;
+        frame_inventory_fixture.frame_type = "synthetic";
+        frame_inventory_fixture.total_bytes = 32;
+        frame_inventory_fixture.locals = 16;
+        frame_inventory_fixture.saved = 8;
+        frame_inventory_fixture.parts = {{{0, 16}, {16, 24}, {24, 24}, {24, 32}}};
+        frame_inventory_fixture.members.push_back({0, 32, 0, "local", "comment", false, false, false});
+        frame_inventory_fixture.points = {{0xd004, -24}, {0xd020, 0}};
+        frame_inventory_fixture.regvars.push_back({{0xd000, 0xd010}, "s0", "object", ""});
+        if (ee_ida::validate_frame_inventory(frame_inventory_fixture, frame_inventory_coverage) !=
+            frame_inventory_kind::observed ||
+            ee_ida::validate_frame_inventory(frame_inventory_fixture, frame_inventory_coverage, 3) !=
+                frame_inventory_kind::work_limit)
+        {
+            return 131;
+        }
+        auto frame_inventory_changed = frame_inventory_fixture;
+        frame_inventory_changed.members.front().size_bits = 257;
+        if (ee_ida::validate_frame_inventory(frame_inventory_changed, frame_inventory_coverage) !=
+            frame_inventory_kind::invalid_layout)
+        {
+            return 132;
+        }
+        frame_inventory_changed = frame_inventory_fixture;
+        frame_inventory_changed.points.back().ea = 0xd024;
+        if (ee_ida::validate_frame_inventory(frame_inventory_changed, frame_inventory_coverage) !=
+            frame_inventory_kind::invalid_scope)
+        {
+            return 133;
+        }
+        frame_inventory_changed = frame_inventory_fixture;
+        frame_inventory_changed.frame_id.reset();
+        if (ee_ida::validate_frame_inventory(frame_inventory_changed, frame_inventory_coverage) !=
+            frame_inventory_kind::inconsistent_frame ||
+            ee_ida::validate_frame_inventory(frame_inventory_fixture, frame_inventory_coverage,
+                ee_ida::max_frame_inventory_rows, 2) != frame_inventory_kind::work_limit)
+        {
+            return 134;
+        }
+        frame_inventory_changed = frame_inventory_fixture;
+        frame_inventory_changed.points.front().cumulative_delta = -32;
+        if (frame_inventory_changed == frame_inventory_fixture)
+        {
+            return 135;
+        }
+    }
+    std::cout << "Frame inventory layout, SP observations and limits passed\n";
     return 0;
 }
