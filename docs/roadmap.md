@@ -191,7 +191,7 @@ Owner-authorised review of changed pinned sources, retain historical evidence re
 | N2 | ps2-fortran VU1 kernels and compiler evidence | N2.1 scoped accepted: 38 complete native arithmetic runs, ten expected copy refusals, 256 verified rows across builds; N2.2 executed 54/54 rows and N2.3 evidence reconciled; scoped N2 accepted |
 | N3 | parallel-ps2 GS rendering and shuffle tests | N3 accepted: 120000 upstream draws and exhaustive bounded projection checks, no native changes |
 | N4 | LLVM MIPS and delay-slot changes | N4.1 exact candidate source screen complete; N4.2 optional two-revision MIPS-only build and object comparison queued |
-| N5 | ps2n 0.10 execution and compilation model | N5.2 coordinator and N5.3 provider probes passed; publication boundary qualification next |
+| N5 | ps2n 0.10 execution and compilation model | N5.2/N5.3 passed; N5.4 publication boundary probe queued |
 | N6 | BozoEngine R3000A/shared lifting, PS1 scope separated | Planned |
 | N7 | Play! and own projects, ELF handling and other changed sources | Planned |
 | N8 | Reconciliation, regression and justified pin dispositions | Planned |
