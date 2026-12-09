@@ -20,6 +20,7 @@
 #include "data_gap_snapshot.hpp"
 #include "data_gap_preservation.hpp"
 #include "frame_inventory.hpp"
+#include "frame_review.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -566,15 +567,19 @@ std::optional<ee_ida::s_frame_inventory> observe_frame_inventory(std::uint64_t o
     }
     const auto point_count = get_func_stkpnt_qty(ea);
     const auto regvar_count = get_func_regvar_qty(ea);
+    const auto label_count = get_func_llabel_qty(ea);
     const auto remaining = ee_ida::max_frame_inventory_rows - result.members.size();
-    if (point_count > remaining || regvar_count > remaining - point_count)
+    if (point_count > remaining || regvar_count > remaining - point_count ||
+        label_count > remaining - point_count - regvar_count)
     {
         return std::nullopt;
     }
     stkpnts_t points;
     regvars_t regvars;
+    llabels_t labels;
     if ((point_count != 0 && !get_func_stkpnts(&points, ea)) || points.size() != point_count ||
-        (regvar_count != 0 && !get_func_regvars(&regvars, ea)) || regvars.size() != regvar_count)
+        (regvar_count != 0 && !get_func_regvars(&regvars, ea)) || regvars.size() != regvar_count ||
+        (label_count != 0 && !get_func_llabels(&labels, ea)) || labels.size() != label_count)
     {
         return std::nullopt;
     }
@@ -590,7 +595,14 @@ std::optional<ee_ida::s_frame_inventory> observe_frame_inventory(std::uint64_t o
             variable.canon ? variable.canon : "", variable.user ? variable.user : "",
             variable.cmt ? variable.cmt : ""});
     }
-    if (!auto_is_ok() || get_func_stkpnt_qty(ea) != point_count || get_func_regvar_qty(ea) != regvar_count)
+    for (const auto& label : labels)
+    {
+        result.labels.push_back({label.ea, label.name.c_str()});
+    }
+    std::sort(result.labels.begin(), result.labels.end(),
+        [](const auto& a, const auto& b) { return a.ea < b.ea; });
+    if (!auto_is_ok() || get_func_stkpnt_qty(ea) != point_count ||
+        get_func_regvar_qty(ea) != regvar_count || get_func_llabel_qty(ea) != label_count)
     {
         return std::nullopt;
     }
@@ -612,7 +624,7 @@ void report_frame_inventory(const ee_ida::s_owner_coverage& coverage, std::uint6
         return;
     }
     msg("EE frame observations: frame=%d bytes=%llu local=%llu saved=%llu purged-args=%llu "
-        "fp-delta=%llu members=%llu SP points=%llu register variables=%llu. "
+        "fp-delta=%llu members=%llu SP points=%llu register variables=%llu local labels=%llu. "
         "IDA metadata, not ABI or guest stack proof.\n",
         static_cast<int>(frame->frame_id.has_value()),
         static_cast<unsigned long long>(frame->total_bytes),
@@ -622,7 +634,8 @@ void report_frame_inventory(const ee_ida::s_owner_coverage& coverage, std::uint6
         static_cast<unsigned long long>(frame->frame_pointer_delta),
         static_cast<unsigned long long>(frame->members.size()),
         static_cast<unsigned long long>(frame->points.size()),
-        static_cast<unsigned long long>(frame->regvars.size()));
+        static_cast<unsigned long long>(frame->regvars.size()),
+        static_cast<unsigned long long>(frame->labels.size()));
     constexpr const char* names[] = {"locals", "saved", "return address", "arguments"};
     if (frame->frame_id)
     {
@@ -668,7 +681,17 @@ void report_frame_inventory(const ee_ida::s_owner_coverage& coverage, std::uint6
             static_cast<unsigned long long>(variable.range.end),
             variable.canonical.c_str(), variable.user.c_str());
     }
-    const auto total = frame->members.size() + frame->points.size() + frame->regvars.size();
+    for (const auto& label : frame->labels)
+    {
+        if (budget == 0)
+        {
+            break;
+        }
+        --budget;
+        msg("  local label %llX %s\n", static_cast<unsigned long long>(label.ea), label.name.c_str());
+    }
+    const auto total = frame->members.size() + frame->points.size() +
+        frame->regvars.size() + frame->labels.size();
     if (total > 128)
     {
         msg("  %llu frame observation rows omitted.\n", static_cast<unsigned long long>(total - 128));
@@ -1458,6 +1481,37 @@ void report_candidate_chunks(const ee_ida::s_replacement_plan& plan, std::uint32
     {
         msg("EE candidate chunk review unavailable: invalid observed owner coverage.\n");
         return;
+    }
+    const auto frame_state = observe_frame_inventory(plan.owner);
+    if (frame_state)
+    {
+        const auto frame_scope = ee_ida::inspect_candidate_frame_scope(*frame_state, *coverage,
+            *partition, selected);
+        if (frame_scope)
+        {
+            msg("EE candidate frame scope: ELF %08X; SP points exclusive=%llu shared=%llu boundary=%llu; "
+                "local labels exclusive=%llu shared=%llu; register variables intersecting=%llu "
+                "crossing=%llu shared=%llu. %s. Existing owner only.\n",
+                static_cast<unsigned>(selected),
+                static_cast<unsigned long long>(frame_scope->exclusive_points),
+                static_cast<unsigned long long>(frame_scope->shared_points),
+                static_cast<unsigned long long>(frame_scope->boundary_points),
+                static_cast<unsigned long long>(frame_scope->exclusive_labels),
+                static_cast<unsigned long long>(frame_scope->shared_labels),
+                static_cast<unsigned long long>(frame_scope->intersecting_regvars),
+                static_cast<unsigned long long>(frame_scope->crossing_regvars),
+                static_cast<unsigned long long>(frame_scope->shared_regvars),
+                ee_ida::frame_scope_review_name(frame_scope->review));
+        }
+        else
+        {
+            msg("EE candidate frame scope refused: %s.\n",
+                ee_ida::chunk_partition_error_name(frame_scope.error()));
+        }
+    }
+    else
+    {
+        msg("EE candidate frame scope unavailable.\n");
     }
     const auto review = ee_ida::review_selected_chunks(plan, *partition, *coverage, selected);
     if (!review)

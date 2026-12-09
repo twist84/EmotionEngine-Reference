@@ -29,6 +29,13 @@ struct s_frame_regvar_observation
     bool operator==(const s_frame_regvar_observation&) const = default;
 };
 
+struct s_frame_label_observation
+{
+    std::uint64_t ea = 0;
+    std::string name;
+    bool operator==(const s_frame_label_observation&) const = default;
+};
+
 struct s_frame_inventory
 {
     std::uint64_t owner = 0, locals = 0, saved = 0, purged_args = 0, frame_pointer_delta = 0;
@@ -40,6 +47,7 @@ struct s_frame_inventory
     std::vector<s_frame_member_observation> members;
     std::vector<s_frame_sp_observation> points;
     std::vector<s_frame_regvar_observation> regvars;
+    std::vector<s_frame_label_observation> labels;
     bool operator==(const s_frame_inventory&) const = default;
 };
 
@@ -62,7 +70,8 @@ inline e_frame_inventory_status validate_frame_inventory(const s_frame_inventory
         return invalid_scope;
     }
     if (state.members.size() > row_limit || state.points.size() > row_limit - state.members.size() ||
-        state.regvars.size() > row_limit - state.members.size() - state.points.size())
+        state.regvars.size() > row_limit - state.members.size() - state.points.size() ||
+        state.labels.size() > row_limit - state.members.size() - state.points.size() - state.regvars.size())
     {
         return work_limit;
     }
@@ -144,6 +153,20 @@ inline e_frame_inventory_status validate_frame_inventory(const s_frame_inventory
         }
         // A register-variable lifetime may span gaps between chunks.
         // Keep its exact bounds, without interpreting it as code coverage.
+    }
+    std::optional<std::uint64_t> previous_label;
+    for (const auto& label : state.labels)
+    {
+        if (label.name.empty() || !contains_owner_address(coverage, label.ea) ||
+            (previous_label && label.ea <= *previous_label))
+        {
+            return invalid_scope;
+        }
+        if (!charge(label.name))
+        {
+            return work_limit;
+        }
+        previous_label = label.ea;
     }
     return observed;
 }

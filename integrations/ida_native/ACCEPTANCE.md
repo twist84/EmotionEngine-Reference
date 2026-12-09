@@ -81,3 +81,5 @@ Live evidence template: reference commit; SDK commit; DLL/SO SHA-256; IDA versio
 - IDA11.4.3: verify complete fixed data scope, exact gap coverage and refusal of code overlap, unsupported types and code references. Later application must recapture the original item extents and compare byte metadata and references, independently verifying ownership changes. No expanded mutation authorization.
 
 - IDA11.5.1: inspect frame presence, frame parts (byte offsets), member offsets/sizes (bits), signed cumulative SP change points and register variable lifetimes. Verify refusal of incomplete or inconsistent observations, report limits, and retain existing frames unchanged.
+
+- IDA11.5.2: distinguish SP point run interiors from ambiguous boundaries, exact local-label membership and intersecting/shared/crossing register-variable lifetimes. Do not infer new frames or compatible stack state from old-owner metadata. No expanded mutation eligibility.

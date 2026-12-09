@@ -21,6 +21,7 @@
 #include "data_gap_snapshot.hpp"
 #include "data_gap_preservation.hpp"
 #include "frame_inventory.hpp"
+#include "frame_review.hpp"
 
 #include <array>
 #include <iostream>
@@ -1743,5 +1744,59 @@ int main()
         }
     }
     std::cout << "Frame inventory layout, SP observations and limits passed\n";
+    {
+        ee_ida::s_owner_coverage candidate_frame_coverage{};
+        candidate_frame_coverage.chunks.push_back({
+            {{0xe000, 0xe020}, true, {0xe000}, 0xe000}, 32, {}});
+        ee_ida::s_frame_inventory candidate_frame_fixture{};
+        candidate_frame_fixture.owner = 0xe000;
+        candidate_frame_fixture.points = {{0xe004, -16}, {0xe008, -16}, {0xe00c, -16}, {0xe010, 0}};
+        candidate_frame_fixture.labels = {{0xe004, "private"}, {0xe00c, "shared"}};
+        candidate_frame_fixture.regvars = {{{0xe004, 0xe014}, "s0", "value", ""}};
+        ee_ida::s_chunk_partition candidate_frame_partition{};
+        ee_ida::s_candidate_chunk candidate_frame_private{}, candidate_frame_shared{};
+        candidate_frame_private.mapped = {0xe000, 0xe008};
+        candidate_frame_private.parents = {0x1000};
+        candidate_frame_shared.mapped = {0xe008, 0xe010};
+        candidate_frame_shared.parents = {0x1000, 0x2000};
+        candidate_frame_partition.chunks = {candidate_frame_private, candidate_frame_shared};
+        using frame_scope_kind = ee_ida::e_frame_scope_review;
+        const auto candidate_frame_result = ee_ida::inspect_candidate_frame_scope(candidate_frame_fixture,
+            candidate_frame_coverage, candidate_frame_partition, 0x1000);
+        if (!candidate_frame_result || candidate_frame_result->exclusive_points != 1 ||
+            candidate_frame_result->shared_points != 1 || candidate_frame_result->boundary_points != 2 ||
+            candidate_frame_result->exclusive_labels != 1 || candidate_frame_result->shared_labels != 1 ||
+            candidate_frame_result->intersecting_regvars != 1 || candidate_frame_result->crossing_regvars != 1 ||
+            candidate_frame_result->shared_regvars != 1 || candidate_frame_result->review != frame_scope_kind::stack_points)
+        {
+            return 136;
+        }
+        candidate_frame_partition.incomplete_entries.push_back(0x2000);
+        const auto candidate_frame_partial = ee_ida::inspect_candidate_frame_scope(candidate_frame_fixture,
+            candidate_frame_coverage, candidate_frame_partition, 0x1000);
+        if (!candidate_frame_partial || candidate_frame_partial->review != frame_scope_kind::incomplete_evidence ||
+            ee_ida::inspect_candidate_frame_scope(candidate_frame_fixture,
+                candidate_frame_coverage, candidate_frame_partition, 0x1000, 2))
+        {
+            return 137;
+        }
+        candidate_frame_fixture.labels.back().ea = 0xe020;
+        if (ee_ida::inspect_candidate_frame_scope(candidate_frame_fixture,
+                candidate_frame_coverage, candidate_frame_partition, 0x1000))
+        {
+            return 138;
+        }
+        candidate_frame_fixture.labels.clear();
+        candidate_frame_fixture.points.clear();
+        candidate_frame_fixture.regvars.clear();
+        candidate_frame_partition.incomplete_entries.clear();
+        const auto candidate_frame_empty = ee_ida::inspect_candidate_frame_scope(candidate_frame_fixture,
+            candidate_frame_coverage, candidate_frame_partition, 0x1000);
+        if (!candidate_frame_empty || candidate_frame_empty->review != frame_scope_kind::no_observed_frame_metadata)
+        {
+            return 139;
+        }
+    }
+    std::cout << "Candidate frame scope, boundary and local label controls passed\n";
     return 0;
 }
